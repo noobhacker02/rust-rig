@@ -1122,7 +1122,8 @@ function pose(m, d) {
   pose4(m, d);
   return;
  }
- m.ph += m.spd * d * TY[m.t].ph;
+ // longer steps the faster it goes
+ m.ph += m.spd * d * TY[m.t].ph * (m.t === 'runner' ? 1.12 - 0.27 * smooth(2, 5, m.spd) : 1);
  if (m.snapd) m.b.take?.();
  m.snapd = 0;
  const idle = m.s === 'idle' || m.spd < 0.1;
@@ -2274,3 +2275,5 @@ function stepHunt(d) {
   if (G.spawnT !== undefined) G.spawnT = max(G.spawnT, 24);
  }
 }
+// for the tests, which move one by hand
+export {pose as poseM, bind as bindM};

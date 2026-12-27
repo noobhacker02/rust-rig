@@ -60,7 +60,7 @@ import {
  goDown,
  seated
 } from './players.js';
-import {M, stepM, poolInit, noise, spawn, hurtM, freeM, TY} from './monsters.js';
+import {M, stepM, poolInit, noise, spawn, hurtM, freeM, TY, poseM, bindM} from './monsters.js';
 import {smash, stepShards, shards, boom} from './breaks.js';
 import {loadStage, stepStory, radio, objective, NAMES, say} from './story.js';
 import {stepRide, startRide, setRide, lead} from './ride.js';
@@ -1834,6 +1834,8 @@ if (location.hash.startsWith('#debug')) {
   log,
   gate,
   spawn,
+  poseM,
+  bindM,
   none,
   live,
   ground,

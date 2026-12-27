@@ -216,10 +216,15 @@ export function stepLies(p, d) {
      S.jump(1.1);
      rumble(p, 300, 1);
     } else {
-     m.x = p.x - sin(p.wyaw) * 0.9;
-     m.z = p.z - cos(p.wyaw) * 0.9;
-     m.b.show(true);
-     startGrab(p, m, m.t === 'watcher' ? (rnd() < 0.5 ? 'still' : 'match') : m.t === 'crawler' ? 'wiggle' : 'match');
+     // a real one is where it is: only one that already stands behind you has you, the others come running
+     if (hypot(m.x - p.x, m.z - p.z) > 2.2) {
+      if (m.s === 'idle' || m.s === 'hunt') {
+       m.s = 'hunt';
+       m.tgt = p;
+       m.goal = {x: p.x, z: p.z};
+       m.gt = 6;
+      }
+     } else startGrab(p, m, m.t === 'watcher' ? (rnd() < 0.5 ? 'still' : 'match') : m.t === 'crawler' ? 'wiggle' : 'match');
     }
    }
   }

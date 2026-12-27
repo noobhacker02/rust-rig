@@ -4,6 +4,12 @@ Newest on top, in plain words. Pictures are in `pictures/`.
 
 ## 27 Dec
 
+**Everything moves more fluidly (first part).** When somebody changed what they did, hands and feet jumped up to 1.5 metres from one picture to the next. Now one movement flows into the next, for players, raiders and infected.
+
+**Running has weight.** Infected throw themselves forward, knees come up, one arm drags and the other whips along. They lean into bends, and when they brake the arms swing on past them. Players and raiders lean too, a little.
+
+![Running before and now](pictures/2026-12-27-running.jpg)
+
 **Doors are real things.** House doors hang on hinges and swing both ways. Walk against an open one and it gives way. Kick a shut one or run into it and it bursts open, and whoever stands behind it gets it in the face, friends too. The doors of the truck and the cars no longer swing through people, and you can push them shut from outside.
 
 ![A friend in a doorway](pictures/2026-12-27-doors.jpg)

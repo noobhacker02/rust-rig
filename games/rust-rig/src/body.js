@@ -3223,11 +3223,13 @@ const MV = {
  roofer: {lean: 0.3, sw: 0.7, elb: 0.7, ab: 0.3, bob: 0.05, roll: 0.06, sway: 0.02, lift: 0.22, wid: 1.1, rate: [4.6, 2.4]},
  hauler: {lean: 0.16, sw: 0.26, elb: 0.35, ab: 0.26, bob: 0.055, roll: 0.1, sway: 0.09, lift: 0.13, wid: 1.1, rate: [3, 1.9]},
  human: {lean: 0.03, sw: 0.55, elb: 0.32, ab: 0.1, bob: 0.028, roll: 0.03, sway: 0.02, lift: 0.15, wid: 0.9, rate: [5.4, 2.7]},
- runner: {lean: 0.08, sw: 0.85, elb: 0.75, ab: 0.16, bob: 0.04, roll: 0.08, sway: 0.02, lift: 0.27, wid: 0.7, rate: [5, 2.3]},
+ runner: {lean: 0.08, sw: 0.95, elb: 0.75, ab: 0.16, bob: 0.05, roll: 0.09, sway: 0.025, lift: 0.36, wid: 0.7, rate: [5, 2.3]},
  crawler: {lean: 0.35, sw: 0.3, elb: 0.35, ab: 0.16, bob: 0.03, roll: 0.12, sway: 0.05, lift: 0.08, wid: 1, rate: [6.5, 4.5]},
  watcher: {lean: 0.02, sw: 0.05, elb: 0.05, ab: 0.05, bob: 0, roll: 0, sway: 0, lift: 0.07, wid: 0.7, rate: [3.6, 2]},
  brute: {lean: 0.12, sw: 0.36, elb: 0.42, ab: 0.3, bob: 0.05, roll: 0.12, sway: 0.075, lift: 0.13, wid: 1.12, rate: [3.8, 2.4]}
 };
+// how much further forward each kind leans at full speed
+const RUNL = {runner: 0.24, human: 0.1, caller: 0.12, brute: 0.12, hauler: 0.06, watcher: 0};
 const asin_ = x => Math.asin(clamp(x, -1, 1)),
  fr = x => x - floor(x),
  pulse = (t, s) => {
@@ -3485,6 +3487,7 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
   gy = new Float64Array(17),
   snap = mkPose(),
   sq = new V.Quaternion(),
+  MO = {b: 0, v: 0, a: 0, w: 0, y: 0, dt: 0, on: false, arm: [0, 1].map(() => ({on: false, x: [0, 0, 0], v: [0, 0, 0]}))},
   FL = {
    // 21 arrows: the hips, 5 places on the trunk, 11 directions of limbs, 4 hinges
    tgt: new Float64Array(63),
@@ -3838,6 +3841,20 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
   lph = ph;
   lx = a.x;
   lz = a.z;
+  // weight: what speeds up leans into it, what brakes leans back, a bend is taken with the inner shoulder low
+  const G_ = MO;
+  G_.dt = dt;
+  if (dt > 0) {
+   const ok = !mt && mv < 1 && G_.on,
+    k = 1 - exp(-10 * dt),
+    vf = ok ? (-dx * s - dz * c) / dt : 0,
+    v0 = G_.v;
+   G_.v += (vf - G_.v) * (ok ? 1 - exp(-14 * dt) : 1);
+   G_.a += ((ok ? clamp((G_.v - v0) / dt, -14, 14) : 0) - G_.a) * k;
+   G_.w += ((ok ? clamp(wrap(yaw - G_.y) / dt, -5, 5) : 0) - G_.w) * k;
+   G_.y = yaw;
+   G_.on = !mt;
+  }
   // flinch spring
   if (dt > 0)
    for (let q = dt; q > 0; q -= 0.012) {
@@ -3854,14 +3871,18 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
   W.makeRotationFromEuler(eu);
   W.setPosition(a.x, a.y, a.z);
   if (mt) W.premultiply(mt);
-  const run = smooth(1.8, 4.6, spd),
+  const bank = (MO.b = clamp(MO.w * MO.v * 0.03, -0.32, 0.32)),
+   run = smooth(1.8, 4.6, spd),
    breath = hum ? sin(t * 1.7) : kind === 'watcher' || (spd < 0.1 && kind === 'runner') ? 0 : sin(t * 2.6),
    L0 = J[0].y,
    jj = jk * 0.12;
   let px = 0,
    py = L0,
    pz = 0,
-   lean = (a.lean || 0) + (sit ? 0 : A.lean * (crawl ? 0 : 1)),
+   lean =
+    (a.lean || 0) +
+    (sit ? 0 : A.lean * (crawl ? 0 : 1)) +
+    (sit || crawl || fly || kind === 'watcher' ? 0 : clamp(MO.a * 0.032, -0.24, 0.26) + run * (RUNL[kind] ?? 0.06)),
    tw = a.twist || 0,
    rollP = 0,
    rollC = 0,
@@ -3986,7 +4007,10 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
    rollP = A.roll * amp * sin(ph) * 0.6;
    yawP = -0.16 * amp * cos(ph) * (kind === 'watcher' ? 0.3 : 1);
    rollC = -A.roll * amp * sin(ph);
-   yawC = 0.2 * amp * cos(ph) * (kind === 'watcher' ? 0 : 1);
+   yawC = (kind === 'runner' ? 0.2 + 0.14 * run : 0.2) * amp * cos(ph) * (kind === 'watcher' ? 0 : 1);
+   rollP += bank;
+   rollC += bank * 0.5;
+   hr -= bank * 0.8;
    if (!hum && kind !== 'watcher') {
     px += 0.012 * sin(t * 0.8);
     rollC += 0.03 * sin(t * 0.6);
@@ -4244,6 +4268,26 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
     be = 1;
     ab = 0.08;
    }
+   // arms hang on the body: they trail behind when it starts, swing past when it stops, and never stand still at once
+   if (!sit && !mt) {
+    const f = hum ? 26 : kind === 'watcher' ? 9 : 14.5,
+     z = hum ? 0.75 : 0.36,
+     A3 = MO.arm[i],
+     to = [th - MO.a * (hum ? 0.02 : 0.055), be, ab + MO.b * sd * 0.4];
+    if (!A3.on || !(MO.dt > 0)) {
+     if (!A3.on) for (let k = 0; k < 3; k++) ((A3.x[k] = to[k]), (A3.v[k] = 0));
+     A3.on = true;
+    } else
+     for (let k = 0; k < 3; k++)
+      for (let q = MO.dt; q > 1e-5; q -= 0.012) {
+       const h = min(q, 0.012);
+       A3.v[k] += ((to[k] - A3.x[k]) * f * f - 2 * z * f * A3.v[k]) * h;
+       A3.x[k] += A3.v[k] * h;
+      }
+    th = clamp(A3.x[0], -1.6, 2.6);
+    be = clamp(A3.x[1], 0.04, 2.3);
+    ab = clamp(A3.x[2], -0.05, 1.3);
+   } else MO.arm[i].on = false;
    t1.set(sd * sin(ab) * UA, -cos(ab) * cos(th) * UA, -cos(ab) * sin(th) * UA);
    t2.set(sd * sin(ab * 0.6) * FA, -cos(ab * 0.6) * cos(th + be) * FA, -cos(ab * 0.6) * sin(th + be) * FA);
    E.copy(Sp).add(t1).add(t2);
@@ -4571,7 +4615,7 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
     if (from || jump) {
      // new in every picture is no jump but a fast movement: then it runs after it, faster every time
      const f = from && V3(from, i),
-      go_ = row < 3 || from ? 1 : 0,
+      go_ = arc || row < 3 || from ? 1 : 0,
       sp = go_ * min(1, 9 / (hypot(uv[n], uv[n + 1], uv[n + 2]) + 1e-6));
      if (f) t4.copy(f);
      else t4.set(out[n], out[n + 1], out[n + 2]);
@@ -4599,7 +4643,7 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
       // over a metre is a jump of the place, not of the posture
       if (!i && t6.length() > 1) t6.set(0, 0, 0);
      }
-     if (!go_) t6.multiplyScalar(exp(-w * (1 + row) * dt));
+     if (row > 2 && !from) t6.multiplyScalar(exp(-w * (arc ? 0.6 : 1 + row) * dt));
      off[n] = t6.x;
      off[n + 1] = t6.y;
      off[n + 2] = t6.z;
@@ -4611,7 +4655,7 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
       ov[k] = (ov[k] - w * j * dt) * q;
      }
     }
-    const one = jump && row < 3 ? 0 : 1 / dt;
+    const one = jump && (arc || row < 3) ? 0 : 1 / dt;
     tv[n] = (x - tgt[n]) * one;
     tv[n + 1] = (y - tgt[n + 1]) * one;
     tv[n + 2] = (z - tgt[n + 2]) * one;
@@ -4963,7 +5007,7 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
   /** infected only: `sick.uGlow` colour, `sick.uSwell` metres */ sick: own.userData.sick,
   show: b => {
    // back from being away: nothing to flow from
-   if (b && !mesh.visible) FL.on = false;
+   if (b && !mesh.visible) FL.on = MO.on = MO.arm[0].on = MO.arm[1].on = false;
    mesh.visible = !!b;
   },
   layer: n => mesh.traverse(o => o.layers.set(n)),
