@@ -78,7 +78,7 @@ Codex: C8 the deck of lies
 ## Rules for every session
 0. Take pictures all the time. Before a session or a long piece of work ends: a short update for the owner with pictures, and the same in `CHANGES.md`.
 1. Check usage before each step: `list_events` on this session with kinds `rate_limit_event`; read `unifiedWindows.five_hour.utilization` and `seven_day.utilization`. At the limit push and end.
-2. Commit and push after every step to `rust-rig` and the session branch. Look for `codex/*` branches and pull requests between steps.
+2. Commit and push after every step to `main` of `noobhacker02/rust-rig`. Look for `codex/*` branches and pull requests between steps.
 3. `index.html` is the playable build and always the same as the live link. Rebuild it only when the tests are green and the pictures are good.
 4. Every box goes through the loop in `HOW_WE_WORK.md`. A box is only ticked after the review of the build.
 

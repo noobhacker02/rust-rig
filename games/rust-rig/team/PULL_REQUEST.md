@@ -1,4 +1,4 @@
-<!-- Copy this into the pull request. Title: job number and what it does, like "C2: raiders fight as a team". Into rust-rig, not main. -->
+<!-- Copy this into the pull request. Title: job number and what it does, like "C2: raiders fight as a team". Into main. -->
 
 ## What a player will notice
 

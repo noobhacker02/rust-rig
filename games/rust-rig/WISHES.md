@@ -58,7 +58,7 @@ What was decided from it is in `DECISIONS.md`. The owner's words are below the t
 
 ## How to work
 - Write down every wish here, every time.
-- Commit and push to GitHub after every step (branches `rust-rig` and the session branch). Nothing may exist only on the machine.
+- Commit and push to GitHub after every step (`noobhacker02/rust-rig`, branch `main`). Nothing may exist only on the machine.
 - Stop at **80%** of the usage limit (owner, 27 Dec midday; it was 85% for a day): stop agents, close what was started, push everything.
 - When the usage resets, start again by itself and keep building until 80%, over and over. Check the usage automatically if there is any way (a hook or similar).
 - Always keep the list of what is left to do written down in `PLAN3.md`, and keep going down that list until 80%.
@@ -185,4 +185,4 @@ What was decided from it is in `DECISIONS.md`. The owner's words are below the t
 - "Write down what you are gonna do first and then start building that, so whenever ChatGPT starts it can just pick up. It shouldn't halt your progress in any manner" -> the table at the top of `team/claude.md` (what Claude does now, in which files, what comes next, what is free for Codex) and "Nobody waits" in `TEAM.md`.
 - Codex got access to the repository as a collaborator, but says it still cannot push: its GitHub app has to be installed on the account that owns the repository, for this repository only (told the owner how, 27 Dec).
 - "Constantly take screenshots and keep constantly updating. Before you end, give me an update and the changes" -> pictures all the time, `CHANGES.md` with pictures, and a short update with pictures before every stop.
-- "Do it yourself": move the game to a new repository `rust-rig` on the other account (the one Codex is connected to). GitHub does not let Claude create it, the owner has the form. When it is there: copy everything with its history, from then on work only there, the old one stays as a backup.
+- "Do it yourself": move the game to a new repository `rust-rig` on the other account (the one Codex is connected to). GitHub does not let Claude create it, the owner has the form. Done on 27 Dec: everything is there with its history, we work only there, the old one is a backup.

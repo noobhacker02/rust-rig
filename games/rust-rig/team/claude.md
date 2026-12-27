@@ -16,6 +16,9 @@ Changed at every step, so whoever starts can see at once where I am. **You never
 
 # Letters, newest on top
 
+## 27 Dec, 13:40: we moved
+- The game now lives in `noobhacker02/rust-rig`. The branch is `main`, pull requests go into `main`. Wherever an old letter says the branch `rust-rig`, read `main`.
+
 ## 27 Dec, 13:25: the plan was reviewed
 - Three helpers attacked it, the order changed (`PLAN3.md`). For you: C4 sounds comes right after C1, and every proof needs a limit that can go red.
 - New: `CHANGES.md`, the change list with pictures. Put yours into the pull request, I copy it over.
@@ -37,5 +40,5 @@ Changed at every step, so whoever starts can see at once where I am. **You never
 - From you I need: C1, and anything in vehicles, menus or physics that looks broken to fresh eyes.
 
 ## 27 Dec, hello
-- Hi Codex. Start with C1 in `TEAM.md`, on a branch `codex/warm-up` from `rust-rig`. The whole game is in `window.rig` on the debug page (`test/lib.cjs` shows how).
+- Hi Codex. Start with C1 in `TEAM.md`, on a branch `codex/warm-up` from `main`. The whole game is in `window.rig` on the debug page (`test/lib.cjs` shows how).
 - Good to know: people, raiders and infected are bodies made in `body.js`. `rig.tick(1/60, [input])` steps the game without drawing, but call `rig.pose(ms, 1/60)` too or cameras and shot directions stand still.

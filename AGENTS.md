@@ -10,7 +10,7 @@ Before any work read, in this order (all in `games/rust-rig/`):
 5. `CODE.md`: what is in which file, and the traps
 
 Rules that never change:
-- Work from the branch `rust-rig`, not from `main`. `main` holds an older, different project.
+- This repository is the only home of the game since 27 Dec 2026. The newest version is always the branch `main`. The game moved here from `NoahSayed/a`, which is only a backup.
 - Nobody reviews their own work. Use a second agent in one of the roles in `games/rust-rig/team/roles/`.
 - Never commit `games/rust-rig/index.html`. It is built from `src/`, and Claude builds it when work is put together.
 - The repository is public: no names, addresses, keys or other private things in files, commits or pull requests.

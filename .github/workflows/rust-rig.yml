@@ -3,10 +3,10 @@ name: rust-rig
 # Builds the game and lets a bot play a piece of it on every push, so both AIs and the owner see a green tick or a red cross.
 on:
   push:
-    branches: [rust-rig, "codex/**"]
+    branches: [main, "codex/**"]
     paths: ["games/rust-rig/**", ".github/workflows/rust-rig.yml"]
   pull_request:
-    branches: [rust-rig]
+    branches: [main]
     paths: ["games/rust-rig/**"]
 
 permissions:
