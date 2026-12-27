@@ -18,6 +18,7 @@ Then from `games/rust-rig`. Each run takes about a minute.
 | `node test/limbs.cjs` | Measures hands, arms, legs and heads in walls, in the ground and in each other: every gun and carried thing, on foot and in every seat. With numbers (`4 3 40` = players, stage, seconds) it measures everybody during a piece of the trip |
 | `node test/jumps.cjs` | How far a hand, a foot or a head jumps from one picture to the next, for everybody and every change of state. Numbers as above |
 | `node test/give.cjs` | Handing something to a friend: offered only to free hands in reach, goes over once, can be put down |
+| `node test/climb.cjs 400 1` | Climbs and vaults all over the map (how many, first seed): nobody ends inside something, stuck or falling |
 | `node test/again.cjs` | "Try again" with the real button before and after checkpoints, what is kept, and a save with rubbish in it |
 | `node test/dog.cjs` | The dog begs, eats, is petted, sits, lies down, leaps into the truck and out; no limb jumps, no paw in the ground or the boards |
 | `node test/friends.cjs` | The front passenger repairs from inside, also with the real button of a controller; whoever died is back at the next stop, not earlier and not while driving past |

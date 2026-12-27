@@ -4,7 +4,7 @@ import {mergeGeometries, mergeVertices} from 'three/addons/utils/BufferGeometryU
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {M, terrainMat, leafMat, grassMat} from './look.js';
 import {buildPlaces, finale, X, XC, small, car as wreckCar, At} from './places.js';
-export {hold, YARD, TOPS, WRK, GARAGES, CAMPS, INTER, cull, setFog, stationSign, tube as stationTube} from './places.js';
+export {hold, YARD, TOPS, WRK, UNDER, GARAGES, CAMPS, INTER, cull, setFog, stationSign, tube as stationTube} from './places.js';
 const R = rng(11);
 export const START = -420,
  END = 1660,
@@ -648,6 +648,8 @@ export class Kit {
  }
 }
 export const root = new V.Group();
+let lgl = null,
+ lfl = null;
 // ---- terrain ----
 export function buildWorld() {
  for (let j0 = 0; j0 < NZ - 1; j0 += 20) {
@@ -2540,16 +2542,113 @@ function forest() {
    x = lerp(TRAIL[a][0], TRAIL[a + 1][0], f) + (i % 2 ? 1.7 : -1.7),
    s = lerp(TRAIL[a][1], TRAIL[a + 1][1], f),
    y = ground(x, -s);
-  const kk = new Kit();
-  kk.cyl(M.bark, 0, 0.9, 0, 0.05, 0.04, 1.9);
-  kk.box(M.steel, 0.18, 1.75, 0, 0.4, 0.03, 0.03);
-  kk.box(M.steel, 0.34, 1.42, 0, 0.14, 0.03, 0.14);
-  kk.box(M.steel, 0.34, 1.66, 0, 0.16, 0.03, 0.16);
+  const kk = new Kit(),
+   lathe = (m, a) =>
+    kk.put(
+     m,
+     new V.LatheGeometry(
+      a.map(p => new V.Vector2(...p)),
+      16
+     ),
+     0.34,
+     1.54,
+     0
+    );
+  kk.cyl(M.wood, 0, 0.9, 0, 0.055, 0.04, 1.9, 0.03, 0, 0.02);
+  // a bent iron hook, nailed on, and the lantern hanging from it
+  kk.put(
+   M.dark,
+   new V.TubeGeometry(
+    new V.CatmullRomCurve3(
+     [
+      [0.02, 1.62],
+      [0.03, 1.8],
+      [0.2, 1.86],
+      [0.35, 1.84],
+      [0.35, 1.795]
+     ].map(p => new V.Vector3(p[0], p[1], 0))
+    ),
+    18,
+    0.007,
+    6
+   ),
+   0,
+   0,
+   0
+  );
+  kk.put(M.dark, new V.TorusGeometry(0.062, 0.0032, 5, 18, PI), 0.34, 1.735, 0);
+  lathe(M.rust || M.steel, [
+   [0, -0.135],
+   [0.062, -0.135],
+   [0.068, -0.128],
+   [0.068, -0.092],
+   [0.055, -0.078],
+   [0.03, -0.07],
+   [0.03, -0.055],
+   [0.036, -0.05],
+   [0, -0.05]
+  ]);
+  lathe(M.rust || M.steel, [
+   [0.034, 0.07],
+   [0.052, 0.078],
+   [0.05, 0.095],
+   [0.03, 0.108],
+   [0.032, 0.14],
+   [0.044, 0.15],
+   [0.036, 0.166],
+   [0, 0.176]
+  ]);
+  for (const e of [-1, 1])
+   kk.put(
+    M.dark,
+    new V.TubeGeometry(
+     new V.CatmullRomCurve3(
+      [
+       [0.06, -0.1],
+       [0.078, -0.04],
+       [0.078, 0.1],
+       [0.046, 0.15]
+      ].map(p => new V.Vector3(p[0] * e, p[1], 0))
+     ),
+     14,
+     0.006,
+     6
+    ),
+    0.34,
+    1.54,
+    0
+   );
+  for (const h of [-0.02, 0.035]) kk.put(M.dark, new V.TorusGeometry(h > 0 ? 0.053 : 0.055, 0.0022, 4, 18), 0.34, 1.54 + h, 0, PI / 2);
   const q = new V.Group();
   q.position.set(x, y, -s);
   kk.done(q);
-  const gl = new V.Mesh(new V.BoxGeometry(0.09, 0.18, 0.09), new V.MeshBasicMaterial({color: '#ffb35c'}));
+  lgl ??= new V.LatheGeometry(
+   [
+    [0.033, -0.052],
+    [0.046, -0.035],
+    [0.051, 0],
+    [0.046, 0.04],
+    [0.035, 0.072]
+   ].map(p => new V.Vector2(...p)),
+   18
+  );
+  lfl ??= new V.LatheGeometry(
+   [
+    [0, -0.045],
+    [0.009, -0.036],
+    [0.013, -0.018],
+    [0.009, 0.008],
+    [0.003, 0.03],
+    [0, 0.036]
+   ].map(p => new V.Vector2(...p)),
+   10
+  );
+  // only the flame is bright, the glass around it glows
+  const gl = new V.Mesh(lfl, new V.MeshBasicMaterial({color: '#ffd08a'})),
+   gs = new V.Mesh(lgl, new V.MeshBasicMaterial({color: '#ff9a3c', transparent: true, opacity: 0.3, depthWrite: false}));
   gl.position.set(0.34, 1.54, 0);
+  gs.position.copy(gl.position);
+  q.add(gs);
   q.add(gl);
   root.add(q);
   lamp(x + 0.34, y + 1.55, -s, '#ff9a3c', 9, 11, {flick: 0.9, mesh: gl, trail: i});

@@ -67,6 +67,7 @@ import {stepRide, startRide, setRide, lead} from './ride.js';
 TR.onGhostEnd = () => setRide(null);
 import {stepSides} from './sides.js';
 import {stepWrecks, WR} from './wrecks.js';
+import {drawUnder} from './under.js';
 import {
  heal,
  bag,
@@ -89,6 +90,7 @@ import {
 import {CARS, stepCars, drawCars, resetCars, addCar, warmCars, fitGun} from './cars.js';
 import {torchGlare, hz, RA, stepRaiders, poolRaiders, clearRaiders, spawnRaider, raidCars, stageRaiders, hurtRaider, boardTruck} from './raiders.js';
 import * as World from './world.js';
+import {ledge, support} from './objects.js';
 import {scare} from './lies.js';
 import {dropIn, noRoom} from './join.js';
 import {stepBack} from './back.js';
@@ -1260,6 +1262,7 @@ export function render(n, d) {
  for (const h of hz.HZ) if (h.fl) fl.push(h.fl);
  for (const c of CARS) if (c.fire > 0.03 && c.flame) fl.push(c.flame);
  drawFires(fl, eyes, d);
+ drawUnder();
  {
   const q = fireLights(fl, LAMPS, eyes, n);
   useLamps(q.length ? [...LAMPS, ...q] : LAMPS, eyes, n);
@@ -1742,6 +1745,7 @@ if (location.hash.startsWith('#debug')) {
  G.dress = dress;
  window.rig = {
   WR,
+  WRK: World.WRK,
   level,
   qual: () => qual,
   stepSides,
@@ -1853,6 +1857,10 @@ if (location.hash.startsWith('#debug')) {
   resetTruck,
   live,
   ground,
+  ledge,
+  support,
+  collide: World.collide,
+  near: World.near,
   roadX,
   LAMPS,
   ren,

@@ -330,6 +330,25 @@ export function block(p, r, step = STEP, head = 1.6) {
  p.x = clamp(p.x, rx - 74, rx + 74);
  return HIT;
 }
+const spot = {x: 0, y: 0, z: 0, r: 0.32};
+/** is there room for a person at the end of a climb? Moves LED a little away from walls, false when it is wedged or far too steep to stand on */
+function room(dx, dz) {
+ spot.x = LED.ex;
+ spot.y = LED.ey;
+ spot.z = LED.ez;
+ for (let i = 0; i < 3; i++) {
+  block(spot, 0.32);
+  if (!HIT.n) break;
+ }
+ // between two things they push back and forth: nothing moves, but somebody is stuck
+ block(spot, 0.3);
+ if (HIT.n || hypot(spot.x - LED.ex, spot.z - LED.ez) > 0.34) return false;
+ if (LED.ey < ground(LED.ex, LED.ez) + 0.05 && abs(ground(LED.ex + dx * 0.3, LED.ez + dz * 0.3) - ground(LED.ex - dx * 0.1, LED.ez - dz * 0.1)) > 0.5)
+  return false;
+ LED.ex = spot.x;
+ LED.ez = spot.z;
+ return true;
+}
 /** something ahead to get up on or over. Fills LED and returns it, or null */
 export const LED = {top: 0, d: 0, over: false, ex: 0, ez: 0, ey: 0, o: null};
 export function ledge(x, y, z, dx, dz, reach, maxUp) {
@@ -376,7 +395,8 @@ export function ledge(x, y, z, dx, dz, reach, maxUp) {
       LED.ex = fx;
       LED.ez = fz;
       LED.ey = SUP.y;
-      return LED;
+      if (room(dx, dz)) return LED;
+      LED.over = false;
      }
     }
     if (q < t + 0.32) ok = q > t + 0.12;
@@ -390,7 +410,7 @@ export function ledge(x, y, z, dx, dz, reach, maxUp) {
   LED.ez = z + dz * f;
   LED.ey = support(LED.ex, LED.ez, top + 0.35, 0.05).y;
   if (LED.ey < top - 0.3) LED.ey = top;
-  return LED;
+  return room(dx, dz) ? LED : null;
  }
  return null;
 }

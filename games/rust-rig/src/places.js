@@ -1760,6 +1760,8 @@ const CAR = {
  CG = {};
 const WB = [1, 1];
 export const WRK = [];
+/** other big things that keep the sky from the ground below them: {x, z, yaw, w, L} */
+export const UNDER = [];
 /** how a dead car really lies: it comes to rest on three of the things under it (tyres, bare drums, the sills) with its weight between them */
 function lie(C, R1, lost, up, g) {
  const P = [];
@@ -1945,6 +1947,7 @@ export function car(k, type, x, z, yaw, o = {}) {
  if (!o.nocol) for (const e of [-1, -0.33, 0.33, 1]) wk.c.push(k.at(x, 0, z, yaw).circ(0, e * (C.L / 2 - cr), cr, {tall: van}));
  if (o.fuel !== undefined || o.use) wreckUse(q, C, o.fuel ?? floor(R() * 14), col);
  if (o.y !== undefined || kp) wk.c = [];
+ wk.up = o.nocol || o.y !== undefined; // stands on something else than the ground
  wk.r = marked(mk0, q);
  wk.use = INTER.slice(us0);
  wk.mv = MV.slice(mv0);
@@ -2747,7 +2750,10 @@ export function bus(k, x, z, yaw, o = {}) {
   R = r0;
  }
  q.sign('plateB', 0, 0.45, 5.33, 0.5, 0.15, {back: false});
- if (!o.nocol) for (let i = -3; i <= 3; i++) k.at(x, 0, z, yaw).circ(0, i * 1.32, W);
+ if (!o.nocol) {
+  for (let i = -3; i <= 3; i++) k.at(x, 0, z, yaw).circ(0, i * 1.32, W);
+  UNDER.push({x: q.x, z: q.z, yaw: q.yaw, w: W, L: 5.2});
+ }
  if (o.use) wreckUse(q, {w: W, wb: [0, -3.9]}, o.fuel ?? 20, col);
  return q;
 }

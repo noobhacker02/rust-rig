@@ -2,6 +2,16 @@
 
 Newest on top, in plain words. Pictures are in `pictures/`.
 
+## 28 Dec
+
+**Cars stand on the ground.** Under every vehicle it is dark now, as it should be: truck, driving cars, wrecks, buses. Before, many looked as if they hung in the air.
+
+**The lanterns to the cabin are lanterns**, with a tank, a wire cage, glass and a flame. They were bright boxes.
+
+**Climbing does not leave you stuck.** A new test climbs thousands of things all over the map. Before, 31 of 6000 went wrong (wedged between barrels and a wall, or up a slope that is too steep and straight down again), now 0 to 6.
+
+![Lantern near and far; the same wreck without and with the dark below it](pictures/2026-12-28-lantern-shade.jpg)
+
 ## 27 Dec
 
 **"Try again" works again.** Since the evening of 27 Dec the button did nothing once you had reached a checkpoint. Now it is tested with the real button in four situations, one of them a broken save.
