@@ -1254,7 +1254,7 @@ function step1(r, d) {
  for (const m of M)
   if (m.b && (m.s === 'hunt' || m.s === 'idle') && !r.car && !r.on) {
    const e = hypot(m.x - r.x, m.z - r.z);
-   if (e < 11 && e < nd - 1) {
+   if (e < 11 && e < nd - 1 && los(m.x, m.z, r.x, r.z)) {
     if (m.s === 'idle') {
      if (e < 6) m.s = 'hunt';
      continue;
