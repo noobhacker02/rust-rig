@@ -4,6 +4,14 @@ Newest on top, in plain words. Pictures are in `pictures/`.
 
 ## 27 Dec
 
+**Hands do what you do.** You bend down, the hand opens, closes round the can and lifts it. Shells and scrap go into the left hand while the gun stays in the right one. Every repair has its own movement at the right spot: a wrench on the wheel nuts, hammering a door straight, screwing in a lamp, an extinguisher with a jet, a pull cord at the generator, both palms against the truck, pouring with the can tipped. Friends see all of it.
+
+![Hands: picking up, tightening, pushing, putting out a fire](pictures/2026-12-27-hands.jpg)
+
+**Nobody is beamed onto you any more.** One of the scares after a bite took a real infected from up to 30 metres away and put it at your throat. Now only one that really stands behind you can do that, the others come running.
+
+**After a restart a can is where it is drawn.** A can you had moved stayed in the picture at its old place, but could only be picked up where it was before.
+
 **Everything moves more fluidly (first part).** When somebody changed what they did, hands and feet jumped up to 1.5 metres from one picture to the next. Now one movement flows into the next, for players, raiders and infected.
 
 **Running has weight.** Infected throw themselves forward, knees come up, one arm drags and the other whips along. They lean into bends, and when they brake the arms swing on past them. Players and raiders lean too, a little.

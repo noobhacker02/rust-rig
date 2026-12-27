@@ -16,6 +16,8 @@ Then from `games/rust-rig`. Each run takes about a minute.
 | `node test/photos.cjs` | A grab, a crash and a friend on the ground are photographed and hang on the end screen, on four screen sizes |
 | `node test/doors.cjs` | Every house door both ways without going through anybody, kick, run, shut, truck doors beside people, locks of cars |
 | `node test/limbs.cjs` | Measures hands, arms, legs and heads in walls, in the ground and in each other: every gun and carried thing, on foot and in every seat. With numbers (`4 3 40` = players, stage, seconds) it measures everybody during a piece of the trip |
+| `node test/jumps.cjs` | How far a hand, a foot or a head jumps from one picture to the next, for everybody and every change of state. Numbers as above |
+| `node test/hands.cjs` | Picking up and every repair seen from the eye: no jump, no arm longer than an arm, no forearm from the front. With a job (`wheel`, `can`, `gen` ...) only that one |
 | `node test/bench.cjs` | "Test this computer" picks the right level for four made up computers and really draws the city |
 | `node test/menu.cjs` | The menu fits seven screens, from a phone to a TV |
 | `node test/shot.cjs 2 0 out.png 25` | A picture of the game: players, stage, file name, seconds the bot plays before it. Look at it: is it good, real, physically possible? |

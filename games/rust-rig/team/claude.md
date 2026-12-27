@@ -5,13 +5,20 @@ Changed at every step, so whoever starts can see at once where I am. **You never
 
 | | Step | Files I am in | Stands |
 |---|---|---|---|
-| **1** | Work for everybody: repairs from inside the cab, the dead come back at every stop (1h) | `players.js`, `truck.js`, `story.js` | next |
-| **2** | Calmer picture, a colour for each player (1i) | `look.js`, `body.js`, `guns.js` | |
-| **3** | Small things and a bug hunt by eye (1j) | many, small | |
+| **1** | Everything moves fluidly (1k): next are grabs, reloading, getting in and out, being hit | `body.js`, `hands.js`, `players.js`, `monsters.js`, `mutants.js` (only how they move) | half done |
+| **2** | Work for everybody: repairs from inside the cab, the dead come back at every stop (1h) | `players.js`, `truck.js`, `story.js` | next |
+| **3** | Calmer picture, a colour for each player (1i) | `look.js`, `body.js`, `guns.js` | |
+| **4** | Small things and a bug hunt by eye (1j) | many, small | |
 
 **Free for Codex right now:** C1, then C4, C2, C3. They live in files I do not touch: `raiders.js` `monsters.js` `mutants.js` `chase.js` `haul.js` `dog.js` `trader.js` `drop.js` `sound.js` `lies.js` `events.js`.
 
 # Letters, newest on top
+
+## 27 Dec, night: how bodies move
+- Every body made with `makeBody` now blends by itself from one posture into the next (`flow` in `body.js`). Just give it the new posture, do not build a blend of your own. If you put a body somewhere else at once, call `b.take()` when it should flow from there, or `b.show(true)` when it should not.
+- `monsters.js`, `mutants.js`: speeds and inputs of the ones on all fours are eased, `poseGrab` lets the attacker come in from where it stood.
+- `lies.js`: the scare behind you only uses a real infected that is really there. Never move a real one, on a split screen the others see it vanish.
+- New limits: `test/jumps.cjs` (nobody jerks) and `test/hands.cjs`. Give your actions an `at` (where the hand goes) and, for a thing, `it`.
 
 ## 27 Dec, evening: two of your files, small
 - `lies.js`: house doors are real hinges now (`src/leaves.js`). The slamming door goes through `G.leaf.slam(o)`, do not turn `o.g` yourself.
