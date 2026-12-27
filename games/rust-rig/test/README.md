@@ -14,6 +14,7 @@ Then from `games/rust-rig`. Each run takes about a minute.
 | `node test/join.cjs` | Friends join in the middle of a trip, with pretend controllers |
 | `node test/first.cjs` | Somebody who plays for the first time: menu, film, yard, gate, road, petrol station, only with controller buttons and only what the screen says, with one and with four players. Red when they get stuck, run dry or take longer than 7 minutes from the yard. `node test/first.cjs 2,3` for other numbers |
 | `node test/photos.cjs` | A grab, a crash and a friend on the ground are photographed and hang on the end screen, on four screen sizes |
+| `node test/doors.cjs` | Every house door both ways without going through anybody, kick, run, shut, truck doors beside people, locks of cars |
 | `node test/bench.cjs` | "Test this computer" picks the right level for four made up computers and really draws the city |
 | `node test/menu.cjs` | The menu fits seven screens, from a phone to a TV |
 | `node test/shot.cjs 2 0 out.png 25` | A picture of the game: players, stage, file name, seconds the bot plays before it. Look at it: is it good, real, physically possible? |

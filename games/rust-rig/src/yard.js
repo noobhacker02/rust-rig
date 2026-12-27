@@ -26,6 +26,7 @@ export function startYard(build) {
    o.used = o.isOpen = false;
    o.fuel = o.f0;
    if (o.c) o.c.off = false;
+   G.leaf.reset(o);
   }
  let mine = null;
  ['runner', 'hauler', 'breaker'].forEach((r, i) => {

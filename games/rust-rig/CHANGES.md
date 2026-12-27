@@ -4,6 +4,14 @@ Newest on top, in plain words. Pictures are in `pictures/`.
 
 ## 27 Dec
 
+**Doors are real things.** House doors hang on hinges and swing both ways. Walk against an open one and it gives way. Kick a shut one or run into it and it bursts open, and whoever stands behind it gets it in the face, friends too. The doors of the truck and the cars no longer swing through people, and you can push them shut from outside.
+
+![A friend in a doorway](pictures/2026-12-27-doors.jpg)
+
+**Cars can be locked** like the truck. Raiders then have to beat the door in, which takes them about 6 seconds longer.
+
+**Fixed:** some doors looked open and were shut, a vending machine stood in front of a door, two doors led into a wall (they are nailed shut now).
+
 **Photos on the end screen.** The game takes pictures of the best moments by itself: somebody grabbed, a crash, a friend on the ground, somebody left behind, things only one of you saw. The three best hang on the end screen with a line under each.
 
 ![The end screen](pictures/2026-12-27-photos.jpg)

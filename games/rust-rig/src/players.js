@@ -1396,6 +1396,7 @@ function kickHit(p) {
    }
   }
  n += kickLoose(p, p.x, y, p.z, fx, fz, 1.35, k);
+ n += G.leaf.kick(p, fx, fz, k);
  near(p.z - 2, p.z + 2, w => {
   if (w.brk && w.brk.kind !== 'tree') {
    const dx = (w.box ? clamp(p.x, w.x0, w.x1) : w.x) - p.x,
@@ -2308,6 +2309,18 @@ function stepCarSeat(p, q, d, hit) {
   if (c.fuel <= 0) p.ms = 'No petrol in the tank';
   else if (abs(c.spd) < 1) p.ms = '{use}: get out';
  } else gunHands(p, q, hit);
+ if (c.dr && p.cs < 2) {
+  const D = c.dr;
+  if (abs(c.spd) < 1 && c.fuel > 0 && D.parts.doorL + D.parts.doorR > 0)
+   p.ms = '{use}: get out, {scan}: ' + (D.lock.some(l => l) ? 'unlock the doors' : 'lock the doors');
+  if (hit('scan')) {
+   const l = !D.lock.some(l => l);
+   for (const i of [0, 1]) D.lock[i] = l && D.parts[i ? 'doorR' : 'doorL'] > 0 && D.doorA[i] < 0.05;
+   S.ratchet();
+   S.thud(p.x, p.z, 0.25);
+   note(p, l ? (D.lock.some(l => l) ? 'Doors locked' : 'The doors do not shut') : 'Doors unlocked', 1.6);
+  }
+ }
  if (hit('use') && !p.lock) {
   if (abs(c.spd) < 6) {
    const o = c.toWorld(v1.set(s.out[0], 0, s.out[1]), v1),
@@ -3083,6 +3096,15 @@ function walk(p, q, d, hit) {
    stop = -rn;
    p.vx -= H.nx * rn;
    p.vz -= H.nz * rn;
+  }
+  // at full speed against a shut door: it bursts open and costs some speed
+  if (stop > 4.3 && H.c?.leaf && !H.c.leaf.isOpen) {
+   G.leaf.burst(H.c.leaf, ox, oz, 7);
+   p.vx -= H.nx * stop * 0.45;
+   p.vz -= H.nz * stop * 0.45;
+   p.kick = max(p.kick, 0.4);
+   rumble(p, 160, 0.9);
+   noise(p.x, p.z, 28);
   }
   if (p.sl && stop > 3) {
    p.sl = null;

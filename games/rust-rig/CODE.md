@@ -32,6 +32,7 @@
 | `look.js` `stage.js` `mats.js` `fx.js` `tracks.js` `prints.js` | Light, weather, last steps of the picture. Renderer and quality levels. Surfaces. Smoke, fire, sparks. Tyre and foot marks |
 | `settings.js` `input.js` `shell.html` | Settings, controllers and keys, the page with the menus |
 | `photos.js` | Photos of the best moments for the end screen |
+| `leaves.js` | Doors of houses: hinges, pushing, kicking, slamming. `doors.js` does the same for the truck and the cars |
 | `join.js` | Somebody joins while the others already play |
 | `bench.js` | "Test this computer": how long one picture takes at each level |
 

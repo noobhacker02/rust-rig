@@ -31,6 +31,7 @@ import {HP_, stepHarpoon, drawHarpoon, resetHarpoon} from './harpoon.js';
 import {stepHaul, resetHaul, HAUL} from './haul.js';
 import {stepEvents, resetEvents} from './events.js';
 import {stepDrop, drawDrop, resetDrop, DROP} from './drop.js';
+import {stepLeaves} from './leaves.js';
 import {stepPhotos, shoot, hang, crashed, resetPhotos, album} from './photos.js';
 import {stepDog, drawDog, resetDog, dogInit, DOG} from './dog.js';
 import {stepTrader, drawTrader, resetTraders, traders} from './trader.js';
@@ -59,7 +60,7 @@ import {
  goDown,
  seated
 } from './players.js';
-import {M, stepM, poolInit, noise, spawn, hurtM, TY} from './monsters.js';
+import {M, stepM, poolInit, noise, spawn, hurtM, freeM, TY} from './monsters.js';
 import {smash, stepShards, shards, boom} from './breaks.js';
 import {loadStage, stepStory, radio, objective, NAMES, say} from './story.js';
 import {stepRide, startRide, setRide, lead} from './ride.js';
@@ -631,9 +632,19 @@ G.RA = RA;
 G.CR = CARS;
 DOOR.body = (o, vx, vz, s) => {
  S.thud(o.x, o.z, 1.2);
+ if (P.includes(o)) {
+  // a friend only falls over
+  if (o.safe > 0 || o.mode !== 'foot') return;
+  o.safe = max(o.safe, 1);
+  hurt(o, min(8, s));
+  if (o.mode === 'foot') knock(o, vx * 0.9, 1.6, vz * 0.9, 0.9);
+  return;
+ }
  if (o.t === 'raider') hurtRaider(o, s * 6, vx * 0.9, vz * 0.9, true, 2);
  else hurtM(o, s * 7, vx * 0.9, vz * 0.9, true, 2);
 };
+DOOR.people = () => [P, M, RA];
+DOOR.stands = q => (q.src === undefined ? q.b && !q.on && !q.car && !['off', 'dead', 'rag', 'grab', 'drag', 'board'].includes(q.s) : q.on && q.mode === 'foot');
 DOOR.snd = (n, k, T) => {
  const c = T?.own,
   {x, z} = c ? c.p : TR.p,
@@ -748,6 +759,7 @@ export function tick(raw, inputs) {
   stepShards(d);
   stepThrown(d);
   stepUse(d);
+  stepLeaves(d);
   for (const p of P) if (p.on) stepMeter(p, d);
   stepItems(d);
   G.shake = max(0, G.shake - d * 1.5);
@@ -1749,6 +1761,7 @@ if (location.hash.startsWith('#debug')) {
   goDown,
   hz,
   hurtM,
+  freeM,
   setNight,
   mood,
   boardTruck,
@@ -1758,6 +1771,7 @@ if (location.hash.startsWith('#debug')) {
   },
   joined: () => joined,
   album,
+  INTER: World.INTER,
   goal: () => (G.msgT > 0 && G.msg ? G.msg : objective()),
   SEATS,
   setWeather,

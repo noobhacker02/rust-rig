@@ -6,7 +6,13 @@ const DK = {L: 1.32, X: 1.07, Y: 1.2, Z: -1.08},
  OPEN = 1.24;
 export const NAME = ['doorL', 'doorR'];
 const mem = TR => (TR.hinges ??= [0, 1].map(() => ({v: 0, latch: true, hit: 0, bump: 0})));
-export const DOOR = {OPEN, /** set by main: a door meets somebody */ body() {}, /** the door makes a noise: name, how hard */ snd() {}};
+export const DOOR = {
+ OPEN,
+ /** set by main: a door meets somebody */ body() {},
+ /** the door makes a noise: name, how hard */ snd() {},
+ /** set by main: lists of everybody, and who of them stands on their own feet */ people: () => [],
+ stands: () => false
+};
 export function resetDoors(TR) {
  TR.lock = [false, false];
  for (let i = 0; i < 2; i++) {
@@ -54,6 +60,42 @@ const at = (TR, side, a, l, o) => {
  const k = TR.dk || DK;
  return TR.toWorld(o.set(side * (k.X + sin(a) * l), k.Y, k.Z + cos(a) * l), o);
 };
+/** people beside the car: they push the door, or the door pushes them when a hand holds it or it can not give way. Returns the new angle */
+function people(TR, side, a, LEN, hand, o, v1, d) {
+ for (const l of DOOR.people()) {
+  for (const q of l) {
+   if (abs(q.x - TR.p.x) > 4 || abs(q.z - TR.p.z) > 4 || !DOOR.stands(q)) continue;
+   at(TR, side, a, 0, v1);
+   const hx = v1.x,
+    hz = v1.z;
+   at(TR, side, a, LEN, v1);
+   const lx = (v1.x - hx) / LEN,
+    lz = (v1.z - hz) / LEN,
+    u = (q.x - hx) * lx + (q.z - hz) * lz;
+   if (u < 0.1 || u > LEN + 0.15) continue;
+   // the way the leaf goes when it opens
+   at(TR, side, a + 0.05, LEN, v1);
+   let nx = v1.x - hx - lx * LEN,
+    nz = v1.z - hz - lz * LEN;
+   const e = hypot(nx, nz) || 1;
+   nx /= e;
+   nz /= e;
+   const n = (q.x - hx) * nx + (q.z - hz) * nz,
+    pen = 0.32 - abs(n);
+   if (pen <= 0) continue;
+   const s = n >= 0 ? 1 : -1,
+    b = hand && s > 0 ? a : clamp(a - (s * pen) / u, 0.02, OPEN),
+    rest = pen - abs(b - a) * u;
+   if (b !== a) o.v = clamp((b - a) / d, -3, 3);
+   a = b;
+   if (rest > 0.002) {
+    q.x += nx * s * rest;
+    q.z += nz * s * rest;
+   }
+  }
+ }
+ return a;
+}
 export function stepDoors(TR, d, solid, quiet, v1, gl) {
  const v = TR.v,
   sp = TR.spd,
@@ -122,6 +164,7 @@ export function stepDoors(TR, d, solid, quiet, v1, gl) {
   }
   TR.doorA[i] = a;
   if (w === 1 && o.t > 0 && (o.t -= d) <= 0) TR.door[i] = null;
+  if (!quiet && a > 0.05 && !o.latch) TR.doorA[i] = a = people(TR, side, a, LEN, w === 1, o, v1, d);
   if (quiet || a < 0.18 || o.latch) continue;
   // what it sweeps against: posts, trees, walls, cars and people
   const vv = hypot(v.x, v.z);

@@ -47,10 +47,7 @@ export function scare(p) {
   for (const o of INTER) {
    const e = hypot(o.x - p.x, o.z - p.z);
    if (o.k !== 'door' || !o.isOpen || e < 2.2 || e > 9 || P.some(q => q.on && hypot(q.x - o.x, q.z - o.z) < 1.3)) continue;
-   o.isOpen = false;
-   o.slam = 1;
-   if (o.c) o.c.off = false;
-   S.thud(o.x, o.z, 1.7);
+   G.leaf.slam(o);
    S.metal(o.x, o.z, 0.5);
    S.noise(0.3, 300, 0.8, 0, 'lowpass', 80);
    break;

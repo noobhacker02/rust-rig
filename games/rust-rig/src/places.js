@@ -3818,19 +3818,19 @@ export const I = {
     }
    });
   const cl = q.col(-w / 2, -0.08, w / 2, 0.08, {tall: !o.glass});
-  return use(
+  const it = use(
    q,
    'door',
    0,
    0,
    1,
    1.7,
-   t => {
-    m.rotation.y = (o.dir || 1) * t * 1.65;
-    cl.off = t > 0.5;
-   },
-   {c: cl}
+   () => {},
+   // where it hangs and how wide it is, the rest is in leaves.js
+   {c: cl, dir: o.dir || 1, w, hx: q.wx(-w / 2, 0), hz: q.wz(-w / 2, 0), a: 0, av: 0, to: null, turn: a => (m.rotation.y = a)}
   );
+  cl.leaf = it;
+  return it;
  }
 };
 // ---- walls with real holes in them ----
@@ -3859,7 +3859,7 @@ function deco(q, o, t, trim) {
    const p = o.metal,
     c = o.col,
     it = I.door(q, 0, z, 0, {w: w - 0.15, h: h - 0.08, metal: p, glass: o.glass, col: c, dir: o.dir});
-   if (o.ajar) (it.open(1), (it.ajar = true));
+   if (o.ajar) it.ajar = true;
   }
   return;
  }
@@ -4829,7 +4829,7 @@ function desert() {
   skip(k, -11, 3, PI2);
   car(k, 'pickup', 12.4, 3, 0.3, {lost: 9, use: 1, fuel: 14});
   pole(k, -9.6, 10);
-  I.vending(k, -0.2 + 1.4, 0.5, 0, {on: 1});
+  I.vending(k, -0.45, 0.5, 0, {on: 1});
   k.item('scrap', -6, -9.8, {h: 0.1});
   k.item('can', 6.6, -8.6);
   k.item('ammo', 5.8, -1.6, {h: 1.02});

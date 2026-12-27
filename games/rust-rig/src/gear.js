@@ -1225,14 +1225,13 @@ export function useHere(p, can) {
     };
  if (b) {
   const o = b;
+  if (o.k === 'door' && o.jam) return {k: 'dr', t: 'This door is nailed shut', soft: 1};
   if (o.k === 'door')
    return {
     k: 'dr',
     t: o.isOpen ? '{use}: close the door' : '{use}: open the door',
     do() {
-     o.isOpen = !o.isOpen;
-     S.open?.('door');
-     if (o.c) o.c.off = o.isOpen;
+     G.leaf.use(o, p.x, p.z);
     }
    };
   if (o.k === 'note') return rdNote(p, o);
@@ -1460,6 +1459,7 @@ export function fuelFrom(p, o, t, no) {
 }
 export function stepUse(d) {
  for (const o of INTER) {
+  if (o.turn) continue;
   const t = o.isOpen ? 1 : 0;
   if (o.tv === undefined) o.tv = 0;
   if (abs(o.tv - t) > 0.002) {
@@ -1476,6 +1476,7 @@ export function resetUse(s0) {
    o.used = o.isOpen = false;
    o.fuel = o.f0;
    if (o.c) o.c.off = false;
+   G.leaf.reset(o);
   }
  }
  clearThrown();
