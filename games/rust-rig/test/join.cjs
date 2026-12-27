@@ -145,4 +145,70 @@ L.run(async b => {
  });
  console.log('lost', JSON.stringify(r));
  ok(r.P.length === 2 && r.joined === 'p0,p3' && r.P[1].src === 'p3' && r.mode === 'play', 'another controller does not take over', r);
+
+ // ---- what a helper broke on 27 Dec ----
+ r = await p.evaluate(async () => {
+  PADS[1] = {...PADS[4], index: 1, buttons: PADS[4].buttons.map(() => ({pressed: false, value: 0}))};
+  const out = {};
+  // the driver is changing seat or in somebody's grip
+  for (const m of ['move', 'grab']) {
+   rig.join(['p0']);
+   rig.start(1);
+   rig.G.spawnT = rig.G.raidT = 9999;
+   step(5);
+   rig.P[0].mode = m;
+   await press(1);
+   out[m] = [rig.P[1].mode, rig.P[1].seat];
+  }
+  // a full car that drives: nobody is put on the road
+  rig.join(['p0', 'p1']);
+  rig.start(1);
+  rig.G.spawnT = rig.G.raidT = 9999;
+  const c = rig.addCar('muscle', rig.roadX(420), -420, 0, {fuel: 30});
+  rig.P.slice(0, 2).forEach((q, i) => {
+   Object.assign(q, {mode: 'foot', seat: -1, x: c.p.x + 2, z: c.p.z});
+   rig.enterCar(q, c, i);
+  });
+  c.v.set(0, 0, -20);
+  await press(2);
+  out.full = rig.joined().length;
+  c.v.set(0, 0, 0);
+  await press(2);
+  out.stopped = rig.joined().length;
+  // two at the same moment
+  rig.join(['p0']);
+  rig.start(0);
+  step(5);
+  for (const i of [1, 2]) PADS[i].buttons[0].pressed = true;
+  rig.poll(performance.now());
+  for (const i of [1, 2]) PADS[i].buttons[0].pressed = false;
+  rig.poll(performance.now());
+  await new Promise(r => setTimeout(r, 60));
+  out.both = rig.joined().join();
+  // the end screen: in the next trip, and the trip does not start by itself
+  rig.join(['p0']);
+  rig.start(0);
+  rig.G.finish(false);
+  rig.poll(performance.now() + 9000);
+  await press(1);
+  out.end = [rig.G.mode, rig.joined().join(), document.getElementById('ep').textContent.slice(-34)];
+  // the film: a new friend does not stop it and is there afterwards. A lost controller stops the trip after it
+  rig.join(['p0', 'p3']);
+  rig.startFilm();
+  await press(1);
+  out.film = rig.G.mode;
+  const e = new Event('gamepaddisconnected');
+  e.gamepad = {index: 3};
+  dispatchEvent(e);
+  await press(0);
+  await new Promise(r => setTimeout(r, 60));
+  out.after = [rig.G.mode, rig.joined().join(), document.getElementById('lost').textContent.slice(0, 40)];
+  return out;
+ });
+ console.log('broken before', JSON.stringify(r));
+ ok(r.move[0] === 'seat' && r.grab[0] === 'seat', 'the friend is not in the truck while the driver moves or is grabbed', r);
+ ok(r.full === 2 && r.stopped === 3, 'a full car that drives', r);
+ ok(r.both === 'p0,p1,p2', 'two at the same moment', r);
+ ok(r.end[0] === 'end' && r.end[1] === 'p0,p1' && /next trip/.test(r.end[2]), 'joining on the end screen', r);
+ ok(r.film === 'intro' && r.after[1] === 'p0,p1', 'joining and leaving in the film', r);
 });

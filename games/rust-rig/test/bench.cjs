@@ -51,4 +51,18 @@ L.run(async b => {
  await p.screenshot({path: L.OUT + 'bench_now.png'});
  console.log(JSON.stringify(drawn));
  if (drawn.mode !== 'test' || Math.abs(drawn.s - 1200) > 30) L.fail('it does not test in the city');
+ // leaving in the middle: the level from before. In the middle of a trip it does not start at all
+ const left = await p.evaluate(() => {
+  rig.testPC();
+  dispatchEvent(new KeyboardEvent('keydown', {code: 'Escape'}));
+  const out = {mode: rig.G.mode, set: rig.OPT.q, now: rig.quality?.()};
+  rig.start(1);
+  rig.G.t = 77;
+  rig.pause();
+  rig.testPC();
+  return {...out, trip: [rig.G.mode, rig.G.stage, rig.G.t]};
+ });
+ console.log(JSON.stringify(left));
+ if (left.mode !== 'menu' || left.now !== left.set) L.fail('the level from before does not come back');
+ if (left.trip.join() !== 'pause,1,77') L.fail('the test ended a trip that was running');
 });

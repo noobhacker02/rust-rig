@@ -37,7 +37,7 @@ Claude
 - [x] 1c. **"Test this computer"** in the settings (`src/bench.js`, `test/bench.cjs`): two pictures side by side in the city at s 1200, milliseconds for one picture, at most 12.5. Still open: the numbers of a real computer, the owner's and a friend's
 - [x] 1d. **Join at any time**: on the road, on foot, in a car, in the yard, from the pause screen (`src/join.js`, `test/join.cjs`)
 - [x] 1e. (done 27 Dec: `test/first.cjs`) **A real run as proof:** from the menu through film, yard and gate to the petrol station with one and with four pretend controllers. Red when somebody gets stuck or it takes too long
-- [ ] 1f. **Photos of the best moments** (a scare, a crash, somebody left behind), hung up on the end screen with a line each. Taken from the picture that was drawn anyway, read back only at the end
+- [x] 1f. (done 27 Dec: `src/photos.js`, `test/photos.cjs`) **Photos of the best moments** (a scare, a crash, somebody left behind), hung up on the end screen with a line each. Taken from the picture that was drawn anyway, read back only at the end
 - [ ] 1g. People push loose things and doors. Cars can be locked like the truck (today a raider opens them at the first pull). Hands, arms and legs never pass through things: a test that measures it
 - [ ] 1h. **Everybody has something to do:** the front passenger can repair from inside, the dead come back at every stop, not only after up to 745 m of road
 - [ ] 1i. Calmer picture: less grain on ground, wood and walls, round moon, ammo number off the gun, a colour for each player. The scarf stays visible in the cab (today it is hidden with the rucksack and the neck is bare)

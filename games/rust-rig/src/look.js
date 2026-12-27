@@ -419,6 +419,27 @@ export function buildShaders(n) {
  }
  return Promise.race([p, new Promise(r => setTimeout(r, 20000))]);
 }
+const mCut = new V.ShaderMaterial({
+ depthTest: false,
+ depthWrite: false,
+ uniforms: {t: {value: null}, r: {value: new V.Vector4()}},
+ vertexShader: FV,
+ fragmentShader: 'varying vec2 u;uniform sampler2D t;uniform vec4 r;void main(){gl_FragColor=vec4(texture2D(t,r.xy+u*r.zw).rgb,1.);}'
+});
+/** a piece of view i of the last picture into a small one: around cx, cy (0 to 1), zoom 0.5 is twice as near. Taken without the blood and rain on the glass */
+export function cutView(i, to, cx = 0.5, cy = 0.5, zoom = 1) {
+ const {rect: q, px} = VW[i],
+  a = px[2] / px[3],
+  b = to.width / to.height,
+  kx = min(1, b / a) * zoom,
+  ky = min(1, a / b) * zoom,
+  x = min(max(cx - kx / 2, 0), 1 - kx),
+  y = min(max(cy - ky / 2, 0), 1 - ky);
+ mCut.uniforms.t.value = ld.texture;
+ mCut.uniforms.r.value.set(q.x + q.z * x, q.y + q.w * y, q.z * kx, q.w * ky);
+ pass(mCut, to);
+ ren.setRenderTarget(null);
+}
 export function drawViews(views) {
  if (!G.lookReady || G.building) {
   ren.setRenderTarget(null);

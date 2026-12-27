@@ -4,6 +4,14 @@ Newest on top, in plain words. Pictures are in `pictures/`.
 
 ## 27 Dec
 
+**Photos on the end screen.** The game takes pictures of the best moments by itself: somebody grabbed, a crash, a friend on the ground, somebody left behind, things only one of you saw. The three best hang on the end screen with a line under each.
+
+![The end screen](pictures/2026-12-27-photos.jpg)
+
+**Joining, fixed after a helper tried to break it.** A friend who joins while the driver changes seat no longer lands on the road. Two friends can press at the same moment. Joining works during the film and on the end screen. A full car that drives says "Stop first".
+
+**"Test this computer" no longer ends a running trip,** and leaving it in the middle puts the graphics back.
+
 **The start no longer leaves you without petrol.** A pretend new player played from the menu to the first petrol station, only doing what the screen says. The truck ran dry on the way, every time. Now the line on top says how much petrol you need ("9 of 38 litres"), and two full cans stand in the yard.
 
 **Getting in works when a can stands beside the door.** Look at the door and use means get in. Look down at the can and use means pick it up.

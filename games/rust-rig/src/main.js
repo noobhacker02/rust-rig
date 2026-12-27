@@ -31,6 +31,7 @@ import {HP_, stepHarpoon, drawHarpoon, resetHarpoon} from './harpoon.js';
 import {stepHaul, resetHaul, HAUL} from './haul.js';
 import {stepEvents, resetEvents} from './events.js';
 import {stepDrop, drawDrop, resetDrop, DROP} from './drop.js';
+import {stepPhotos, shoot, hang, crashed, resetPhotos, album} from './photos.js';
 import {stepDog, drawDog, resetDog, dogInit, DOG} from './dog.js';
 import {stepTrader, drawTrader, resetTraders, traders} from './trader.js';
 import {NIGHTS, setNight, nightLamps} from './nights.js';
@@ -88,7 +89,7 @@ import {CARS, stepCars, drawCars, resetCars, addCar, warmCars, fitGun} from './c
 import {torchGlare, hz, RA, stepRaiders, poolRaiders, clearRaiders, spawnRaider, raidCars, stageRaiders, hurtRaider, boardTruck} from './raiders.js';
 import * as World from './world.js';
 import {scare} from './lies.js';
-import {dropIn} from './join.js';
+import {dropIn, noRoom} from './join.js';
 import {startYard, endYard, stepYard, goal} from './yard.js';
 import {beginIntro, stepIntro, end as endIntro, cam as filmCam} from './intro.js';
 import {S} from './sound.js';
@@ -158,6 +159,13 @@ function testLine(q) {
 /** the city with two players, the most work there is on two screens. Low first, then higher while it stays fast */
 function testPC() {
  goPage('test');
+ // the test needs the whole world, a trip that is running would be gone
+ if (G.mode !== 'menu') {
+  $('testt').textContent = 'You are in the middle of a trip. Finish it or go back to the menu, then test there.';
+  $('testl').innerHTML = $('testg').textContent = '';
+  $('testb').hidden = false;
+  return;
+ }
  $('testb').hidden = true;
  if (GPU.soft && !location.hash.startsWith('#debug')) {
   $('testt').textContent =
@@ -206,6 +214,7 @@ function testPC() {
 function endTest() {
  stopBench();
  joined = tests.src;
+ level(OPT.q, 1);
  toMenu();
 }
 const homePage = () => goPage(G.mode === 'pause' ? 'pause' : 'menu');
@@ -253,7 +262,12 @@ function joinSrc(k) {
 }
 /** a controller nobody plays with yet was pressed while a trip is running. It takes the place of a player who lost theirs, or somebody new comes in */
 let coming = '';
-const lost = new Set();
+const lost = new Set(),
+ queue = [];
+const nextIn = () => {
+ const k = queue.shift();
+ if (k && !joined.includes(k)) joinLate(k);
+};
 function joinLate(k) {
  const i = [...lost][0];
  if (i !== undefined) {
@@ -263,7 +277,24 @@ function joinLate(k) {
   held();
   return;
  }
- if (coming || joined.length > 3) return;
+ // two at the same moment, or while the film runs: one after the other
+ if (coming || G.mode === 'intro') {
+  if (!queue.includes(k) && joined.length + queue.length < 4) queue.push(k);
+  return;
+ }
+ if (joined.length > 3) return;
+ // the trip is over: they are in the next one
+ if (G.mode === 'end') {
+  joined.push(k);
+  $('ep').append(` Player ${joined.length} is in the next trip.`);
+  return;
+ }
+ const no = noRoom();
+ if (no) {
+  $('lost').textContent = no;
+  G.say?.(no, 5);
+  return;
+ }
  coming = k;
  const n = joined.length + 1;
  $('lost').textContent = 'Player ' + n + ' joins.';
@@ -271,7 +302,7 @@ function joinLate(k) {
  // the surfaces for one more lamp are built beside the game, so nothing stops
  (QUIET ? Promise.resolve() : build(n)).then(() => {
   coming = '';
-  if ((G.mode !== 'play' && G.mode !== 'pause') || joined.length !== n - 1) return;
+  if ((G.mode !== 'play' && G.mode !== 'pause') || joined.length !== n - 1) return void (queue.length = 0);
   joined.push(k);
   people();
   const p = P[n - 1];
@@ -279,6 +310,7 @@ function joinLate(k) {
   p.rect = {x: 0, y: 0, w: 1, h: 1, new: true};
   held();
   size();
+  nextIn();
  });
 }
 World.setFog?.(scene.fog);
@@ -329,7 +361,11 @@ G.onTrip = () => {
 };
 /** k: where the trip starts. again: from there once more. watch: only the film, then back to the menu */
 function start(k, again, watch) {
+ // whoever still has no controller after the last trip is not in this one
+ if (lost.size) joined = joined.filter((_, i) => !lost.has(i));
+ if (!joined.length) joined = ['km'];
  lost.clear();
+ queue.length = 0;
  S.init();
  people();
  TR.onGhostEnd();
@@ -351,7 +387,8 @@ function start(k, again, watch) {
  G.fires.push(...FIRES.map(f => ({...f})));
  const film = watch || (k === 0 && !again && (OPT.intro === 2 || (OPT.intro === 1 && !seen)));
  G.mode = film ? 'intro' : 'play';
- for (const i of ['menu', 'trip', 'set', 'ctl', 'end', 'pause']) $(i).hidden = true;
+ for (const i of ['menu', 'trip', 'set', 'ctl', 'end', 'pause', 'pics']) $(i).hidden = true;
+ resetPhotos();
  $('goal').style.opacity = 0;
  clearTimeout(goalT);
  if (film) {
@@ -366,6 +403,8 @@ function start(k, again, watch) {
    lock();
    size();
    if (!G.yard) G.onTrip();
+   if (lost.size) pause(gone([...lost][0]));
+   nextIn();
   });
  } else if (k === 0 && !again && !G.yard) G.onTrip();
  document.body.classList.remove('pz');
@@ -390,6 +429,7 @@ const lock = () => {
    document.exitPointerLock?.();
   } catch {}
  };
+const gone = i => `Player ${i + 1} lost their controller. Plug it back in or press a button on another one, then continue.`;
 function pause(why = '') {
  if (G.mode !== 'play') return;
  $('lost').textContent = why;
@@ -421,7 +461,7 @@ function toMenu() {
  G.fires.push(...FIRES.map(f => ({...f})));
  document.body.classList.remove('pz');
  $('menu').hidden = false;
- for (const i of ['end', 'pause', 'trip', 'set', 'ctl', 'test', 'obj', 'hud']) $(i).hidden = i !== 'hud' ? true : false;
+ for (const i of ['end', 'pics', 'pause', 'trip', 'set', 'ctl', 'test', 'obj', 'hud']) $(i).hidden = i !== 'hud' ? true : false;
  $('fade').style.opacity = 0;
  unlock();
  S.engine(false, 0);
@@ -512,6 +552,8 @@ G.finish = won => {
  $('again').textContent = won ? (was < NIGHTS.length ? 'Drive the next night' : 'Drive again') : 'Try again';
  $('again').onclick = () => start(won ? 0 : G.stage, !won);
  $('end').hidden = false;
+ hang($('pics'));
+ $('obj').hidden = true;
  S.engine(false, 0);
  for (const k of ['wind', 'rain', 'roll', 'fire', 'radio']) S.set(k, 0);
 };
@@ -520,6 +562,7 @@ Object.assign(TR.ev, {
  crash(v, p) {
   S.metal(p.x, p.z, min(1.8, v / 6));
   G.shake = max(G.shake, min(1, v / 9));
+  crashed(v);
   noise(p.x, p.z, 40);
   for (const q of live())
    if (q.seat >= 0) {
@@ -695,6 +738,7 @@ export function tick(raw, inputs) {
    stepEvents(d);
   }
   (stepTracks(), stepPrints(P));
+  stepPhotos();
   stepLog(d);
   if (!calm) stepRaiders(d);
   stepCars(d);
@@ -1310,9 +1354,8 @@ export function render(n, d) {
    S.noise(0.22, 1100, min(0.16, sl * 0.09) * muff, 0, 'bandpass', 800);
   }
  }
- const vw = vis
-  .filter(ps => ps[0].rect.w > 0.02 && ps[0].rect.h > 0.02)
-  .map(ps => {
+ const seen = vis.filter(ps => ps[0].rect.w > 0.02 && ps[0].rect.h > 0.02),
+  vw = seen.map(ps => {
    const r = ps[0].rect,
     cam = cabView(ps);
    cam.aspect = max(0.2, (r.w * W0) / (r.h * H0));
@@ -1361,6 +1404,7 @@ export function render(n, d) {
   });
  if (vw.length) {
   drawViews(vw);
+  shoot(seen, vw);
   for (const m of inHead) m.visible = true;
   inHead.length = 0;
  }
@@ -1432,7 +1476,7 @@ function poll() {
    },
    on = q => o[q] && !w[q];
   was[k] = o;
-  if ((G.mode === 'play' || G.mode === 'pause') && !joined.includes(k)) {
+  if (['play', 'pause', 'intro', 'end'].includes(G.mode) && !joined.includes(k)) {
    if (on('any') && !w.any) joinLate(k);
    continue;
   }
@@ -1455,6 +1499,11 @@ function poll() {
    continue;
   }
   if ((G.mode === 'end' && last - endT < 1300) || !pn) continue;
+  if (G.mode === 'test') {
+   // any of the usual ways out
+   if (on('b') || on('st')) endTest();
+   continue;
+  }
   if (!pf || !pn.contains(pf)) pick_(pn.querySelector('.go'));
   if (o.x || o.y) {
    if (o.x !== w.x || o.y !== w.y || last > o.t) {
@@ -1517,7 +1566,7 @@ function loop(n) {
  requestAnimationFrame(loop);
 }
 $('go').onclick = () => start(stage);
-$('testb').onclick = () => (G.mode === 'test' ? endTest() : goPage('menu'));
+$('testb').onclick = () => (G.mode === 'test' ? endTest() : homePage());
 $('watch').onclick = () => start(0, false, true);
 $('bld').onclick = e => {
  const b = e.target.closest('button');
@@ -1584,6 +1633,10 @@ addEventListener('keydown', e => {
   if (!e.repeat) endIntro();
   return;
  }
+ if (G.mode === 'test') {
+  if (e.code === 'Escape') endTest();
+  return;
+ }
  if (G.mode === 'menu') {
   if (PHONE && !hasKeys) {
    hasKeys = true;
@@ -1647,8 +1700,8 @@ addEventListener('gamepaddisconnected', e => {
  const i = joined.indexOf('p' + e.gamepad?.index);
  delete was['p' + e.gamepad?.index];
  if (i < 0) return;
- if (G.mode === 'play' || G.mode === 'pause') lost.add(i);
- if (G.mode === 'play') pause(`Player ${i + 1} lost their controller. Plug it back in or press a button on another one, then continue.`);
+ if (G.mode !== 'menu' && G.mode !== 'test') lost.add(i);
+ if (G.mode === 'play') pause(gone(i));
  else if (G.mode === 'menu' && joined.length > 1) {
   joined.splice(i, 1);
   menu();
@@ -1704,6 +1757,7 @@ if (location.hash.startsWith('#debug')) {
    poll();
   },
   joined: () => joined,
+  album,
   goal: () => (G.msgT > 0 && G.msg ? G.msg : objective()),
   SEATS,
   setWeather,
@@ -1712,6 +1766,7 @@ if (location.hash.startsWith('#debug')) {
   CH,
   resetChase,
   grab: startGrab,
+  hurt,
   bag,
   heal,
   scare,
@@ -1779,6 +1834,8 @@ if (location.hash.startsWith('#debug')) {
   tests,
   OPT,
   testPC,
+  quality: () => qual,
+  pause,
   get vis() {
    return vis;
   }

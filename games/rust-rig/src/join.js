@@ -5,12 +5,20 @@ import {TR} from './truck.js';
 import {P, live, resetPlayer, enterCar, seatFree} from './players.js';
 import {kitOf, note} from './gear.js';
 const foot = (p, x, z, yaw, y) => Object.assign(p, {mode: 'foot', seat: -1, x, z, y, yaw, wyaw: yaw, pitch: 0, vx: 0, vz: 0, lock: true});
+/** in the truck, also while climbing to another seat or in somebody's grip */
+const inTruck = q => q.seat >= 0 && q.mode !== 'foot' && q.mode !== 'car' && q.mode !== 'dead';
+/** everybody drives away in a full car: whoever came now would stand alone on the road. Says why not, or nothing */
+export function noRoom() {
+ const L = live();
+ if (!L.length || L.some(q => q.mode !== 'car') || L.some(q => q.car && q.car.seats.some((_, k) => !q.car.who[k]))) return '';
+ return hypot(L[0].car.v.x, L[0].car.v.z) > 3 ? 'The car is full. Stop first, then press again' : '';
+}
 /** puts a player who has just been made into the trip that is running */
 export function dropIn(p) {
  const L = live().filter(q => q !== p),
   f = L.find(q => q.mode === 'foot') || L[0];
  kitOf(p, !!G.yard?.new);
- const seat = L.some(q => q.mode === 'seat') ? seatFree() : undefined;
+ const seat = L.some(inTruck) ? seatFree() : undefined;
  resetPlayer(p, seat ?? 0);
  hello(p);
  // the friends have a car: reset has already found a seat in it
