@@ -719,6 +719,7 @@ export const live = () => P.filter(p => p.on && p.mode !== 'dead'),
 export const seatP = i => P.find(p => p.on && p.seat === i && (p.mode === 'seat' || p.mode === 'move' || p.mode === 'grab'));
 export function resetPlayer(p, seat) {
  unfoot(p);
+ G.endLies(p);
  Object.assign(p, {
   mode: 'seat',
   seat,
@@ -1475,7 +1476,8 @@ function endGrab(p, won) {
  if (m.s === 'grab') {
   if (won) {
    // the first one of a trip gets its teeth in, also when it is shaken off: this is how everybody learns about bites
-   if (!G.bitten && m.t !== 'raider') biteP(p);
+   // Whoever held still for the watcher did everything right and stays well
+   if (!G.bitten && m.t !== 'raider' && g.k !== 'still') biteP(p);
    m.hp = max(1, m.hp - (g.k === 'seat' ? 60 : 35));
    const a = atan2(-(m.x - p.x), -(m.z - p.z));
    if (g.k === 'still') freeM(m, true);

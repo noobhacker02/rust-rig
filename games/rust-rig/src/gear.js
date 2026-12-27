@@ -936,9 +936,7 @@ export function stepHeal(p, d) {
    p.rads = max(0, p.rads - HEAL[h.k][2]);
    if (h.k === 'antidote') {
     p.bite = 0;
-    p.pg = p.wr = p.wf = 0;
-    p.phan.show(false);
-    p.wrong.show(false);
+    G.endLies(p);
    }
    note(p, {antidote: 'Your head clears. What you see is real', bandage: 'Bandaged', medkit: 'Patched up', food: 'That helped'}[h.k]);
   }
@@ -1508,6 +1506,18 @@ export function save() {
  } catch {}
 }
 export const keptRide = () => kept?.ride || null;
+/** what a player has on and carries at the start of a trip. bare: only a wrench, the yard has the rest */
+export function kitOf(p, bare) {
+ const wq = kept?.wear?.[p.i];
+ if (wq && (wq.c !== p.wear.c || wq.h !== p.wear.h || wq.col !== p.wear.col) && wq.c < 4 && wq.h < 7 && wq.col < 8) G.dress(p, wq);
+ const g = kept?.guns?.[p.i];
+ p.guns = g?.length ? g.filter(q => WPN[q.id]).map(q => ({...q})) : starter();
+ if (!p.guns.length) p.guns = starter();
+ p.gi = 0;
+ p.menu = null;
+ p.hl = null;
+ if (bare) p.guns = [newGun('wrench')];
+}
 export function loadKit() {
  Object.assign(bag, EMPTY, kept?.bag || {});
  delete bag.petrol;
@@ -1519,16 +1529,7 @@ export function loadKit() {
  TR.setEngine(kept?.eng || 'old');
  TR.setLook({paint: 0, front: 0, back: 0, ...kept?.look});
  TR.hot = false;
- for (const p of P) {
-  const wq = kept?.wear?.[p.i];
-  if (wq && (wq.c !== p.wear.c || wq.h !== p.wear.h || wq.col !== p.wear.col) && wq.c < 4 && wq.h < 7 && wq.col < 8) G.dress(p, wq);
-  const g = kept?.guns?.[p.i];
-  p.guns = g?.length ? g.filter(q => WPN[q.id]).map(q => ({...q})) : starter();
-  if (!p.guns.length) p.guns = starter();
-  p.gi = 0;
-  p.menu = null;
-  p.hl = null;
- }
+ for (const p of P) kitOf(p);
  setMount(TR.up?.mount || 0);
 }
 /** What a trip starts with at least: more for more people, and a second gun in the later areas. Never takes anything away */

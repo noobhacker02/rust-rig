@@ -65,10 +65,30 @@ import {stepRide, startRide, setRide, lead} from './ride.js';
 TR.onGhostEnd = () => setRide(null);
 import {stepSides} from './sides.js';
 import {stepWrecks, WR} from './wrecks.js';
-import {bag, words, WPN, curGun, magOf, page, stepThrown, stepUse, save as saveKit, loadKit, wipeKit, hasKit, mount, setMount, TH, supply} from './gear.js';
+import {
+ heal,
+ bag,
+ words,
+ WPN,
+ curGun,
+ magOf,
+ page,
+ stepThrown,
+ stepUse,
+ save as saveKit,
+ loadKit,
+ wipeKit,
+ hasKit,
+ mount,
+ setMount,
+ TH,
+ supply
+} from './gear.js';
 import {CARS, stepCars, drawCars, resetCars, addCar, warmCars, fitGun} from './cars.js';
 import {torchGlare, hz, RA, stepRaiders, poolRaiders, clearRaiders, spawnRaider, raidCars, stageRaiders, hurtRaider, boardTruck} from './raiders.js';
 import * as World from './world.js';
+import {scare} from './lies.js';
+import {dropIn} from './join.js';
 import {startYard, endYard, stepYard, goal} from './yard.js';
 import {beginIntro, stepIntro, end as endIntro, cam as filmCam} from './intro.js';
 import {S} from './sound.js';
@@ -231,6 +251,36 @@ function joinSrc(k) {
  } else if (joined.length < 4) joined.push(k);
  menu();
 }
+/** a controller nobody plays with yet was pressed while a trip is running. It takes the place of a player who lost theirs, or somebody new comes in */
+let coming = '';
+const lost = new Set();
+function joinLate(k) {
+ const i = [...lost][0];
+ if (i !== undefined) {
+  lost.delete(i);
+  joined[i] = P[i].src = k;
+  $('lost').textContent = 'Player ' + (i + 1) + ' has a controller again.';
+  held();
+  return;
+ }
+ if (coming || joined.length > 3) return;
+ coming = k;
+ const n = joined.length + 1;
+ $('lost').textContent = 'Player ' + n + ' joins.';
+ G.say?.('Player ' + n + ' is coming', 4);
+ // the surfaces for one more lamp are built beside the game, so nothing stops
+ (QUIET ? Promise.resolve() : build(n)).then(() => {
+  coming = '';
+  if ((G.mode !== 'play' && G.mode !== 'pause') || joined.length !== n - 1) return;
+  joined.push(k);
+  people();
+  const p = P[n - 1];
+  dropIn(p);
+  p.rect = {x: 0, y: 0, w: 1, h: 1, new: true};
+  held();
+  size();
+ });
+}
 World.setFog?.(scene.fog);
 let roofT = 0;
 setTimeout(warmCars, 400);
@@ -279,6 +329,7 @@ G.onTrip = () => {
 };
 /** k: where the trip starts. again: from there once more. watch: only the film, then back to the menu */
 function start(k, again, watch) {
+ lost.clear();
  S.init();
  people();
  TR.onGhostEnd();
@@ -698,6 +749,8 @@ const LAY = [
  ]
 ];
 let vis = [];
+/** two or more people who are alive share this picture, so it may be wider */
+const many = ps => ps.filter(p => p.mode !== 'dead').length > 1;
 function layout(d) {
  const g = groups(),
   L = LAY[g.length] || LAY[4],
@@ -707,8 +760,8 @@ function layout(d) {
   const p = ps[0];
   let [x, y, w, h] = L[i];
   if ((tall || OPT.split) && g.length === 2) [x, y, w, h] = [0, i * 0.5, 1, 0.5];
-  else if (g.length === 2 && g[0].length > 1 !== g[1].length > 1) {
-   const k = g[0].length > 1 ? 0.6 : 0.4;
+  else if (g.length === 2 && many(g[0]) !== many(g[1])) {
+   const k = many(g[0]) ? 0.6 : 0.4;
    x = i ? k : 0;
    w = i ? 1 - k : k;
   }
@@ -827,7 +880,10 @@ function hud() {
   v.style.height = r.h * 100 + '%';
   v.style.setProperty('--z', ((clamp(min((r.w * W0) / 640, (r.h * H0) / 360), 0.55, 1.5) * OPT.text) / 100).toFixed(2));
   const c = v.children,
-   p = ps.find(q => q.ms) || ps[0],
+   // a dead friend looks on in this picture: health and petrol still belong to somebody alive
+   up = ps.filter(q => q.mode !== 'dead'),
+   p = up.find(q => q.ms) || up[0] || ps[0],
+   told = p.ms ? p : ps.find(q => q.ms) || p,
    fmt = keyed;
   const set = (e, t) => {
    if (e.tx !== t) {
@@ -836,7 +892,7 @@ function hud() {
    }
   };
   c[0].hidden = !((p.mode === 'foot' || (p.mode === 'seat' && p.seat > 1) || (p.mode === 'car' && p.cs > 0)) && !p.gr && !p.menu && !p.scan);
-  set(c[1], p.gr ? '' : fmt(p, p.ms || ''));
+  set(c[1], p.gr ? '' : fmt(told, told.ms || ''));
   c[1].className = p.mode === 'seat' || p.mode === 'car' ? 'say low' : 'say';
   if (p.menu) set(c[1], '');
   c[2].hidden = !(p.show > 0);
@@ -1376,8 +1432,12 @@ function poll() {
    },
    on = q => o[q] && !w[q];
   was[k] = o;
+  if ((G.mode === 'play' || G.mode === 'pause') && !joined.includes(k)) {
+   if (on('any') && !w.any) joinLate(k);
+   continue;
+  }
   if (G.mode === 'play') {
-   if (on('st') && joined.includes(k)) pause();
+   if (on('st')) pause();
    continue;
   }
   if (G.mode === 'intro') {
@@ -1536,6 +1596,7 @@ addEventListener('keydown', e => {
   if (/^Arrow/.test(e.code) && e.target === document.body) joinSrc('ar');
   return;
  }
+ if (G.mode === 'pause' && e.code === 'KeyE' && !joined.includes('km')) return joinLate('km');
  if (e.code === 'Escape' || e.code === 'KeyP') {
   G.mode === 'pause' && $('pause').hidden ? homePage() : G.mode === 'play' ? pause() : G.mode === 'pause' && resume();
   return;
@@ -1577,7 +1638,8 @@ addEventListener('mouseup', e => {
  if (e.button === 2) mouse.r = false;
 });
 addEventListener('contextmenu', e => G.mode === 'play' && e.preventDefault());
-addEventListener('gamepadconnected', () => {
+addEventListener('gamepadconnected', e => {
+ lost.delete(joined.indexOf('p' + e.gamepad?.index));
  menu();
  $('lost').textContent = '';
 });
@@ -1585,7 +1647,8 @@ addEventListener('gamepaddisconnected', e => {
  const i = joined.indexOf('p' + e.gamepad?.index);
  delete was['p' + e.gamepad?.index];
  if (i < 0) return;
- if (G.mode === 'play') pause(`Player ${i + 1} lost their controller. Plug it back in, then continue.`);
+ if (G.mode === 'play' || G.mode === 'pause') lost.add(i);
+ if (G.mode === 'play') pause(`Player ${i + 1} lost their controller. Plug it back in or press a button on another one, then continue.`);
  else if (G.mode === 'menu' && joined.length > 1) {
   joined.splice(i, 1);
   menu();
@@ -1649,6 +1712,8 @@ if (location.hash.startsWith('#debug')) {
   resetChase,
   grab: startGrab,
   bag,
+  heal,
+  scare,
   CARS,
   RA,
   World,

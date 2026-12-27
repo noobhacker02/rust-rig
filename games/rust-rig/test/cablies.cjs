@@ -72,9 +72,26 @@ L.run(async b => {
   P[0].hid = 0.5;
   step(40);
   out.right = !P[0].wrong.mesh.visible && !!(P[0].cam.layers.mask & (1 << 6));
+  // cured in the middle of it: the friend is there at once
+  P[0].wr = 5;
+  step(6);
+  rig.bag.antidote = 1;
+  rig.heal(P[0], 'antidote');
+  step(150);
+  out.cure = [P[0].bite, P[0].wrong.mesh.visible, !!(P[0].cam.layers.mask & (1 << 6))].join();
+  // alone in the truck, the first lie after a bite: it has to be seen
+  P[1].on = false;
+  P[0].bite = 0.4;
+  P[0].lie1 = true;
+  rig.scare(P[0]);
+  step(80);
+  out.alone = sees(0, P[0].wrong);
+  P[0].wf = 0;
+  P[0].wrong.show(false);
+  P[1].on = true;
   P[0].bite = 0;
   // the first real grab of a trip leaves a bite, also when it is shaken off. The second one does not
-  const grab = () => {
+  const grab = (k = 'match') => {
    const q = P[0],
     m = rig.spawn('runner', q.x + 1, q.z - 1, 0, 'hunt', {});
    step(1); // it gets its body
@@ -82,7 +99,7 @@ L.run(async b => {
    q.gr = null;
    q.mv = null;
    q.y = rig.ground(q.x, q.z);
-   if (!rig.grab(q, m, 'match')) throw Error('no grab: ' + [q.on, !!m.b, q.mode, q.y]);
+   if (!rig.grab(q, m, k)) throw Error('no grab: ' + [q.on, !!m.b, q.mode, q.y]);
    q.gr.n = 1;
    step(2);
    m.s = 'off';
@@ -95,6 +112,8 @@ L.run(async b => {
   P[0].x = rig.roadX(300) + 2;
   P[0].z = -300;
   step(5);
+  P[0].safe = P[0].gcd = 0;
+  out.still = grab('still');
   P[0].safe = P[0].gcd = 0;
   out.first = grab();
   P[0].safe = P[0].gcd = 0;
@@ -118,6 +137,9 @@ L.run(async b => {
  if (!r.wrong) L.fail('the friend never looked wrong');
  if (!r.right) L.fail('the friend stays invisible after the lie');
  if (r.cured !== 1) L.fail('cured, but the picture stays torn');
+ if (r.cure !== '0,false,true') L.fail('cured during a lie, and the friend is not back: ' + r.cure);
+ if (r.alone < 4) L.fail('alone in the truck, and the first lie cannot be seen: ' + r.alone);
+ if (r.still) L.fail('held still for the watcher, and was bitten all the same');
  if (!r.first) L.fail('the first grab of the trip left no bite');
  if (r.second) L.fail('a grab that was shaken off should bite only once');
 });

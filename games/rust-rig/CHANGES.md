@@ -4,6 +4,10 @@ Newest on top, in plain words. Pictures are in `pictures/`.
 
 ## 27 Dec
 
+**Friends can join at any time.** Press any button on another controller while the trip is running, or on the pause screen. The new player gets a free seat in the truck or the car, stands next to a friend, or starts in the yard. When a controller dies, a button on another one takes over.
+
+![Three friends joined on the road](pictures/2026-12-27-join.jpg)
+
 **"Test this computer"** in Settings, Picture. The game draws the heaviest street in the city for two players, starts at Low and goes up as long as it stays fast. Then it sets the best level by itself and shows how long one picture takes.
 
 ![The test](pictures/2026-12-27-test-computer.jpg)
@@ -16,7 +20,7 @@ Newest on top, in plain words. Pictures are in `pictures/`.
 
 **The first infected that grabs somebody always bites,** also when you shake it off. That is how everybody learns about bites. After that only the ones you lose against.
 
-**Fixed:** a friend who had looked wrong for a while could stay invisible afterwards.
+**Fixed after a helper tried to break it:** a friend who had looked wrong could stay invisible, also after an antidote. Alone in the truck, the thing sat where you could not see it. Holding still for the watcher is always safe. A dead friend no longer hides the driver's health and petrol.
 
 **The menu fits every screen.** From a phone to a big TV, nothing is cut off any more. A phone says that you need a controller or a keyboard, and it can watch the film. On a TV the words are bigger, so you can read them from the couch.
 

@@ -21,7 +21,8 @@ export function scare(p) {
  if (p.bite) {
   if (out) a.push('behind', 'rustle');
   if (p.mode === 'seat' && p.seat < 2) a.push('knock', 'face', 'face');
-  a.push('whisper', 'phantom', 'phantom', 'friend');
+  a.push('whisper', 'phantom', 'phantom');
+  if (nearFriend(p)) a.push('friend');
  }
  if (out && !M.some(q => realNear(p, q)) && abs(TR.spd) < 1) a.push('dash');
  const B = foot && inside(p.x, p.z);
@@ -32,12 +33,14 @@ export function scare(p) {
  }
  // the first lie after a bite is one that nobody can miss: the friend next to you is one of them, or somebody climbs up to the windscreen
  let k = pick(a);
- if (p.bite && p.lie1) {
+ const first = p.bite && p.lie1;
+ if (first) {
   const o = nearFriend(p);
-  if (foot ? o && hypot(o.x - p.x, o.z - p.z) < 12 : p.mode === 'seat' && p.seat < 2) {
-   k = foot ? 'friend' : 'face';
-   p.lie1 = false;
-  }
+  if (p.mode === 'seat' && p.seat < 2) k = 'face';
+  else if (o && hypot(o.x - p.x, o.z - p.z) < 12) k = 'friend';
+  // nobody near: one of them runs at you
+  else k = 'phantom';
+  p.lie1 = false;
  }
  // a door slams somewhere in the house and the lamps stutter
  if (k === 'slam') {
@@ -91,7 +94,7 @@ export function scare(p) {
    }, q)
   );
  } else if (k === 'phantom') {
-  const r = p.wyaw + (rnd() - 0.5) * 0.8,
+  const r = p.wyaw + (rnd() - 0.5) * (first ? 0.3 : 0.8),
    e = 9 + rnd() * 6,
    x = p.head.x - sin(r) * e,
    z = p.head.z - cos(r) * e;
@@ -102,6 +105,10 @@ export function scare(p) {
    p.face1 = false;
    p.pr0 = rnd() < 0.6;
    if (p.pr0) S.scream(x, z, 1.1);
+  } else if (first) {
+   /* a wall in the way: try again soon */ p.lie1 = true;
+   p.calm = 1.5;
+   return;
   }
  } else if (k === 'friend') p.wr = 5;
  else if (k === 'face') p.wf = FACE;
@@ -126,6 +133,15 @@ const nearFriend = p => {
  return b;
 };
 const realNear = (p, q) => q.b && (q.s === 'hunt' || q.s === 'stalk') && q.t !== 'brute' && hypot(q.x - p.x, q.z - p.z) < 30;
+/** everything back to how it is: cured, or a new start. The friend who looked wrong is seen again */
+G.endLies = p => {
+ p.pg = p.wr = p.wf = p.beh = 0;
+ p.wfs = false;
+ p.phan?.show(false);
+ p.wrong?.show(false);
+ if (p.fakeOf !== undefined) p.cam.layers.enable(5 + p.fakeOf);
+ p.fakeOf = undefined;
+};
 /** once per frame for every player: what only this player's screen shows. p.wr: a friend looks wrong, p.wf: a face in the cab, p.beh: turn round and it is there */
 export function stepLies(p, d) {
  if (p.wr > 0) {
@@ -145,38 +161,33 @@ export function stepLies(p, d) {
    p.fakeOf = undefined;
   }
  }
- // someone sits beside you, or looks in through the windscreen
+ // something looks in through the windscreen
  else if (p.wf > 0) {
   p.wf -= d;
   if (p.mode !== 'seat' || p.seat > 1) {
    p.wf = 0;
   } else {
-   const o = p.seat ? 0 : 1,
-    emp = !P.some(q => q.on && q.seat === o);
-   if (emp) p.wrong.anim({x: SEATS[o].x, y: SEATS[o].y - 0.1, z: SEATS[o].z, yaw: 0, sit: true, headYaw: p.seat ? -1.5 : 1.5, jaw: 0.2, mat: TR.g.matrixWorld});
-   else {
-    // it comes up over the front, lies on the bonnet and puts both hands on the glass right in front of you
-    const t = FACE - p.wf,
-     u = smooth(0, 0.7, t),
-     x = SEATS[p.seat].x * 0.8,
-     on = t > 0.65;
-    p.wrong.anim({
-     x,
-     y: lerp(1.2, 1.57, smooth(0, 0.45, t)),
-     z: lerp(-3.3, -1.78, u),
-     yaw: PI,
-     crawl: true,
-     palm: true,
-     spd: on ? 0 : 2,
-     ph: t * 13,
-     headPitch: 0.25,
-     headRoll: 0.5 * smooth(0.9, 1.5, t),
-     jaw: 0.25 + 0.75 * smooth(1, 1.4, t),
-     mat: TR.g.matrixWorld,
-     handL: on ? v.set(x + 0.27, 1.98, -1.27) : null,
-     handR: on ? v2.set(x - 0.25, 2.07, -1.25) : null
-    });
-   }
+   // it comes up over the front, lies on the bonnet and puts both hands on the glass right in front of you
+   const t = FACE - p.wf,
+    u = smooth(0, 0.7, t),
+    x = SEATS[p.seat].x * 0.8,
+    on = t > 0.65;
+   p.wrong.anim({
+    x,
+    y: lerp(1.2, 1.57, smooth(0, 0.45, t)),
+    z: lerp(-3.3, -1.78, u),
+    yaw: PI,
+    crawl: true,
+    palm: true,
+    spd: on ? 0 : 2,
+    ph: t * 13,
+    headPitch: 0.25,
+    headRoll: 0.5 * smooth(0.9, 1.5, t),
+    jaw: 0.25 + 0.75 * smooth(1, 1.4, t),
+    mat: TR.g.matrixWorld,
+    handL: on ? v.set(x + 0.27, 1.98, -1.27) : null,
+    handR: on ? v2.set(x - 0.25, 2.07, -1.25) : null
+   });
    p.wrong.show(p.wf > 0);
    if (!p.wfs) {
     p.wfs = true;

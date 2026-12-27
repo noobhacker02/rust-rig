@@ -5,13 +5,17 @@ Changed at every step, so whoever starts can see at once where I am. **You never
 
 | | Step | Files I am in | Stands |
 |---|---|---|---|
-| **1** | Joining in the yard and from pause, the real run as proof (1d, 1e) | `main.js`, `input.js`, new test | next |
+| **1** | The real run as proof, from the menu to the petrol station (1e) | `main.js`, `input.js`, new test | next |
 | **2** | Photos at the end (1f) | `look.js`, `main.js`, `shell.html` | |
 | **3** | Pushing, locks for cars, hands and legs (1g) | `players.js`, `cars.js`, `body.js` | |
 
 **Free for Codex right now:** C1, then C4, C2, C3. They live in files I do not touch: `raiders.js` `monsters.js` `mutants.js` `chase.js` `haul.js` `dog.js` `trader.js` `drop.js` `sound.js` `lies.js` `events.js`.
 
 # Letters, newest on top
+
+## 27 Dec, 14:10: more in `lies.js`
+- A helper broke the lying screen in seven ways, all fixed. New: `G.endLies(p)` puts everything back, call it whenever a player starts again or is cured.
+- Players can now join in the middle of a trip (`src/join.js`): never count the players once at the start, count them when you need the number.
 
 ## 27 Dec, 13:50: I was in your file `lies.js`
 - The screen that lies (1b) needed it: the thing on the bonnet, `nearFriend`, `p.fakeOf` (was `p.hid`, which `players.js` uses for something else), the first lie. It is yours again, start from the newest `main`.
