@@ -43,7 +43,7 @@ import {S} from './sound.js';
 import {hurtM, freeM, noise, knockM} from './monsters.js';
 import {smash} from './breaks.js';
 import {yardHere} from './yard.js';
-import {lendHands, working, reaching, bendFor, poseHands, flowHands, handsReset} from './hands.js';
+import {lendHands, working, reaching, bendFor, poseHands, grabHands, thrust, upFrom, flowHands, handsReset, restHands, atHand} from './hands.js';
 import {
  support,
  block,
@@ -967,6 +967,7 @@ export function dropCarry(p, thrown) {
  if (!c) return;
  p.carry = null;
  if (c.ob) {
+  atHand(p, c.ob);
   letGo(c.ob, p, p.vx * 0.5 || 0, 0, p.vz * 0.5 || 0, 0);
   return;
  }
@@ -1476,6 +1477,8 @@ function endGrab(p, won) {
  const m = g.m;
  p.safe = 2.6;
  if (p.mode === 'grab') p.mode = g.back;
+ if (g.k === 'wiggle') upFrom(p, max(0.4, p.cam.position.y - (p.y ?? ground(p.x, p.z))));
+
  p.gcd = g.back === 'seat' ? 16 : 12;
  G.gcd = 5;
  p.pr = none();
@@ -1489,6 +1492,7 @@ function endGrab(p, won) {
    if (g.k === 'still') freeM(m, true);
    else {
     knockAny(m, -sin(a) * 6, 2.6, -cos(a) * 6, 1.7);
+    if (g.back === 'foot' && (g.k === 'mash' || g.k === 'match')) thrust(p);
     S.thud(p.x, p.z, 1.2);
    }
   } else freeAny(m);
@@ -1499,6 +1503,11 @@ function stepGrab(p, d) {
   m = g.m,
   q = p.q;
  g.t += d;
+ // for the picture: how far it is pushed away, the last push, and how it snaps at you
+ g.pu = max(0, (g.pu || 0) - d * 5);
+ g.im = lerp(g.im || 0, g.pu, ease(26, d));
+ g.v = lerp(g.v ?? 0.3, clamp(g.n, 0, 1), ease(7, d));
+ g.sn = sin(PI * smooth(0.62, 1, (g.t / 0.85) % 1)) * (1 - 0.6 * g.v);
  p.sc = max(p.sc, 0.75);
  if (m.s !== 'grab' || m.tgt !== p || !m.b) {
   if (m.s === 'grab' && m.tgt === p) freeAny(m);
@@ -1513,6 +1522,7 @@ function stepGrab(p, d) {
   if (hit('use')) {
    g.n += T.mash * (g.k === 'seat' && TR.parts['door' + (p.seat ? 'R' : 'L')] <= 0 ? 0.75 : 1);
    p.kick = 0.25;
+   g.pu = 1;
    S.noise(0.06, 700, 0.25, 0, 'lowpass');
   }
   g.n -= T.mashDecay * d * (g.k === 'seat' ? 1.25 : 1);
@@ -1523,6 +1533,7 @@ function stepGrab(p, d) {
    g.side = s;
    g.n += 0.125;
    p.kick = 0.2;
+   g.pu = 1;
    S.noise(0.06, 700, 0.25, s * 0.5, 'lowpass');
   }
   g.n -= 0.2 * d;
@@ -1541,6 +1552,7 @@ function stepGrab(p, d) {
      g.step++;
      g.n = g.step / 3;
      p.kick = 0.5;
+     g.pu = 1;
      S.thud(p.x, p.z, 0.7);
      if (g.step < 3) nextKey(g);
      else g.n = 1;
@@ -1566,7 +1578,13 @@ function stepGrab(p, d) {
   endGrab(p, true);
   return;
  }
- if ((g.k === 'match' ? g.n < 0 : g.n <= 0) || g.t > 8) {
+ if ((g.k === 'match' ? g.n < 0 : g.n <= 0) || g.t > 8 || g.end) {
+  // lost: it gets to the neck first, then it bites
+  if (g.k === 'mash' || g.k === 'match') {
+   if (!g.end) S.growl(m.x, m.z, 1);
+   g.end = min(1, (g.end || 0) + d / 0.24);
+   if (g.end < 1) return;
+  }
   const k = g.k,
    seat = p.seat;
   if (k === 'seat') {
@@ -3285,10 +3303,12 @@ function walk(p, q, d, hit) {
     const f = p.cam.getWorldDirection(v2),
      u = throwV(ob),
      up = ob.K.m > 12 ? 1.2 : 1.7;
+    atHand(p, ob);
     letGo(ob, p, f.x * u + p.vx * 0.7 + (p.rd?.v.x || 0), f.y * u + up, f.z * u + p.vz * 0.7 + (p.rd?.v.z || 0), 1);
     S.noise(0.18, 700, 0.32, 0, 'bandpass', 240);
    } else if (hit('alt')) {
     p.carry = null;
+    atHand(p, ob);
     letGo(ob, p, p.vx * 0.6 - sy * 0.6, 0, p.vz * 0.6 - cy * 0.6, 0);
    }
   } else if (hit('fire') && !p.lock) {
@@ -3731,6 +3751,21 @@ function hookPose(p, at) {
  handAt(p, 1, hR, aE, aT.copy(aU).addScaledVector(fw, 0.4));
  hL.copy(p.body.p[5]);
 }
+/** on the ground with something at the legs: the boots go for its face in turn */
+function kickLegs(p) {
+ const g = p.gr,
+  at = (o, f, r, u) => o.copy(p.cam.position).addScaledVector(fw, f).addScaledVector(rt, r).addScaledVector(aU, u),
+  e = p.cam.position.y - ground(p.x, p.z);
+ for (let i = 0; i < 2; i++) {
+  const s = i ? 1 : -1,
+   k = (g.side > 0 ? 1 : 0) === i ? smooth(0, 1, g.im || 0) : 0;
+  at(aH, -0.12, s * 0.12, 0.16 - e);
+  at(aF, 0.5 + 0.26 * k, s * (0.17 - 0.09 * k), 0.13 + 0.22 * k - e);
+  aK.copy(aU).addScaledVector(rt, s * 0.25);
+  aT.copy(fw).multiplyScalar(0.55).addScaledVector(aU, 0.85);
+  legAt(p, i, aH, aF, aK, aT);
+ }
+}
 function actPose(p, c, gy, d) {
  const mv = p.mv,
   ob = p.carry?.ob;
@@ -3882,7 +3917,13 @@ function bodyLegs(p, b) {
    mk(a, k, ax_, ay, T2, v3);
    mk(t, a, sl ? 0.5 : 0.3, 0.9, T3, aS);
   };
- if (sl) {
+ if (p.gr?.k === 'wiggle') {
+  const g = p.gr,
+   k = smooth(0, 1, g.im || 0),
+   i = g.side > 0 ? 1 : 0;
+  leg(i, 1, lerp(0.75, 0.1, k), lerp(0.5, 1, k), lerp(-0.85, 0.02, k), 1);
+  leg(1 - i, 0.85, 0.6, 0.55, -0.95, 1);
+ } else if (sl) {
   leg(0, 1, -0.08, 1, -0.14, p.slk);
   leg(1, 0.8, 0.55, 0.6, -0.95, p.slk);
  } else {
@@ -3999,6 +4040,7 @@ function drawArc(p) {
 }
 export function posePlayer(p, n, d) {
  drawArc(p);
+ restHands(p);
  p.dh[0].visible = p.dh[1].visible = p.ua[0].visible = p.ua[1].visible = false;
  for (const l of p.lg) for (const g of l) g.visible = false;
  const b = p.body;
@@ -4237,16 +4279,28 @@ export function posePlayer(p, n, d) {
   if (g?.m.b) {
    if (g.k === 'wiggle') {
     v1.copy(g.m.b.p[2]);
-    c.position.set(p.x, lerp(c.position.y, gy + 0.5, ease(9, d)), p.z);
+    c.position.set(p.x, lerp(c.position.y, gy + 0.5, ease(min(7, 1 + g.t * 25), d)), p.z);
    } else {
     v1.copy(g.m.b.p[2]);
-    c.position.set(p.x, gy + 1.62, p.z);
+    // whoever was bent over something comes up while being pulled
+    const H = p.H,
+     w = ease(10, d);
+    if (H) {
+     H.dip = lerp(H.dip, 0, w);
+     H.off.multiplyScalar(1 - w);
+    }
+    c.position.set(p.x + (H?.off.x || 0), gy + 1.62 - (H?.dip || 0), p.z + (H?.off.z || 0));
    }
    const a = atan2(-(v1.x - c.position.x), -(v1.z - c.position.z)),
     pt = atan2(v1.y - c.position.y, hypot(v1.x - c.position.x, v1.z - c.position.z));
    p.yaw += wrap(a - p.yaw) * ease(16, d);
    p.pitch = lerp(p.pitch, pt, ease(16, d));
-   c.quaternion.setFromEuler(e1.set(p.pitch + k * 0.1 + (rnd() - 0.5) * j, p.yaw + (rnd() - 0.5) * j, sin(n * 0.021) * 0.07 * bb));
+   // pressed backwards by it, forwards with every push, and the head goes aside at the bite
+   const e = g.end || 0,
+    f = g.k === 'still' ? 0 : -0.1 * (1 - (g.v ?? 0.3)) + 0.07 * (g.im || 0) - 0.06 * e;
+   c.position.x -= sin(p.yaw) * f;
+   c.position.z -= cos(p.yaw) * f;
+   c.quaternion.setFromEuler(e1.set(p.pitch + k * 0.1 + 0.12 * e + (rnd() - 0.5) * j, p.yaw + (rnd() - 0.5) * j, sin(n * 0.021) * 0.07 * bb + 0.3 * e));
   } else {
    const up = p.up > 0 ? p.up / 0.7 : 0,
     cm = G.calm ? 0.35 : 1,
@@ -4297,6 +4351,12 @@ export function posePlayer(p, n, d) {
     .addScaledVector(rt, 0.3)
     .addScaledVector(fw, 0.1);
   if (!p.gr) actPose(p, c, gy, d);
+  else {
+   grabHands(p);
+   if (p.gr.k === 'wiggle') kickLegs(p);
+   flowHands(p, d);
+   p.hid = 1;
+  }
   const mv = p.mv,
    a = {
     x: p.x,
@@ -4308,8 +4368,30 @@ export function posePlayer(p, n, d) {
     headPitch: p.pitch,
     crouch: p.gr?.k === 'wiggle' ? 0.8 : clamp((1.64 - (p.eh || 1.64) - (p.dp || 0) + (p.gr ? 0 : p.H?.dip || 0)) / 0.62, 0, 1),
     fly: !p.gr && (!!mv || !p.gnd),
-    lean: mv ? 0.35 * sin(PI * mv.t) : p.gr ? 0 : (p.H?.lean || 0) * 1.3 + (p.H?.dip || 0) * 0.5
+    lean: mv
+     ? 0.35 * sin(PI * mv.t)
+     : p.gr
+       ? p.gr.k === 'still'
+         ? 0
+         : -0.3 * (1 - (p.gr.v ?? 0.3)) + 0.2 * (p.gr.im || 0)
+       : (p.H?.lean || 0) * 1.3 + (p.H?.dip || 0) * 0.5
    };
+  if (p.gr?.k === 'wiggle') {
+   // down on the ground, propped up on both hands behind the back
+   a.sit = true;
+   a.y = gy + 0.3;
+   a.lean = -0.42;
+   a.crouch = 0;
+   for (const [h, s] of [
+    [hL, -1],
+    [hR, 1]
+   ]) {
+    h.set(p.x, 0, p.z)
+     .addScaledVector(fw, -0.42)
+     .addScaledVector(rt, s * 0.3);
+    h.y = ground(h.x, h.z) + 0.05;
+   }
+  }
   if (p.sl && !p.gr) {
    a.sit = true;
    a.lean = -0.32;
@@ -4344,7 +4426,7 @@ export function posePlayer(p, n, d) {
   }
   b.anim(a);
   if (wr);
-  else if (p.kc > 0 || p.sl || (p.slk > 0.03 && !p.gr && !p.mv)) bodyLegs(p, b);
+  else if (p.gr?.k === 'wiggle' || p.kc > 0 || p.sl || (p.slk > 0.03 && !p.gr && !p.mv)) bodyLegs(p, b);
   else if (p.gnd && !p.gr && !p.mv && p.pitch < -0.45 && (p.eh || 1.64) > 1.3) sitBody(p, false, 0.16);
  }
  if (p.carry?.ob);

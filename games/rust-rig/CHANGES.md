@@ -4,6 +4,12 @@ Newest on top, in plain words. Pictures are in `pictures/`.
 
 ## 27 Dec
 
+**Nothing hangs in the air any more** when you are grabbed, fall or sit down in the middle of a repair or a pick up, and on the rolling truck your hand stays with the thing you take.
+
+**A grab is a fight now.** Your own hands are on its throat and shoulder, every press shoves it back a little, in between it snaps at you. Win and you throw it off with both arms, lose and it goes for your neck. A crawler pulls you to the ground and you kick it off with your boots.
+
+![Grabbed by a runner, and by a crawler](pictures/2026-12-27-grabbed.jpg)
+
 **Hands do what you do.** You bend down, the hand opens, closes round the can and lifts it. Shells and scrap go into the left hand while the gun stays in the right one. Every repair has its own movement at the right spot: a wrench on the wheel nuts, hammering a door straight, screwing in a lamp, an extinguisher with a jet, a pull cord at the generator, both palms against the truck, pouring with the can tipped. Friends see all of it.
 
 ![Hands: picking up, tightening, pushing, putting out a fire](pictures/2026-12-27-hands.jpg)

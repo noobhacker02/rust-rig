@@ -119,6 +119,7 @@ const state = p =>
   dip: 0,
   lean: 0,
   tools: {},
+  held: {o: null, p: v3(), q: new V.Quaternion()},
   line: null,
   h: [0, 1].map(() => ({key: '', t: 9, vis: false, p: v3(), q: new V.Quaternion(), op: v3(), oq: new V.Quaternion(), o: 0}))
  });
@@ -156,12 +157,14 @@ export function reaching(p, c) {
   if (p.carry && p.carry !== had) {
    if (!at) spot(p, null, (at = v3()));
    H.pick = {t: 0, p: at, q};
+   pin(p, H.pick, 'p');
    H.clip = null;
   } else if (!p.carry && !had && c.k !== 'in') {
    const s = v3();
    spot(p, at, s);
    const small = o?.g && o.gone;
    H.clip = {t: 0, T: small ? 0.5 : 0.4, s, ob: small ? o : null, home: small ? o.g.position.clone() : null};
+   pin(p, H.clip, 's');
    if (small) o.g.visible = true;
   }
  };
@@ -226,7 +229,36 @@ function spot(p, at, out) {
  return out.copy(e).addScaledVector(F, l);
 }
 
+/** a place on something that drives goes with it */
+const pin = (p, c, k) => {
+ c.o = p.rd?.o || null;
+ if (c.o) c.l = c.o.toLocal(c[k], v3());
+};
+/** what is let go starts where the rules hold it, not where it is drawn on its way up */
+export function atHand(p, ob) {
+ const h = p.H?.held;
+ if (h?.o !== ob) return;
+ ob.p.copy(h.p);
+ ob.q.copy(h.q);
+ h.o = null;
+}
+/** before everything else: nothing stays in the air when somebody is grabbed, falls, sits down or leaves */
+export function restHands(p) {
+ const H = p.H;
+ if (!H || (p.on && p.mode === 'foot' && !p.gr)) return;
+ endClip(H);
+ H.work = H.pick = null;
+ for (const k in H.tools) if (H.tools[k]) H.tools[k].visible = false;
+ if (H.line) H.line.visible = false;
+ // in a grab the camera still finds its way back from the bend
+ if (!p.gr || p.seat >= 0) {
+  H.dip = H.lean = 0;
+  H.off.set(0, 0, 0);
+ }
+}
+
 // ---- the picture ----
+
 /** how far the head goes down and forward to get to it. Before the camera is placed */
 export function bendFor(p, d) {
  const H = state(p);
@@ -246,11 +278,12 @@ export function bendFor(p, d) {
   const c = H[k];
   if (!c) continue;
   c.t += d;
+  if (c.o) c.o.toWorld(c.l, k === 'pick' ? c.p : c.s);
   if (k === 'pick') {
    if (c.t > 0.55 || !p.carry) H.pick = null;
    else ((s = c.p), (w = smooth(0, 0.14, c.t) * (1 - smooth(0.2, 0.52, c.t))));
   } else if (c.t > c.T || p.gr || p.mv || p.carry) endClip(H);
-  else ((s = c.s), (w = smooth(0, 0.14, c.t) * (1 - smooth(0.2, c.T, c.t))));
+  else if (!c.both) ((s = c.s), (w = smooth(0, 0.14, c.t) * (1 - smooth(0.2, c.T, c.t))));
  }
  let dip = 0,
   lean = 0;
@@ -272,7 +305,8 @@ export function bendFor(p, d) {
  } else A.set(0, 0, 0);
  const k = ease(s ? 15 : 9, d),
   calm = G.calm ? 0.6 : 1;
- H.dip = lerp(H.dip, dip * calm, k);
+ // from the ground one gets up slower than from a crouch
+ H.dip = lerp(H.dip, dip * calm, s ? k : ease(9 - 5 * smooth(0.5, 0.9, H.dip), d));
  H.lean = lerp(H.lean, lean, k);
  H.off.lerp(A.setY(0), k);
 }
@@ -305,6 +339,45 @@ function headAt(p, i, s, el, t, r) {
  hand(p, i, h1, E, T);
 }
 const elbow = (o, side, f, u) => o.set(0, 0, 0).addScaledVector(R, side).addScaledVector(F, f).addScaledVector(UP, u);
+/** the flat hand forwards, fingers up */
+function palm(p, i, h, open) {
+ const s = i ? 1 : -1;
+ elbow(E, s * 0.12, -0.5, -0.62);
+ N.copy(E).normalize();
+ A.copy(F).multiplyScalar(-s);
+ A.crossVectors(N, B.copy(A));
+ hand(p, i, h, E.add(h), A, open);
+}
+/** held by something: both hands keep its mouth away, one under the jaw, one on the shoulder. Against a crawler the boots do it */
+export function grabHands(p) {
+ const H = state(p),
+  g = p.gr,
+  b = g.m.b;
+ for (const k in H.tools) if (H.tools[k]) H.tools[k].visible = false;
+ if (H.line) H.line.visible = false;
+ H.busy = 0;
+ H.key = '';
+ if (!b || g.k === 'wiggle' || g.k === 'still') return;
+ F.set(b.p[1].x - p.x, 0, b.p[1].z - p.z).normalize();
+ R.set(-F.z, 0, F.x);
+ h0.copy(b.p[1]).lerp(b.p[2], 0.56).addScaledVector(F, -0.075).addScaledVector(R, 0.03);
+ palm(p, 1, h0, 0.5);
+ h0.copy(b.p[6]).lerp(b.p[1], 0.3).addScaledVector(F, -0.11).addScaledVector(UP, -0.05);
+ palm(p, 0, h0, 1);
+ H.key = 'grab';
+}
+/** up from the ground, from an eye height of `h` */
+export const upFrom = (p, h) => {
+ const H = state(p);
+ H.dip = max(H.dip, (p.eh || 1.64) - h);
+};
+/** it is off: both arms shoot out after it */
+export function thrust(p) {
+ const H = state(p);
+ endClip(H);
+ H.clip = {t: 0, T: 0.44, both: true};
+ H.pick = null;
+}
 const WORK = {
  /** a nut: slow power stroke, quick back */
  ratchet(p, t) {
@@ -422,11 +495,7 @@ const WORK = {
     .addScaledVector(R, s * 0.23)
     .addScaledVector(F, -0.04)
     .addScaledVector(UP, 0.02 + 0.012 * sin(p.bob + i * PI));
-   elbow(E, s * 0.12, -0.5, -0.62);
-   N.copy(E).normalize();
-   A.copy(F).multiplyScalar(-s);
-   A.crossVectors(N, B.copy(A));
-   hand(p, i, h0, E.add(h0), A, 1);
+   palm(p, i, h0, 1);
   }
  },
  lever(p, t) {
@@ -515,12 +584,20 @@ export function poseHands(p, d) {
   box.q = g.q || g.quaternion;
   P1.copy(box.p);
   Q1.copy(box.q);
+  if (p.carry.ob) {
+   H.held.o = p.carry.ob;
+   // bending down is only for the picture as well
+   H.held.p.copy(P1).sub(H.off);
+   H.held.p.y += H.dip;
+   H.held.q.copy(Q1);
+  }
   const c = H.pick;
   if (c) {
    // out of reach it slides the last bit towards the hands
    A.copy(c.p).sub(p.cam.position);
    const l = A.length();
    if (l > 0.98) c.p.addScaledVector(A.divideScalar(l), -(l - 0.98) * ease(14, d));
+   if (c.o) c.o.toLocal(c.p, c.l);
    const u = smooth(0.13, 0.55, c.t);
    P1.lerpVectors(c.p, box.p, u);
    P1.y += 0.07 * sin(PI * u);
@@ -562,11 +639,26 @@ export function poseHands(p, d) {
   return (H.busy = 2);
  }
  const c = H.clip;
+ if (c?.both) {
+  const k = smooth(0, 0.09, c.t) * (1 - smooth(0.17, c.T, c.t));
+  for (let i = 0; i < 2; i++) {
+   h0
+    .copy(p.cam.position)
+    .addScaledVector(R, (i ? 1 : -1) * 0.17)
+    .addScaledVector(F, 0.3 + 0.36 * k)
+    .addScaledVector(UP, -0.42 + 0.22 * k);
+   palm(p, i, h0, 1);
+  }
+  H.key = 'thrust';
+  return (H.busy = 2);
+ }
  if (c) {
   const k = smooth(0, 0.15, c.t) * (1 - smooth(0.22, c.T, c.t));
   A.copy(p.cam.position).addScaledVector(R, -0.2).addScaledVector(F, 0.2).addScaledVector(UP, -0.52);
   h0.copy(c.s).addScaledVector(F, c.ob ? -0.02 : -0.05);
   h0.lerpVectors(A, B.copy(h0), k);
+  B.copy(h0).sub(p.cam.position);
+  if (B.length() > 0.9) h0.copy(p.cam.position).addScaledVector(B.normalize(), 0.9);
   hand(
    p,
    0,

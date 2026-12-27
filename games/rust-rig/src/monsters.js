@@ -1239,18 +1239,38 @@ function poseGrab(m, d) {
   return;
  }
  const still = g.k === 'still',
-  dist = still ? lerp(0.95, 0.52, smooth(0, 2.4, g.t)) : 0.55 + 0.05 * sin(G.t * 13);
+  v = g.v ?? 0.3,
+  im = g.im || 0,
+  sn = g.sn || 0,
+  end = g.end || 0,
+  // every push gives a little room, in between it snaps, and in the end it is at the neck
+  dist = still ? lerp(0.95, 0.52, smooth(0, 2.4, g.t)) : lerp(0.47 + 0.24 * v + 0.13 * im - 0.13 * sn + 0.015 * sin(G.t * 13), 0.27, end);
  m.x = p.x - sin(a) * (dist + 0.25);
  m.z = p.z - cos(a) * (dist + 0.25);
  m.yaw = a + PI;
- v2.set(p.x - sin(a) * dist, c.y + (still ? 0.02 : -0.02) + (still ? 0 : 0.03 * sin(G.t * 19)), p.z - cos(a) * dist);
+ v2.set(p.x - sin(a) * dist, c.y + (still ? 0.02 : -0.02 - 0.05 * im - 0.1 * end + 0.012 * sin(G.t * 19)), p.z - cos(a) * dist);
+ if (end) {
+  v2.x += cos(a) * 0.17 * end;
+  v2.z -= sin(a) * 0.17 * end;
+ }
  if (still) {
   hA.set(m.x, ground(m.x, m.z) + 0.7, m.z);
   b.anim({x: m.x, y: ground(m.x, m.z), z: m.z, yaw: m.yaw, lean: 0.75, jaw: smooth(1, 3, g.t) * 0.9, headRoll: 0.55 * sin(G.t * 0.9)});
  } else {
   hA.set(p.x - sin(a) * 0.12 - cos(a) * 0.2, c.y - 0.3, p.z - cos(a) * 0.12 + sin(a) * 0.2);
   hB.set(p.x - sin(a) * 0.12 + cos(a) * 0.2, c.y - 0.3, p.z - cos(a) * 0.12 - sin(a) * 0.2);
-  b.anim({x: m.x, y: ground(m.x, m.z), z: m.z, yaw: m.yaw, lean: 0.3, handL: hB, handR: hA, jaw: 0.7 + 0.3 * sin(G.t * 21), headRoll: 0.2 * sin(G.t * 15)});
+  b.anim({
+   x: m.x,
+   y: ground(m.x, m.z),
+   z: m.z,
+   yaw: m.yaw,
+   lean: 0.34 - 0.24 * v - 0.22 * im + 0.2 * sn + 0.2 * end,
+   headPitch: 0.3 * v + 0.4 * im - 0.25 * sn - 0.2 * end,
+   handL: hB,
+   handR: hA,
+   jaw: end ? 1 : 0.35 + 0.65 * smooth(0, 0.6, sn) + 0.1 * sin(G.t * 21),
+   headRoll: 0.2 * sin(G.t * 15)
+  });
  }
  snap(b, come(v2), true);
 }

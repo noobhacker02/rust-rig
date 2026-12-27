@@ -1,7 +1,7 @@
 // Picking up and repairing, seen from the eye: for every job the hands move without a jump, no arm is longer than an arm, no forearm comes
 // from the front, and the body the friends see goes along.   node test/hands.cjs [job]
 const L = require('./lib.cjs');
-const JOBS = ['wheel', 'engine', 'door', 'lamp', 'fire', 'fuel', 'push', 'can', 'ammo', 'scrap', 'battery', 'crate', 'gen'];
+const JOBS = ['wheel', 'engine', 'door', 'lamp', 'fire', 'fuel', 'push', 'can', 'ammo', 'scrap', 'battery', 'crate', 'gen', 'grab', 'lost', 'crawler'];
 L.run(async b => {
  if (!process.env.NB) L.build();
  const p = await L.page(b, 240, 140, 5);
@@ -62,17 +62,37 @@ L.run(async b => {
     i.g.position.set(i.x, i.y, i.z);
     q.pitch = -0.75;
    }
+   let m = null,
+    f = 0;
+   const kind = {grab: 'mash', lost: 'mash', crawler: 'wiggle'}[job];
+   if (kind) {
+    near([-6, 2], 0.4);
+    m = rig.spawn(job === 'crawler' ? 'crawler' : 'runner', q.x - Math.sin(q.yaw) * 2, q.z - Math.cos(q.yaw) * 2, q.yaw + Math.PI, 'idle');
+   }
    const out = {jump: 0, far: 0, front: 0, seen: 0, dip: 0, how: '', eye: 0},
     was = [null, null];
    let e0 = null;
    const step = use => {
     G.spawnT = G.raidT = G.hunt.t = 9999;
-    for (const o of M) o.s = 'off';
+    for (const o of M) if (o !== m) o.s = 'off';
     rig.clearRaiders();
     q.hp = 100;
     q.y = undefined;
     const a = rig.none();
     a.use = use;
+    if (m && !use && !f) m.s = 'idle';
+    if (m && use) {
+     if (!f++) {
+      if (!m.b) rig.bindM(m);
+      q.gcd = q.safe = G.gcd = 0;
+      out.got = rig.grab(q, m, kind);
+     }
+     a.use = job === 'grab' && f % 8 < 4;
+     if (kind === 'wiggle') a.mx = f % 16 < 8 ? 1 : -1;
+     if (q.gr) out.how = 'grab';
+     // thrown to the ground afterwards is another matter
+     if (q.mode === 'rag' || q.up > 0) e0 = null;
+    }
     t += 1000 / 60;
     rig.pose(t, 1 / 60);
     // the wheel must stay loose for as long as somebody turns it
@@ -81,7 +101,7 @@ L.run(async b => {
     out.how ||= q.H?.work?.how || (q.H?.pick && 'pick') || (q.H?.clip && 'clip') || '';
     out.dip = Math.max(out.dip, q.H?.dip || 0);
     const e = q.cam.position;
-    if (e0) out.eye = Math.max(out.eye, e0.distanceTo(e));
+    if (e0 && !(m && (q.mode === 'rag' || q.up > 0))) out.eye = Math.max(out.eye, e0.distanceTo(e));
     e0 = e.clone();
     q.dh.forEach((h, i) => {
      if (!h.visible) return (was[i] = null);
@@ -109,7 +129,7 @@ L.run(async b => {
    (r.how || 'nothing').padEnd(8),
    `biggest step of a hand ${c(r.jump)} cm, furthest ${c(r.far)} cm, bends ${c(r.dip)} cm, eye ${c(r.eye)} cm, arm from the front ${r.front.toFixed(2)}`
   );
-  if (!r.how || !r.seen) L.fail(job + ': the hands do nothing');
+  if (!r.how || (!r.seen && job !== 'crawler')) L.fail(job + ': the hands do nothing');
   if (r.jump > 0.2) L.fail(job + ': a hand jumps ' + c(r.jump) + ' cm');
   // from the eye to the far end of a wrench hand, leaning in
   if (r.far > 1.15) L.fail(job + ': an arm of ' + c(r.far) + ' cm');
