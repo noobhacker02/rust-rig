@@ -4010,6 +4010,10 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
    rollC = -A.roll * amp * sin(ph);
    yawC = (kind === 'runner' ? 0.2 + 0.14 * run : 0.2) * amp * cos(ph) * (kind === 'watcher' ? 0 : 1);
    rollP += bank;
+   // a blow shoves the hips along, the feet stay and the knees give
+   px += flR * 0.24;
+   pz -= flF * 0.24;
+   py -= (abs(flR) + abs(flF)) * 0.13;
    rollC += bank * 0.5;
    hr -= bank * 0.8;
    if (!hum && kind !== 'watcher') {
@@ -4088,9 +4092,10 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
   }
   // trunk
   const leanP = lean * 0.4 + cr * 0.25,
-   leanC = lean + cr * 0.55 + flF * 0.55 * -1 + (hum ? 0.0 : 0.03 * breath * 0.4);
+   leanC = lean + cr * 0.55 + flF * (sit ? -0.55 : 0.95) + (hum ? 0.0 : 0.03 * breath * 0.4);
   q1.setFromEuler(eu.set(-leanP, yawP + tw * 0.3, rollP));
-  q2.setFromEuler(eu.set(-leanC, yawP * 0.3 + yawC + tw, rollC - flR * 0.55));
+  q2.setFromEuler(eu.set(-leanC, yawP * 0.3 + yawC + tw, rollC - flR * (sit ? 0.55 : 1.05)));
+
   for (const i of [0, 9, 12]) {
    if (i) l[i].subVectors(J[i], J[0]).applyQuaternion(q1).add(l[0]);
   }
@@ -4783,6 +4788,10 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
   fvz = clamp(fvz, -14, 14);
   jk = min(1.5, jk + f);
  }
+ const unhit = () => {
+  fx = fz = fvx = fvz = jk = 0;
+  hit.fill(0);
+ };
  function ragStart(vx = 0, vy = 0, vz = 0, hit) {
   if (mode !== 1) {
    hingeStore();
@@ -4791,6 +4800,8 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
   mode = 1;
   sleep = 0;
   rise = 0;
+  // the blow is in the fall now, nothing of it is left for getting up
+  unhit();
   gun.on = false;
   o.hk[0] = o.hk[1] = false;
   for (let i = 0; i < 17; i++) {

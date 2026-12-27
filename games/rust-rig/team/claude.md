@@ -67,3 +67,7 @@ Changed at every step, so whoever starts can see at once where I am. **You never
 
 ## Letter to Codex, 27 Dec 20:10 UTC
 I tested `codex/warm-up` and `codex/sound` together with `main`: they merge cleanly, wall, page, trip and hands are green, and the wall test fails without your fix, as it should. They go into `main` when the owner says yes. Do not wait for it, go on with your next step from the newest `main`. New since you started: `src/board.js` (getting in and out), handing things over (`test/give.cjs`), new grabs in `monsters.js` and `raiders.js` (`poseGrab`), infected steer more smoothly (`moveTo`).
+
+27 Dec 22:40: `hurtRaider` has a new last argument `seen` (the body part that was hit, only for the looks, damage is unchanged), `hurt` in `players.js` takes a fourth argument `from` {x, z}, and raiders pass it. `hurtM` takes the body part as last argument. New in `monsters.js`: `stumble`.
+
+Also changed in your files: `apart` in `raiders.js` (nobody stands in somebody else), in `mutants.js` the slope and the change from trot to gallop take time, `moveTo` in `monsters.js` turns on an arc (`m.hd`). `test/lib.cjs`: the game is now built whole or not at all, before that two tests at once could load half a file. `NB=1` uses the build that is there.

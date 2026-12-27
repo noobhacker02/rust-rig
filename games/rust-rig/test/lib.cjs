@@ -9,8 +9,13 @@ const ROOT = path.join(__dirname, '..'),
 fs.mkdirSync(OUT, {recursive: true});
 /** builds the game into test/out/game.html, never into index.html */
 exports.build = () => {
- const f = OUT + 'game.html';
- execFileSync('node', ['build.mjs', f], {cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit']});
+ const f = OUT + 'game.html',
+  half = OUT + 'game.' + process.pid + '.tmp';
+ // NB=1: use the one that is there
+ if (process.env.NB && fs.existsSync(f)) return f;
+ // whole or not at all: another test may be loading it at this moment
+ execFileSync('node', ['build.mjs', half], {cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit']});
+ fs.renameSync(half, f);
  return f;
 };
 const args = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];

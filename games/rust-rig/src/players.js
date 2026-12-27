@@ -904,6 +904,8 @@ export function unfoot(p) {
  p.cr = false;
  p.sl = p.mv = p.rd = null;
  p.co = p.dp = p.dv = 0;
+ // a kick that was cut short does not go on after getting up
+ p.kc = 0;
  p.jb = 0;
  p.eh = 1.64;
  p.bk = 0;
@@ -913,7 +915,7 @@ export const seatFree = () =>
  TR.ghost ? (i => (i < 0 || TR.ghost.dead ? undefined : i))(TR.ghost.seats.findIndex((_, i) => !TR.ghost.who[i])) : [0, 1, 2, 3].find(i => !seatP(i));
 const eyeW = (i, o) => TR.toWorld(o.set(...SEATS[i].eye), o);
 // ---- damage ----
-export function hurt(p, n, rad = 0) {
+export function hurt(p, n, rad = 0, from) {
  if (G.yard || !p.on || p.mode === 'dead' || p.mode === 'down') return;
  const cw = p.wear;
  n *= (cw.c === 0 ? 0.88 : 1) * (cw.h === 4 || cw.h === 5 ? 0.93 : 1);
@@ -928,12 +930,60 @@ export function hurt(p, n, rad = 0) {
  p.rads = min(100, p.rads + rad);
  p.ht = 0;
  p.kick = max(p.kick, 0.35);
+ thrown(p, n, from);
  rumble(p, 260, 0.9);
  S.thud(p.x, p.z, 0.9);
  if (p.hp <= 0) {
   p.hp = 0;
   goDown(p);
  }
+}
+/** a blow throws head and shoulders the way it came: from whoever stands there, or straight back */
+function thrown(p, n, from) {
+ let e = 2.9;
+ if (!from)
+  for (const m of foes()) {
+   const l = hypot(m.x - p.x, m.z - p.z);
+   if (l < e && l > 0.05) ((e = l), (from = m));
+  }
+ const dx = from ? p.x - from.x : sin(p.wyaw ?? p.yaw),
+  dz = from ? p.z - from.z : cos(p.wyaw ?? p.yaw),
+  l = hypot(dx, dz) || 1,
+  k = clamp(0.35 + n / 26, 0.4, 1.25),
+  o = (p.ow ??= {x: 0, z: 0, vx: 0, vz: 0});
+ o.vx += (dx / l) * k * 3.6;
+ o.vz += (dz / l) * k * 3.6;
+ const v = hypot(o.vx, o.vz);
+ if (v > 4.5) ((o.vx *= 4.5 / v), (o.vz *= 4.5 / v));
+ if (p.mode === 'foot' || p.mode === 'seat') p.body.flinch(dx, dz, k * 1.9, n > 9 ? pick([1, 3, 6, 0]) : -1);
+}
+/** the head swings back from the blow, with a little roll towards the side it came from */
+function jolt(p, c, d) {
+ const o = p.ow;
+ if (!o) return;
+ for (let q = min(d, 0.1); q > 0; q -= 0.01) {
+  const h = min(q, 0.01);
+  o.vx += (-130 * o.x - 15 * o.vx) * h;
+  o.vz += (-130 * o.z - 15 * o.vz) * h;
+  o.x += o.vx * h;
+  o.z += o.vz * h;
+ }
+ if (abs(o.x) + abs(o.z) + abs(o.vx) + abs(o.vz) < 0.002) {
+  p.ow = null;
+  p.owr = p.owf = 0;
+  return;
+ }
+ const y = p.wyaw ?? p.yaw,
+  r = o.x * cos(y) - o.z * sin(y),
+  f = -o.x * sin(y) - o.z * cos(y),
+  k = G.calm ? 0.3 : 1;
+ p.owr = r;
+ p.owf = f;
+ c.position.x += o.x * 0.7 * k;
+ c.position.z += o.z * 0.7 * k;
+ c.position.y -= (abs(r) + abs(f)) * 0.22 * k;
+ c.rotateZ(-r * 1.5 * k);
+ c.rotateX(-f * 1.3 * k);
 }
 export function goDown(p) {
  leaveCar(p);
@@ -1067,7 +1117,24 @@ function foes() {
  for (const r of RA) if (r.b && r.s !== 'off' && r.s !== 'dead') FO.push(r);
  return FO;
 }
-export const hit1 = (m, n, ix, iz, heavy) => (m.t === 'raider' ? hurtRaider(m, n, ix, iz, heavy) : hurtM(m, n, ix, iz, heavy));
+export const hit1 = (m, n, ix, iz, heavy, at = -1) =>
+ m.t === 'raider' ? hurtRaider(m, n, ix, iz, heavy, undefined, -1, at) : hurtM(m, n, ix, iz, heavy, undefined, at);
+const PLACES = [0, 1, 2, 4, 7, 10, 13];
+/** which part of the body a shot from o along the unit direction (x,y,z) finds */
+function struck(m, o, x, y, z, wild = 0) {
+ let at = 1,
+  b = 9;
+ for (const i of PLACES) {
+  const q = m.b.p[i],
+   a = q.x - o.x,
+   c = q.y - o.y,
+   e = q.z - o.z,
+   t = a * x + c * y + e * z,
+   l = hypot(a - x * t, c - y * t, e - z * t) - (i < 2 ? 0.1 : 0) + rnd() * wild;
+  if (l < b) ((b = l), (at = i));
+ }
+ return at;
+}
 // a tongue of burning petrol: hurts what is in front, leaves small fires where it lands
 function flame(p, w, g) {
  p.kick = max(p.kick, w.kick);
@@ -1270,7 +1337,7 @@ export function shoot(p) {
   if (!los(v1.x, v1.z, m.x, m.z)) continue;
   if (w.pel) {
    const k = 1 - d / (Rg * 1.3);
-   hit1(m, DM * k, ux * 7 * k, uz * 7 * k, true);
+   hit1(m, DM * k, ux * 7 * k, uz * 7 * k, true, struck(m, v1, ux * Math.sqrt(1 - sl * sl), sl, uz * Math.sqrt(1 - sl * sl), 0.25));
   } else if (off * d < ba) {
    ba = off * d;
    best = m;
@@ -1282,7 +1349,14 @@ export function shoot(p) {
    head = best.b.p[2].y,
    hs = abs(hy - head) < 0.2 && best.sd > 1.2,
    k = (hs ? 1.8 : 1) * (quiet && (best.s === 'idle' || best.s === 'stalk') ? 1.6 : 1);
-  hit1(best, DM * k * (1 - (0.35 * best.sd) / Rg), ux * 3.2 * w.kick * k, uz * 3.2 * w.kick * k, hs || w.kick > 0.7);
+  hit1(
+   best,
+   DM * k * (1 - (0.35 * best.sd) / Rg),
+   ux * 3.2 * w.kick * k,
+   uz * 3.2 * w.kick * k,
+   hs || w.kick > 0.7,
+   hs ? 2 : struck(best, v1, ux * Math.sqrt(1 - sl * sl), sl, uz * Math.sqrt(1 - sl * sl))
+  );
   if (w.kick > 0.9 && best.t !== 'raider') S.thud(best.x, best.z, 1);
  }
  for (const c of CARS) {
@@ -3830,6 +3904,8 @@ function kickLegs(p) {
    k = (g.side > 0 ? 1 : 0) === i ? smooth(0, 1, g.im || 0) : 0;
   at(aH, -0.12, s * 0.12, 0.16 - e);
   at(aF, 0.5 + 0.26 * k, s * (0.17 - 0.09 * k), 0.13 + 0.22 * k - e);
+  // the ground can rise in front of whoever sits there
+  aF.y = max(aF.y, ground(aF.x, aF.z) + 0.12);
   aK.copy(aU).addScaledVector(rt, s * 0.25);
   aT.copy(fw).multiplyScalar(0.55).addScaledVector(aU, 0.85);
   legAt(p, i, aH, aF, aK, aT);
@@ -3964,6 +4040,8 @@ function actPose(p, c, gy, d) {
 /** the body the others see: a kicking leg, legs stretched out in a slide */
 const aS = new V.Vector3();
 function bodyLegs(p, b) {
+ // on a slope the legs lie along it, not in it
+ const up = clamp((ground(p.x + fw.x * 0.8, p.z + fw.z * 0.8) - ground(p.x, p.z)) / 0.8, -0.3, 0.9);
  const B = b.p,
   sl = p.sl || (p.slk > 0.03 && !(p.kc > 0)),
   leg = (i, kx, ky, ax_, ay, w) => {
@@ -3979,13 +4057,18 @@ function bodyLegs(p, b) {
    v3.subVectors(a, k).normalize();
    aS.subVectors(t, a).normalize();
    const mk = (o, from, f, u, l, was) => {
-    v1.set(0, 0, 0).addScaledVector(fw, f).addScaledVector(aU, u).normalize();
+    v1
+     .set(0, 0, 0)
+     .addScaledVector(fw, f)
+     .addScaledVector(aU, u + up * f)
+     .normalize();
     v1.lerpVectors(was, v1, w).normalize().multiplyScalar(l);
     o.copy(from).add(v1);
    };
    mk(k, h, kx, ky, T1, v2);
    mk(a, k, ax_, ay, T2, v3);
    mk(t, a, sl ? 0.5 : 0.3, 0.9, T3, aS);
+   for (const o of [k, a, t]) o.y = max(o.y, ground(o.x, o.z) + 0.08);
   };
  if (p.gr?.k === 'wiggle') {
   const g = p.gr,
@@ -4222,6 +4305,8 @@ export function posePlayer(p, n, d) {
    c.rotateX(sk.z * 0.3);
   }
   c.rotateX((G.calm ? 0.3 : 1) * (G.jx || 0));
+  jolt(p, c, d);
+
   if (abs(sk.vx) + abs(sk.vz) > 1.6 && (p.fl || 0) < 0) {
    p.fl = 0.35;
    b.flinch(-sk.x * 3, -sk.z * 3, 0.9);
@@ -4416,6 +4501,7 @@ export function posePlayer(p, n, d) {
     )
    );
    gliding(p, d);
+   jolt(p, c, d);
   }
   fw.set(-sin(p.yaw), 0, -cos(p.yaw));
   rt.set(cos(p.yaw), 0, -sin(p.yaw));
@@ -4630,7 +4716,15 @@ export function posePlayer(p, n, d) {
   p.gun.rotation.y += tl[1] * rh;
   p.gun.rotation.z += tl[2] * rh;
  }
+ // the arms come after the head
+ if (p.ow) {
+  p.gun.position.x -= p.owr * 0.35;
+  p.gun.position.z -= p.owf * 0.3;
+  p.gun.rotation.z += p.owr * 1.4;
+  p.gun.rotation.x -= p.owf * 1.6;
+ }
  p.gun.position.y -= sq * 0.34;
+
  p.gun.rotation.x -= sq * 0.7;
  p.lh.position.set(-0.115 + sw * 0.012 + bx - sh * 0.02, -0.165 - by - r * 0.02 - (sg ? 0 : sq * 0.34), -0.4 - sh * 0.12 + (p.gr ? 0.05 : 0));
  p.lh.rotation.set(0.05 + sin(n * 0.002) * 0.01, 0.1 + sw * 0.015, 0);

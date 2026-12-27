@@ -345,7 +345,7 @@ const blood = (r, n) => {
 };
 export const downable = r => r.b && r.s !== 'dead' && r.s !== 'off';
 /** n damage, (ix,iz) push. at = body point 0-16 if known: 2 is the head */
-export function hurtRaider(r, n, ix = 0, iz = 0, heavy = false, up = 1.4, at = -1) {
+export function hurtRaider(r, n, ix = 0, iz = 0, heavy = false, up = 1.4, at = -1, seen = at) {
  if (!r.b || r.s === 'off') return;
  const f = hypot(ix, iz);
  if (r.s === 'dead') {
@@ -364,11 +364,12 @@ export function hurtRaider(r, n, ix = 0, iz = 0, heavy = false, up = 1.4, at = -
  }
  if (r.s === 'surrender') {
   r.up = 1;
-  r.b.flinch(ix, iz, 0.7, at);
+  r.b.flinch(ix, iz, 0.7, seen);
   return;
  }
  if (r.car && (r.s === 'drive' || r.s === 'ride')) {
-  r.b.flinch(ix, iz, 0.9, at);
+  // in a seat the arms have no room to drop
+  r.b.flinch(ix, iz, 0.9, seen > 2 ? -1 : seen);
   r.hush = 1.2;
   return;
  }
@@ -376,7 +377,7 @@ export function hurtRaider(r, n, ix = 0, iz = 0, heavy = false, up = 1.4, at = -
   knockR(r, ix * 0.7, up, iz * 0.7, 1.5);
   return;
  }
- r.b.flinch(ix, iz, heavy ? 1.1 : 0.8, at < 0 ? pick([1, 1, 0, 4, 7, 10, 13]) : at);
+ r.b.flinch(ix, iz, heavy ? 1.1 : 0.8, seen < 0 ? pick([1, 1, 0, 4, 7, 10, 13]) : seen);
  r.wait = max(r.wait, heavy ? 0.7 : 0.4);
  r.warm = min(r.warm, 0.3);
  r.burst = 0;
@@ -1030,8 +1031,7 @@ function bullet(r, dir, w, k) {
  if (what === 'man') {
   const dm = w.d * RT.dmg[nP()] * (w.n ? max(0.35, 1 - best / w.rg) : 1);
   who.lastR = r;
-  hurt(who, dm);
-  who.body.flinch?.(dir.x, dir.z, 0.35);
+  hurt(who, dm, 0, {x: who.x - dir.x, z: who.z - dir.z});
   if (k === 0) impact(X, Y, Z, 'flesh');
   G.onShot?.(who, r.x, r.z);
  } else if (what === 'inf') {
@@ -1156,6 +1156,20 @@ function trigger(r, d, ok, warn = RT.warn) {
 // ---- one raider ----
 let FR = 0;
 const ord = [];
+/** two people cannot stand in one place, also when neither of them walks */
+function apart(r) {
+ for (const o of RA) {
+  if (o === r || !o.b || o.car || !/^(idle|hunt|cover|sneak|hold)$/.test(o.s)) continue;
+  const x = r.x - o.x,
+   z = r.z - o.z,
+   l = hypot(x, z);
+  if (l > 0.62 || abs(ground(r.x, r.z) - ground(o.x, o.z)) > 1.2) continue;
+  const k = min(0.03, (0.62 - l) * 0.5) / (l || 1);
+  r.x += l ? x * k : k;
+  r.z += z * k;
+  collide(r, RT.r);
+ }
+}
 function step1(r, d) {
  r.age += d;
  r.wait -= d;
@@ -1184,6 +1198,7 @@ function step1(r, d) {
   return;
  }
  r.nd = nd;
+ if (!r.car && !r.atTruck && /^(idle|hunt|cover|sneak|hold)$/.test(r.s)) apart(r);
  stepGun(r.gm, d);
  const Y = ground(r.x, r.z);
  if (r.s === 'dead' || r.s === 'rag') {

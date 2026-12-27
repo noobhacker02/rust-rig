@@ -4,6 +4,12 @@ Newest on top, in plain words. Pictures are in `pictures/`.
 
 ## 27 Dec
 
+**Being hit.** You see where it came from: head, trunk and gun swing away from the blow and back again, in your own view and for your friends. Before, there was only a red edge. Shots now show on the part they hit: an arm drops, a leg buckles, a head snaps back.
+
+**Infected stumble** when they are shot in the leg at a run, trip over a body or miss a kerb: they lunge forward, throw their arms out and catch themselves.
+
+**Fixed on the way:** strays change from trot to gallop without a leg whipping round, two raiders no longer stand in one place, everybody turns round on an arc, a kick that was cut short does not go on after getting up, and your legs lie along a slope when something drags you down.
+
 **Hand things to a friend.** Carry something, walk up to a friend with free hands and press the use button: they reach for it and take it by the handle.
 
 **Infected no longer tremble in front of obstacles.** When two ways were equally good they changed direction in every single picture. Now they run a curve, and they take a kerb with their legs instead of hopping.

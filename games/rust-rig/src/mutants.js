@@ -537,6 +537,8 @@ export function makeBeast(kind) {
   sleep = 0,
   fx = 0,
   fvx = 0,
+  sl_ = 0,
+  gal_ = 0,
   isFar = false;
  for (const [a, b] of [
   [0, 1],
@@ -610,7 +612,9 @@ export function makeBeast(kind) {
   const bo = sin(ph) * amp,
    g0 = a.flat ? 0 : ground(a.x + s * -0.35, a.z - c * 0.35) - a.y,
    g1 = a.flat ? 0 : ground(a.x + s * 0.35, a.z + c * 0.35) - a.y,
-   slope = clamp((g0 - g1) / 0.7, -0.6, 0.6) * (1 - up);
+   slope0 = clamp((g0 - g1) / 0.7, -0.6, 0.6) * (1 - up),
+   // a stone or an edge under one paw does not tip the whole animal at once
+   slope = (sl_ += (slope0 - sl_) * (1 - Math.exp(-14 * dt)));
   ea.set(slope * 0.8, a.yaw || 0, 0);
   W.makeRotationFromEuler(ea);
   W.setPosition(a.x, a.y - (a.down || 0) + (g0 + g1) * 0.5 * (1 - up), a.z);
@@ -647,7 +651,9 @@ export function makeBeast(kind) {
   l[18].y += st ? 0.1 * run - 0.05 : 0;
   if (a.wag) ((l[18].x += a.wag * 0.2 * sin(t * 17)), (l[18].y += a.wag * 0.1));
   // legs
-  const gal = st ? smooth(3.4, 5.6, v) : 0,
+  // from a trot into a gallop the legs change their order: that takes two or three strides, however fast it gets away
+  gal_ += clamp((st ? smooth(3.4, 5.6, v) : 0) - gal_, -1.4 * dt, 1.4 * dt);
+  const gal = gal_,
    du = 0.55 - 0.2 * gal,
    L = K.stride * (st ? 0.75 + 0.5 * run : 1) * 0.5,
    gt = o => {

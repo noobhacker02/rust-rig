@@ -247,7 +247,7 @@ const blood = (m, n) => {
  const y = m.b.p[1].y;
  burst(n, m.x, y, m.z, 1.8, {s: 0.16, g: 0.7, l: 0.55, a: 0.55, r: 0.075, gn: 0.008, b: 0.006, up: 0.7, gr: 4});
 };
-export function hurtM(m, n, ix, iz, heavy, up = 1.6) {
+export function hurtM(m, n, ix, iz, heavy, up = 1.6, at = -1) {
  if (m.s === 'off' || !m.b || m.dg?.under > 0.6) return;
  if (m.cl > 0) m.cl = n > 30 ? 0 : max(0.01, m.cl - 0.5);
  const il = hypot(ix, iz) || 1,
@@ -357,12 +357,24 @@ export function hurtM(m, n, ix, iz, heavy, up = 1.6) {
   return;
  }
  if (!big && (held || (f > 3.4 && rnd() < 0.75))) knockM(m, ix * 0.75, up, iz * 0.75, heavy ? 1.5 : 1);
- else if (m.t === 'digger' && !held) m.b.flinch(ix, iz, 1);
+ else if (m.t === 'digger' && !held) m.b.flinch(ix, iz, 1, at);
  else {
-  m.b.flinch(ix, iz, big ? 0.5 : 1);
-  m.wait = max(m.wait, big ? 0.25 : 0.45);
+  if (at < 0) at = pick([1, 1, 0, 4, 7]);
+  // hit in the leg at a run: it goes from under it
+  if (at >= 10 && !big && m.spd > 2) stumble(m, 1);
+  m.b.flinch(ix, iz, big ? 0.5 : 1, at);
+  // whoever stumbles keeps going, only slower
+  if (!(m.trip > 0)) m.wait = max(m.wait, big ? 0.25 : 0.45);
   if (held && big) m.s = 'hunt';
  }
+}
+const TRIP = 0.85;
+/** one foot stays behind: the trunk falls forward, the arms fly out, and two quick steps catch it */
+function stumble(m, k) {
+ if (m.trip > 0 || m.t === 'crawler' || BEAST(m) || m.t === 'roofer' || HULK(m) || m.t === 'watcher') return;
+ m.trip = TRIP;
+ m.tk = k;
+ m.ts = rnd() < 0.5 ? -1 : 1;
 }
 export function knockM(m, vx, vy, vz, t) {
  if (!m.b || m.s === 'dead' || m.s === 'off' || m.dg?.under > 0.6) return;
@@ -415,6 +427,13 @@ export function moveTo(m, g, v, d) {
   const s = m.side;
   [dx, dz] = [dx * 0.25 - dz * s, dz * 0.25 + dx * s];
  }
+ // somebody lies in the way: now and then a foot catches on them
+ if (m.spd > 3.2 && !(m.trip > 0))
+  for (const o of M)
+   if (o.b && (o.s === 'dead' || o.s === 'rag') && o !== m.over && hypot(o.b.p[0].x - m.x, o.b.p[0].z - m.z) < 0.55) {
+    m.over = o;
+    if (rnd() < 0.6) stumble(m, 1);
+   }
  for (const o of M)
   if (o !== m && o.b && o.s === 'hunt') {
    const ax = m.x - o.x,
@@ -425,14 +444,20 @@ export function moveTo(m, g, v, d) {
     dz += (az / l) * 0.6;
    }
   }
- // nobody turns round from one step to the next: without this two ways that are equally good made them tremble on the spot
- if (!(G.t - (m.dt_ ?? -9) < 0.2)) ((m.dx_ = dx), (m.dz_ = dz));
+ // nobody turns round from one step to the next: without this two ways that are equally good made them tremble on the spot.
+ // They turn on an arc, slower the sharper it is
+ const want = atan2(dx, dz),
+  l0 = hypot(dx, dz);
+ if (!(G.t - (m.dt_ ?? -9) < 0.2)) m.hd = want;
  else {
-  const k = ease(e < 1.5 ? 26 : 11, d);
-  dx = m.dx_ = lerp(m.dx_, dx, k);
-  dz = m.dz_ = lerp(m.dz_, dz, k);
+  const r = wrap(want - m.hd);
+  m.hd = wrap(m.hd + r * ease(e < 1.5 ? 26 : 11, d));
+  if (e > 1.5) v *= 1 - 0.55 * smooth(0.6, 2.6, abs(r));
  }
+ dx = sin(m.hd) * l0;
+ dz = cos(m.hd) * l0;
  m.dt_ = G.t;
+ if (m.trip > 0) v *= 1 - 0.5 * m.tk * smooth(0, 0.3, m.trip);
  const ox = m.x,
   oz = m.z;
  m.x += dx * v * d;
@@ -1139,6 +1164,14 @@ function pose(m, d) {
  tail.x = m.x - sin(m.yaw) * 0.5;
  tail.z = m.z - cos(m.yaw) * 0.5;
  m.up_ = lerp(m.up_ || 0, collide(tail, 0.2) ? 1 : 0, ease(14, d));
+ let tr = 0,
+  ts = 0;
+ if (m.trip > 0) {
+  const u = 1 - m.trip / TRIP;
+  tr = m.tk * (u < 0.28 ? smooth(0, 0.28, u) : 1 - smooth(0.42, 1, u));
+  ts = tr * m.ts;
+  m.trip -= d;
+ }
  m.b.anim({
   x: m.x,
   y: kerb(m, ground(m.x, m.z) + (inside(m.x, m.z) ? 0.05 : 0), d) + (m.yc || 0),
@@ -1146,13 +1179,16 @@ function pose(m, d) {
   yaw: m.yaw,
   ph: m.ph,
   spd: m.spd,
-  reach: m.reach,
-  jaw: m.jaw,
+  reach: max(m.reach || 0, tr * 0.8),
+  jaw: max(m.jaw || 0, tr * 0.8),
   crawl: m.t === 'crawler',
-  lean: (m.t === 'caller' ? -0.12 * m.sw : m.t === 'lantern' ? 0.16 : m.t === 'runner' ? (idle ? 0.18 : 0.32) : HULK(m) ? 0.25 : 0.05) * (1 - m.up_),
-  headRoll: idle ? 0 : 0.18 * sin(m.ph * 1.3),
+  lean:
+   (m.t === 'caller' ? -0.12 * m.sw : m.t === 'lantern' ? 0.16 : m.t === 'runner' ? (idle ? 0.18 : 0.32) : HULK(m) ? 0.25 : 0.05) * (1 - m.up_) + tr * 0.62,
+  headRoll: (idle ? 0 : 0.18 * sin(m.ph * 1.3)) - ts * 0.3,
   headYaw: 0,
-  twist: idle ? 0 : 0.14 * sin(m.ph)
+  headPitch: -tr * 0.5,
+  low: tr * 0.45,
+  twist: (idle ? 0 : 0.14 * sin(m.ph)) + ts * 0.4
  });
 }
 // face to face
@@ -1172,6 +1208,7 @@ function poseGrab(m, d) {
   g.s0 = b.p[2].clone();
   g.x0 = m.x;
   g.z0 = m.z;
+  g.y0 = m.yaw;
  }
  const come = h => {
   if (first) g.s0.sub(h).clampLength(0, 3);
@@ -1273,7 +1310,8 @@ function poseGrab(m, d) {
   dist = still ? lerp(0.95, 0.52, smooth(0, 2.4, g.t)) : lerp(0.47 + 0.24 * v + 0.13 * im - 0.13 * sn + 0.015 * sin(G.t * 13), 0.27, end);
  m.x = p.x - sin(a) * (dist + 0.25);
  m.z = p.z - cos(a) * (dist + 0.25);
- m.yaw = a + PI;
+ // it turns to you while it comes, not at once
+ m.yaw = a + PI + wrap(g.y0 - a - PI) * in_;
  v2.set(p.x - sin(a) * dist, c.y + (still ? 0.02 : -0.02 - 0.05 * im - 0.1 * end + 0.012 * sin(G.t * 19)), p.z - cos(a) * dist);
  if (end) {
   v2.x += cos(a) * 0.17 * end;
@@ -1309,6 +1347,7 @@ function poseGrab(m, d) {
 /** the legs take a kerb or a doorstep, the body does not hop up and down with it */
 function kerb(m, g, d) {
  const o = m.gy ?? g;
+ if (g - o > 0.1 && g - o < 0.5 && m.spd > 3.2 && rnd() < 0.3) stumble(m, 0.8);
  return (m.gy = abs(g - o) > 0.5 ? g : clamp(lerp(o, g, ease(13, d || 0.016)), g - 0.2, g + 0.2));
 }
 /** moves the whole body so that the head is at h. With feet: those stay on the ground and the knees bend for it */

@@ -42,14 +42,14 @@ Claude
 - [ ] 1k. **Everything moves fluidly** (the owner, 27 Dec evening: picking up, fixing, grabbing, infected running, everything, in depth). Comes before 1h. In this order, each with a before and after strip of pictures:
   1. (done, `test/jumps.cjs`) A test that measures jumps: how far a hand, foot, head or hip moves from one picture to the next against what is possible, for every change of state
   2. (done, `flow` in `body.js`) One blend for all bodies: whoever changes what they do flows from the old posture into the new one, nothing snaps
-  3. (done for the ones on two legs, stumbling still to come) Infected running: weight, push off, arms that lag behind, leaning into bends, stumbling, starting and stopping, each kind their own
-  4. (done, `hands.js`, `test/hands.cjs`; handing over still to come) Hands: reach for the thing, close, lift it with weight, put it down, hand it over. In your own view and seen by friends
+  3. (done for the ones on two legs) Infected running: weight, push off, arms that lag behind, leaning into bends, stumbling, starting and stopping, each kind their own
+  4. (done, `hands.js`, `test/hands.cjs`; handing over in `players.js`, `test/give.cjs`) Hands: reach for the thing, close, lift it with weight, put it down, hand it over. In your own view and seen by friends
   5. (done) Fixing: tools in the hand, every kind of repair its own movement, both hands at the spot
   6. (done) Grabs: a lunge before, a struggle that answers to the button, a push off or a bite at the end
-  7. (done: reloading, changing guns, getting in and out, bed, getting up, raiders at the window, watcher, handing things to each other. Still to come: stumbling, the dog, being hit) The rest: reloading and changing guns, getting in and out, climbing, being hit, getting up, raiders, dog, doors
+  7. (done: reloading, changing guns, getting in and out, bed, getting up, raiders at the window, watcher, handing things to each other, being hit, stumbling. Still to come: the dog) The rest: reloading and changing guns, getting in and out, climbing, being hit, getting up, raiders, dog, doors
 - [ ] 1h. **Everybody has something to do:** the front passenger can repair from inside, the dead come back at every stop, not only after up to 745 m of road
 - [ ] 1i. Calmer picture: less grain on ground, wood and walls, round moon, ammo number off the gun, a colour for each player. The scarf stays visible in the cab (today it is hidden with the rucksack and the neck is bare)
-- [ ] 1j. Small things: the car in the first film picture seems to float, the lantern at the forest cabin is a flat bright box, two climbs that fail (at 29.6, 289 and 34.3, -159.4). Bug hunt by eye through climbing, carrying, throwing, garage menu, end screen, being dragged and healed
+- [ ] 1j. Small things: a caller's arm goes 15 cm into walls in the city (`limbs.cjs 2 3 38`), a runner's hand jumps 51 cm at the grab once in about eight runs (`jumps.cjs 2 2 34`), the car in the first film picture seems to float, the lantern at the forest cabin is a flat bright box, two climbs that fail (at 29.6, 289 and 34.3, -159.4). Bug hunt by eye through climbing, carrying, throwing, garage menu, end screen, being dragged and healed
   - [x] Step under the truck is solid, the number on the door can be read, no plank in front of the menu on phones, the radiation meter never lies
 
 Codex: C1 warm-up, C4 sounds (fear on a couch is sound), C2 raiders as a team, C3 infected with senses
