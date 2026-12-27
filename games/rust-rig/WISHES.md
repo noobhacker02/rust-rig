@@ -26,6 +26,8 @@ What was decided from it is in `DECISIONS.md`. The owner's words are below the t
 | Front parts, side parts, spikes, three guns for the back | Partly | Full choice for the truck. Cars get a plough and side plates. Flame pipes (1f), more fronts (4d) |
 | Tank size for each vehicle, real cans, siphon only with an empty jug | Done | |
 | Bigger roads with left cars like in the films | Partly | One motorway in the desert and the big street in the city. More of it, and longer (2c) |
+| **How everything moves** | | |
+| Fluid animation for everything: picking up, fixing, grabbing, infected running | Open | 1k, the next big step |
 | **Enemies** | | |
 | Infected of many kinds, truly scary, hunts with signs | Done | Senses you can play with (C3) |
 | Runners and huge mutants on the road, ramming, the jerk | Done | |
@@ -188,3 +190,4 @@ What was decided from it is in `DECISIONS.md`. The owner's words are below the t
 - "Do it yourself": move the game to a new repository `rust-rig` on the other account (the one Codex is connected to). GitHub does not let Claude create it, the owner has the form. Done on 27 Dec: everything is there with its history, we work only there, the old one is a backup.
 - "Stop pushing to a" -> nothing goes to `NoahSayed/a` any more, only to `noobhacker02/rust-rig`.
 - "Keep going after the reset until 80, keep it active once it refreshed, and this chat is the main thing" -> the work goes on in the same chat after every reset, one minute after it, until 80%. Every stop ends with the same kind of update there: link, what is new with a picture, tests, what is next.
+- "Make animation for everything, pick up and fixing and grabbing and zombie running and everything more fluid, all of it in depth" -> own big step, comes next (1k): one thing flows into the other, no jumps. Hands really reach for what they pick up, repairs show the work, grabs have a start and an end, the infected run with weight, and the same for everything else that moves.
