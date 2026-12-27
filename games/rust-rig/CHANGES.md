@@ -4,6 +4,10 @@ Newest on top, in plain words. Pictures are in `pictures/`.
 
 ## 27 Dec
 
+**The dog is a dog.** It begs sitting, eats its tin, lies down when nothing happens and looks at you. Pet it and you crouch down with both hands on its head, the gun put away. Into the truck it leaps over the tailgate and then up to the boards between the two at the back. Before, it stood in those boards up to its belly, and jumped through the side wall. It gets up to speed over a few steps and turns before it runs.
+
+![The dog leaping in, sitting to be petted, eating, lying down](pictures/2026-12-27-dog.jpg)
+
 **The front passenger has work.** While somebody else drives they hold the winch button (X, R on the keyboard) and tape the cracked windscreen, patch the engine through the dashboard, beat the door straight or put an engine fire out. It costs one scrap (a fire costs nothing) and holds less well than a repair from outside.
 
 ![Taping the windscreen and putting out a fire, seen by both and by the passenger alone](pictures/2026-12-27-passenger.jpg)

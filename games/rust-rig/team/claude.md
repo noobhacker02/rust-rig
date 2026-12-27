@@ -6,7 +6,7 @@ Changed at every step, so whoever starts can see at once where I am. **You never
 | | Step | Files I am in | Stands |
 |---|---|---|---|
 | **1** | Everything moves fluidly (1k): next are grabs, reloading, getting in and out, being hit | `body.js`, `hands.js`, `players.js`, `monsters.js`, `mutants.js` (only how they move) | half done |
-| **2** | Work for everybody: repairs from inside the cab, the dead come back at every stop (1h) | `players.js`, `truck.js`, `story.js` | next |
+| **2** | Work for everybody: repairs from inside the cab, the dead come back at every stop (1h) | `players.js`, `truck.js`, `story.js` | done (`inside.js`, `back.js`, `test/friends.cjs`) |
 | **3** | Calmer picture, a colour for each player (1i) | `look.js`, `body.js`, `guns.js` | |
 | **4** | Small things and a bug hunt by eye (1j) | many, small | |
 
@@ -71,3 +71,5 @@ I tested `codex/warm-up` and `codex/sound` together with `main`: they merge clea
 27 Dec 22:40: `hurtRaider` has a new last argument `seen` (the body part that was hit, only for the looks, damage is unchanged), `hurt` in `players.js` takes a fourth argument `from` {x, z}, and raiders pass it. `hurtM` takes the body part as last argument. New in `monsters.js`: `stumble`.
 
 Also changed in your files: `apart` in `raiders.js` (nobody stands in somebody else), in `mutants.js` the slope and the change from trot to gallop take time, `moveTo` in `monsters.js` turns on an arc (`m.hd`). `test/lib.cjs`: the game is now built whole or not at all, before that two tests at once could load half a file. `NB=1` uses the build that is there.
+
+**27 Dec, night.** I changed `dog.js` and the beasts in `mutants.js` (yours) for the owner's animation wish: the dog sits, lies down, eats, is petted, leaps in over the tailgate; postures of dog and strays start and end softly (`SOFT`), their tail has its own clock. Test: `test/dog.cjs`. Also new and mine: `inside.js` (repairs from the passenger seat), `back.js` (the dead come back at the next stop). Pull `main` before you go on in these files.

@@ -1,5 +1,5 @@
 // A dog by the road. Give it something to eat and it comes along: it warns you, pulls the infected off you, finds loot and rides in the back.
-import {G, sin, cos, atan2, hypot, min, max, abs, PI, clamp, lerp, ease, wrap, rnd, floor, V} from './core.js';
+import {G, sin, cos, atan2, hypot, min, max, abs, PI, clamp, lerp, smooth, ease, wrap, rnd, floor, V} from './core.js';
 import {ground, rside, roadX, collide, inside, INTER} from './world.js';
 import {makeBeast} from './mutants.js';
 import {M, moveTo, hurtM} from './monsters.js';
@@ -7,6 +7,9 @@ import {RA, hurtRaider} from './raiders.js';
 import {TR} from './truck.js';
 import {S} from './sound.js';
 import {bag, note} from './gear.js';
+import {working} from './hands.js';
+import {scene} from './look.js';
+import {propMesh} from './props.js';
 // where it lies while you drive: the back of the truck, an open bed, or behind the seats of a car
 const bed = () => {
  const c = TR.ghost;
@@ -26,7 +29,9 @@ export const DOG = {on: false, own: false, s: 'wait', t: 'stray', x: 0, z: 0, ya
 let b = null;
 const v = new V.Vector3(),
  w = new V.Vector3(),
- BED = [0.12, 1.03, 2.25],
+ // on the raised boards between the two who stand there. It gets up over the tailgate and the floor of the bed
+ BED = [0, 1.47, 1.86],
+ FLOOR = [0, 1.02, 3.35],
  LOOTY = new Set(['locker', 'fridge', 'drawer', 'crate', 'medbox', 'gunsafe', 'vending', 'toolbox']);
 export const dogInit = () => {
  b = makeBeast('dog');
@@ -58,7 +63,14 @@ export function resetDog(k) {
   ld: null,
   pet: 0,
   look: 0,
-  stuck: 0
+  stuck: 0,
+  sit: 0,
+  eat: 0,
+  land: 0,
+  idle: 0,
+  hy: 0,
+  yr: 0,
+  y: undefined
  });
  b?.show(false);
  if (own) {
@@ -83,7 +95,14 @@ export function resetDog(k) {
   break;
  }
 }
-const bark = (n = 1) => {
+/** it runs there. From standing it takes a few leaps to get up to speed */
+const run = (to, sp, d) => {
+  // turned away from it, it comes round first
+  const off = abs(wrap(atan2(-(to.x - DOG.x), -(to.z - DOG.z)) - DOG.yaw));
+  DOG.v = min(lerp(sp, min(sp, 1.6), smooth(0.9, 1.7, off)), max(DOG.v || 0, 0.8) + 15 * d);
+  moveTo(DOG, to, DOG.v, d);
+ },
+ bark = (n = 1) => {
   DOG.jaw = 0.9;
   DOG.bk = n - 1;
   DOG.bw = 0.24;
@@ -92,16 +111,35 @@ const bark = (n = 1) => {
  face = (x, z, d, r = 7) => {
   DOG.yaw += wrap(atan2(-(x - DOG.x), -(z - DOG.z)) - DOG.yaw) * ease(r, d);
  };
-const jump = (to, then) => {
- DOG.j = {t: 0, x: DOG.x, y: DOG.y ?? ground(DOG.x, DOG.z), z: DOG.z, to, then};
-};
+/** it gathers itself, leaps, and takes the landing with its legs. to: a place in the vehicle, or nothing for the ground at tx, tz */
+const WIND = 0.2,
+ jump = (to, then, next) => {
+  DOG.j = {t: -WIND, x: DOG.x, y: DOG.y ?? ground(DOG.x, DOG.z), z: DOG.z, to, then, next};
+  DOG.spd = 0;
+ },
+ // up a small step it is a hop, from the side it has to clear the wall
+ aboard = side => (TR.ghost ? jump(bed(), 'ride') : jump(FLOOR, 'ride', bed()), (DOG.j.h = TR.ghost ? 0.55 : side ? 1.55 : 1.1));
 export function stepDog(P, d) {
+ const g = DOG,
+  y0 = g.yaw;
+ if (!g.on || !(d > 0)) return;
+ think(P, d);
+ // however much it wants to: a body gets into a turn over a few steps, and never spins like a top
+ const r = wrap(g.yaw - y0) / d,
+  m = clamp(abs(g.yr) + 45 * d, 0, g.s === 'ride' && !(g.look > 0) ? 3.5 : 7);
+ g.yr = r * g.yr < 0 ? clamp(r, -45 * d, 45 * d) : clamp(r, -m, m);
+ g.yaw = y0 + g.yr * d;
+}
+function think(P, d) {
  const g = DOG;
  if (!g.on) return;
  g.jaw = max(0, g.jaw - d * 3.5);
  g.voice -= d;
  g.pet = max(0, g.pet - d);
  g.al -= d;
+ g.land = max(0, g.land - d * 4.5);
+ g.eat = max(0, g.eat - d);
+
  if (g.bk > 0 && (g.bw -= d) < 0) {
   g.bk--;
   g.bw = 0.26;
@@ -109,17 +147,38 @@ export function stepDog(P, d) {
   S.bark(g.x, g.z);
  }
  if (g.j) {
-  g.j.t += d / 0.55;
-  const u = min(1, g.j.t),
-   q = g.j.to ? TR.toWorld(v.set(...bed()), v) : v.set(g.j.tx, ground(g.j.tx, g.j.tz), g.j.tz);
-  g.x = lerp(g.j.x, q.x, u);
-  g.z = lerp(g.j.z, q.z, u);
-  g.y = lerp(g.j.y, q.y, u) + sin(u * PI) * 0.55;
-  if (!g.j.to || u < 0.6) face(q.x, q.z, d, 14);
+  const j = g.j,
+   q = j.to ? TR.toWorld(v.set(...j.to), v) : v.set(j.tx, ground(j.tx, j.tz), j.tz);
+  // where it starts from may drive as well
+  if (j.at) {
+   TR.toWorld(w.set(...j.at), w);
+   j.x = w.x;
+   j.y = w.y;
+   j.z = w.z;
+  }
+  j.T ||= clamp(0.34 + 0.11 * hypot(q.x - j.x, q.z - j.z), 0.4, 0.75);
+  j.t += j.t < 0 ? d : d / j.T;
+  const u = clamp(j.t, 0, 1),
+   h = j.h ?? 0.4;
+  g.x = lerp(j.x, q.x, u);
+  g.z = lerp(j.z, q.z, u);
+  g.y = lerp(j.y, q.y, u) + 4 * u * (1 - u) * h;
+  // nose along the way it flies
+  g.pit = j.t < 0 ? -0.1 : clamp(atan2(q.y - j.y + 4 * h * (1 - 2 * u), max(1, hypot(q.x - j.x, q.z - j.z))), -0.6, 0.75) * 0.8;
+  if (hypot(q.x - g.x, q.z - g.z) > 0.5) face(q.x, q.z, d, 14);
+  g.land = j.t < 0 ? smooth(-WIND, -0.04, j.t) : 0;
   if (u >= 1) {
-   g.s = g.j.then;
-   g.j = null;
+   g.pit = 0;
+   g.land = 1;
    S.thud(g.x, g.z, 0.25);
+   if (j.next) {
+    const at = j.to;
+    jump(j.next, j.then);
+    Object.assign(g.j, {at, h: 0.32});
+   } else {
+    g.s = j.then;
+    g.j = null;
+   }
   }
   return;
  }
@@ -136,6 +195,9 @@ export function stepDog(P, d) {
    G.say?.('A dog by the road. It looks hungry', 5);
   }
   g.lie = lerp(g.lie, e < 7 ? 0 : 1, ease(3, d));
+  // it begs
+  g.sit = e < 3.2 ? 1 : 0;
+  g.hy = n && e < 14 ? toHead(n) : 0;
   g.wag = e < 5 ? 1 : 0;
   if (n && e < 9) face(n.x, n.z, d, 4);
   if (g.voice < 0) {
@@ -205,7 +267,11 @@ export function stepDog(P, d) {
   let ty = TR.yaw + PI * 0.86;
   if (g.foe && g.look > 0) ty = atan2(-(g.foe.x - g.x), -(g.foe.z - g.z));
   g.yaw += wrap(ty - g.yaw) * ease(5, d);
-  g.lie = lerp(g.lie, g.look > 0 ? 0 : abs(TR.spd) > 3 ? 0.22 : 0.05, ease(3, d));
+  // it stands up for what it hears, lies down when it goes fast for a while, and sits otherwise
+  g.fast = clamp((g.fast || 0) + (abs(TR.spd) > 6 ? d : -d * 2), 0, 3);
+  g.lie = g.look > 0 ? 0 : g.fast > 2 ? 1 : 0;
+  g.sit = g.look > 0 ? 0 : 1;
+  g.hy = 0.5 * sin(G.t * 0.31) * sin(G.t * 0.83);
   g.wag = 0;
   if (g.look > 0 && g.voice < 0) {
    g.voice = 0.7 + rnd();
@@ -219,24 +285,27 @@ export function stepDog(P, d) {
      sd = c.x < 0 ? -1 : 1;
     TR.toWorld(w.set(sd * 2.1, 0, 2.6), w);
     jump(false, 'follow');
-    g.j.tx = w.x;
-    g.j.tz = w.z;
+    // from the boards over the side wall
+    Object.assign(g.j, {tx: w.x, tz: w.z, h: TR.ghost ? 0.4 : 0.75, at: bed()});
    }
   } else g.wt = 0;
   return;
  }
  g.y = undefined;
- g.lie = lerp(g.lie, 0, ease(6, d));
+ g.lie = g.sit = g.hy = 0;
  g.bt -= d;
  g.ft -= d;
  const x0 = g.x,
   z0 = g.z;
  let mv = 0;
+ // petting: whoever does it stays there, both hands on its head
+ const pe = g.pet > 0 && g.ld?.mode === 'foot' && !near ? g.ld : null;
+ if (g.pet > 0 && (!pe || dist(pe) > 1.9 || hypot(pe.vx, pe.vz) > 1.2 || pe.gr || pe.mv)) g.pet = g.eat = 0;
  if (near && !near.big_) {
   // goes for whoever is after you
   const e = hypot(near.x - g.x, near.z - g.z);
   if (e > 1) {
-   moveTo(g, near, 7.6, d);
+   run(near, 7.6, d);
    mv = 1;
   } else face(near.x, near.z, d, 14);
   if (e < 1.25 && g.bt < 0) {
@@ -260,12 +329,19 @@ export function stepDog(P, d) {
   const e = hypot(near.x - g.x, near.z - g.z);
   face(near.x, near.z, d);
   if (e < 5) {
-   moveTo(g, {x: g.x + ((g.x - near.x) / e) * 4, z: g.z + ((g.z - near.z) / e) * 4}, 6, d);
+   run({x: g.x + ((g.x - near.x) / e) * 4, z: g.z + ((g.z - near.z) / e) * 4}, 6, d);
    mv = 1;
   }
   if (g.voice < 0) {
    g.voice = 0.8 + rnd() * 0.7;
    bark(2);
+  }
+ } else if (g.pet > 0) {
+  face(pe.x, pe.z, d, 6);
+  if (g.eat <= 0) {
+   g.sit = 1;
+   g.wag = 1;
+   if (b) working(pe, {k: 'dg', at: HEAD.copy(b.p[2])}, d);
   }
  } else if (g.look > 0 && g.foe && g.foe.s !== 'dead' && g.foe.s !== 'off') {
   g.look -= d;
@@ -278,9 +354,13 @@ export function stepDog(P, d) {
    const e = hypot(w.x - g.x, w.z - g.z),
     l = TR.toLocal(v.set(g.x, TR.p.y, g.z), v),
     te = hypot(l.x, l.z);
-   if ((e < 2.2 || (te < 5 && abs(l.x) > 1.1 && l.z > -1.8)) && abs(TR.spd) < 10) jump(true, 'ride');
+   // round to the back. If something stands in the way there for a while it takes the side
+   const side = te < 5 && abs(l.x) > 1.1 && l.z > -1.8 && l.z < 5.4;
+   g.rnd_ = side ? (g.rnd_ || 0) + d : 0;
+   if ((e < 1.3 || (side && (TR.ghost || g.rnd_ > 4))) && abs(TR.spd) < 10) aboard(side);
    else {
-    moveTo(g, w, clamp(e * 1.6, 4, 13), d);
+    if (l.z < 5.7 && abs(l.x) < 3 && !TR.ghost) TR.toWorld(w.set(l.x < 0 ? -2.2 : 2.2, 0, 6.6), w);
+    run(w, clamp(e * 1.6, 4, 13), d);
     mv = 1;
     if (e > 26 && !foot.length && abs(TR.spd) > 6 && !(g.bh > G.t)) {
      g.bh = G.t + 45;
@@ -319,7 +399,7 @@ export function stepDog(P, d) {
     g.fw -= d;
     if (o.used || g.fw < 0 || e > 18) g.find = null;
     else if (q > 1.75 && !(g.fw < 6 && q < 3.4)) {
-     moveTo(g, o, 4.6, d);
+     run(o, 4.6, d);
      mv = 1;
     } else {
      face(o.x, o.z, d);
@@ -334,15 +414,27 @@ export function stepDog(P, d) {
     g.go = e > 2.2;
     const a = L.yaw + 2.4,
      t = {x: L.x - sin(a) * 1.7, z: L.z - cos(a) * 1.7};
-    moveTo(g, e > 5 ? L : t, clamp(e * 1.35, 1.6, 8.4), d);
+    run(e > 5 ? L : t, clamp(e * 1.35, 1.6, 8.4), d);
     mv = 1;
    } else {
     g.go = false;
-    if (e < 2.6) face(L.x, L.z, d, 2.5);
+    g.hy = toHead(L);
+    if (e < 2.6 && (abs(g.hy) > 0.8 || g.tn)) {
+     // turns on the spot in one go, not a little all the time
+     g.tn = abs(g.hy) > 0.12;
+     g.idle = min(g.idle, 1);
+     face(L.x, L.z, d, 3.5);
+    }
+    // nothing to do: it sits down, and after a while it lies down
+    g.idle += d;
+    if (g.idle > 1.8) g.sit = 1;
+    if (g.idle > 16) g.lie = 1;
    }
    g.wag = g.pet > 0 ? 1 : e < 3 && !mv ? 0.45 : g.find ? 1 : 0.15;
   }
  }
+ if (!mv) g.v = 0;
+ if (mv || g.look > 0 || near) g.idle = 0;
  for (const p of P)
   if (p.on && p.mode === 'foot') {
    const x = g.x - p.x,
@@ -380,7 +472,8 @@ G.dogHere = p => {
        g.own = true;
        g.s = 'follow';
        g.ld = p;
-       g.pet = 3;
+       g.pet = 5.6;
+       g.eat = 3;
        S.craft?.();
        bark(2);
        G.say?.('The dog comes with you', 5);
@@ -401,7 +494,12 @@ G.dogHere = p => {
      }
     };
 };
-const A = {};
+export const dogBody = () => b;
+const HEAD = new V.Vector3(),
+ /** how far it has to turn its head to look at somebody */
+ toHead = p => clamp(wrap(atan2(-(p.x - DOG.x), -(p.z - DOG.z)) - DOG.yaw), -1, 1),
+ A = {};
+let tin = null;
 export function drawDog(P, n, d) {
  const g = DOG;
  if (!b) return;
@@ -412,7 +510,24 @@ export function drawDog(P, n, d) {
  if (!on) return;
  b.far(e > 22);
  g.ph = (g.ph + max(0.01, b.phRate(g.spd) * g.spd) * d) % (PI * 200);
- const up = g.j || g.s === 'ride';
+ const up = g.j || g.s === 'ride',
+  still = !g.j && g.spd < 0.4;
+ // what it got to eat stands before it
+ if (g.eat > 0 && !tin) {
+  scene.add((tin = propMesh('food')));
+  tin.scale.setScalar(0.55);
+ }
+ if (tin) {
+  tin.visible = g.eat > 0;
+  if (tin.visible) {
+   const x = g.x - sin(g.yaw) * 0.74,
+    z = g.z - cos(g.yaw) * 0.74;
+   tin.position.set(x, ground(x, z), z);
+  }
+ }
+ // paws step when it turns on the spot
+ const step = still ? min(1.3, abs(g.yr) * 0.55) : 0;
+ if (step > 0.1) g.ph += b.phRate(step) * step * d;
  b.anim(
   Object.assign(A, {
    x: g.x,
@@ -421,14 +536,17 @@ export function drawDog(P, n, d) {
    flat: !!up,
    yaw: g.yaw,
    ph: g.ph,
-   spd: g.spd,
+   spd: max(g.spd, step > 0.1 ? step : 0),
    lie: clamp(g.lie || 0, 0, 1),
    jaw: max(g.jaw, g.spd > 3 ? 0.3 : 0.08 + 0.05 * sin(n * 0.012)),
-   air: g.j ? sin(min(1, g.j.t) * PI) * 0.8 : 0,
+   air: g.j ? sin(clamp(g.j.t, 0, 1) * PI) * 0.8 : 0,
+   sit: still ? g.sit : 0,
+   pit: g.j ? g.pit || 0 : g.eat > 0.5 ? -0.4 : 0,
    reach: g.snap > 0 ? sin(min(1, g.snap / 0.3) * PI) : 0,
-   headPitch: g.find && g.spd < 0.5 ? -0.5 : g.pet > 0 ? 0.35 : 0,
-   headYaw: 0,
-   crouch: g.look > 0 ? 0.35 : 0,
+   headPitch: g.eat > 0.5 ? -0.95 + 0.07 * sin(n * 0.02) : g.find && g.spd < 0.5 ? -0.5 : g.pet > 0 ? 0.3 + 0.08 * sin(n * 0.0055) : 0,
+   // the head goes first into a bend
+   headYaw: g.pet > 0 ? 0.12 * sin(n * 0.0031) : still ? g.hy : clamp(g.yr * 0.16, -0.5, 0.5),
+   crouch: max(g.look > 0 && !up ? 0.35 : 0, smooth(0, 1, g.land) * 0.95),
    wag: G.calm ? g.wag * 0.5 : g.wag || 0,
    d
   })

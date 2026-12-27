@@ -11,7 +11,7 @@ What was decided from it is in `DECISIONS.md`. The owner's words are below the t
 | **Playing together** | | |
 | One screen for one to four people, controllers | Done | Nobody has tried it with a real controller here |
 | Easy aim, aiming down the guns | Done | |
-| Everybody has something to do | Partly | C6 measures it |
+| Everybody has something to do | Partly | The front passenger repairs from inside, whoever died is back at the next stop (1h, done). C6 measures it |
 | **The start** | | |
 | New menu, settings for everything | Partly | Runs off small and low screens (1a) |
 | Safe place, put together vehicle, parts, guns, clothes | Partly | Works, looks poor (1e). Car or pickup with lamps and looks in the yard, more places (4d) |
@@ -27,7 +27,7 @@ What was decided from it is in `DECISIONS.md`. The owner's words are below the t
 | Tank size for each vehicle, real cans, siphon only with an empty jug | Done | |
 | Bigger roads with left cars like in the films | Partly | One motorway in the desert and the big street in the city. More of it, and longer (2c) |
 | **How everything moves** | | |
-| Fluid animation for everything: picking up, fixing, grabbing, infected running | Partly | Picking up, repairs, running, jumps, grabs, getting in and out, changing guns, handing over, being hit, stumbling are done (1k). Left: the dog |
+| Fluid animation for everything: picking up, fixing, grabbing, infected running | Done, the owner has not looked at it yet | Picking up, repairs, running, jumps, grabs, getting in and out, changing guns, handing over, being hit, stumbling, the dog (1k). Whatever still looks stiff goes into 1j |
 | **Enemies** | | |
 | Infected of many kinds, truly scary, hunts with signs | Done | Senses you can play with (C3) |
 | Runners and huge mutants on the road, ramming, the jerk | Done | |

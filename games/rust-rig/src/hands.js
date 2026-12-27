@@ -47,7 +47,8 @@ const HOW = {
  cf: 'ratchet',
  cp: 'pour',
  fu2: 'lever',
- bd: 'none'
+ bd: 'none',
+ dg: 'stroke'
 };
 const howOf = (k, p) => {
  if (HOW[k]) return p.carry && k !== 'fw' ? (HOW[k] === 'pour' ? 'pour' : 'none') : HOW[k];
@@ -295,7 +296,7 @@ export function bendFor(p, d) {
    z = s.z - p.z,
    l = hypot(x, z) || 1;
   // a wheel sits under its mudguard: down on a knee for it
-  dip = clamp(e - s.y - (W && s === W.s && W.wheel ? 0.42 : 0.78), 0, max(0, (p.eh || 1.64) - 0.92)) * w;
+  dip = clamp(e - s.y - (W && s === W.s && (W.wheel || W.how === 'stroke') ? 0.42 : 0.78), 0, max(0, (p.eh || 1.64) - 0.92)) * w;
   lean = clamp(l - 0.58, 0, 0.62) * w;
   A.set(x / l, 0, z / l);
   B.set(p.x + A.x * lean, 0, p.z + A.z * lean);
@@ -484,6 +485,24 @@ const WORK = {
     });
    }
   }
+ },
+ /** a dog's head: the right hand strokes back over the ears, the left scratches under the chin */
+ stroke(p, t) {
+  const u = (t / 1.15) % 1,
+   k = u < 0.62 ? smooth(0, 0.62, u) : 1 - smooth(0.62, 1, u),
+   off = u > 0.62 ? sin(((u - 0.62) / 0.38) * PI) * 0.06 : 0;
+  h0
+   .copy(S)
+   .addScaledVector(F, -0.05 + 0.2 * k)
+   .addScaledVector(UP, 0.045 + off - 0.03 * k * k)
+   .addScaledVector(R, 0.02);
+  hand(p, 1, h0, elbow(E, 0.34, -0.7, 0.1).add(h0), A.copy(R).multiplyScalar(-1).addScaledVector(F, 0.3), 0.9);
+  h1
+   .copy(S)
+   .addScaledVector(R, -0.1)
+   .addScaledVector(F, -0.02 + 0.015 * sin(t * 15))
+   .addScaledVector(UP, -0.09 + 0.012 * sin(t * 15));
+  hand(p, 0, h1, elbow(E, -0.3, -0.7, -0.2).add(h1), A.copy(UP).addScaledVector(R, -0.5), 0.6);
  },
  /** a pull cord: a quick pull, and let it run back */
  cord(p, t) {

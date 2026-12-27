@@ -539,6 +539,7 @@ export function makeBeast(kind) {
   fvx = 0,
   sl_ = 0,
   gal_ = 0,
+  tail = seed,
   isFar = false;
  for (const [a, b] of [
   [0, 1],
@@ -590,11 +591,27 @@ export function makeBeast(kind) {
  };
  /** a: x y z yaw ph spd jaw, headYaw headPitch, reach 0..1 (snap forward), air 0..1 (leap), up 0..1 (digger rears out of the ground), down (metres under), crouch, lie 0..1 */
  const EA = {},
-  KEEP = {reach: 20, crouch: 8, headPitch: 8, headYaw: 8, lie: 7, up: 12, air: 12, spd: 10};
+  EV = {},
+  // these start softly and end softly: a spring that does not swing over
+  SOFT = {crouch: 24, headPitch: 9, headYaw: 11, lie: 7, sit: 8, pit: 14},
+  KEEP = {reach: 20, up: 12, air: 12, spd: 10};
  function anim(a) {
   // nothing is switched on or off, everything goes there quickly
-  if (EA.d === undefined || hypot(a.x - EA.x, a.z - EA.z) > 3) for (const k in KEEP) EA[k] = a[k] || 0;
-  else for (const k in KEEP) EA[k] += ((a[k] || 0) - EA[k]) * (1 - Math.exp(-KEEP[k] * (a.d ?? 1 / 60)));
+  if (EA.d === undefined || hypot(a.x - EA.x, a.z - EA.z) > 3) {
+   for (const k in KEEP) EA[k] = a[k] || 0;
+   for (const k in SOFT) ((EA[k] = a[k] || 0), (EV[k] = 0));
+  } else {
+   const d = min(0.05, a.d ?? 1 / 60);
+   for (const k in KEEP) EA[k] += ((a[k] || 0) - EA[k]) * (1 - Math.exp(-KEEP[k] * d));
+   for (const k in SOFT) {
+    const w = SOFT[k],
+     x = EA[k] - (a[k] || 0),
+     u = (EV[k] + w * x) * d,
+     f = Math.exp(-w * d);
+    EV[k] = (EV[k] - w * u) * f;
+    EA[k] = (a[k] || 0) + (x + u) * f;
+   }
+  }
   a = Object.assign(EA, {x: a.x, y: a.y, z: a.z, yaw: a.yaw, ph: a.ph, d: a.d ?? 1 / 60, down: a.down, flat: a.flat, wag: a.wag, jaw: a.jaw});
   const t = G.t + seed,
    ph = a.ph || 0,
@@ -604,6 +621,9 @@ export function makeBeast(kind) {
    air = a.air || 0,
    up = a.up || 0,
    lie = a.lie || 0,
+   sit = (a.sit || 0) * (1 - lie),
+   // hind legs under the body
+   fold = dog ? min(1, sit + lie) : 0,
    s = sin(a.yaw || 0),
    c = cos(a.yaw || 0),
    dt = a.d ?? 1 / 60;
@@ -620,7 +640,7 @@ export function makeBeast(kind) {
   W.setPosition(a.x, a.y - (a.down || 0) + (g0 + g1) * 0.5 * (1 - up), a.z);
   const drop = (a.crouch || 0) * (st ? 0.14 : 0.05) + lie * (st ? 0.42 : 0.12),
    bob = (st ? 0.035 : 0.02) * bo * (1 + run),
-   pit = (st ? 0.09 : 0.04) * sin(ph + 1) * run * amp + up * 0.95 + air * 0.18 + (a.reach || 0) * 0.1,
+   pit = (st ? 0.09 : 0.04) * sin(ph + 1) * run * amp + up * 0.95 + air * 0.18 + (a.reach || 0) * 0.1 + sit * 0.84 + (a.pit || 0),
    cp = cos(pit),
    sp = sin(pit),
    piv = st ? -0.1 : -0.45,
@@ -636,9 +656,15 @@ export function makeBeast(kind) {
     -piv + z * cp + y * sp
    );
   }
+  if (sit) {
+   // it sits down behind its forelegs: they stay where they were
+   const y = (l[3].y + l[6].y) / 2,
+    z = (l[3].z + l[6].z) / 2;
+   for (let i = 0; i < N; i++) ((l[i].y += (J[3].y - 0.01 - y) * sit), (l[i].z += (J[3].z - z) * sit));
+  }
   // head: own turn, snap, sniffing
   const hy = (a.headYaw || 0) + (st ? 0.25 * sin(t * 0.7) * (1 - run) : 0.35 * sin(t * 1.9) * sin(t * 0.43)),
-   hp = (a.headPitch || 0) - (st ? 0.1 * run - 0.05 : 0) + up * -0.5 + 0.05 * sin(ph * 2) * amp - lie * 0.35;
+   hp = (a.headPitch || 0) - (st ? 0.1 * run - 0.05 : 0) + up * -0.5 + 0.05 * sin(ph * 2) * amp - (dog ? sit * 0.66 - lie * 0.12 : lie * 0.35);
   for (const i of [2, 19]) {
    a1.subVectors(l[i], l[17]);
    qa.setFromEuler(ea.set(hp * (i === 2 ? 0.7 : 1), hy * (i === 2 ? 0.6 : 1), fx * 0.3));
@@ -647,9 +673,10 @@ export function makeBeast(kind) {
    if (a.reach) l[i].z -= a.reach * (st ? 0.12 : 0.1);
   }
   if (st) l[2].addScaledVector(a1.subVectors(l[2], l[17]).setLength(1), D(17, 2) - l[2].distanceTo(l[17]));
-  l[18].x += (st ? 0.09 : 0.12) * sin(t * (2 + v) + 1);
+  l[18].x += (st ? 0.09 : 0.12) * sin((tail += (2 + v) * dt));
   l[18].y += st ? 0.1 * run - 0.05 : 0;
-  if (a.wag) ((l[18].x += a.wag * 0.2 * sin(t * 17)), (l[18].y += a.wag * 0.1));
+  if (fold) l[18].lerp(a1.set(l[18].x * 1.6, 0.05, l[0].z + 0.36), fold);
+  if (a.wag) ((l[18].x += a.wag * 0.2 * sin(t * 17)), (l[18].y += a.wag * 0.1 * (1 - fold)));
   // legs
   // from a trot into a gallop the legs change their order: that takes two or three strides, however fast it gets away
   gal_ += clamp((st ? smooth(3.4, 5.6, v) : 0) - gal_, -1.4 * dt, 1.4 * dt);
@@ -678,7 +705,7 @@ export function makeBeast(kind) {
    if (air) P.lerp(a1.set(sd * 0.1, l[1].y - 0.16, l[1].z - 0.4), air);
    if (lie) {
     P.y = lerp(P.y, 0.05, lie);
-    P.z = lerp(P.z, l[1].z - 0.22, lie);
+    P.z = lerp(P.z, l[1].z - (dog ? 0.3 : 0.22), lie);
    }
    a2.set(sd * (st ? 0.12 : 0.9), st ? -0.1 : 0.7, st ? 1 : 0.3);
    ik(l[f0], l[f0 + 1], P, D(f0, f0 + 1), D(f0 + 1, f0 + 2), a2);
@@ -699,9 +726,14 @@ export function makeBeast(kind) {
     pw.add(a3);
     hk.add(a3);
    }
+   if (fold) {
+    // the whole foot lies on the ground beside the hip, the knee points forward and a little out
+    pw.lerp(a3.set(jp.x + sd * (0.045 + 0.045 * lie), jp.y, l[0].z - 0.2 + 0.15 * lie), fold);
+    hk.lerp(a3.set(jp.x + sd * (0.05 + 0.045 * lie), jp.y + 0.05, l[0].z + 0.02 + 0.09 * lie), fold);
+   }
    a1.subVectors(hk, pw).setLength(D(11, 15));
    hk.copy(pw).add(a1);
-   a2.set(sd * (st ? 0.15 : 0.8), st ? 0 : 0.5, -1);
+   a2.set(sd * (st ? 0.15 + 0.35 * fold : 0.8), st ? 0.35 * sit + 0.04 * lie : 0.5, -1);
    ik(l[h0], l[h0 + 1], hk, D(h0, h0 + 1), D(h0 + 1, h0 + 2), a2);
    a1.subVectors(pw, hk).setLength(D(11, 15));
    pw.copy(hk).add(a1);

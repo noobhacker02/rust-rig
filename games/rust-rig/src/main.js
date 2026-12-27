@@ -33,7 +33,7 @@ import {stepEvents, resetEvents} from './events.js';
 import {stepDrop, drawDrop, resetDrop, DROP} from './drop.js';
 import {stepLeaves} from './leaves.js';
 import {stepPhotos, shoot, hang, crashed, resetPhotos, album} from './photos.js';
-import {stepDog, drawDog, resetDog, dogInit, DOG} from './dog.js';
+import {stepDog, drawDog, resetDog, dogInit, dogBody, DOG} from './dog.js';
 import {stepTrader, drawTrader, resetTraders, traders} from './trader.js';
 import {NIGHTS, setNight, nightLamps} from './nights.js';
 import {TR, SEATS, ENG, RIG, showRigs, W, stepTruck, drawTruck, stepLog, resetTruck} from './truck.js';
@@ -1759,6 +1759,7 @@ if (location.hash.startsWith('#debug')) {
   DROP,
   stepPuffs,
   DOG,
+  dogBody,
   traders,
   NAV,
   HP_,
