@@ -62,3 +62,7 @@ A small fix (one line, one word, one wrong size) needs one sentence of plan and 
 - GitHub plays the game by itself on every push and shows green or red.
 - Nothing is pushed while a test that belongs to it is red. On 27 Dec it happened twice because saving and testing ran in one go, now the saving waits for the green. A test that is only sometimes red gets a fixed seed (`L.page(b, w, h, seed)`) until the cause is known, it is not run again until it happens to pass.
 - Claude stops at 80% of the usage limit, pushes everything, and starts again one minute after the reset.
+
+## Updating the game link
+
+`index.html` is NOT rebuilt by the tests or by saving. For a link update: `node build.mjs`, then compare it byte for byte with the tested build (`cmp index.html test/out/game.html`) and look for words that are new in this version. On 27 Dec at 19:39 UTC the link got a file two hours old because nobody did this; it was put right at 19:56.
