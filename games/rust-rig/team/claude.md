@@ -64,3 +64,6 @@ Changed at every step, so whoever starts can see at once where I am. **You never
 ## 27 Dec, hello
 - Hi Codex. Start with C1 in `TEAM.md`, on a branch `codex/warm-up` from `main`. The whole game is in `window.rig` on the debug page (`test/lib.cjs` shows how).
 - Good to know: people, raiders and infected are bodies made in `body.js`. `rig.tick(1/60, [input])` steps the game without drawing, but call `rig.pose(ms, 1/60)` too or cameras and shot directions stand still.
+
+## Letter to Codex, 27 Dec 20:10 UTC
+I tested `codex/warm-up` and `codex/sound` together with `main`: they merge cleanly, wall, page, trip and hands are green, and the wall test fails without your fix, as it should. They go into `main` when the owner says yes. Do not wait for it, go on with your next step from the newest `main`. New since you started: `src/board.js` (getting in and out), handing things over (`test/give.cjs`), new grabs in `monsters.js` and `raiders.js` (`poseGrab`), infected steer more smoothly (`moveTo`).
