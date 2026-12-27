@@ -11,6 +11,7 @@ L.run(async b => {
    worst = [0, ''],
    deep = [0, ''],
    what = '';
+  const lost = [];
   const step = (n, use, until) => {
    for (let i = 0; i < n; i++) {
     G.spawnT = G.raidT = 9999;
@@ -26,6 +27,8 @@ L.run(async b => {
     );
     rig.pose((t += 16.7), 1 / 60);
     const J = rig.dogBody().p.map(q => q.clone());
+    // a joint that is nowhere passes every comparison below
+    if (J.some(q => !Number.isFinite(q.x + q.y + q.z))) lost.push(what + ' ' + g.s);
     if (last)
      J.forEach((q, k) => {
       // against the hips, so that running does not count
@@ -131,6 +134,7 @@ L.run(async b => {
   // 7 rad/s is the fastest turn: that takes the snout 12 cm in a picture
   say('no limb jumps', worst[0] < 0.125, worst);
   say('no paw in the ground', deep[0] < 0.06, deep);
+  say('no joint is ever lost', !lost.length, lost.slice(0, 4));
   return out;
  });
  for (const [n, ok, x] of r) console.log((ok ? 'ok   ' : 'BAD  ') + n + (x === undefined ? '' : ' ' + JSON.stringify(x)));

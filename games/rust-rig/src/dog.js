@@ -73,11 +73,13 @@ export function resetDog(k) {
   y: undefined
  });
  b?.show(false);
+ if (tin) tin.visible = false;
  if (own) {
   DOG.on = true;
   TR.toWorld(v.set(2.4, 0, 1), v);
   DOG.x = v.x;
   DOG.z = v.z;
+  DOG.y = ground(v.x, v.z);
   return;
  }
  for (let i = 0; i < 40; i++) {
@@ -114,6 +116,7 @@ const run = (to, sp, d) => {
 /** it gathers itself, leaps, and takes the landing with its legs. to: a place in the vehicle, or nothing for the ground at tx, tz */
 const WIND = 0.2,
  jump = (to, then, next) => {
+  DOG.y ??= ground(DOG.x, DOG.z);
   DOG.j = {t: -WIND, x: DOG.x, y: DOG.y ?? ground(DOG.x, DOG.z), z: DOG.z, to, then, next};
   DOG.spd = 0;
  },

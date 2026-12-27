@@ -124,4 +124,50 @@ L.run(async b => {
   return [TR.parts.glass, P[1].mode, P[1].seat, P[1].src];
  });
  if (!(pad[0] >= 59 && pad[1] === 'seat' && pad[2] === 1)) throw Error('controller ' + JSON.stringify(pad));
+ // two people share the picture of the front seats: both see their own health, and the driver's bag is in front of the work of the other
+ const two = await p.evaluate(() => {
+  const {P, TR} = rig;
+  navigator.getGamepads = () => [];
+  const run = n => {
+   for (let i = 0; i < n; i++) {
+    rig.G.spawnT = rig.G.raidT = 9999;
+    rig.pose(20000 + i * 17, 1 / 60);
+    rig.tick(
+     1 / 60,
+     P.map(() => rig.none())
+    );
+   }
+   rig.render(30000, 1 / 60);
+   return document.querySelector('#hud').innerText;
+  };
+  rig.start(0);
+  TR.parts.glass = 30;
+  rig.bag.scrap = 2;
+  run(5);
+  P[0].hp = 40;
+  const a = run(3);
+  const press = Object.assign(rig.none(), {bag: true});
+  rig.tick(
+   1 / 60,
+   P.map((_, k) => (k ? rig.none() : press))
+  );
+  const b = run(2);
+  P[0].menu = null;
+  // a friend who comes back does not keep a seat in the car of the others
+  rig.start(0);
+  rig.resetTruck(150, {keep: true});
+  const c = rig.addCar('pickup', rig.roadX(150), -150, TR.yaw, {fuel: 40});
+  rig.setRide(c);
+  rig.enterCar(P[0], c, 0);
+  run(30);
+  const v = c.toWorld(TR.p.clone().set(-2.2, 0, 0), TR.p.clone());
+  c.who[0] = null;
+  Object.assign(P[0], {mode: 'foot', seat: -1, car: null, x: v.x, z: v.z, y: undefined});
+  Object.assign(P[1], {mode: 'dead', seat: -1, car: null, dT: 24, dAt: 60});
+  run(150);
+  return [a, b, P[1].mode, c.who.includes(P[1])];
+ });
+ if (!/tape the windscreen/.test(two[0]) || !/Health 4\d/.test(two[0]) || !/Health \d+[^]*Health \d+/.test(two[0])) throw Error('shared picture ' + two[0]);
+ if (!/Bag/.test(two[1])) throw Error('bag of the driver ' + two[1]);
+ if (two[2] !== 'foot' || two[3]) throw Error('a ghost in the seat ' + JSON.stringify(two.slice(2)));
 });

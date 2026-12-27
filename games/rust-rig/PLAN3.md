@@ -48,7 +48,7 @@ Claude
   6. (done) Grabs: a lunge before, a struggle that answers to the button, a push off or a bite at the end
   7. (done: reloading, changing guns, getting in and out, bed, getting up, raiders at the window, watcher, handing things to each other, being hit, stumbling, the dog with `test/dog.cjs`) The rest: reloading and changing guns, getting in and out, climbing, being hit, getting up, raiders, dog, doors
 - [x] 1h. (`inside.js`, `back.js`, `test/friends.cjs`) **Everybody has something to do:** the front passenger can repair from inside, the dead come back at every stop, not only after up to 745 m of road
-- [ ] 1i. Calmer picture: less grain on ground, wood and walls, round moon, ammo number off the gun, a colour for each player. The scarf stays visible in the cab (today it is hidden with the rucksack and the neck is bare)
+- [x] 1i (done 27 Dec; what is left of the fine dots on tar is noise of the soft shadows). Calmer picture: less grain on ground, wood and walls, round moon, ammo number off the gun, a colour for each player. The scarf stays visible in the cab (today it is hidden with the rucksack and the neck is bare)
 - [ ] 1j. Small things: a caller's arm goes 15 cm into walls in the city (`limbs.cjs 2 3 38`), a runner's hand jumps 51 cm at the grab once in about eight runs (`jumps.cjs 2 2 34`), the car in the first film picture seems to float, the lantern at the forest cabin is a flat bright box, two climbs that fail (at 29.6, 289 and 34.3, -159.4). Bug hunt by eye through climbing, carrying, throwing, garage menu, end screen, being dragged and healed
   - [x] Step under the truck is solid, the number on the door can be read, no plank in front of the menu on phones, the radiation meter never lies
 

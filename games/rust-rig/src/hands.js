@@ -195,8 +195,8 @@ function onTruck(p, W) {
  ray.set(e, F.divideScalar(l));
  ray.far = l + 0.45;
  hits.length = 0;
- TR.look.updateMatrixWorld(true);
- ray.intersectObject(TR.look, true, hits);
+ TR.shape.updateMatrixWorld(true);
+ ray.intersectObject(TR.shape, true, hits);
  const h = hits.find(q => q.object.visible && q.distance > 0.2 && !q.object.material?.transparent);
  // no wheel there: the hub it goes on
  W.tr = TR.toLocal(h ? A.copy(h.point) : A.copy(B), v3());

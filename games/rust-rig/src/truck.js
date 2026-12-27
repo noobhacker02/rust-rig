@@ -1927,7 +1927,7 @@ export const STAT = {};
   wheels.push({g: o, s: m});
  }
  TR.wheels = wheels;
- TR.look = g;
+ TR.shape = g;
  for (let i = 0; i < 4; i++) {
   const o = new V.Group();
   mesh(geo.wheel, o);
@@ -2035,7 +2035,8 @@ TR.setEngine = k => {
 /** paint 0 green 1 sand 2 black 3 raider red 4 rescue white. front, back: 0 none 1 twin stripes 2 reflective bars 3 chevrons 4 teeth */
 export const PNT = ['#1e6f60', '#8f7a4c', '#141516', '#6a1d14', '#b9bdb8'];
 TR.setLook = o => {
- Object.assign(TR.look, o);
+ // only these three, whatever an older save has in it
+ for (const k of ['paint', 'front', 'back']) if (o[k] >= 0) TR.look[k] = o[k] | 0;
  coat(paintwork, TR.rig, TR.look);
 };
 function coat(m, rig, l) {

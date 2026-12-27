@@ -629,7 +629,7 @@ export function makePlayer(i) {
  const p = {i, on: false, src: null, mode: 'dead', q: none(), pr: none()};
  lendHands({handAt, hL, hR, sleeveEnd, upperArm});
  if (!i) warmHands();
- p.body = makeBody('human', {tint: i});
+ p.body = makeBody('human', {tint: i, who: i});
  p.body.layer(5 + i);
  p.body.show(false);
  p.wgun = new V.Group();
@@ -812,7 +812,7 @@ export function dress(p, w) {
   on = o.mesh.visible;
  scene.remove(o.mesh);
  o.mesh.skeleton.dispose();
- p.body = makeBody('human', {tint: c, hat: h, col});
+ p.body = makeBody('human', {tint: c, hat: h, col, who: p.i});
  p.body.layer(5 + p.i);
  p.body.show(on);
  for (let i = 0; i < 17; i++) p.body.p[i].copy(o.p[i]);
@@ -4228,7 +4228,8 @@ export function posePlayer(p, n, d) {
  let foot = p.mode === 'foot' || (p.mode === 'grab' && p.seat < 0);
  const v = foot ? hypot(p.vx, p.vz) : 0;
  b.show(p.mode !== 'dead');
- if (b.pack) b.pack.visible = !((p.mode === 'seat' && p.seat < 2) || p.mode === 'car' || (p.mode === 'grab' && p.seat >= 0 && p.seat < 2));
+ // no rucksack on a seat, the scarf stays
+ if (b.pack) b.pack.load.visible = !((p.mode === 'seat' && p.seat < 2) || p.mode === 'car' || (p.mode === 'grab' && p.seat >= 0 && p.seat < 2));
  p.pull = lerp(p.pull || 0, muzzlePull(p), ease(14, d));
  if (p.mode === 'rag' || p.mode === 'drag' || p.mode === 'down') {
   if (p.dr?.m.b) {

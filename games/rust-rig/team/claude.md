@@ -73,3 +73,5 @@ I tested `codex/warm-up` and `codex/sound` together with `main`: they merge clea
 Also changed in your files: `apart` in `raiders.js` (nobody stands in somebody else), in `mutants.js` the slope and the change from trot to gallop take time, `moveTo` in `monsters.js` turns on an arc (`m.hd`). `test/lib.cjs`: the game is now built whole or not at all, before that two tests at once could load half a file. `NB=1` uses the build that is there.
 
 **27 Dec, night.** I changed `dog.js` and the beasts in `mutants.js` (yours) for the owner's animation wish: the dog sits, lies down, eats, is petted, leaps in over the tailgate; postures of dog and strays start and end softly (`SOFT`), their tail has its own clock. Test: `test/dog.cjs`. Also new and mine: `inside.js` (repairs from the passenger seat), `back.js` (the dead come back at the next stop). Pull `main` before you go on in these files.
+
+**28 Dec, night.** `TR.shape` is the truck's group now, `TR.look` is only its paint (I had used one name for both, "Try again" broke). `makeBody` takes `who` (whose scarf). `dog.js`: a leap always has a height, the tin goes when the trip starts again. `test/again.cjs` is new.

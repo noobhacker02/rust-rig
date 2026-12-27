@@ -47,7 +47,7 @@ What was decided from it is in `DECISIONS.md`. The owner's words are below the t
 | Getting in and out, changing seats, being dragged out, seen as movements | Done | |
 | Big, good explosions | Done | Sound of it (C4) |
 | **Looks** | | |
-| A style of its own, high detail where it counts | Partly | Too much grain everywhere (1c), then round 4 |
+| A style of its own, high detail where it counts | Partly | Calmer since 1i: less grain, no pepper in the snow; more in round 4 |
 | People | Partly | Heads, necks, hands, sleeves (1d) |
 | Guns with many real parts, several to switch between, scanner or gun | Done | Made again with what we learn (4b) |
 | Realistic light, torch and headlights | Done | One more pass over the whole trip (4d) |

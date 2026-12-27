@@ -3431,7 +3431,7 @@ function blendPose(A, B, k, p, H) {
  }
  for (let i = 0; i < 4; i++) vslerp(H[i], A.h[i], B.h[i], k).applyQuaternion(i < 2 ? q4 : q3);
 }
-export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal', look = 0, hat = null, col = null} = {}) {
+export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal', look = 0, hat = null, col = null, who = null} = {}) {
  const man = kind === 'raider',
   own_ = kind === 'human' && hat != null && hat !== tint ? 'human' + tint + '_' + hat : null;
  if (own_) KD[own_] ??= {...KD['human' + tint], hat};
@@ -3460,9 +3460,9 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
  mesh.frustumCulled = false;
  mesh.castShadow = mesh.receiveShadow = true;
  scene.add(mesh);
- const hatM = hum && !man ? hatMesh(hat ?? (tint | 0) % 4, K, (tint | 0) % 4) : null;
+ const hatM = hum && !man ? hatMesh(hat ?? (tint | 0) % 4, K, who ?? (tint | 0) % 4) : null;
  if (hatM) mesh.add(hatM);
- const pack = hum && !man ? gearMesh((tint | 0) % 4, S.g) : null;
+ const pack = hum && !man ? gearMesh((tint | 0) % 4, S.g, who ?? (tint | 0) % 4) : null;
  if (pack) mesh.add(pack);
  const B = bones.map(b => b.matrixWorld),
   p = J.map(q => q.clone()),

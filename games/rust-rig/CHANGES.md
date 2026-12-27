@@ -4,6 +4,16 @@ Newest on top, in plain words. Pictures are in `pictures/`.
 
 ## 27 Dec
 
+**"Try again" works again.** Since the evening of 27 Dec the button did nothing once you had reached a checkpoint. Now it is tested with the real button in four situations, one of them a broken save.
+
+**Everybody has a colour.** Red, blue, yellow and green: your scarf, also in the cab, and the line beside your health. Two people in the front share one picture, so it shows the health of both.
+
+**A calmer picture.** Half the film grain, hardly any colour fringes, no more black pepper in the snow, softer tar. The moon is round and has its dark patches. The number of shells stands at the bottom left, where no gun is in front of it.
+
+**Also fixed:** a friend who came back could block the driver's seat of a car, and the bag of the driver stayed hidden while the passenger was working.
+
+![Four colours outside, in the cab and on the screen; clean snow](pictures/2026-12-27-colours.jpg)
+
 **The dog is a dog.** It begs sitting, eats its tin, lies down when nothing happens and looks at you. Pet it and you crouch down with both hands on its head, the gun put away. Into the truck it leaps over the tailgate and then up to the boards between the two at the back. Before, it stood in those boards up to its belly, and jumped through the side wall. It gets up to speed over a few steps and turns before it runs.
 
 ![The dog leaping in, sitting to be petted, eating, lying down](pictures/2026-12-27-dog.jpg)

@@ -27,14 +27,15 @@ const sky = new V.Mesh(
   depthWrite: false,
   fog: false,
   uniforms: {...SKY, uF: U.flash, uT: U.t, tN: U.tN},
-  vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader: `varying vec3 d;uniform vec3 top,hor,glow,gd,bd,lum;uniform float cl,uF,uT,st;uniform sampler2D tN;${HASH}
+  vertexShader: `varying vec3 d,dv,mv;void main(){d=position;dv=(modelViewMatrix*vec4(position,1.)).xyz;mv=(modelViewMatrix*vec4(${MDG},0.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader: `varying vec3 d,dv,mv;uniform vec3 top,hor,glow,gd,bd,lum;uniform float cl,uF,uT,st;uniform sampler2D tN;${HASH}
 float dens(vec2 u){vec2 w=vec2(texture2D(tN,u*.021+uT*.0011).g,texture2D(tN,u*.023-.3).r)-.5;float n=texture2D(tN,u*.036+w*.09+uT*vec2(.0016,.0009)).r*.55+texture2D(tN,u*.11+w*.2-uT*.0012).g*.28+texture2D(tN,u*.33+w*.3+uT*.003).b*.17;return smoothstep(.66-cl*.42,.92-cl*.32,n);}
 void main(){vec3 v=normalize(d);float y=max(v.y,0.);vec3 c=mix(hor,top,pow(smoothstep(0.,.75,y),.55));float m=dot(v,${MDG});vec2 u=v.xz/(y+.13);float k=dens(u)*smoothstep(.0,.07,v.y);float clr=1.-k;
 // stars: one round point per cell, some brighter, a faint band across the sky
 vec3 a=abs(v);vec2 sv=a.y>max(a.x,a.z)?v.xz/a.y:a.x>a.z?v.yz/a.x+3.:v.xy/a.z+7.;vec2 q=sv*62.,id=floor(q),fr=fract(q)-.5;float h=hs(id);vec2 o=(vec2(hs(id+5.),hs(id+9.))-.5)*.7;float mag=pow(h,18.);float sz=.045+.07*mag;float band=exp(-pow(abs(dot(v,normalize(vec3(.75,.35,.5)))),2.)*14.);float star=step(.62-.2*band,h)*(1.-smoothstep(sz*.3,sz,length(fr-o)))*(.1+1.6*mag)*(.8+.2*sin(uT*3.+h*90.));c+=(vec3(.75,.85,1.)*star+vec3(.012,.014,.02)*band*(.5+texture2D(tN,sv*.7).r))*smoothstep(.02,.25,y)*st*clr;
 // the moon and the light it spreads
-float disc=smoothstep(.99945,.9996,m);vec2 mp=vec2(dot(v,normalize(cross(vec3(0.,1.,0.),${MDG}))),v.y)*30.;float mare=texture2D(tN,mp*.33).r*.6+texture2D(tN,mp*1.1+.2).g*.4;vec3 mc=vec3(.86,.9,1.)*(1.7+1.4*mare);float thin=1.-k*.88;c=mix(c,mc*max(.12,st),disc*thin);c+=(pow(max(m,0.),700.)*.35+pow(max(m,0.),70.)*.05+pow(max(m,0.),9.)*.018)*vec3(.62,.75,1.)*max(.12,st)*(.45+.55*thin);
+// measured on the screen: a wide lens pulls everything near the rim into an egg, a moon like that looks wrong
+vec2 mq=mv.z<-.01&&dv.z<-.01?(dv.xy/dv.z-mv.xy/mv.z)/length(mv.xy/mv.z*.35+vec2(1.,0.)):vec2(9.);float ml=length(mq),disc=1.-smoothstep(.0455,.0495,ml);vec2 mp=mq*19.;float mare=texture2D(tN,mp*.33).r*.6+texture2D(tN,mp*1.1+.2).g*.4;vec3 mc=vec3(.86,.9,1.)*(.55+1.5*smoothstep(.36,.62,mare))*(1.-.35*ml*ml/.0023);float thin=1.-k*.88;c=mix(c,mc*max(.12,st),disc*thin);c+=(pow(max(m,0.),700.)*.35+pow(max(m,0.),70.)*.05+pow(max(m,0.),9.)*.018)*vec3(.62,.75,1.)*max(.12,st)*(.45+.55*thin);
 // clouds: lighter where the moon stands behind them, thick parts dark underneath
 if(k>.003){float k2=dens(u+vec2(${(MD.x * 0.6).toFixed(3)},${(MD.z * 0.6).toFixed(3)}));float edge=clamp(k-k2*.75+.3,0.,1.);vec3 cc=lum*(.34+1.15*edge)+hor*.45+pow(max(m,0.),14.)*lum*(1.6-k)*1.6;cc+=glow*pow(max(dot(normalize(vec3(v.x,v.y*.35,v.z)),gd),0.),4.)*.55*(1.-y);c=mix(c,cc,k*.93);}
 c=mix(c,hor,smoothstep(.16,-.02,v.y)*.92);c+=glow*(pow(max(dot(normalize(vec3(v.x,v.y*1.9,v.z)),gd),0.),5.)*(1.-smoothstep(0.,.5,y)))*(.3+1.35*smoothstep(.2,.8,texture2D(tN,vec2(v.x/(abs(v.z)+.25)*.55+uT*.0012,v.y*1.1-uT*.004)).r*.65+texture2D(tN,vec2(v.x*1.9-uT*.002,v.y*2.6-uT*.009)).g*.35));
@@ -237,7 +238,7 @@ float dr=0.;
 #if LENS
 if(x.x>.01){vec3 d=drops(vec2(l.x*as,l.y),x.x*.55,.05);l-=d.xy*.16*vec2(1./as,1.);dr=d.z;}
 #endif
-float ca=.0007+f.x*.012+f.y*.004;vec3 o;o.r=texture2D(t,clamp(q.xy+(l+c*ca)*q.zw,e,g)).r;o.g=texture2D(t,clamp(q.xy+l*q.zw,e,g)).g;o.b=texture2D(t,clamp(q.xy+(l-c*ca)*q.zw,e,g)).b;if(!all(lessThan(abs(o),vec3(900.))))o=texture2D(b,u).rgb;o=min(o,vec3(40.));
+float ca=.0002+f.x*.012+f.y*.004;vec3 o;o.r=texture2D(t,clamp(q.xy+(l+c*ca)*q.zw,e,g)).r;o.g=texture2D(t,clamp(q.xy+l*q.zw,e,g)).g;o.b=texture2D(t,clamp(q.xy+(l-c*ca)*q.zw,e,g)).b;if(!all(lessThan(abs(o),vec3(900.))))o=texture2D(b,u).rgb;o=min(o,vec3(40.));
 #if AO
 float a=texture2D(ao,clamp(q.xy+l*q.zw,e,g)).r;o*=mix(a,1.,.12+.5*smoothstep(.6,3.,max(o.r,o.g)));
 #endif
@@ -513,7 +514,7 @@ export function drawViews(views) {
  mOut.uniforms.b.value = b2.texture;
  mOut.uniforms.b2.value = b4.texture;
  mOut.uniforms.px.value.set(1 / w, 1 / h);
- mOut.uniforms.gr.value = G.opt?.grain === 0 ? 0 : G.calm ? 0.008 : 0.018;
+ mOut.uniforms.gr.value = G.opt?.grain === 0 ? 0 : G.calm ? 0.005 : 0.01;
  pass(mOut, ld);
  mFX.uniforms.t.value = ld.texture;
  mFX.uniforms.p.value.set(1 / w, 1 / h);

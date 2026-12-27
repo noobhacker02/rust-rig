@@ -887,6 +887,8 @@ function cabView(ps) {
 }
 const fxM = new V.Vector4();
 const esc = t => String(t).replace(/[&<>]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;'})[c]);
+/** the colour of each player: scarf, and the line beside their health */
+const OWN = ['#d8503f', '#5b9fd4', '#e0ae38', '#6db35e'];
 const kc = (p, k) => {
   const t = nm(p, k),
    pad = /^(A|B|X|Y|LB|RB|LT|RT|D-pad.*|.*stick)$/.test(t) && /^p/.test(p.src || 'p');
@@ -942,9 +944,9 @@ function hud() {
   const c = v.children,
    // a dead friend looks on in this picture: health and petrol still belong to somebody alive
    up = ps.filter(q => q.mode !== 'dead'),
+   p = up.find(q => q.menu) || up.find(q => q.ms) || up[0] || ps[0],
    /* the front seats share this picture: whoever has work there is told before the driver is told how to get out */
-   p = up.find(q => q.job) || up.find(q => q.ms) || up[0] || ps[0],
-   told = p.ms ? p : ps.find(q => q.ms) || p,
+   told = (!p.menu && up.find(q => q.job)) || (p.ms ? p : ps.find(q => q.ms) || p),
    fmt = keyed;
   const set = (e, t) => {
    if (e.tx !== t) {
@@ -956,8 +958,8 @@ function hud() {
   set(c[1], p.gr ? '' : fmt(told, told.ms || ''));
   c[1].className = p.mode === 'seat' || p.mode === 'car' ? 'say low' : 'say';
   if (p.menu) set(c[1], '');
-  c[2].hidden = !(p.show > 0);
-  c[2].firstElementChild.style.width = clamp(p.show, 0, 1) * 100 + '%';
+  c[2].hidden = !(told.show > 0);
+  c[2].firstElementChild.style.width = clamp(told.show, 0, 1) * 100 + '%';
   const gun = (p.mode === 'foot' || (p.mode === 'seat' && p.seat > 1) || (p.mode === 'car' && p.cs > 0)) && !p.carry,
    cg = curGun(p),
    cw = WPN[cg.id];
@@ -990,17 +992,22 @@ function hud() {
   c[5].classList.toggle('side', p.menu?.k === 'wear');
   const who = ps.find(q => q.ntT > 0);
   set(c[6], who && !p.menu ? keyed(who, who.nt) : '');
+  // everybody in this picture has a bar in their own colour
+  const bars = p.mode === 'dead' || p.gr || p.menu ? [] : up.length ? up : [p];
   set(
    c[7],
-   p.mode === 'dead' || p.gr || p.menu
-    ? ''
-    : 'Health ' +
-       Math.ceil(p.hp) +
-       `<i><i style="width:${Math.ceil(clamp(p.hp, 0, 100))}%"></i></i>` +
-       (p.bite ? '\nBitten' : '') +
-       (p.rads > 25 ? '\nRadiation ' + Math.ceil(p.rads) : '')
+   bars
+    .map(
+     q =>
+      `<div class="${q.hp < 35 || q.bite ? 'low' : ''}${live().length > 1 ? ' own' : ''}" style="--pc:${OWN[q.i]}">Health ${Math.ceil(q.hp)}<i><i style="width:${Math.ceil(clamp(q.hp, 0, 100))}%"></i></i>` +
+      (q.bite ? '\nBitten' : '') +
+      (q.rads > 25 ? '\nRadiation ' + Math.ceil(q.rads) : '') +
+      '</div>'
+    )
+    .join('')
   );
-  c[7].className = 'hp' + (p.hp < 35 || p.bite ? ' low' : '');
+  c[7].className = 'hp';
+  c[3].style.marginTop = bars.length > 1 ? (bars.length - 1) * 42 + 'px' : '';
   {
    const A = gun ? p.aim || 0 : 0,
     sc = cg.id === 'sniper' && A > 0.8;

@@ -4,6 +4,7 @@ import {collide, ground, inside, los} from './world.js';
 import {TR} from './truck.js';
 import {P, live, resetPlayer} from './players.js';
 import {note} from './gear.js';
+import {CARS} from './cars.js';
 import {MARKS} from './map.js';
 import {S} from './sound.js';
 const REST = 25; // seconds before anybody comes back
@@ -52,8 +53,14 @@ export function stepBack(d) {
   const f = L.find(q => q.mode === 'foot') || L.find(q => q.seat >= 0) || L[0];
   if (!f || L.some(q => q.gr)) continue;
   const at = place(hypot(f.x - TR.p.x, f.z - TR.p.z) < 40 && f.mode === 'foot' ? f : TR.p);
-  if (!at) continue;
+  if (!at) {
+   // no room here: look again in a moment
+   p.dT = REST - 0.5;
+   continue;
+  }
   resetPlayer(p, 0);
+  // that put them into a car if the friends have one
+  for (const c of CARS) c.who.forEach((q, i) => q === p && (c.who[i] = null));
   const yaw = atan2(-(TR.p.x - at.x), -(TR.p.z - at.z));
   Object.assign(p, {mode: 'foot', seat: -1, car: null, x: at.x, z: at.z, y: undefined, yaw, wyaw: yaw, pitch: 0, vx: 0, vz: 0, lock: true, hp: 60, safe: 5});
   p.dAt = undefined;

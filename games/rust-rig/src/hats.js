@@ -40,7 +40,7 @@ const cl = (a, b, o = {}) => surface(a, b, {photo: 'leather', keep: 0, n1: 2, h:
  PACKC = cl('#4b4a35', '#5d5a42'),
  PACKD = cl('#3a3830', '#46433a'),
  ROLL = cl('#6b5a42', '#7d6b50'),
- WOOL = [cl('#6e2018', '#842c20'), cl('#28404c', '#34505e'), cl('#5f5434', '#736642'), cl('#6b3a1a', '#7f4a24')];
+ WOOL = [cl('#6e2018', '#842c20'), cl('#28404c', '#34505e'), cl('#7d5a12', '#97701c'), cl('#2c5230', '#3b6a3e')];
 const LTH = cl('#33241a', '#443021', {n1: 3, h: 0.03, r: 2.4, rough: 0.68, bump: 0.25, grime: 0.4});
 /** a closed shell: f(phi,t) gives a point on the outside, t from the crown (0) to the edge (1), phi 0 at the front */
 function shell(f, nu, nv, th, c = [0, 2, -1]) {
@@ -536,12 +536,13 @@ function roll(k, m, x, y, z, len, r, pin, rx = 0, ry = 0, rz = 0) {
   );
 }
 /** kind of coat, the skinned geometry it goes on: where the cloth really is, so nothing floats or cuts in */
-export function gearMesh(c, geo) {
+/** what people carry. who: whose scarf, everybody keeps their colour whatever coat they wear. `load` is everything but the scarf */
+export function gearMesh(c, geo, who = c) {
  const g =
-   C['g' + c] ||
-   (C['g' + c] = (() => {
-    const k = new Kit(),
-     q = new V.Group(),
+   C['g' + c + '_' + who] ||
+   (C['g' + c + '_' + who] = (() => {
+    let k = new Kit();
+    const q = new V.Group(),
      p = geo.attributes.position,
      si = geo.attributes.skinIndex,
      sw = geo.attributes.skinWeight,
@@ -583,7 +584,7 @@ export function gearMesh(c, geo) {
       return o;
      },
      back = y => hit(0, y, 0, 0, 0, 1, 0.05)[0].z,
-     wool = WOOL[c];
+     wool = WOOL[who];
     // the scarf: two loose turns round the neck and an end that hangs down
     {
      const y0 = 1.512;
@@ -656,6 +657,9 @@ export function gearMesh(c, geo) {
       k.cyl(wool, q.x + u * 0.045, q.y - 0.016, q.z - 0.006 - 0.006 * sin(u * 8 + 3.6), 0.0016, 0.0022, 0.034, 0, 0, u * 0.06, 5);
      }
     }
+    k.done(q);
+    q.neck = q.children.length;
+    k = new Kit();
     if (c !== 2) {
      // rucksack: main bag, lid with two buckles, a pocket in front and one at each side
      const z = back(1.25),
@@ -737,10 +741,12 @@ export function gearMesh(c, geo) {
    })()),
   r = new V.Group();
  r.matrixAutoUpdate = false;
- for (const m of g.children) {
+ r.load = new V.Group();
+ r.add(r.load);
+ g.children.forEach((m, i) => {
   const q = new V.Mesh(m.geometry, m.material);
   q.castShadow = q.receiveShadow = true;
-  r.add(q);
- }
+  (i < g.neck ? r : r.load).add(q);
+ });
  return r;
 }
