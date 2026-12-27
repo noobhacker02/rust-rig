@@ -587,7 +587,13 @@ export function makeBeast(kind) {
   mesh.position.copy(p[0]);
  };
  /** a: x y z yaw ph spd jaw, headYaw headPitch, reach 0..1 (snap forward), air 0..1 (leap), up 0..1 (digger rears out of the ground), down (metres under), crouch, lie 0..1 */
+ const EA = {},
+  KEEP = {reach: 20, crouch: 8, headPitch: 8, headYaw: 8, lie: 7, up: 12, air: 12, spd: 10};
  function anim(a) {
+  // nothing is switched on or off, everything goes there quickly
+  if (EA.d === undefined || hypot(a.x - EA.x, a.z - EA.z) > 3) for (const k in KEEP) EA[k] = a[k] || 0;
+  else for (const k in KEEP) EA[k] += ((a[k] || 0) - EA[k]) * (1 - Math.exp(-KEEP[k] * (a.d ?? 1 / 60)));
+  a = Object.assign(EA, {x: a.x, y: a.y, z: a.z, yaw: a.yaw, ph: a.ph, d: a.d ?? 1 / 60, down: a.down, flat: a.flat, wag: a.wag, jaw: a.jaw});
   const t = G.t + seed,
    ph = a.ph || 0,
    v = abs(a.spd || 0),

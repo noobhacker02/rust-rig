@@ -101,7 +101,15 @@ export function spawn(t, x, z, yaw = 0, s = 'idle', o = {}) {
   ...o
  };
  // nobody starts inside a wall or a car. The digger is under everything anyway
- if (t !== 'digger' && s !== 'rag') for (let i = 0; i < 6 && collide(m, LONG[t] || TY[t].r + 0.12); i++);
+ if (t !== 'digger' && s !== 'rag') {
+  const r = LONG[t] || TY[t].r + 0.12,
+   out = () => {
+    for (let i = 0; i < 6; i++) if (!collide(m, r)) return true;
+    return false;
+   };
+  // in the middle of a block of houses each wall pushes into the next one: then towards the road until there is room
+  for (let i = 0; i < 40 && !out(); i++) m.x += roadX(-m.z) > m.x ? 1 : -1;
+ }
  M.push(m);
  return m;
 }
@@ -1115,6 +1123,8 @@ function pose(m, d) {
   return;
  }
  m.ph += m.spd * d * TY[m.t].ph;
+ if (m.snapd) m.b.take?.();
+ m.snapd = 0;
  const idle = m.s === 'idle' || m.spd < 0.1;
  // close in front of a wall they straighten up instead of leaning their head into it
  tail.x = m.x - sin(m.yaw) * 0.5;
@@ -1146,6 +1156,19 @@ function poseGrab(m, d) {
  const g = p.gr,
   c = p.cam.position,
   b = m.b;
+ // it comes in from where it stood, in a fifth of a second
+ const in_ = 1 - smooth(0, 0.22, g.t),
+  first = !g.s0;
+ if (first) {
+  g.s0 = b.p[2].clone();
+  g.x0 = m.x;
+  g.z0 = m.z;
+ }
+ const come = h => {
+  if (first) g.s0.sub(h).clampLength(0, 3);
+  return h.addScaledVector(g.s0, in_);
+ };
+ m.snapd = 1;
  if (m.voice < 0) {
   m.voice = 0.55 + rnd() * 0.5;
   if (g.k !== 'still') S.growl(m.x, m.z, 0.6);
@@ -1164,7 +1187,7 @@ function poseGrab(m, d) {
   hA.y -= 0.25;
   hB.copy(hA);
   b.anim({x: m.x, y: ground(m.x, m.z), z: m.z, yaw: a, lean: 0.35, handL: hA, handR: hB, jaw: 0.65 + 0.35 * sin(G.t * 17), headRoll: 0.25 * sin(G.t * 9)});
-  snap(b, lean);
+  snap(b, come(lean));
   return;
  }
  const a = (g.a ??= atan2(-(m.x - p.x), -(m.z - p.z)));
@@ -1173,6 +1196,9 @@ function poseGrab(m, d) {
    q = (dg ? 1.5 : 0.95) + 0.06 * sin(G.t * 13);
   m.x = p.x - sin(p.yaw) * q;
   m.z = p.z - cos(p.yaw) * q;
+  if (first) ((g.x0 -= m.x), (g.z0 -= m.z));
+  m.x += clamp(g.x0, -3, 3) * in_;
+  m.z += clamp(g.z0, -3, 3) * in_;
   m.yaw = p.yaw + PI;
   if (dg) {
    m.dg.st = 'hold';
@@ -1201,6 +1227,9 @@ function poseGrab(m, d) {
  if (g.k === 'wiggle') {
   m.x = p.x - sin(p.yaw) * 1.25;
   m.z = p.z - cos(p.yaw) * 1.25;
+  if (first) ((g.x0 -= m.x), (g.z0 -= m.z));
+  m.x += clamp(g.x0, -3, 3) * in_;
+  m.z += clamp(g.z0, -3, 3) * in_;
   m.yaw = p.yaw + PI;
   m.ph += 5 * d;
   hA.set(p.x - sin(p.yaw) * 0.55 - cos(p.yaw) * 0.1, ground(p.x, p.z) + 0.16, p.z - cos(p.yaw) * 0.55 + sin(p.yaw) * 0.1);
@@ -1222,11 +1251,13 @@ function poseGrab(m, d) {
   hB.set(p.x - sin(a) * 0.12 + cos(a) * 0.2, c.y - 0.3, p.z - cos(a) * 0.12 - sin(a) * 0.2);
   b.anim({x: m.x, y: ground(m.x, m.z), z: m.z, yaw: m.yaw, lean: 0.3, handL: hB, handR: hA, jaw: 0.7 + 0.3 * sin(G.t * 21), headRoll: 0.2 * sin(G.t * 15)});
  }
- snap(b, v2, true);
+ snap(b, come(v2), true);
 }
 /** moves the whole body so that the head is at h. With feet: those stay on the ground and the knees bend for it */
 export const snap = (b, h, feet) => {
  v1.subVectors(h, b.p[2]);
+ // somebody who crouches: knees bend only so far, nobody sinks into the ground for it
+ if (feet) v1.y = max(v1.y, -0.4);
  for (const q of b.p) q.add(v1);
  if (feet)
   for (const [i, t] of [
@@ -1268,10 +1299,18 @@ const Y_ = m => TY[m.t],
 // ---------------------------------------------------------------- the four-legged and the roofer
 function pose4(m, d) {
  const Y = TY[m.t];
- m.ph += m.spd * d * Y.ph;
+ // the legs run out instead of stopping dead
+ m.sv = lerp(m.sv ?? m.spd, m.spd, ease(9, d));
+ m.ph += m.sv * d * Y.ph;
  const gy = ground(m.x, m.z) + (inside(m.x, m.z) ? 0.05 : 0),
-  a = {x: m.x, y: m.y0 ?? gy, z: m.z, yaw: m.yaw, ph: m.ph, spd: m.spd, reach: m.snapT > 0 ? 1 : 0, jaw: m.jaw, d};
+  a = {x: m.x, y: m.y0 ?? gy, z: m.z, yaw: m.yaw, ph: m.ph, spd: m.sv, reach: m.snapT > 0 ? 1 : 0, jaw: m.jaw, d};
  if (m.t === 'roofer') {
+  // a leap that ends in mid air ends with a fall, not on the ground at once
+  if (m.y0 === undefined && m.yl > gy + 0.02 && m.yl < gy + 4) {
+   m.vl = (m.vl || 0) + 14 * d;
+   a.y = max(gy, m.yl - m.vl * d);
+  } else m.vl = 0;
+  m.yl = a.y;
   m.b.anim({...a, quad: true, air: m.air, cling: m.s === 'ride' ? 1 : 0, reach: m.air > 0.5 ? 0.5 : m.reach > 0.8 ? m.reach * 0.6 : 0, headYaw: m.hy || 0});
   return;
  }

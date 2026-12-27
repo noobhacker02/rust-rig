@@ -3363,6 +3363,18 @@ const CHN = [
   h: LIMB.map(() => v3())
  }),
  pT = mkPose();
+// a turn as one arrow: its axis, as long as the angle
+const turnOf = (o, q) => {
+ const s = q.w < 0 ? -1 : 1,
+  n = Math.sqrt(q.x * q.x + q.y * q.y + q.z * q.z);
+ if (n < 1e-6) return o.set(0, 0, 0);
+ const k = (s * 2 * Math.atan2(n, q.w * s)) / n;
+ return o.set(q.x * k, q.y * k, q.z * k);
+};
+const pF = mkPose(),
+ TRI = new Float64Array(3),
+ FP = Array.from({length: 17}, () => v3()),
+ FH = Array.from({length: 4}, () => v3());
 function takePose(P, p, H) {
  mid(t1, p[3], p[6]);
  t2.subVectors(t1, p[0]);
@@ -3472,7 +3484,23 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
   pins = Array(17).fill(null),
   gy = new Float64Array(17),
   snap = mkPose(),
-  sq = new V.Quaternion();
+  sq = new V.Quaternion(),
+  FL = {
+   // 21 arrows: the hips, 5 places on the trunk, 11 directions of limbs, 4 hinges
+   tgt: new Float64Array(63),
+   tv: new Float64Array(63),
+   off: new Float64Array(63),
+   ov: new Float64Array(63),
+   out: new Float64Array(63),
+   uv: new Float64Array(63),
+   /* how many pictures in a row a limb was new */ row: new Uint8Array(21),
+   q: [0, 1].map(() => ({tgt: new V.Quaternion(), out: new V.Quaternion(), off: v3(), ov: v3(), uv: v3()})),
+   key: '',
+   mt: null,
+   yaw: 0,
+   n: 0,
+   on: false
+  };
  let rise = 0,
   mode = 0,
   sleep = 0,
@@ -3891,10 +3919,16 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
    WI.copy(W).invert();
    aT.copy(a.aim).applyMatrix4(WI);
    aY = atan2(-aT.x, -aT.z);
+   // nobody can aim behind their own back: then the gun is carried in front, low. Not at one exact angle, or it flips to and fro
+   FL.behind = abs(aY) > (FL.behind ? 1.75 : 2.15);
+   if (FL.behind) {
+    aT.set(0, J[2].y - 0.5, -6);
+    aY = 0;
+   }
    aP = atan2(aT.y - (sit ? 0.62 : J[3].y - cr * 0.3 - kn * 0.42), hypot(aT.x, aT.z));
    aP = clamp(aP, -1.1, 1.1);
    const long = a.long !== false,
-    low = a.low || 0;
+    low = FL.behind ? 1 : a.low || 0;
    tw += clamp(aY - (long ? 0.5 : 0.12) * (1 - low * 0.4), -1.5, 1.35);
    lean += -aP * 0.32 + (long ? 0.07 : 0.03) * (1 - low);
    hy = clamp(aY - tw * 0.0, -1.4, 1.4);
@@ -4102,7 +4136,7 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
  // where the gun goes: stock in the right shoulder, or both arms out for a pistol; `low` = ready but not on target
  function holdGun(a, mt) {
   const long = a.long !== false,
-   low = a.low || 0,
+   low = FL.behind ? 1 : a.low || 0,
    rec = a.rec || 0,
    rl = a.reload ?? -1,
    rk = rl >= 0 ? smooth(0, 0.16, rl) * (1 - smooth(0.84, 1, rl)) : 0,
@@ -4491,11 +4525,182 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
   }
   finish(a, dt);
  }
+ /**
+  * One movement flows into the next. Whoever changes what they do gets a completely new posture from one picture to the next.
+  * That jump is noticed here, for every limb by itself, and the old posture with its speed swings over into the new one.
+  * What does not jump is not touched, so steps, aim and hands on a wheel stay exact.
+  */
+ function flow(a, dt, was) {
+  const {tgt, tv, off, ov, out, uv} = FL,
+   yaw = a.yaw || 0,
+   key = (a.sit ? 's' : '') + (a.quad ? 'q' : '') + (a.crawl ? 'c' : '') + (a.fly ? 'f' : ''),
+   gone = !FL.on || hypot(W.elements[12] - FL.x, W.elements[14] - FL.z) > (a.mat || FL.mt ? 4 : 3) || dt > 0.2;
+  takePose(pT, l, HL);
+  let from = null;
+  // another frame of reference (into a seat, turned round at once, up from the ground): the old posture is looked at from there
+  if (!gone && (was || FL.w || (a.mat || null) !== FL.mt || abs(wrap(yaw - FL.yaw)) > 0.25 * max(1, dt * 60))) {
+   WI.copy(W).invert();
+   for (let i = 0; i < 17; i++) FP[i].copy(p[i]).applyMatrix4(WI);
+   for (let i = 0; i < 4; i++) FH[i].copy(H[i]).transformDirection(WI);
+   takePose((from = pF), FP, FH);
+  }
+  const V3 = (P, i) => (i ? (i < 6 ? P.t[i - 1] : i < 17 ? P.d[i - 6] : P.h[i - 17]) : P.o),
+   th = max(1, dt * 60),
+   w = key === FL.key && !from ? 17 : 12;
+  for (let i = 0; i < 21; i++) {
+   const v = V3(pT, i),
+    n = i * 3,
+    arc = i > 5; // a limb swings round, a place slides
+   if (arc) v.normalize();
+   const x = v.x,
+    y = v.y,
+    z = v.z;
+   if (gone) {
+    TRI.set([x, y, z]);
+    for (const k of [tgt, out]) k.set(TRI, n);
+    TRI.fill(0);
+    for (const k of [tv, off, ov, uv]) k.set(TRI, n);
+    FL.row[i] = 0;
+    continue;
+   }
+   if (dt > 0) {
+    const e = hypot(x - tgt[n] - tv[n] * dt, y - tgt[n + 1] - tv[n + 1] * dt, z - tgt[n + 2] - tv[n + 2] * dt),
+     lim = (i < 6 ? 0.025 : i === 6 ? 0.3 : i < 11 ? (a.crawl || a.quad ? 0.25 : 0.1) : i < 17 ? 0.2 : 0.35) * th,
+     jump = e > lim,
+     row = (FL.row[i] = jump ? min(9, FL.row[i] + 1) : max(0, FL.row[i] - 1));
+    if (from || jump) {
+     // new in every picture is no jump but a fast movement: then it runs after it, faster every time
+     const f = from && V3(from, i),
+      go_ = row < 3 || from ? 1 : 0,
+      sp = go_ * min(1, 9 / (hypot(uv[n], uv[n + 1], uv[n + 2]) + 1e-6));
+     if (f) t4.copy(f);
+     else t4.set(out[n], out[n + 1], out[n + 2]);
+     t5.set(uv[n], uv[n + 1], uv[n + 2]).multiplyScalar(sp);
+     if (arc) {
+      // the turn from where it should be to where it is
+      t6.crossVectors(t4, t5);
+      ov[n] = t6.x;
+      ov[n + 1] = t6.y;
+      ov[n + 2] = t6.z;
+      t4.addScaledVector(t5, dt).normalize();
+      const c = clamp(v.dot(t4), -1, 1);
+      t6.crossVectors(v, t4);
+      let m = t6.length();
+      if (m < 1e-4) {
+       t6.set(1, 0, 0).addScaledVector(v, -x);
+       m = t6.length();
+      }
+      t6.multiplyScalar(Math.acos(c) / m);
+     } else {
+      ov[n] = t5.x;
+      ov[n + 1] = t5.y;
+      ov[n + 2] = t5.z;
+      t6.copy(t4).addScaledVector(t5, dt).sub(v);
+      // over a metre is a jump of the place, not of the posture
+      if (!i && t6.length() > 1) t6.set(0, 0, 0);
+     }
+     if (!go_) t6.multiplyScalar(exp(-w * (1 + row) * dt));
+     off[n] = t6.x;
+     off[n + 1] = t6.y;
+     off[n + 2] = t6.z;
+    } else {
+     const q = exp(-w * dt);
+     for (let k = n; k < n + 3; k++) {
+      const j = ov[k] + w * off[k];
+      off[k] = (off[k] + j * dt) * q;
+      ov[k] = (ov[k] - w * j * dt) * q;
+     }
+    }
+    const one = jump && row < 3 ? 0 : 1 / dt;
+    tv[n] = (x - tgt[n]) * one;
+    tv[n + 1] = (y - tgt[n + 1]) * one;
+    tv[n + 2] = (z - tgt[n + 2]) * one;
+    tgt[n] = x;
+    tgt[n + 1] = y;
+    tgt[n + 2] = z;
+   }
+   t6.set(off[n], off[n + 1], off[n + 2]);
+   if (arc) {
+    const m = t6.length();
+    if (m > 1e-4) v.applyAxisAngle(t6.multiplyScalar(1 / m), m);
+   } else v.add(t6);
+   if (dt > 0) {
+    const u = from ? 0 : 1 / dt;
+    uv[n] = (v.x - out[n]) * u;
+    uv[n + 1] = (v.y - out[n + 1]) * u;
+    uv[n + 2] = (v.z - out[n + 2]) * u;
+   }
+   out[n] = v.x;
+   out[n + 1] = v.y;
+   out[n + 2] = v.z;
+  }
+  for (let i = 0; i < 2; i++) {
+   const Q = FL.q[i],
+    q = pT.q[i];
+   if (gone) {
+    Q.off.set(0, 0, 0);
+    Q.ov.set(0, 0, 0);
+    Q.uv.set(0, 0, 0);
+    Q.tgt.copy(q);
+    Q.out.copy(q);
+    continue;
+   }
+   if (dt > 0) {
+    if (from || 2 * Math.acos(min(1, abs(Q.tgt.dot(q)))) > 0.16 * th) {
+     turnOf(Q.off, q3.copy(from ? from.q[i] : Q.out).multiply(q4.copy(q).invert()));
+     Q.ov.copy(Q.uv).clampLength(0, 6);
+     Q.off.addScaledVector(Q.ov, dt);
+    } else {
+     const x = exp(-w * dt);
+     t4.copy(Q.ov).addScaledVector(Q.off, w);
+     Q.off.addScaledVector(t4, dt).multiplyScalar(x);
+     Q.ov.addScaledVector(t4, -w * dt).multiplyScalar(x);
+    }
+    Q.tgt.copy(q);
+   }
+   const m = Q.off.length();
+   if (m > 1e-4) q.premultiply(q3.setFromAxisAngle(t4.copy(Q.off).multiplyScalar(1 / m), m));
+   if (dt > 0) {
+    if (from) Q.uv.set(0, 0, 0);
+    else turnOf(Q.uv, q3.copy(q).multiply(q4.copy(Q.out).invert())).multiplyScalar(1 / dt);
+   }
+   Q.out.copy(q);
+  }
+  FL.on = true;
+  FL.w = false;
+  FL.key = key;
+  FL.mt = a.mat || null;
+  FL.yaw = yaw;
+  FL.x = W.elements[12];
+  FL.z = W.elements[14];
+  if (gone) return;
+  // the gun goes where the hand goes
+  if (gun.on) t5.copy(l[8]);
+  blendPose(pT, pT, 0, l, HL);
+  if (gun.on) gG.add(t5.subVectors(l[8], t5));
+  // on the way over nothing dips into the ground
+  if (!a.mat && !a.fly)
+   for (let i = a.crawl || a.quad ? 0 : 2; i < 4; i++) {
+    const j = LIMB[i],
+     n = (i < 2 ? 7 + i * 2 : 11 + (i - 2) * 2) * 3;
+    if (abs(off[n]) + abs(off[n + 1]) + abs(off[n + 2]) + abs(off[n + 3]) + abs(off[n + 4]) + abs(off[n + 5]) + abs(off[1]) < 0.03) continue;
+    wv.copy(l[j[2]]).applyMatrix4(W);
+    const up = ground(wv.x, wv.z) + 0.05 - wv.y;
+    if (up <= 0) continue;
+    l[j[2]].y += up;
+    l[j[1]].y += up * 0.6;
+    if (i > 1) l[13 + i].y += up;
+   }
+ }
  function finish(a, dt) {
   jaw = clamp(a.jaw || 0, 0, 1);
-  world(a.mat);
+  const lay = mode === 1;
   mode = 0;
   if (rise > 0) {
+   for (let i = 0; i < 17; i++) FP[i].copy(p[i]);
+   for (let i = 0; i < 4; i++) FH[i].copy(H[i]);
+   for (let i = 0; i < 17; i++) p[i].copy(l[i]).applyMatrix4(W);
+   for (let i = 0; i < 4; i++) H[i].copy(HL[i]).transformDirection(W);
    dt = dt || 0.016;
    rise = max(0, rise - dt / 0.7);
    const k = 1 - rise,
@@ -4504,7 +4709,19 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
    blendPose(snap, pT, e, p, H);
    q3.copy(o.hq);
    o.hq.copy(sq).slerp(q3, e);
+   // back into the body's own frame, with what was seen last put back, so that flow() can compare
+   WI.copy(W).invert();
+   for (let i = 0; i < 17; i++) {
+    l[i].copy(p[i]).applyMatrix4(WI);
+    p[i].copy(FP[i]);
+   }
+   for (let i = 0; i < 4; i++) {
+    HL[i].copy(H[i]).transformDirection(WI);
+    H[i].copy(FH[i]);
+   }
   }
+  flow(a, dt, lay);
+  world(a.mat);
   sleep = 0;
   flush();
  }
@@ -4706,6 +4923,7 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
   sq.copy(o.hq);
   rise = 1;
   mode = 0;
+  FL.w = true;
   VL.fill(0);
  };
  flush();
@@ -4729,6 +4947,9 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
   ragStart,
   ragStep,
   riseStart,
+  /** the points were moved from outside, the next posture flows out of where they really are */ take() {
+   FL.w = true;
+  },
   /** 1..0 while it gets up from where it lay */ get rise() {
    return rise;
   },
@@ -4741,6 +4962,8 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
   buildMs: S.ms,
   /** infected only: `sick.uGlow` colour, `sick.uSwell` metres */ sick: own.userData.sick,
   show: b => {
+   // back from being away: nothing to flow from
+   if (b && !mesh.visible) FL.on = false;
    mesh.visible = !!b;
   },
   layer: n => mesh.traverse(o => o.layers.set(n)),

@@ -3821,9 +3821,11 @@ function actPose(p, c, gy, d) {
  p.hid = hid ? min(1, (p.hid || 0) + d * 14) : max(0, (p.hid || 0) - d * 7);
 }
 /** the body the others see: a kicking leg, legs stretched out in a slide */
+const aS = new V.Vector3();
 function bodyLegs(p, b) {
  const B = b.p,
-  leg = (i, kx, ky, ax_, ay) => {
+  sl = p.sl || (p.slk > 0.03 && !(p.kc > 0)),
+  leg = (i, kx, ky, ax_, ay, w) => {
    const h = B[9 + i * 3],
     k = B[10 + i * 3],
     a = B[11 + i * 3],
@@ -3831,21 +3833,26 @@ function bodyLegs(p, b) {
     T1 = h.distanceTo(k),
     T2 = k.distanceTo(a),
     T3 = a.distanceTo(t);
-   const mk = (o, from, f, u, l) => {
-    v1.set(0, 0, 0).addScaledVector(fw, f).addScaledVector(aU, u).normalize().multiplyScalar(l);
+   // w: how much of it, so that a leg goes out and comes back instead of jumping
+   v2.subVectors(k, h).normalize();
+   v3.subVectors(a, k).normalize();
+   aS.subVectors(t, a).normalize();
+   const mk = (o, from, f, u, l, was) => {
+    v1.set(0, 0, 0).addScaledVector(fw, f).addScaledVector(aU, u).normalize();
+    v1.lerpVectors(was, v1, w).normalize().multiplyScalar(l);
     o.copy(from).add(v1);
    };
-   mk(k, h, kx, ky, T1);
-   mk(a, k, ax_, ay, T2);
-   mk(t, a, p.sl ? 0.5 : 0.3, 0.9, T3);
+   mk(k, h, kx, ky, T1, v2);
+   mk(a, k, ax_, ay, T2, v3);
+   mk(t, a, sl ? 0.5 : 0.3, 0.9, T3, aS);
   };
- if (p.sl) {
-  leg(0, 1, -0.08, 1, -0.14);
-  leg(1, 0.8, 0.55, 0.6, -0.95);
+ if (sl) {
+  leg(0, 1, -0.08, 1, -0.14, p.slk);
+  leg(1, 0.8, 0.55, 0.6, -0.95, p.slk);
  } else {
   const u = 1 - p.kc / 0.42,
    k = u < 0.32 ? smooth(0, 0.32, u) : 1 - smooth(0.42, 1, u);
-  if (k > 0.05) leg(1, lerp(0.1, 1, k), lerp(-1, 0.12, k), lerp(-0.2, 1, k), lerp(-1, 0.05, k));
+  if (k > 0.05) leg(1, lerp(0.1, 1, k), lerp(-1, 0.12, k), lerp(-0.2, 1, k), lerp(-1, 0.05, k), smooth(0.05, 0.4, k));
  }
  b.flush();
 }
@@ -4293,7 +4300,7 @@ export function posePlayer(p, n, d) {
   }
   b.anim(a);
   if (wr);
-  else if (p.kc > 0 || p.sl) bodyLegs(p, b);
+  else if (p.kc > 0 || p.sl || (p.slk > 0.03 && !p.gr && !p.mv)) bodyLegs(p, b);
   else if (p.gnd && !p.gr && !p.mv && p.pitch < -0.45 && (p.eh || 1.64) > 1.3) sitBody(p, false, 0.16);
  }
  if (p.carry?.ob);
