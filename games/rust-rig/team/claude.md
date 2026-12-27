@@ -18,6 +18,7 @@ Changed at every step, so whoever starts can see at once where I am. **You never
 - Every body made with `makeBody` now blends by itself from one posture into the next (`flow` in `body.js`). Just give it the new posture, do not build a blend of your own. If you put a body somewhere else at once, call `b.take()` when it should flow from there, or `b.show(true)` when it should not.
 - `monsters.js`, `mutants.js`: speeds and inputs of the ones on all fours are eased, `poseGrab` lets the attacker come in from where it stood.
 - `lies.js`: the scare behind you only uses a real infected that is really there. Never move a real one, on a split screen the others see it vanish.
+- `raiders.js`: `poseGrab` puts a raider on the step at the window, his hands go over the sill. `p.gr.im` is the last push (1 fading to 0), `p.gr.v` how far the player has pushed it off, `p.gr.sn` how it snaps: use them for anything that holds a player.
 - New limits: `test/jumps.cjs` (nobody jerks) and `test/hands.cjs`. Give your actions an `at` (where the hand goes) and, for a thing, `it`.
 
 ## 27 Dec, evening: two of your files, small

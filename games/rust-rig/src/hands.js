@@ -184,6 +184,8 @@ function onTruck(p, W) {
   B.copy(n);
   // over the bull bar, not on it
   if (W.part === 'engine' || W.part === 'bonnet') B.y += 0.24;
+  // the rim of the headlight, not the mudguard under it
+  if (W.part === 'lampL' || W.part === 'lampR') TR.toWorld(B.set(W.part === 'lampL' ? -0.79 : 0.79, 1.42, -2.75), B);
  }
  W.wheel = wi >= 0;
  // from the outside: what is seen from here, with the eye on the thing
@@ -366,7 +368,12 @@ export function grabHands(p) {
  R.set(-F.z, 0, F.x);
  h0.copy(b.p[1]).lerp(b.p[2], 0.56).addScaledVector(F, -0.075).addScaledVector(R, 0.03);
  palm(p, 1, h0, 0.5);
- h0.copy(b.p[6]).lerp(b.p[1], 0.3).addScaledVector(F, -0.11).addScaledVector(UP, -0.05);
+ // a brute's arms are as thick as a trunk: between them, on its chest
+ h0
+  .copy(b.p[6])
+  .lerp(b.p[1], g.m.t === 'brute' ? 0.72 : 0.3)
+  .addScaledVector(F, -0.11)
+  .addScaledVector(UP, -0.05);
  palm(p, 0, h0, 1);
  H.key = 'grab';
 }
@@ -573,7 +580,12 @@ export function poseHands(p, d) {
   // no arm is longer than an arm
   A.copy(S).sub(p.cam.position);
   if (A.length() > 0.88) S.copy(p.cam.position).addScaledVector(A.normalize(), 0.88);
+  // and none can work in the own belly
+  A.set(S.x - p.x, 0, S.z - p.z);
+  const near_ = A.length();
+  if (near_ < 0.42) S.addScaledVector(near_ > 0.05 ? A.divideScalar(near_) : A.copy(F).setY(0).normalize(), 0.42 - near_);
   // the arms go to the thing, whichever way one looks
+
   A.set(S.x - p.cam.position.x, 0, S.z - p.cam.position.z);
   if (W.at && A.lengthSq() > 0.04) {
    F.copy(A.normalize());
@@ -738,6 +750,12 @@ export function flowHands(p, d) {
    h.matrix.compose(tp, tq, one).premultiply(cw);
    h.matrixWorldNeedsUpdate = true;
    h.visible = true;
+  }
+  // where the sleeve would end in the picture the arm goes on to the shoulder
+  A.copy(K.sleeveEnd(p, i)).applyMatrix4(ci);
+  if (A.z < -0.14 && abs(A.y) < -A.z * 0.82 && abs(A.x) < -A.z * 1.7) {
+   A.set(i ? 0.2 : -0.2, -0.36, 0.06).applyMatrix4(cw);
+   K.upperArm(p, i, A, K.sleeveEnd(p, i));
   }
   s.vis = true;
   s.p.copy(tp);

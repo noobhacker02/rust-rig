@@ -28,10 +28,16 @@ function onDoor(i, l, y, n, o) {
  return o.set(s * (HX + sin(a) * l + cos(a) * n), y, HZ + cos(a) * l - sin(a) * n);
 }
 /** one hand on `at` (in the truck), holding something that runs along `along`. False when it is out of reach */
-function hold(p, i, at, along, hands, open = 0) {
+function hold(p, i, at, along, hands, stretch) {
  const c = p.cam;
  TR.toWorld(h.copy(at), h);
- if (h.distanceTo(c.position) > 1.06) return false;
+ const far = h.distanceTo(c.position);
+ if (far > (stretch ? 1.7 : 1.06)) return false;
+ // the arm stretches out after it
+ if (far > 0.95 && stretch)
+  h.sub(c.position)
+   .multiplyScalar(0.95 / far)
+   .add(c.position);
  r.set(1, 0, 0).applyQuaternion(c.quaternion).setY(0).normalize();
  // towards the shoulder, so the sleeve ends behind the eye
 
@@ -41,7 +47,7 @@ function hold(p, i, at, along, hands, open = 0) {
   .addScaledVector(g.crossVectors(UP, r), -0.12);
  e.sub(h).multiplyScalar(0.6).add(h);
  g.copy(along).applyQuaternion(TR.q);
- put(p, i, h, e, g, open);
+ put(p, i, h, e, g, stretch && far > 1.06 ? 1 : 0);
  hands[i].copy(h);
  return true;
 }
@@ -104,11 +110,11 @@ export function boardPose(p, d, gy, K) {
  // the hands
  const got = [false, false];
  if (cab) {
-  const pillar = () => hold(p, rear, P.set(sd * 1.06, 1.78, 0.32), Q.set(0, 1, 0), hands),
-   shut = l => hold(p, 1 - rear, onDoor(i, l, 1.46, -0.1, P), Q.set(0, 0.25, 1), hands);
+  const pillar = () => hold(p, rear, P.set(sd * 1.1, 1.66, 0.42), Q.set(0, 1, 0), hands),
+   shut = l => hold(p, 1 - rear, onDoor(i, l, 1.46, -0.1, P), Q.set(0, 0.25, 1), hands, inn);
   if (inn) {
    if (u < 0.34) got[rear] = hold(p, rear, onDoor(i, 1.2, 1.3, 0.05, P), Q.set(0, 0, -1), hands);
-   else if (u < 0.74) got[rear] = pillar();
+   else if (u < 0.64) got[rear] = pillar();
    if (!i && u > 0.6) {
     K.wheel(K.hL, K.hR);
     // the wheel is given in the truck
@@ -163,6 +169,6 @@ export function boardPose(p, d, gy, K) {
  const yaw = p.yaw;
  g.set(0, 0, -1).applyQuaternion(c.quaternion);
  p.yaw = Math.atan2(-g.x, -g.z);
- K.own(p, sit, sit ? 0 : 0.2);
+ K.own(p, false, sit ? 0 : 0.2);
  p.yaw = yaw;
 }

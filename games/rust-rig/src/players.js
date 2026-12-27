@@ -626,7 +626,7 @@ const setL = (o, n) =>
  });
 export function makePlayer(i) {
  const p = {i, on: false, src: null, mode: 'dead', q: none(), pr: none()};
- lendHands({handAt, hL, hR});
+ lendHands({handAt, hL, hR, sleeveEnd, upperArm});
  if (!i) warmHands();
  p.body = makeBody('human', {tint: i});
  p.body.layer(5 + i);
@@ -2266,7 +2266,8 @@ export function getOut(p) {
   s = SEATS[i];
  if (i < 2) TR.door[i] = 1;
  S.noise(0.12, 1500, 0.3, 0, 'bandpass', 500);
- const w = TR.toWorld(v1.set(s.out[0], 0, s.out[1]), v1);
+ // out of the cab one stands behind the door, or it would shut through hand and gun
+ const w = TR.toWorld(v1.set(s.out[0], 0, s.out[1] + (i < 2 ? 0.62 : 0)), v1);
  p.x = w.x;
  p.z = w.z;
  collide(p, 0.33);
@@ -3871,7 +3872,8 @@ function actPose(p, c, gy, d) {
   const u = 1 - p.kc / 0.42,
    k = u < 0.32 ? smooth(0, 0.32, u) : 1 - smooth(0.42, 1, u),
    tl = clamp(p.pitch, -0.7, 0.5) * 0.7;
-  at(aH, 0.02, 0.13, -0.72);
+  // beside the gun and the left arm, not through them
+  at(aH, -0.06, 0.2, -0.78);
   at(aF, 0.2 + (clamp(p.kr ?? 1, 0.5, 1) - 0.34) * k, 0.13 - 0.09 * k, -1.02 + (0.82 + tl) * k);
   aK.copy(aU).addScaledVector(fw, 0.7);
   aT.copy(aU).addScaledVector(fw, 1.1 - k * 0.6);
@@ -3963,6 +3965,25 @@ function bodyLegs(p, b) {
 }
 // sitting down you see your own legs, and upper arms that join the sleeves to the shoulders
 const lK0 = new V.Vector3();
+/** where the sleeve of the own hand ends */
+const sleeveEnd = (p, i) => aH.set((i ? 1 : -1) * 0.05, -0.115, 0.44).applyMatrix4(p.dh[i].matrix);
+/** the piece from there to the shoulder S */
+function upperArm(p, i, S, e) {
+ const m = p.ua[i];
+ wz.subVectors(S, e);
+ const L = wz.length();
+ wz.normalize();
+ wx.set(1, 0, 0).addScaledVector(wz, -wz.x).normalize();
+ wy.crossVectors(wz, wx);
+ m.matrix.makeBasis(wx, wy, wz);
+ wz.multiplyScalar(clamp(L / 0.27, 0.5, 1.5));
+ m.matrix.elements[8] = wz.x;
+ m.matrix.elements[9] = wz.y;
+ m.matrix.elements[10] = wz.z;
+ m.matrix.setPosition(e.x, e.y, e.z);
+ m.matrixWorldNeedsUpdate = true;
+ m.visible = true;
+}
 function sitBody(p, arms, back = 0) {
  const B = p.body.p;
  for (let i = 0; i < 2; i++) {
@@ -3984,22 +4005,7 @@ function sitBody(p, arms, back = 0) {
   }
   legAt(p, i, lK0, aE, aK, aT);
   if (arms && p.dh[i].visible) {
-   const e = aH.set((i ? 1 : -1) * 0.05, -0.115, 0.44).applyMatrix4(p.dh[i].matrix),
-    m = p.ua[i],
-    S = B[3 + i * 3];
-   wz.subVectors(S, e);
-   const L = wz.length();
-   wz.normalize();
-   wx.set(1, 0, 0).addScaledVector(wz, -wz.x).normalize();
-   wy.crossVectors(wz, wx);
-   m.matrix.makeBasis(wx, wy, wz);
-   wz.multiplyScalar(clamp(L / 0.27, 0.5, 1.5));
-   m.matrix.elements[8] = wz.x;
-   m.matrix.elements[9] = wz.y;
-   m.matrix.elements[10] = wz.z;
-   m.matrix.setPosition(e.x, e.y, e.z);
-   m.matrixWorldNeedsUpdate = true;
-   m.visible = true;
+   upperArm(p, i, B[3 + i * 3], sleeveEnd(p, i));
   }
  }
 }
@@ -4432,6 +4438,11 @@ export function posePlayer(p, n, d) {
    a.crouch = 0;
   }
   const busy = p.gr ? 0 : p.H?.busy || 0;
+  // held by a stare: the arms hang down
+  if (p.gr?.k === 'still') {
+   hL.set(p.x, gy + 0.78, p.z).addScaledVector(rt, -0.27);
+   hR.set(p.x, gy + 0.78, p.z).addScaledVector(rt, 0.27);
+  }
   if (busy === 2 || p.gr || p.up > 0 || (mv && mv.k === 'climb') || (p.carry && !p.carry.hook) || !aimArgs(p, a, p.pull)) {
    a.handL = hL;
    if (!p.scan || p.gr || p.carry || mv) a.handR = hR;

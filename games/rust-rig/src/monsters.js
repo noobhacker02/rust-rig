@@ -425,6 +425,14 @@ export function moveTo(m, g, v, d) {
     dz += (az / l) * 0.6;
    }
   }
+ // nobody turns round from one step to the next: without this two ways that are equally good made them tremble on the spot
+ if (!(G.t - (m.dt_ ?? -9) < 0.2)) ((m.dx_ = dx), (m.dz_ = dz));
+ else {
+  const k = ease(e < 1.5 ? 26 : 11, d);
+  dx = m.dx_ = lerp(m.dx_, dx, k);
+  dz = m.dz_ = lerp(m.dz_, dz, k);
+ }
+ m.dt_ = G.t;
  const ox = m.x,
   oz = m.z;
  m.x += dx * v * d;
@@ -1133,7 +1141,7 @@ function pose(m, d) {
  m.up_ = lerp(m.up_ || 0, collide(tail, 0.2) ? 1 : 0, ease(14, d));
  m.b.anim({
   x: m.x,
-  y: ground(m.x, m.z) + (inside(m.x, m.z) ? 0.05 : 0) + (m.yc || 0),
+  y: kerb(m, ground(m.x, m.z) + (inside(m.x, m.z) ? 0.05 : 0), d) + (m.yc || 0),
   z: m.z,
   yaw: m.yaw,
   ph: m.ph,
@@ -1184,10 +1192,25 @@ function poseGrab(m, d) {
   );
   const a = atan2(-(c.x - lean.x), -(c.z - lean.z));
   m.yaw = a;
+  // both hands beside each other, not in each other
   hA.copy(c);
   hA.y -= 0.25;
   hB.copy(hA);
-  b.anim({x: m.x, y: ground(m.x, m.z), z: m.z, yaw: a, lean: 0.35, handL: hA, handR: hB, jaw: 0.65 + 0.35 * sin(G.t * 17), headRoll: 0.25 * sin(G.t * 9)});
+  hA.x -= cos(a) * 0.11;
+  hA.z += sin(a) * 0.11;
+  hB.x += cos(a) * 0.11;
+  hB.z -= sin(a) * 0.11;
+  b.anim({
+   x: m.x,
+   y: ground(m.x, m.z),
+   z: m.z,
+   yaw: a,
+   lean: 0.38 - 0.3 * (g.im || 0) + 0.14 * (g.sn || 0),
+   handL: hA,
+   handR: hB,
+   jaw: 0.65 + 0.35 * sin(G.t * 17),
+   headRoll: 0.25 * sin(G.t * 9)
+  });
   snap(b, come(lean));
   return;
  }
@@ -1234,7 +1257,10 @@ function poseGrab(m, d) {
   m.yaw = p.yaw + PI;
   m.ph += 5 * d;
   hA.set(p.x - sin(p.yaw) * 0.55 - cos(p.yaw) * 0.1, ground(p.x, p.z) + 0.16, p.z - cos(p.yaw) * 0.55 + sin(p.yaw) * 0.1);
+  // one hand on each shin, seen from the other side
   hB.copy(hA);
+  hA.x += cos(p.yaw) * 0.24;
+  hA.z -= sin(p.yaw) * 0.24;
   b.anim({x: m.x, y: ground(m.x, m.z), z: m.z, yaw: m.yaw, ph: m.ph, spd: 1, crawl: true, handL: hA, handR: hB, jaw: 0.6 + 0.4 * sin(G.t * 15)});
   return;
  }
@@ -1254,8 +1280,14 @@ function poseGrab(m, d) {
   v2.z -= sin(a) * 0.17 * end;
  }
  if (still) {
-  hA.set(m.x, ground(m.x, m.z) + 0.7, m.z);
-  b.anim({x: m.x, y: ground(m.x, m.z), z: m.z, yaw: m.yaw, lean: 0.75, jaw: smooth(1, 3, g.t) * 0.9, headRoll: 0.55 * sin(G.t * 0.9)});
+  // its hands come up slowly, on both sides of your head
+  const u = smooth(0.2, 2.6, g.t),
+   w = lerp(0.36, 0.17, u),
+   k = lerp(dist + 0.1, 0.16, u),
+   y = lerp(c.y - 0.75, c.y - 0.16, u);
+  hA.set(p.x - sin(a) * k - cos(a) * w, y, p.z - cos(a) * k + sin(a) * w);
+  hB.set(p.x - sin(a) * k + cos(a) * w, y + 0.03 * sin(G.t * 1.3), p.z - cos(a) * k - sin(a) * w);
+  b.anim({x: m.x, y: ground(m.x, m.z), z: m.z, yaw: m.yaw, lean: 0.75, handL: hB, handR: hA, jaw: smooth(1, 3, g.t) * 0.9, headRoll: 0.55 * sin(G.t * 0.9)});
  } else {
   hA.set(p.x - sin(a) * 0.12 - cos(a) * 0.2, c.y - 0.3, p.z - cos(a) * 0.12 + sin(a) * 0.2);
   hB.set(p.x - sin(a) * 0.12 + cos(a) * 0.2, c.y - 0.3, p.z - cos(a) * 0.12 - sin(a) * 0.2);
@@ -1273,6 +1305,11 @@ function poseGrab(m, d) {
   });
  }
  snap(b, come(v2), true);
+}
+/** the legs take a kerb or a doorstep, the body does not hop up and down with it */
+function kerb(m, g, d) {
+ const o = m.gy ?? g;
+ return (m.gy = abs(g - o) > 0.5 ? g : clamp(lerp(o, g, ease(13, d || 0.016)), g - 0.2, g + 0.2));
 }
 /** moves the whole body so that the head is at h. With feet: those stay on the ground and the knees bend for it */
 export const snap = (b, h, feet) => {

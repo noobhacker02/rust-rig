@@ -4,6 +4,14 @@ Newest on top, in plain words. Pictures are in `pictures/`.
 
 ## 27 Dec
 
+**Infected no longer tremble in front of obstacles.** When two ways were equally good they changed direction in every single picture. Now they run a curve, and they take a kerb with their legs instead of hopping.
+
+**The watcher raises its hands.** While you hold still they come up slowly, one on each side of your head. Before, its arms just hung there.
+
+**Small things a helper found:** hands screw on the headlight itself, not on the mudguard below it, arms never end in an open sleeve, your knee does not kick through your own arm, you get out behind the door and not in its way, and what to press is readable in front of pale fingers.
+
+**Dragged out through the window:** a raider stands on the step and reaches in over the window sill. Before, his arms went through the closed door. Hands that hold you are beside each other, not in each other, and every press pushes them back.
+
 **Getting in and out is a real movement.** Take the handle, step back while the door swings, climb in, hands on the wheel, door shut. Before, your view went straight through the door. Onto the bed you climb with both hands on the rail and you see your own legs. In raiders' cars the view moves into the seat, it no longer cuts.
 
 ![Climbing onto the bed, getting in, climbing down](pictures/2026-12-27-climbing.jpg)

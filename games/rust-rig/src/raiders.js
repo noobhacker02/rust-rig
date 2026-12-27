@@ -1865,18 +1865,23 @@ function poseGrab(r, d) {
    r.z = v2.z;
    y = v2.y;
   } else {
-   TR.toWorld(v2.set(s.out[0] * 0.82, 0, s.out[1]), v2);
-   r.x = v2.x;
-   r.z = v2.z;
-   y = ground(r.x, r.z);
+   // up on the step, or the arms would have to go through the door
+   const u = smooth(0, 0.28, p.gr.t),
+    x0 = r.x,
+    z0 = r.z;
+   TR.toWorld(v2.set(s.side * 1.44, 0.6, s.out[1]), v2);
+   r.x = lerp(x0, v2.x, u);
+   r.z = lerp(z0, v2.z, u);
+   y = lerp(ground(r.x, r.z), v2.y, u);
   }
   r.yaw = atan2(-(c.x - r.x), -(c.z - r.z));
   hA.copy(c);
-  hA.y -= 0.3;
+  // over the window sill, elbows and all
+  hA.y -= r.on ? 0.3 : 0.13;
   hA.x += cos(r.yaw) * -0.1;
   hA.z -= sin(r.yaw) * -0.1;
   hB.copy(c);
-  hB.y -= 0.34;
+  hB.y -= r.on ? 0.34 : 0.16;
   hB.x += cos(r.yaw) * 0.12;
   hB.z -= sin(r.yaw) * 0.12;
   Object.assign(AO, BASE, {
@@ -1884,7 +1889,7 @@ function poseGrab(r, d) {
    y,
    z: r.z,
    yaw: r.yaw,
-   lean: 0.32 + 0.08 * sin(G.t * 11),
+   lean: 0.36 + 0.04 * sin(G.t * 11) - 0.3 * (p.gr.im || 0) + 0.14 * (p.gr.sn || 0),
    twist: 0.12 * sin(G.t * 8),
    handL: hA,
    handR: hB,
@@ -1894,13 +1899,44 @@ function poseGrab(r, d) {
   });
   r.b.anim(AO);
  } else {
-  const a = atan2(-(r.x - p.x), -(r.z - p.z));
-  r.x = p.x - sin(a) * 0.75;
-  r.z = p.z - cos(a) * 0.75;
+  // he walks up, takes the collar with both hands, pulls, and every push drives him back a little
+  const a = atan2(-(r.x - p.x), -(r.z - p.z)),
+   g = p.gr,
+   v = g.v ?? 0.3,
+   im = g.im || 0,
+   sn = g.sn || 0,
+   dist = 0.66 + 0.1 * v + 0.13 * im - 0.09 * sn,
+   e = hypot(r.x - p.x, r.z - p.z),
+   to = lerp(e, dist, ease(g.t < 0.3 ? 9 : 16, d)),
+   sx = cos(a),
+   sz = -sin(a),
+   out = 0.1 + 0.3 * smooth(0.95, 1.5, to);
+  r.x = p.x - sin(a) * to;
+  r.z = p.z - cos(a) * to;
   r.yaw = a + PI;
-  hA.copy(c);
-  hA.y -= 0.3;
-  Object.assign(AO, BASE, {x: r.x, y: ground(r.x, r.z), z: r.z, yaw: r.yaw, lean: 0.25, handL: hA, handR: hA, spd: 0});
+  for (const [h, s] of [
+   [hA, -1],
+   [hB, 1]
+  ]) {
+   h.copy(c);
+   h.x += -sin(a) * out - sx * 0.11 * s;
+   h.z += -cos(a) * out - sz * 0.11 * s;
+   h.y -= 0.31 + 0.02 * s * sn;
+  }
+  Object.assign(AO, BASE, {
+   x: r.x,
+   y: ground(r.x, r.z),
+   z: r.z,
+   yaw: r.yaw,
+   lean: 0.26 - 0.16 * v - 0.2 * im + 0.14 * sn,
+   twist: 0.16 * sin(G.t * 5) * (1 - v * 0.5),
+   headPitch: 0.2 * im - 0.1 * sn,
+   handL: hA,
+   handR: hB,
+   jaw: 0,
+   spd: 0
+  });
+
   r.b.anim(AO);
  }
  AO.handL = AO.handR = null;
