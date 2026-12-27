@@ -46,7 +46,7 @@ Claude
   4. (done, `hands.js`, `test/hands.cjs`; handing over still to come) Hands: reach for the thing, close, lift it with weight, put it down, hand it over. In your own view and seen by friends
   5. (done) Fixing: tools in the hand, every kind of repair its own movement, both hands at the spot
   6. (done) Grabs: a lunge before, a struggle that answers to the button, a push off or a bite at the end
-  7. (done: reloading, changing guns, getting in and out, bed, getting up, raiders at the window, watcher. Still to come: handing things to each other, stumbling, the dog, being hit) The rest: reloading and changing guns, getting in and out, climbing, being hit, getting up, raiders, dog, doors
+  7. (done: reloading, changing guns, getting in and out, bed, getting up, raiders at the window, watcher, handing things to each other. Still to come: stumbling, the dog, being hit) The rest: reloading and changing guns, getting in and out, climbing, being hit, getting up, raiders, dog, doors
 - [ ] 1h. **Everybody has something to do:** the front passenger can repair from inside, the dead come back at every stop, not only after up to 745 m of road
 - [ ] 1i. Calmer picture: less grain on ground, wood and walls, round moon, ammo number off the gun, a colour for each player. The scarf stays visible in the cab (today it is hidden with the rucksack and the neck is bare)
 - [ ] 1j. Small things: the car in the first film picture seems to float, the lantern at the forest cabin is a flat bright box, two climbs that fail (at 29.6, 289 and 34.3, -159.4). Bug hunt by eye through climbing, carrying, throwing, garage menu, end screen, being dragged and healed

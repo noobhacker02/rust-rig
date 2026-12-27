@@ -1694,7 +1694,47 @@ const NAMES = {
  bonnet: 'the bonnet',
  glass: 'the windscreen'
 };
+const v3c = v => new V.Vector3().copy(v);
+/** a friend with free hands right in front of you takes what you carry */
 function context(p) {
+ const c = jobs(p),
+  t = p.carry;
+ if (!t || t.hook || (c && !c.soft)) return c;
+ const o = P.find(
+  o =>
+   o !== p &&
+   o.on &&
+   o.mode === 'foot' &&
+   !(o.carry || o.gr || o.mv || o.menu || o.hl || o.up > 0 || o.aim > 0.2 || o.cd > 0 || o.q?.fire) &&
+   near2(p, o.x, o.z, 1.8) &&
+   abs((o.y ?? 0) - (p.y ?? 0)) < 0.8 &&
+   (-sin(p.yaw) * (o.x - p.x) - cos(p.yaw) * (o.z - p.z)) / (hypot(o.x - p.x, o.z - p.z) || 1) > 0.75
+ );
+ if (!o) return c;
+ return {
+  k: 'give',
+  t: '{use}: hand it over. {fire}: throw',
+  do() {
+   // it hangs from the hand that gives it
+   const h = v3c(p.body.p[8]);
+   if (t.k === 'can') h.y -= 0.34;
+   const take = reaching(o, {k: 'give', it: t.ob || {p: h}});
+   if (o.scan) setScan(o, false);
+   p.carry = null;
+   if (p.H) p.H.held.o = null;
+   o.carry = t;
+   if (t.ob) t.ob.by = o;
+   else t.by = o;
+   // whoever was about to shoot does not throw it away at once
+   o.lock = true;
+   o.rel = 0;
+   take();
+   S.thud(o.x, o.z, 0.35);
+   note(o, 'You have it');
+  }
+ };
+}
+function jobs(p) {
  if (RA.deal && !p.carry) return {k: 'deal', t: 'Someone in the truck cab can answer the raiders', soft: 1};
  const o = P.find(q => q !== p && q.on && q.mode === 'down' && near2(p, q.x, q.z, 1.9));
  if (o)

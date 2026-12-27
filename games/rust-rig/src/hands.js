@@ -753,7 +753,7 @@ export function flowHands(p, d) {
   }
   // where the sleeve would end in the picture the arm goes on to the shoulder
   A.copy(K.sleeveEnd(p, i)).applyMatrix4(ci);
-  if (A.z < -0.14 && abs(A.y) < -A.z * 0.82 && abs(A.x) < -A.z * 1.7) {
+  if (A.z < -0.26 && abs(A.y) < -A.z * 0.82 && abs(A.x) < -A.z * 1.7) {
    A.set(i ? 0.2 : -0.2, -0.36, 0.06).applyMatrix4(cw);
    K.upperArm(p, i, A, K.sleeveEnd(p, i));
   }

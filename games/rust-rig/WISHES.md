@@ -27,7 +27,7 @@ What was decided from it is in `DECISIONS.md`. The owner's words are below the t
 | Tank size for each vehicle, real cans, siphon only with an empty jug | Done | |
 | Bigger roads with left cars like in the films | Partly | One motorway in the desert and the big street in the city. More of it, and longer (2c) |
 | **How everything moves** | | |
-| Fluid animation for everything: picking up, fixing, grabbing, infected running | Open | 1k, the next big step |
+| Fluid animation for everything: picking up, fixing, grabbing, infected running | Partly | Picking up, repairs, running, jumps, grabs, getting in and out, changing guns, handing over are done (1k). Left: stumbling, being hit, the dog |
 | **Enemies** | | |
 | Infected of many kinds, truly scary, hunts with signs | Done | Senses you can play with (C3) |
 | Runners and huge mutants on the road, ramming, the jerk | Done | |

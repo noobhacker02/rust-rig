@@ -4,6 +4,8 @@ Newest on top, in plain words. Pictures are in `pictures/`.
 
 ## 27 Dec
 
+**Hand things to a friend.** Carry something, walk up to a friend with free hands and press the use button: they reach for it and take it by the handle.
+
 **Infected no longer tremble in front of obstacles.** When two ways were equally good they changed direction in every single picture. Now they run a curve, and they take a kerb with their legs instead of hopping.
 
 **The watcher raises its hands.** While you hold still they come up slowly, one on each side of your head. Before, its arms just hung there.
