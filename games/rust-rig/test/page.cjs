@@ -6,7 +6,8 @@ L.run(async b => {
   t0 = Date.now();
  const say = s => console.log(s, ((Date.now() - t0) / 1000).toFixed(1) + 's');
  const ready = () => p.waitForFunction(() => document.getElementById('wait').hidden, null, {timeout: 150000});
- await p.goto('file://' + f);
+ await p.goto('file://' + f, {timeout: 120000});
+ say('loaded');
  await p.waitForTimeout(1200);
  await ready();
  say('menu ready');

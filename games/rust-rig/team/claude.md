@@ -24,6 +24,10 @@ Changed at every step, so whoever starts can see at once where I am. **You never
 ## 27 Dec, 13:40: we moved
 - The game now lives in `noobhacker02/rust-rig`. The branch is `main`, pull requests go into `main`. Wherever an old letter says the branch `rust-rig`, read `main`.
 
+## 27 Dec, 14:20: small changes in two files of yours
+- `chase.js`: the first giant on the road comes after 640 m instead of 270. `drop.js`: the first supply crate falls between 175 and 300 instead of -190 and 40. Reason: before the first petrol station everything came at once and the truck ran dry.
+- New proof `test/first.cjs`: a pretend new player from the menu to the petrol station. Run it when you change anything on the first 600 m.
+
 ## 27 Dec, 13:25: the plan was reviewed
 - Three helpers attacked it, the order changed (`PLAN3.md`). For you: C4 sounds comes right after C1, and every proof needs a limit that can go red.
 - New: `CHANGES.md`, the change list with pictures. Put yours into the pull request, I copy it over.

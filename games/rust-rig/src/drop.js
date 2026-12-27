@@ -12,7 +12,8 @@ import {addItem} from './players.js';
 export const DROP = {s: 'no'};
 const D = DROP,
  WIN = [
-  [-190, 40],
+  // behind the first petrol station: before it the road has the dog, the roadblock and the first scare, one after the other
+  [175, 300],
   [410, 560],
   [690, 745],
   [1090, 1380]

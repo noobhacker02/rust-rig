@@ -1643,6 +1643,23 @@ function release(p) {
 // ---- what can this person do right here ----
 const near2 = (p, x, z, r) => hypot(x - p.x, z - p.z) < r,
  facing = (p, x, z, a = 1.15) => abs(wrap(atan2(-(x - p.x), -(z - p.z)) - p.yaw)) < a;
+/** how far off the middle of the view a point is */
+const off = (p, x, z) => abs(wrap(atan2(-(x - p.x), -(z - p.z)) - p.yaw));
+/** standing at a free seat of the truck and looking at it: how far off the middle that seat is. Otherwise a lot */
+function atSeat(p) {
+ if (TR.ghost || abs(TR.spd) >= 4) return 9;
+ const l = TR.toLocal(v1.set(p.x, ground(p.x, p.z), p.z), v1),
+  lx = l.x,
+  lz = l.z;
+ let b = 9;
+ SEATS.forEach((s, i) => {
+  if (seatP(i) || hypot(lx - s.out[0], lz - s.out[1]) > 1.1) return;
+  const w = TR.toWorld(v1.set(s.x, s.y, s.z), v1),
+   a = off(p, w.x, w.z);
+  if (a < 0.7) b = min(b, a);
+ });
+ return b;
+}
 const NAMES = {
  engine: 'the engine',
  doorL: 'the left door',
@@ -1762,9 +1779,12 @@ function context(p) {
  if (!c) {
   let b = null,
    bd = 1.8;
+  // whoever looks at the door wants to get in, not to pick up the can that stands beside it. Look down at the can to take it
+  const door = p.pitch > -0.5 ? atSeat(p) : 9;
   for (const i of items) {
    if (i.gone || i.by) continue;
    const d = hypot(i.x - p.x, i.z - p.z);
+   if (door < off(p, i.x, i.z)) continue;
    if (d < bd && (d < 0.7 || facing(p, i.x, i.z))) {
     bd = d;
     b = i;

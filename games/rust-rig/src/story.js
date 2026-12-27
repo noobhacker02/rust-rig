@@ -88,7 +88,8 @@ export function loadStage(k, fresh) {
   parkT: 0,
   underW: 24 + rnd() * 20,
   over: 0,
-  raidT: (70 + rnd() * 50) * G.mod.raid,
+  // the first stretch belongs to the roadblock and the station, the first car chase comes after them
+  raidT: (k ? 70 + rnd() * 50 : 150 + rnd() * 50) * G.mod.raid,
   deal0: null,
   brute: false,
   gen: 0,

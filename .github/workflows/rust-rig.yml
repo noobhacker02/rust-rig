@@ -26,6 +26,8 @@ jobs:
         include:
           - name: page
             run: node test/page.cjs
+          - name: first time player
+            run: node test/first.cjs 1,4
           - name: desert and forest
             run: node test/trip.cjs '[[2,0,45],[1,1,40]]'
           - name: snow and city

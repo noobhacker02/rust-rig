@@ -1704,6 +1704,7 @@ if (location.hash.startsWith('#debug')) {
    poll();
   },
   joined: () => joined,
+  goal: () => (G.msgT > 0 && G.msg ? G.msg : objective()),
   SEATS,
   setWeather,
   setQuality,

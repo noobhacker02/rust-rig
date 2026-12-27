@@ -208,7 +208,7 @@ export function stepChase(d, {M, RA, spawn, spawnRaider, say, TY}) {
      if (CH.told++ < 2) say('Something huge is on the road. Steer round it', 4);
     }
    } else if (!CH.big) {
-    CH.big = ((G.stage ? 170 : 270) + rnd() * 90) * G.mod.big;
+    CH.big = (G.stage ? 170 + rnd() * 90 : 640 + rnd() * 90) * G.mod.big;
    }
   }
  }

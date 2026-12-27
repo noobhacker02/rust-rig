@@ -51,7 +51,7 @@ export function startYard(build) {
   });
   YARD.doors.slice(0, n > 2 ? 2 : 1).forEach((q, i) => put('door', q, {sd: i, ry: 0.4 + i}));
  } else TR.fuel = max(TR.fuel, 44);
- YARD.cans.slice(0, n > 2 ? 4 : 3).forEach((q, i) => put('can', q, {L: [20, 14, 0, 8][i]}));
+ YARD.cans.slice(0, n > 2 ? 4 : 3).forEach((q, i) => put('can', q, {L: [20, 20, 0, 12][i]}));
  if (y.new) {
   cargo.fill(null);
   for (const p of L) {
@@ -112,6 +112,8 @@ export function endYard() {
  G.yard = null;
  gateAt(0);
 }
+/** what it takes to the first petrol station: 590 m with stops and wrong turns. Two full cans in the yard are enough */
+const ENOUGH = 38;
 const missing = () => {
  const a = [],
   w = WHEEL.filter(k => TR.parts[k] <= 0).length;
@@ -127,7 +129,7 @@ const missing = () => {
   const l = ['lampL', 'lampR'].filter(k => TR.gone[k]).length;
   if (l) a.push(l > 1 ? 'both headlights' : 'a headlight');
  }
- if (TR.fuel < 8) a.push('petrol');
+ if (TR.fuel < ENOUGH) a.push('petrol, ' + Math.floor(TR.fuel) + ' of ' + ENOUGH + ' litres');
  return a;
 };
 const and = a => (a.length < 2 ? a[0] || '' : a.slice(0, -1).join(', ') + ' and ' + a.at(-1));

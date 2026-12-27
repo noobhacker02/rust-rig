@@ -1,3 +1,45 @@
+/** where on the road there is room: metres beside the middle */
+window.lane = (s, p, n, f) => {
+ const R = rig,
+  TR = R.TR,
+  H = Math.hypot;
+ if (f % 6 === 0 || p.ln === undefined) {
+  let best = 0,
+   bv = -1e9;
+  for (const o of R.World.WIDE(s + 15) > 1
+   ? R.World.WIDE(s) > 4
+     ? [3.1, 6.3, 4.6, 7.4, 5.4].map(q => q * (TR.p.x > R.roadX(s) ? 1 : -1))
+     : n > 1
+       ? [-3.1, -6.2, -4.6]
+       : [3.1, 6.3, 4.6]
+   : [0, -1, 1, -2, 2, -3, 3, -4, 4]) {
+   let clear = 34;
+   R.World.near(-s - 38, -s - 3, w => {
+    if (w.open || w.gone) return;
+    for (let k = 4; k < clear; k += 1.5) {
+     const cx = R.roadX(s + k) + o,
+      cz = -(s + k);
+     for (const e of [-1.25, 0, 1.25]) {
+      const t = R.World.segHit(cx + e, cz + 1, cx + e, cz - 1, w);
+      if (t) {
+       clear = k;
+       break;
+      }
+     }
+    }
+   });
+   for (const c of R.CARS) for (let k = 4; k < clear; k += 1.5) if (H(R.roadX(s + k) + o - c.p.x, -(s + k) - c.p.z) < 2.9) clear = k;
+   const v = clear - Math.abs(o) * 1.2 - Math.abs(o - (p.ln || 0)) * 0.8;
+   if (v > bv) {
+    bv = v;
+    best = o;
+    p.clear = clear;
+   }
+  }
+  p.ln = best;
+ }
+ return p.ln;
+};
 window.bot = (n, stage, limit, seedT) => {
  const R = rig,
   {G, P, TR, W, M} = R,
@@ -90,45 +132,7 @@ window.bot = (n, stage, limit, seedT) => {
   }
   return true;
  };
- const box = [];
- const lane = (s, p) => {
-  if (f % 6 === 0 || p.ln === undefined) {
-   let best = 0,
-    bv = -1e9;
-   for (const o of R.World.WIDE(s + 15) > 1
-    ? R.World.WIDE(s) > 4
-      ? [3.1, 6.3, 4.6, 7.4, 5.4].map(q => q * (TR.p.x > R.roadX(s) ? 1 : -1))
-      : n > 1
-        ? [-3.1, -6.2, -4.6]
-        : [3.1, 6.3, 4.6]
-    : [0, -1, 1, -2, 2, -3, 3, -4, 4]) {
-    let clear = 34;
-    R.World.near(-s - 38, -s - 3, w => {
-     if (w.open || w.gone) return;
-     for (let k = 4; k < clear; k += 1.5) {
-      const cx = R.roadX(s + k) + o,
-       cz = -(s + k);
-      for (const e of [-1.25, 0, 1.25]) {
-       const t = R.World.segHit(cx + e, cz + 1, cx + e, cz - 1, w);
-       if (t) {
-        clear = k;
-        break;
-       }
-      }
-     }
-    });
-    for (const c of R.CARS) for (let k = 4; k < clear; k += 1.5) if (H(R.roadX(s + k) + o - c.p.x, -(s + k) - c.p.z) < 2.9) clear = k;
-    const v = clear - Math.abs(o) * 1.2 - Math.abs(o - (p.ln || 0)) * 0.8;
-    if (v > bv) {
-     bv = v;
-     best = o;
-     p.clear = clear;
-    }
-   }
-   p.ln = best;
-  }
-  return p.ln;
- };
+ const lane = (s, p) => window.lane(s, p, n, f);
  while (T < limit && G.mode === 'play') {
   T += dt;
   f++;

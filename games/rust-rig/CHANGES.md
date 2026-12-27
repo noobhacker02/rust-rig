@@ -4,6 +4,12 @@ Newest on top, in plain words. Pictures are in `pictures/`.
 
 ## 27 Dec
 
+**The start no longer leaves you without petrol.** A pretend new player played from the menu to the first petrol station, only doing what the screen says. The truck ran dry on the way, every time. Now the line on top says how much petrol you need ("9 of 38 litres"), and two full cans stand in the yard.
+
+**Getting in works when a can stands beside the door.** Look at the door and use means get in. Look down at the can and use means pick it up.
+
+**The first stretch is calmer.** Roadblock, car chase, a giant and a supply crate all came within one minute. Before the first petrol station there is now the dog, the roadblock and the first scare. The rest comes after it.
+
 **Friends can join at any time.** Press any button on another controller while the trip is running, or on the pause screen. The new player gets a free seat in the truck or the car, stands next to a friend, or starts in the yard. When a controller dies, a button on another one takes over.
 
 ![Three friends joined on the road](pictures/2026-12-27-join.jpg)
