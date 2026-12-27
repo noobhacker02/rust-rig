@@ -4,7 +4,7 @@
 const L = require('./lib.cjs');
 L.run(async b => {
  L.build();
- const p = await L.page(b, 200, 120);
+ const p = await L.page(b, 200, 120, +(process.argv[2] || 1));
  const r = await p.evaluate(() => {
   const {P, G, M, TR} = rig,
    seen = {bitten: {}, well: {}},
@@ -39,26 +39,32 @@ L.run(async b => {
     if (f % 200 === 0) P[0].calm = P[1].calm = 0;
     if (!seat) P[1].yaw = P[0].yaw += 0.02;
     else P[1].yaw = P[0].yaw;
-    const hp = P[0].hp;
+    // raiders are real and shoot, their bullets would be mistaken for lies. New ones turn up on the way
+    if (rig.RA.length) rig.clearRaiders();
+    const hp = P[0].hp,
+     before = P[0].mode + ' gr ' + (P[0].gr?.m?.t + ' ' + P[0].gr?.k) + ' dr ' + P[0].dr?.m?.t,
+     dragged = !!P[0].dr?.m?.b; // before the step: at its end they may have let go
     rig.pose(G.t * 1000, 1 / 60);
     rig.tick(1 / 60, none());
-    // a real one close by may hurt, or one with a body that drags you away (raiders are not in M). The rest may not
-    const real = !!P[0].dr?.m?.b || M.some(m => m.b && m.s !== 'off' && Math.hypot(m.x - P[0].x, m.z - P[0].z) < 5);
-    if (P[0].hp < hp && !P[0].gr && !real && hurt++ < 1)
-     why = {
-      lost: +(hp - P[0].hp).toFixed(3),
-      hp: +hp.toFixed(1),
-      rads: P[0].rads,
-      bite: P[0].bite,
-      mode: P[0].mode,
-      x: +P[0].x.toFixed(1),
-      z: +P[0].z.toFixed(1),
-      seat,
-      t: +G.t.toFixed(1),
-      fire: TR.fire,
-      cold: P[0].cold,
-      bleed: P[0].bleed
-     };
+    // a real one close by may hurt, or one with a body that drags you away The rest may not
+    const real = dragged || M.some(m => m.b && m.s !== 'off' && Math.hypot(m.x - P[0].x, m.z - P[0].z) < 5);
+    if (P[0].hp < hp && !P[0].gr && !real)
+     (hurt++,
+      (why ??= []).push(
+       [
+        +(hp - P[0].hp).toFixed(3),
+        before,
+        P[0].mode,
+        seat,
+        f,
+        M.filter(m => m.b)
+         .map(m => m.t + ' ' + m.s + ' ' + Math.hypot(m.x - P[0].x, m.z - P[0].z).toFixed(0))
+         .join(),
+        rig.RA.filter(r => r.b && !r.dead)
+         .map(r => r.s + ' ' + Math.hypot(r.x - P[0].x, r.z - P[0].z).toFixed(0))
+         .join()
+       ].join('|')
+      ));
     // nothing real within 60 m for two seconds: then the meter has to be as quiet as the friend's
     quiet = M.some(m => m.s !== 'off' && m.s !== 'dead' && Math.hypot(m.x - P[0].x, m.z - P[0].z) < 60) ? 0 : quiet + 1;
     if (quiet > 120) {
@@ -71,7 +77,7 @@ L.run(async b => {
     });
    }
   }
-  return {seen, hurt, why, meter, calm: calm / 60};
+  return {seen, hurt, why: why?.slice(0, 6), meter, calm: calm / 60};
  });
  console.log(JSON.stringify(r));
  for (const k of ['wr', 'wf', 'beh', 'pg']) if (!r.seen.bitten[k]) L.fail('never seen by the bitten player: ' + k);

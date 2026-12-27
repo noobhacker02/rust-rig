@@ -9,7 +9,7 @@ Then from `games/rust-rig`. Each run takes about a minute.
 | `node test/page.cjs` | The page as a player gets it: loads, menu, start, no errors. Pictures in `test/out/` |
 | `node test/trip.cjs '[[2,0,45],[4,3,40]]'` | A bot plays whole pieces of the trip: `[players, stage 0 to 3, seconds]`.  |
 | `node test/trip.cjs '[[2,2,40]]' bus` | The same in another vehicle |
-| `node test/lies.cjs` | Only bitten players see things that are not there, and lies never hurt (`src/lies.js`) |
+| `node test/lies.cjs` | Only bitten players see things that are not there, and lies never hurt (`src/lies.js`). A number behind it plays the same luck again: `node test/lies.cjs 6` |
 | `node test/cablies.cjs` | Two people in front, one bitten: only that one sees the lie. Counts the pixels on both screens |
 | `node test/join.cjs` | Friends join in the middle of a trip, with pretend controllers |
 | `node test/first.cjs` | Somebody who plays for the first time: menu, film, yard, gate, road, petrol station, only with controller buttons and only what the screen says, with one and with four players. Red when they get stuck, run dry or take longer than 7 minutes from the yard. `node test/first.cjs 2,3` for other numbers |

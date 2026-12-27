@@ -60,4 +60,5 @@ A small fix (one line, one word, one wrong size) needs one sentence of plan and 
 - Push after every step. Nothing may exist only on one machine.
 - `index.html` is the playable game and the same as the game link. It changes only when the tests are green and the pictures are good.
 - GitHub plays the game by itself on every push and shows green or red.
+- Nothing is pushed while a test that belongs to it is red. On 27 Dec it happened twice because saving and testing ran in one go, now the saving waits for the green. A test that is only sometimes red gets a fixed seed (`L.page(b, w, h, seed)`) until the cause is known, it is not run again until it happens to pass.
 - Claude stops at 80% of the usage limit, pushes everything, and starts again one minute after the reset.

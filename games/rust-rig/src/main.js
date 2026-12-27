@@ -1789,6 +1789,7 @@ if (location.hash.startsWith('#debug')) {
   World,
   addCar,
   spawnRaider,
+  clearRaiders,
   raidCars,
   hurtRaider,
   wipeKit,

@@ -43,8 +43,18 @@ const watch = (exports.watch = p => {
  return p;
 });
 /** the debug page: window.rig holds the whole game. rig.tick(1/60,[input,...]) steps it, rig.pose(ms,1/60) moves cameras and bodies, rig.render(ms,1/60) draws */
-exports.page = async (b, w = 800, h = 450) => {
+exports.page = async (b, w = 800, h = 450, seed = 0) => {
  const p = watch(await b.newPage({viewport: {width: w, height: h}}));
+ // the same seed gives the same luck. It has to be there before the game is loaded, the game keeps Math.random from the start
+ if (seed)
+  await p.addInitScript(s => {
+   Math.random = () => {
+    s = (s + 0x6d2b79f5) | 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+   };
+  }, seed);
  p.setDefaultTimeout(WAIT);
  await p.goto('file://' + OUT + 'game.html#debug-still');
  await p.waitForFunction(() => window.rig, null, {timeout: WAIT});
