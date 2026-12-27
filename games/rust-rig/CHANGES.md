@@ -4,6 +4,14 @@ Newest on top, in plain words. Pictures are in `pictures/`.
 
 ## 27 Dec
 
+**Getting in and out is a real movement.** Take the handle, step back while the door swings, climb in, hands on the wheel, door shut. Before, your view went straight through the door. Onto the bed you climb with both hands on the rail and you see your own legs. In raiders' cars the view moves into the seat, it no longer cuts.
+
+![Climbing onto the bed, getting in, climbing down](pictures/2026-12-27-climbing.jpg)
+
+**Changing guns:** the old one goes down, then the new one comes up. **Getting up:** one hand off the ground, the gun low until you stand.
+
+**Elbows come back.** Whoever's elbow once made way for something kept it in the air for good. That was in everybody's arms.
+
 **Nothing hangs in the air any more** when you are grabbed, fall or sit down in the middle of a repair or a pick up, and on the rolling truck your hand stays with the thing you take.
 
 **A grab is a fight now.** Your own hands are on its throat and shoulder, every press shoves it back a little, in between it snaps at you. Win and you throw it off with both arms, lose and it goes for your neck. A crawler pulls you to the ground and you kick it off with your boots.

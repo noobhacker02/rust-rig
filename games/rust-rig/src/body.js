@@ -3614,12 +3614,13 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
    return 0;
   }
   sax.subVectors(W_, S0).normalize();
+  // coming back must cost less than staying, or an elbow that once made way hangs in the air for good
   let best = 1e9,
    bt = 0;
   for (let k = -10; k <= 10; k++) {
    const th = k * 0.24;
    eb.subVectors(E, S0).applyAxisAngle(sax, th).add(S0);
-   const c = armCost(eb, W_) + abs(th) * 0.004 + abs(th - swv[i]) * 0.006 + max(0, eb.y - S0.y) * 0.02;
+   const c = armCost(eb, W_) + abs(th) * 0.007 + abs(th - swv[i]) * 0.004 + max(0, eb.y - S0.y) * 0.02;
    if (c < best) {
     best = c;
     bt = th;

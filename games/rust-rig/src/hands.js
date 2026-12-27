@@ -108,7 +108,7 @@ function line(p, a, b, thick = 1) {
  H.line.lookAt(b);
  H.line.scale.set(thick, thick, max(0.01, a.distanceTo(b)));
 }
-const state = p =>
+export const state = p =>
  (p.H ??= {
   work: null,
   clip: null,
@@ -325,6 +325,10 @@ const hand = (p, i, h, el, grip, open = 0) => {
  p.dh[i].open(open);
  (i ? K.hR : K.hL).copy(h);
 };
+/** the same for others who move hands */
+export function put(p, i, h, el, grip, open) {
+ hand(p, i, h, el, grip, open);
+}
 /** the tool lies in the fist, its head towards the thumb */
 const inFist = (p, i, g) => {
  g.matrix.multiplyMatrices(p.dh[i].matrix, RX);
@@ -637,6 +641,16 @@ export function poseHands(p, d) {
   WORK[W.how](p, W.t, d);
   H.key = W.how;
   return (H.busy = 2);
+ }
+ if (p.up > 0.12) {
+  // off the ground with one hand, the gun stays low
+  h0.set(p.x, 0, p.z).addScaledVector(F, 0.42).addScaledVector(R, -0.26);
+  h0.y = max(ground(h0.x, h0.z) + 0.03, p.cam.position.y - 0.95);
+  E.copy(p.cam.position).addScaledVector(R, -0.3).addScaledVector(UP, -0.3).addScaledVector(F, -0.1);
+  A.copy(F).addScaledVector(R, 0.3);
+  hand(p, 0, h0, E, A, 1);
+  H.key = 'up';
+  return (H.busy = 1);
  }
  const c = H.clip;
  if (c?.both) {

@@ -43,6 +43,7 @@ import {S} from './sound.js';
 import {hurtM, freeM, noise, knockM} from './monsters.js';
 import {smash} from './breaks.js';
 import {yardHere} from './yard.js';
+import {boardStart, boardPose} from './board.js';
 import {lendHands, working, reaching, bendFor, poseHands, grabHands, thrust, upFrom, flowHands, handsReset, restHands, atHand} from './hands.js';
 import {
  support,
@@ -2224,6 +2225,7 @@ function beginMove(p, t, fin) {
  p.mt = 0;
  p.mT = t;
  p.fin = fin;
+ boardStart(p);
 }
 export function getIn(p, i) {
  if (p.carry) dropCarry(p);
@@ -2282,16 +2284,40 @@ export function getOut(p) {
  });
 }
 // ---- raider cars, once they are yours ----
+/** in and out of a car: the view moves over, it does not cut */
+function glide(p) {
+ p.gl = {t: 0, p: p.cam.position.clone(), q: p.cam.quaternion.clone()};
+}
+function gliding(p, d) {
+ const g = p.gl;
+ if (!g) return;
+ g.t += d / 0.5;
+ if (g.t >= 1) {
+  p.gl = null;
+  return;
+ }
+ // with the car, when it rolls
+ g.p.x += (p.vx || 0) * d;
+ g.p.z += (p.vz || 0) * d;
+ const u = 1 - smooth(0, 1, g.t);
+ p.cam.position.lerp(g.p, u);
+ p.cam.position.y += 0.06 * sin(PI * g.t);
+ p.cam.quaternion.slerp(g.q, u);
+}
 export function leaveCar(p) {
  const c = p.car;
  if (!c) return;
  const i = c.who.indexOf(p);
  if (i >= 0) c.who[i] = null;
  p.car = null;
- if (p.mode === 'car') p.mode = 'foot';
+ if (p.mode === 'car') {
+  p.mode = 'foot';
+  glide(p);
+ }
 }
 export function enterCar(p, c, i) {
  if (p.carry) dropCarry(p);
+ glide(p);
  unfoot(p);
  p.car = c;
  p.cs = i;
@@ -2660,6 +2686,8 @@ export function stepPlayer(p, d, act) {
    p.x = v1.x;
    p.z = v1.z;
   }
+  // the hand pulls the door along while one sits down
+  if (p.dir > 0 && p.seat < 2 && p.mt > 0.66) TR.door[p.seat] = 0;
   if (p.mt >= 1) p.fin();
   fin(p);
   return;
@@ -4038,9 +4066,11 @@ function drawArc(p) {
  m.instanceMatrix.needsUpdate = true;
  m.visible = true;
 }
+const BOARD = {hL, hR, ID4, own: sitBody, wheel: wheelHands, drive: p => driverHands(p, TR.g.matrixWorld, hL, hR, -0.5, 1.44, -0.6)};
 export function posePlayer(p, n, d) {
  drawArc(p);
  restHands(p);
+ if (p.gl && p.mode !== 'foot' && p.mode !== 'car') p.gl = null;
  p.dh[0].visible = p.dh[1].visible = p.ua[0].visible = p.ua[1].visible = false;
  for (const l of p.lg) for (const g of l) g.visible = false;
  const b = p.body;
@@ -4195,6 +4225,8 @@ export function posePlayer(p, n, d) {
    b.anim(a);
    if (!g) sitBody(p, s === 0);
   }
+ } else if (p.mode === 'move' && p.dir) {
+  boardPose(p, d, gy, BOARD);
  } else if (p.mode === 'move') {
   const u = smooth(0, 1, p.mt);
   if (p.dir >= 0) {
@@ -4235,6 +4267,7 @@ export function posePlayer(p, n, d) {
      e1.set(p.lookP - (p.cs ? 0 : 0.15) + (G.calm ? 0.3 : 1) * (G.jx || 0) + k * T.kick * 0.6 + (rnd() - 0.5) * j, p.look + (rnd() - 0.5) * j, 0)
     )
    );
+  gliding(p, d);
   p.yaw = wrap(C.yaw + p.look);
   /* standing up, the feet follow when the head turns far */ if (s.stand) {
    const w = wrap(p.look - (p.bY || 0));
@@ -4336,6 +4369,7 @@ export function posePlayer(p, n, d) {
      sin(p.bob) * (0.004 + 0.009 * run) * bo + up * 0.3 + p.rol * cm
     )
    );
+   gliding(p, d);
   }
   fw.set(-sin(p.yaw), 0, -cos(p.yaw));
   rt.set(cos(p.yaw), 0, -sin(p.yaw));
@@ -4402,6 +4436,15 @@ export function posePlayer(p, n, d) {
    a.handL = hL;
    if (!p.scan || p.gr || p.carry || mv) a.handR = hR;
   }
+  if (p.scan && !busy && !p.gr && !mv && !p.carry && !(p.up > 0)) {
+   // the scanner in front of the chest, the elbow down
+   hL
+    .copy(c.position)
+    .addScaledVector(fw, 0.46)
+    .addScaledVector(rt, -0.19)
+    .addScaledVector(aU, -0.4 + 0.12 * clamp(p.pitch, -0.5, 0.5));
+   a.handL = hL;
+  }
   if (busy === 1) {
    a.handL = hL;
    a.one = true;
@@ -4448,7 +4491,10 @@ export function posePlayer(p, n, d) {
   p.wmet.position.y += 0.09;
  }
  p.wgun.visible = armed;
- const gid = curGun(p).id;
+ // changing guns: the old one goes down first, then the new one comes up
+ const own = curGun(p),
+  g0 = (p.sw > 0.16 && p.gid !== own.id && p.guns.find(g => g.id === p.gid)) || own,
+  gid = g0.id;
  if (p.gid !== gid) {
   p.gid = gid;
   for (const k in p.wg) p.wg[k].visible = k === gid;
@@ -4485,7 +4531,6 @@ export function posePlayer(p, n, d) {
  const vis = free;
  p.vm.visible = vis && !(p.mode === 'foot' && p.hid > 0.5);
  const W0 = WPN[gid],
-  g0 = curGun(p),
   ga = {
    rel: p.rel > 0 ? clamp(1 - p.rel / (W0.rel || 1), 0, 1) : -1,
    kick: p.cd > 0 && W0.kick ? clamp(p.kick / W0.kick, 0, 1) : 0,
@@ -4500,11 +4545,11 @@ export function posePlayer(p, n, d) {
    : p.rel > 0
      ? sin(clamp(1 - p.rel / (W0.rel || 1), 0, 1) * PI)
      : p.sw > 0
-       ? sin(clamp(p.sw / 0.3, 0, 1) * PI * 0.5) * 1.3
+       ? (p.sw > 0.16 ? 1 - smooth(0.16, 0.28, p.sw) : smooth(0, 0.16, p.sw)) * 2.1
        : p.hl || p.menu
          ? 1.2
          : p.mode === 'foot'
-           ? max((p.hid || 0) * 2, p.lowr || 0)
+           ? max((p.hid || 0) * 2, p.lowr || 0, 1.5 * smooth(0.02, 0.35, p.up || 0))
            : 0,
   mw = p.swg > 0 ? sin((1 - p.swg / 0.32) * PI) : 0,
   sh = p.shove > 0 ? sin((1 - p.shove / 0.45) * PI) : 0,
