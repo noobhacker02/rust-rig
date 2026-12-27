@@ -134,6 +134,8 @@ export function loadStage(k, fresh) {
    i.x = i.home.x;
    i.z = i.home.z;
    i.y = i.home.y;
+   // drawn there too, not where somebody left it before the restart
+   i.g.position.set(i.x, i.y, i.z);
    i.g.visible = true;
    i.vy = undefined;
    if (i.L0 !== undefined) i.L = i.L0;

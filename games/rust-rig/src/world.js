@@ -2855,7 +2855,7 @@ function snow() {
  wl(-1.6, -3.5, -1.4, -0.7);
  wl(-1.6, 0.7, -1.4, 3.5);
  k.done(g);
- gate.gen = {x: X + 2.6, z: Z};
+ gate.gen = {x: X + 2.6, z: Z, at: {x: X + 2.95, y: Y + 1.05, z: Z + 0.3}};
  BLD.push({id: 'chk', x0: X - 1.5, x1: X + 5.5, z0: Z - 3.5, z1: Z + 3.5, y: Y + h, out: {x: X - 2.7, z: Z}, in: {x: X - 0.3, z: Z}});
  const rx = roadX(GATE_S),
   f = new Kit();

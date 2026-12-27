@@ -6,7 +6,7 @@ import {V, G, T, sin, cos, atan2, hypot, min, max, abs, PI, floor, clamp, lerp, 
 import {HP_, fireHarpoon} from './harpoon.js';
 import {ground, collide, near, segHit, los, surf, inside, root, Kit, ITEMS, GARAGES, ANCH, HOT, gate, log} from './world.js';
 import {M, scene, spot, beam, flashL, puff, burst, DUST, U} from './look.js';
-import {makeBody, fpHand, fpUpper, coatMat, COLS, COATS, HATS} from './body.js';
+import {makeBody, warmHands, fpHand, fpUpper, coatMat, COLS, COATS, HATS} from './body.js';
 import {TR, SEATS, ENG, RIG, PARKED, swapRig, W, winchTake, winchFix, winchStow, reel, anchorNear, logNear, rollLog} from './truck.js';
 import {read, none, nm, rumble} from './input.js';
 import {
@@ -43,6 +43,7 @@ import {S} from './sound.js';
 import {hurtM, freeM, noise, knockM} from './monsters.js';
 import {smash} from './breaks.js';
 import {yardHere} from './yard.js';
+import {lendHands, working, reaching, bendFor, poseHands, flowHands, handsReset} from './hands.js';
 import {
  support,
  block,
@@ -609,6 +610,7 @@ function legAt(p, i, hip, ankle, knee, toe) {
 /** a fist at t, the forearm coming from the elbow side, closed round the direction `grip` */
 function handAt(p, i, t, elbow, grip) {
  const h = p.dh[i];
+ h.open(0);
  wz.subVectors(elbow, t).normalize();
  wy.copy(grip).addScaledVector(wz, -grip.dot(wz)).normalize();
  wx.crossVectors(wy, wz);
@@ -623,6 +625,8 @@ const setL = (o, n) =>
  });
 export function makePlayer(i) {
  const p = {i, on: false, src: null, mode: 'dead', q: none(), pr: none()};
+ lendHands({handAt, hL, hR});
+ if (!i) warmHands();
  p.body = makeBody('human', {tint: i});
  p.body.layer(5 + i);
  p.body.show(false);
@@ -718,6 +722,7 @@ export const live = () => P.filter(p => p.on && p.mode !== 'dead'),
  inCab = p => p.mode === 'seat' && p.seat < 2;
 export const seatP = i => P.find(p => p.on && p.seat === i && (p.mode === 'seat' || p.mode === 'move' || p.mode === 'grab'));
 export function resetPlayer(p, seat) {
+ handsReset(p);
  unfoot(p);
  G.endLies(p);
  Object.assign(p, {
@@ -1810,6 +1815,7 @@ function context(p) {
       scrap: '{use}: take the scrap',
       gun: '{use}: take the ' + (WPN[b.gid]?.n || '').toLowerCase()
      }[b.k] || '{use}: take the ' + words(b.k, 1).slice(2),
+    it: b,
     do() {
      if (TWO[b.k]) {
       b.by = p;
@@ -1850,6 +1856,7 @@ function context(p) {
     return {
      k: 'wh',
      t: '{use}: pick up the wheel',
+     it: l,
      do() {
       l.by = p;
       p.carry = l;
@@ -1891,6 +1898,7 @@ function context(p) {
  if (gate.gen && !G.power && near2(p, gate.gen.x, gate.gen.z, 1.9) && !c)
   return {
    k: 'gen',
+   at: gate.gen.at,
    t: 'Hold {use}: start the generator',
    h: 99,
    tick(d) {
@@ -1924,6 +1932,8 @@ function context(p) {
   if (n.need === 'fire' && !c)
    return {
     k: 'ex',
+    at: n.p,
+    part: n.part,
     t: 'Hold {use}: put the fire out',
     h: 2.2,
     do() {
@@ -1935,6 +1945,8 @@ function context(p) {
    if (c?.p && !c.hook)
     return {
      k: 'fw',
+     at: n.p,
+     part: n.part,
      t: 'Hold {use}: fit the wheel',
      h: 2.8,
      snd: 1,
@@ -1952,6 +1964,8 @@ function context(p) {
    if (TR.fuel < (TR.tank || 100) - 0.3)
     return {
      k: 'po',
+     at: n.p,
+     part: n.part,
      t: 'Hold {use}: pour the petrol in. ' + Math.ceil(c.L) + ' L left',
      h: 99,
      snd: 2,
@@ -1970,6 +1984,8 @@ function context(p) {
   if (n.need === 'fuse' && G.fuse && !W.fuse && !c)
    return {
     k: 'fu',
+    at: n.p,
+    part: n.part,
     t: 'Hold {use}: fit the winch fuse',
     h: 1.2,
     do() {
@@ -1981,6 +1997,8 @@ function context(p) {
   if (n.need === 'tighten' && !c)
    return {
     k: 'ti',
+    at: n.p,
+    part: n.part,
     t: 'Hold {use}: tighten the wheel',
     h: 1.8,
     snd: 1,
@@ -1992,6 +2010,8 @@ function context(p) {
    return bag.scrap > 0
     ? {
        k: 'sc' + n.part,
+       at: n.p,
+       part: n.part,
        t: 'Hold {use}: repair ' + nm1,
        h: 2.4,
        snd: 1,
@@ -2008,6 +2028,8 @@ function context(p) {
    if (c?.hook)
     return {
      k: 'ws',
+     at: n.p,
+     part: n.part,
      t: '{use}: put the hook back',
      do() {
       winchStow();
@@ -2017,6 +2039,8 @@ function context(p) {
    if (!c && W.st === 'stow' && W.fuse)
     return {
      k: 'wt',
+     at: n.p,
+     part: n.part,
      t: '{use}: take the winch hook',
      do() {
       winchTake(p);
@@ -2027,6 +2051,8 @@ function context(p) {
    if (!c && W.st === 'fixed')
     return {
      k: 'wr',
+     at: n.p,
+     part: n.part,
      t: 'Hold {use}: run the winch',
      h: 99,
      tick(d) {
@@ -2151,6 +2177,7 @@ function context(p) {
    return {
     k: 'lo',
     t: '{use}: pick up ' + o.K.n,
+    it: o,
     do() {
      lift(o, p);
      p.carry = {ob: o};
@@ -3284,6 +3311,7 @@ function walk(p, q, d, hit) {
      p.hold = 0;
     }
     p.hold += d;
+    working(p, c, d);
     if (c.tick) c.tick(d);
     else p.show = p.hold / c.h;
     if (c.snd && (p.gs = (p.gs || 0) - d) < 0) {
@@ -3293,12 +3321,16 @@ function walk(p, q, d, hit) {
     if (p.hold >= c.h) {
      p.hold = 0;
      p.lock = true;
+     const seen = reaching(p, c);
      c.do();
+     seen();
     }
    } else p.hold = 0;
   } else if (c.do && hit('use') && !p.lock) {
    p.lock = true;
+   const seen = reaching(p, c);
    c.do();
+   seen();
   }
  } else {
   p.hold = 0;
@@ -3817,6 +3849,10 @@ function actPose(p, c, gy, d) {
   if (p.carry.hook) hookPose(p, at);
   else holdPose(p, p.carry, at);
  }
+ const busy = poseHands(p, d);
+ if (busy === 2) hid = 1;
+ if (busy) lh = true;
+ flowHands(p, d);
  p.lhid = lh;
  p.hid = hid ? min(1, (p.hid || 0) + d * 14) : max(0, (p.hid || 0) - d * 7);
 }
@@ -4219,6 +4255,7 @@ export function posePlayer(p, n, d) {
     sl = p.sl ? 1 : 0,
     bo = p.gnd ? bb * (p.cr ? 0.6 : 1) : 0;
    p.slk = lerp(p.slk || 0, sl, ease(10, d));
+   bendFor(p, d);
    p.rol = lerp(p.rol || 0, (mv ? mu * (mv.k === 'vault' ? -0.13 : 0.05) : 0) + p.slk * 0.07 - (p.q?.mx || 0) * clamp(v / 7, 0, 1) * 0.018, ease(12, d));
    const run = clamp((v - 3) / 4, 0, 1);
    c.position.set(
@@ -4232,6 +4269,8 @@ export function posePlayer(p, n, d) {
      (mv ? mu * (mv.k === 'vault' ? 0.42 : 0.22) : 0),
     p.z - sin(p.yaw) * sin(p.bob) * (0.02 + 0.018 * run) * bo
    );
+   c.position.add(p.H.off);
+   c.position.y -= p.H.dip;
    c.quaternion.setFromEuler(
     e1.set(
      p.pitch +
@@ -4267,18 +4306,23 @@ export function posePlayer(p, n, d) {
     ph: p.gait || 0,
     spd: mv || (!p.gnd && foot && !p.gr) ? 0 : v,
     headPitch: p.pitch,
-    crouch: p.gr?.k === 'wiggle' ? 0.8 : clamp((1.64 - (p.eh || 1.64) - (p.dp || 0)) / 0.62, 0, 1),
+    crouch: p.gr?.k === 'wiggle' ? 0.8 : clamp((1.64 - (p.eh || 1.64) - (p.dp || 0) + (p.gr ? 0 : p.H?.dip || 0)) / 0.62, 0, 1),
     fly: !p.gr && (!!mv || !p.gnd),
-    lean: mv ? 0.35 * sin(PI * mv.t) : 0
+    lean: mv ? 0.35 * sin(PI * mv.t) : p.gr ? 0 : (p.H?.lean || 0) * 1.3 + (p.H?.dip || 0) * 0.5
    };
   if (p.sl && !p.gr) {
    a.sit = true;
    a.lean = -0.32;
    a.crouch = 0;
   }
-  if (p.gr || p.up > 0 || (mv && mv.k === 'climb') || (p.carry && !p.carry.hook) || !aimArgs(p, a, p.pull)) {
+  const busy = p.gr ? 0 : p.H?.busy || 0;
+  if (busy === 2 || p.gr || p.up > 0 || (mv && mv.k === 'climb') || (p.carry && !p.carry.hook) || !aimArgs(p, a, p.pull)) {
    a.handL = hL;
    if (!p.scan || p.gr || p.carry || mv) a.handR = hR;
+  }
+  if (busy === 1) {
+   a.handL = hL;
+   a.one = true;
   }
   const wr = p.menu?.k === 'wear';
   if (wr) {
@@ -4311,7 +4355,7 @@ export function posePlayer(p, n, d) {
  p.wyaw = atan2(-fw.x, -fw.z);
  p.head.copy(c.position);
  const free = p.mode === 'foot' || (p.mode === 'seat' && p.seat > 1) || (p.mode === 'car' && p.cs > 0),
-  armed = free && !p.carry && !p.menu && !p.scan;
+  armed = free && !p.carry && !p.menu && !p.scan && !(p.mode === 'foot' && p.H?.busy === 2);
  p.sv = clamp((p.sv || 0) + (p.scan ? d : -d) / 0.32, 0, 1);
  const sg = p.sv < 0.5,
   sq = sg ? p.sv * 2 : (1 - p.sv) * 2;

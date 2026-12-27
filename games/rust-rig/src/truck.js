@@ -1927,6 +1927,7 @@ export const STAT = {};
   wheels.push({g: o, s: m});
  }
  TR.wheels = wheels;
+ TR.look = g;
  for (let i = 0; i < 4; i++) {
   const o = new V.Group();
   mesh(geo.wheel, o);

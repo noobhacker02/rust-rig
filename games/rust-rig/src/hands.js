@@ -1,0 +1,652 @@
+// What hands do: reach out open, close round a thing and take it along, and a movement of its own for every repair, with the tool in
+// the hand and at the spot. All of it is only looks: the rules (what is taken, how long a repair takes) are in players.js and gear.js.
+import {V, G, sin, cos, min, max, abs, hypot, PI, clamp, lerp, smooth, ease, wrap, vn, rnd} from './core.js';
+import {Kit, ground, near, segHit, collide} from './world.js';
+import {M, scene, burst} from './look.js';
+import {TR} from './truck.js';
+import {gunCopy} from './gear.js';
+
+const v3 = () => new V.Vector3(),
+ UP = new V.Vector3(0, 1, 0),
+ S = v3(),
+ N = v3(),
+ F = v3(),
+ R = v3(),
+ E = v3(),
+ T = v3(),
+ A = v3(),
+ B = v3(),
+ h0 = v3(),
+ h1 = v3(),
+ one = new V.Vector3(1, 1, 1),
+ q0 = new V.Quaternion(),
+ q1 = new V.Quaternion(),
+ m0 = new V.Matrix4(),
+ m1 = new V.Matrix4(),
+ m2 = new V.Matrix4(),
+ RX = new V.Matrix4().makeRotationX(PI / 2);
+let K = null;
+/** players.js lends what it draws hands with: handAt, hL, hR */
+export const lendHands = k => (K = k);
+
+/** which movement belongs to which job */
+const HOW = {
+ ti: 'ratchet',
+ wk: 'ratchet',
+ fw: 'fit',
+ po: 'pour',
+ ex: 'spray',
+ fu: 'twist',
+ gen: 'cord',
+ log: 'saw',
+ pu: 'push',
+ pw: 'push',
+ pc: 'push',
+ wr: 'lever',
+ cw: 'ratchet',
+ cf: 'ratchet',
+ cp: 'pour',
+ fu2: 'lever',
+ bd: 'none'
+};
+const howOf = (k, p) => {
+ if (HOW[k]) return p.carry && k !== 'fw' ? (HOW[k] === 'pour' ? 'pour' : 'none') : HOW[k];
+ if (p.carry) return 'none';
+ if (k.startsWith('sc')) return /door|bonnet/.test(k) ? 'knock' : /lamp|glass/.test(k) ? 'twist' : 'ratchet';
+ return 'rummage';
+};
+// ---- the tools ----
+const TOOL = {
+ saw(g) {
+  const k = new Kit();
+  k.rb(M.wood, 0, 0, 0, 0.03, 0.045, 0.13, 0.012);
+  k.box(M.steel, 0, -0.012, -0.33, 0.003, 0.055, 0.54);
+  for (let i = 0; i < 26; i++) k.box(M.steel, 0, -0.043, -0.08 - i * 0.02, 0.004, 0.011, 0.011, PI / 4);
+  k.done(g);
+ },
+ ext(g) {
+  const k = new Kit();
+  k.cyl(M.red, 0, -0.27, 0, 0.062, 0.062, 0.36, 0, 0, 0, 18);
+  k.sph(M.red, 0, -0.09, 0, 0.062, 0.55);
+  k.cyl(M.steel, 0, -0.035, 0, 0.017, 0.017, 0.05);
+  k.rb(M.rubber, 0, 0, -0.01, 0.024, 0.02, 0.13, 0.007);
+  k.done(g);
+ },
+ wrench(g) {
+  g.add(gunCopy('wrench'));
+ }
+};
+const layer = g =>
+ g.traverse(o => {
+  o.layers.set(0);
+  o.castShadow = true;
+ });
+function tool(p, id) {
+ const H = p.H;
+ let g = (H.tools[id] ??= null);
+ if (!g) {
+  g = H.tools[id] = new V.Group();
+  TOOL[id](g);
+  layer(g);
+  g.matrixAutoUpdate = false;
+  scene.add(g);
+ }
+ g.visible = true;
+ return g;
+}
+const LINE = new V.CylinderGeometry(0.004, 0.004, 1, 6).rotateX(PI / 2);
+/** a cord or a hose from a to b */
+function line(p, a, b, thick = 1) {
+ const H = p.H;
+ if (!H.line) {
+  H.line = new V.Mesh(LINE, M.rubber);
+  H.line.frustumCulled = false;
+  scene.add(H.line);
+ }
+ H.line.visible = true;
+ H.line.position.copy(a).add(b).multiplyScalar(0.5);
+ H.line.lookAt(b);
+ H.line.scale.set(thick, thick, max(0.01, a.distanceTo(b)));
+}
+const state = p =>
+ (p.H ??= {
+  work: null,
+  clip: null,
+  pick: null,
+  busy: 0,
+  key: '',
+  off: v3(),
+  dip: 0,
+  lean: 0,
+  tools: {},
+  line: null,
+  h: [0, 1].map(() => ({key: '', t: 9, vis: false, p: v3(), q: new V.Quaternion(), op: v3(), oq: new V.Quaternion(), o: 0}))
+ });
+
+// ---- from the rules ----
+/** every step while the button is held at a job */
+export function working(p, c, d) {
+ const H = state(p);
+ if (!H.work || H.work.k !== c.k) H.work = {k: c.k, how: howOf(c.k, p), s: v3(), t: 0, on: 0, w: 0, has: false};
+ H.work.at = c.at || null;
+ H.work.part = c.part;
+ if (c.part && !H.work.tr) onTruck(p, H.work);
+ H.work.done = c.h && c.h < 90 ? p.hold / c.h : 0;
+ H.work.on = 0.13;
+}
+/** just before something is done with one press or at the end of a job. Gives back what to call afterwards */
+export function reaching(p, c) {
+ const H = state(p),
+  had = p.carry,
+  o = c.it;
+ let at = null,
+  q = null;
+ if (o?.K && o.p) {
+  // loose things share one mesh, they know their own place
+  at = v3().copy(o.p);
+  q = o.q ? new V.Quaternion().copy(o.q) : null;
+ } else if (o?.g?.parent) {
+  o.g.updateWorldMatrix(true, false);
+  at = v3().setFromMatrixPosition(o.g.matrixWorld);
+  q = new V.Quaternion().setFromRotationMatrix(o.g.matrixWorld);
+ } else if (o?.p) at = v3().copy(o.p);
+ else if (c.at) at = v3().set(c.at.x, c.at.y ?? NaN, c.at.z);
+ return () => {
+  if (p.mode !== 'foot' || p.menu) return;
+  if (p.carry && p.carry !== had) {
+   if (!at) spot(p, null, (at = v3()));
+   H.pick = {t: 0, p: at, q};
+   H.clip = null;
+  } else if (!p.carry && !had && c.k !== 'in') {
+   const s = v3();
+   spot(p, at, s);
+   const small = o?.g && o.gone;
+   H.clip = {t: 0, T: small ? 0.5 : 0.4, s, ob: small ? o : null, home: small ? o.g.position.clone() : null};
+   if (small) o.g.visible = true;
+  }
+ };
+}
+const ray = new V.Raycaster(),
+ hits = [];
+/** the very sheet metal, nut or lamp the hand works on, found once per job and kept in the truck's own axes */
+function onTruck(p, W) {
+ W.tr = null;
+ const n = W.at,
+  wi = ['fl', 'fr', 'rl', 'rr'].indexOf(W.part),
+  e = A.copy(p.cam.position);
+ // the head is down there soon
+ e.y -= clamp(e.y - n.y - (wi < 0 ? 0.78 : 0.42), 0, 0.7);
+ if (wi >= 0) TR.wheels[wi].g.getWorldPosition(B);
+ else {
+  B.copy(n);
+  // over the bull bar, not on it
+  if (W.part === 'engine' || W.part === 'bonnet') B.y += 0.24;
+ }
+ W.wheel = wi >= 0;
+ // from the outside: what is seen from here, with the eye on the thing
+ F.copy(B).sub(e);
+ const l = F.length();
+ ray.set(e, F.divideScalar(l));
+ ray.far = l + 0.45;
+ hits.length = 0;
+ TR.look.updateMatrixWorld(true);
+ ray.intersectObject(TR.look, true, hits);
+ const h = hits.find(q => q.object.visible && q.distance > 0.2 && !q.object.material?.transparent);
+ // no wheel there: the hub it goes on
+ W.tr = TR.toLocal(h ? A.copy(h.point) : A.copy(B), v3());
+}
+/** where the hand goes: the surface in front of `at`, or what one looks at */
+function spot(p, at, out) {
+ const e = p.cam.position,
+  g = ground(p.x, p.z);
+ F.set(-sin(p.yaw) * cos(p.pitch), sin(p.pitch), -cos(p.yaw) * cos(p.pitch));
+ let far = 0.95;
+ if (at && isFinite(at.x)) {
+  const y = isFinite(at.y) ? at.y : clamp(e.y + (F.y / max(0.3, hypot(F.x, F.z))) * 0.8, g + 0.35, g + 1.35);
+  F.set(at.x - e.x, y - e.y, at.z - e.z);
+  far = min(1.25, F.length());
+  F.normalize();
+ }
+ // the first thing the arm meets on the way there
+ let l = far;
+ for (let t = 0.3; t < far; t += 0.05) {
+  A.copy(e).addScaledVector(F, t);
+  if (TR.pushPoint(A, 0.02) || A.y < ground(A.x, A.z) + 0.03) {
+   l = t;
+   break;
+  }
+ }
+ const fl = hypot(F.x, F.z);
+ if (!at && fl > 0.2)
+  near(p.z - 2, p.z + 2, q => {
+   if (!q.tall) return;
+   const t = segHit(e.x, e.z, e.x + F.x * l, e.z + F.z * l, q);
+   if (t) l = min(l, max(0.3, t * l));
+  });
+ return out.copy(e).addScaledVector(F, l);
+}
+
+// ---- the picture ----
+/** how far the head goes down and forward to get to it. Before the camera is placed */
+export function bendFor(p, d) {
+ const H = state(p);
+ let s = null,
+  w = 0;
+ const W = H.work;
+ if (W) {
+  W.t += d;
+  W.on -= d;
+  if (W.on < 0 || p.mode !== 'foot' || p.gr || p.mv) W.w -= d * 7;
+  else W.w += d * 7;
+  W.w = clamp(W.w, 0, 1);
+  if (W.on < 0 && W.w <= 0) H.work = null;
+  else if (W.has && W.how !== 'none') ((s = W.s), (w = W.w));
+ }
+ for (const k of ['clip', 'pick']) {
+  const c = H[k];
+  if (!c) continue;
+  c.t += d;
+  if (k === 'pick') {
+   if (c.t > 0.55 || !p.carry) H.pick = null;
+   else ((s = c.p), (w = smooth(0, 0.14, c.t) * (1 - smooth(0.2, 0.52, c.t))));
+  } else if (c.t > c.T || p.gr || p.mv || p.carry) endClip(H);
+  else ((s = c.s), (w = smooth(0, 0.14, c.t) * (1 - smooth(0.2, c.T, c.t))));
+ }
+ let dip = 0,
+  lean = 0;
+ if (s) {
+  const e = (p.y ?? 0) + (p.eh || 1.64),
+   x = s.x - p.x,
+   z = s.z - p.z,
+   l = hypot(x, z) || 1;
+  // a wheel sits under its mudguard: down on a knee for it
+  dip = clamp(e - s.y - (W && s === W.s && W.wheel ? 0.42 : 0.78), 0, max(0, (p.eh || 1.64) - 0.92)) * w;
+  lean = clamp(l - 0.58, 0, 0.62) * w;
+  A.set(x / l, 0, z / l);
+  B.set(p.x + A.x * lean, 0, p.z + A.z * lean);
+  // not with the head into a wall or the truck
+  B.y = e - dip;
+  TR.pushPoint(B, 0.2);
+  collide(B, 0.16);
+  A.set(B.x - p.x, 0, B.z - p.z);
+ } else A.set(0, 0, 0);
+ const k = ease(s ? 15 : 9, d),
+  calm = G.calm ? 0.6 : 1;
+ H.dip = lerp(H.dip, dip * calm, k);
+ H.lean = lerp(H.lean, lean, k);
+ H.off.lerp(A.setY(0), k);
+}
+function endClip(H) {
+ const c = H.clip;
+ if (c?.ob) {
+  if (c.ob.gone) {
+   c.ob.g.position.copy(c.home);
+   c.ob.g.visible = false;
+  } else c.ob.g.position.set(c.ob.x, c.ob.y, c.ob.z);
+ }
+ H.clip = null;
+}
+const hand = (p, i, h, el, grip, open = 0) => {
+ K.handAt(p, i, h, el, grip);
+ p.dh[i].open(open);
+ (i ? K.hR : K.hL).copy(h);
+};
+/** the tool lies in the fist, its head towards the thumb */
+const inFist = (p, i, g) => {
+ g.matrix.multiplyMatrices(p.dh[i].matrix, RX);
+ g.matrixWorldNeedsUpdate = true;
+};
+/** a fist whose tool head, r away along the grip, is exactly at s */
+function headAt(p, i, s, el, t, r) {
+ N.copy(el).normalize();
+ T.copy(t).addScaledVector(N, -t.dot(N)).normalize();
+ h1.copy(s).addScaledVector(T, -(r - 0.045));
+ E.copy(h1).add(el);
+ hand(p, i, h1, E, T);
+}
+const elbow = (o, side, f, u) => o.set(0, 0, 0).addScaledVector(R, side).addScaledVector(F, f).addScaledVector(UP, u);
+const WORK = {
+ /** a nut: slow power stroke, quick back */
+ ratchet(p, t) {
+  const u = (t / 0.56) % 1,
+   k = u < 0.66 ? smooth(0, 0.66, u) : 1 - smooth(0.66, 1, u),
+   a = 0.1 + 0.85 * k;
+  A.set(0, 0, 0).addScaledVector(R, -cos(a)).addScaledVector(UP, sin(a));
+  headAt(p, 1, B.copy(S).addScaledVector(F, -0.02), elbow(h0, 0.2, -0.75, -0.35), A, 0.31);
+  inFist(p, 1, tool(p, 'wrench'));
+  h0.copy(S).addScaledVector(R, -0.17).addScaledVector(UP, -0.05).addScaledVector(F, -0.06);
+  hand(p, 0, h0, elbow(E, -0.3, -0.6, -0.4).add(h0), A.copy(UP).addScaledVector(R, 0.4), 0.5);
+ },
+ /** sheet metal: back into shape with the wrench */
+ knock(p, t) {
+  const u = (t / 0.56) % 1,
+   k = u < 0.62 ? smooth(0, 0.62, u) : 1 - smooth(0.62, 0.8, u),
+   a = -0.05 - 1.15 * k;
+  // drawn back over the shoulder, and at the blow the handle stands upright
+  A.set(0, 0, 0).addScaledVector(UP, cos(a)).addScaledVector(F, sin(a));
+  // the wrist does the blow: the fist stays nearly where it is, the head flies
+  B.copy(S)
+   .addScaledVector(R, 0.05 + 0.04 * sin(t * 1.3))
+   .addScaledVector(UP, -0.24 + 0.05 * k)
+   .addScaledVector(F, -0.03 - 0.1 * k)
+   .addScaledVector(A, 0.285);
+  headAt(p, 1, B, elbow(h0, 0.25, -0.75, -0.6), A, 0.33);
+  inFist(p, 1, tool(p, 'wrench'));
+  h0.copy(S).addScaledVector(R, -0.22).addScaledVector(UP, -0.12).addScaledVector(F, -0.05);
+  hand(p, 0, h0, elbow(E, -0.3, -0.6, -0.5).add(h0), A.copy(UP).addScaledVector(R, 0.3), 1);
+ },
+ /** a lamp, a pane, a fuse: fingers turn it in */
+ twist(p, t) {
+  const u = (t / 0.7) % 1,
+   k = u < 0.6 ? smooth(0, 0.6, u) : 1 - smooth(0.6, 1, u),
+   a = -0.6 + 1.2 * k;
+  h0
+   .copy(S)
+   .addScaledVector(R, 0.06)
+   .addScaledVector(F, -0.07 - 0.03 * (u > 0.6 ? sin(((u - 0.6) / 0.4) * PI) : 0));
+  A.copy(UP).multiplyScalar(cos(a)).addScaledVector(R, sin(a));
+  hand(p, 1, h0, elbow(E, 0.3, -0.7, -0.45).add(h0), A, u > 0.6 ? 1 : 0.5);
+  h0.copy(S).addScaledVector(R, -0.1).addScaledVector(UP, -0.03).addScaledVector(F, -0.07);
+  hand(p, 0, h0, elbow(E, -0.35, -0.65, -0.45).add(h0), A.copy(UP).addScaledVector(R, 0.5), 0.5);
+ },
+ /** the extinguisher: one hand carries it, the other sweeps the hose */
+ spray(p, t, d) {
+  const e = p.cam.position;
+  h0.copy(e).addScaledVector(R, 0.24).addScaledVector(F, 0.42).addScaledVector(UP, -0.36);
+  hand(p, 1, h0, elbow(E, 0.35, -0.6, -0.2).add(h0), F);
+  const g = tool(p, 'ext');
+  g.matrix.makeBasis(R, UP, N.copy(F).negate());
+  g.matrix.setPosition(h0.x, h0.y, h0.z);
+  g.matrixWorldNeedsUpdate = true;
+  h1
+   .copy(e)
+   .addScaledVector(R, -0.2 + 0.07 * sin(t * 3.4))
+   .addScaledVector(F, 0.5)
+   .addScaledVector(UP, -0.33);
+  hand(p, 0, h1, elbow(E, -0.4, -0.6, -0.35).add(h1), A.copy(S).sub(h1).normalize());
+  B.copy(h1).addScaledVector(A, 0.1);
+  line(p, h0.addScaledVector(F, -0.03), B, 3);
+  if ((p.H.fz = (p.H.fz || 0) - d) < 0) {
+   p.H.fz = 0.035;
+   // a white jet that gets wider on its way
+   for (let i = 0; i < 4; i++) {
+    const u = (i + rnd()) / 4;
+    burst(1, lerp(B.x, S.x, u * 1.3), lerp(B.y, S.y + 0.1, u * 1.3), lerp(B.z, S.z, u * 1.3), 0.25 + u, {
+     s: 0.07 + 0.3 * u,
+     g: 0.4,
+     l: 0.35 + 0.3 * u,
+     a: 0.55,
+     r: 0.86,
+     gn: 0.86,
+     b: 0.84
+    });
+   }
+  }
+ },
+ /** a pull cord: a quick pull, and let it run back */
+ cord(p, t) {
+  const u = (t / 0.68) % 1,
+   k = u < 0.36 ? smooth(0, 0.36, u) : 1 - smooth(0.4, 1, u);
+  h1.copy(p.cam.position).addScaledVector(R, 0.3).addScaledVector(F, 0.24).addScaledVector(UP, -0.3);
+  h0.copy(S).addScaledVector(R, 0.08).addScaledVector(F, -0.1).lerp(h1, k);
+  hand(p, 1, h0, elbow(E, 0.35, -0.75, -0.25).add(h0), UP);
+  line(p, B.copy(S).addScaledVector(R, 0.06), h0);
+  h1.copy(S).addScaledVector(R, -0.24).addScaledVector(UP, 0.02).addScaledVector(F, -0.05);
+  hand(p, 0, h1, elbow(E, -0.3, -0.6, -0.45).add(h1), A.copy(UP).addScaledVector(R, 0.3), 1);
+ },
+ /** forwards and back, the whole arm */
+ saw(p, t) {
+  const k = 0.5 - 0.5 * cos((t / 0.84) * PI * 2);
+  h0
+   .copy(S)
+   .addScaledVector(F, -0.38 + 0.24 * k)
+   .addScaledVector(R, 0.05)
+   .addScaledVector(UP, 0.07);
+  hand(p, 1, h0, elbow(E, 0.16, -0.35, 0.62).add(h0), A.copy(F).addScaledVector(UP, -0.12));
+  // the handle in the fist, the blade straight on
+  const g = tool(p, 'saw');
+  g.matrix.makeBasis(R, UP, N.copy(F).negate());
+  g.matrix.setPosition(h0.x, h0.y, h0.z);
+  g.matrixWorldNeedsUpdate = true;
+  h1.copy(S).addScaledVector(R, -0.28).addScaledVector(UP, 0.05).addScaledVector(F, -0.04);
+  hand(p, 0, h1, elbow(E, -0.3, -0.6, -0.1).add(h1), A.copy(UP).addScaledVector(R, 0.6), 1);
+ },
+ /** both palms flat, arms nearly straight */
+ push(p) {
+  S.y -= 0.16;
+
+  for (let i = 0; i < 2; i++) {
+   const s = i ? 1 : -1;
+   h0
+    .copy(S)
+    .addScaledVector(R, s * 0.23)
+    .addScaledVector(F, -0.04)
+    .addScaledVector(UP, 0.02 + 0.012 * sin(p.bob + i * PI));
+   elbow(E, s * 0.12, -0.5, -0.62);
+   N.copy(E).normalize();
+   A.copy(F).multiplyScalar(-s);
+   A.crossVectors(N, B.copy(A));
+   hand(p, i, h0, E.add(h0), A, 1);
+  }
+ },
+ lever(p, t) {
+  h0
+   .copy(S)
+   .addScaledVector(R, 0.06)
+   .addScaledVector(F, -0.08)
+   .addScaledVector(UP, 0.02 * sin(t * 5));
+  hand(p, 1, h0, elbow(E, 0.3, -0.7, -0.4).add(h0), A.copy(UP).addScaledVector(F, 0.3));
+  h1.copy(S).addScaledVector(R, -0.2).addScaledVector(F, -0.06).addScaledVector(UP, -0.06);
+  hand(p, 0, h1, elbow(E, -0.3, -0.6, -0.4).add(h1), A.copy(UP).addScaledVector(R, 0.3), 0.5);
+ },
+ /** going through things: the hands dig in turn */
+ rummage(p, t) {
+  for (let i = 0; i < 2; i++) {
+   const s = i ? 1 : -1,
+    f = t * 6.2 + i * PI,
+    k = 0.5 + 0.5 * sin(f);
+   h0
+    .copy(S)
+    .addScaledVector(R, s * (0.1 + 0.05 * sin(f * 0.5 + 1)))
+    .addScaledVector(F, -0.13 + 0.09 * k)
+    .addScaledVector(UP, 0.05 + 0.07 * (1 - k) + 0.02 * vn(t * 3, i * 7));
+   hand(p, i, h0, elbow(E, s * 0.35, -0.7, 0.25).add(h0), A.copy(UP).addScaledVector(R, -s * 0.7), k > 0.6 ? 0.5 : cos(f) > 0 ? 1 : 0);
+  }
+ }
+};
+/** the held thing goes from where it was to where it is held, and the hands stay on it */
+function moved(p, g, P, Q, arm) {
+ m0.compose(g.p, g.q, one);
+ m1.compose(P, Q, one).multiply(m0.invert());
+ for (let i = 0; i < 2; i++) {
+  if (!p.dh[i].visible) continue;
+  if (arm) {
+   // the hand goes with the thing, the arm still comes from the shoulder
+   const e = p.dh[i].matrix.elements;
+   A.set(e[12], e[13], e[14]).applyMatrix4(m1);
+   p.dh[i].matrix.setPosition(A.x, A.y, A.z);
+  } else p.dh[i].matrix.premultiply(m1);
+  p.dh[i].matrixWorldNeedsUpdate = true;
+  (i ? K.hR : K.hL).applyMatrix4(m1);
+ }
+ g.p.copy(P);
+ g.q.copy(Q);
+}
+const box = {p: null, q: null},
+ P1 = v3(),
+ Q1 = new V.Quaternion();
+/** after the hands have their usual place. Gives back 2 both hands are busy, 1 only the left, 0 nothing */
+export function poseHands(p, d) {
+ const H = state(p),
+  W = H.work;
+ for (const k in H.tools) if (H.tools[k]) H.tools[k].visible = false;
+ if (H.line) H.line.visible = false;
+ H.busy = 0;
+ H.key = p.mv ? 'm' + p.mv.k : p.carry ? 'c' : '';
+ if (p.gr || p.mv) return 0;
+ const ahead = () => {
+  F.set(-sin(p.yaw), 0, -cos(p.yaw));
+  R.set(cos(p.yaw), 0, -sin(p.yaw));
+ };
+ ahead();
+ if (W && W.w > 0 && W.on > -0.2) {
+  if (W.tr) TR.toWorld(W.tr, S);
+  else spot(p, W.at, S);
+  if (W.has) W.s.lerp(S, ease(18, d));
+  else W.s.copy(S);
+  W.has = true;
+  ahead();
+  S.copy(W.s);
+  // no arm is longer than an arm
+  A.copy(S).sub(p.cam.position);
+  if (A.length() > 0.88) S.copy(p.cam.position).addScaledVector(A.normalize(), 0.88);
+  // the arms go to the thing, whichever way one looks
+  A.set(S.x - p.cam.position.x, 0, S.z - p.cam.position.z);
+  if (W.at && A.lengthSq() > 0.04) {
+   F.copy(A.normalize());
+   R.set(-F.z, 0, F.x);
+  }
+ }
+ if (p.carry) {
+  // the thing in the hands: what is it drawn with
+  const g = p.carry.ob ? {p: p.carry.ob.p, q: p.carry.ob.q} : p.carry.hook ? null : p.hm?.[p.hk];
+  if (!g) return 0;
+  box.p = g.p || g.position;
+  box.q = g.q || g.quaternion;
+  P1.copy(box.p);
+  Q1.copy(box.q);
+  const c = H.pick;
+  if (c) {
+   // out of reach it slides the last bit towards the hands
+   A.copy(c.p).sub(p.cam.position);
+   const l = A.length();
+   if (l > 0.98) c.p.addScaledVector(A.divideScalar(l), -(l - 0.98) * ease(14, d));
+   const u = smooth(0.13, 0.55, c.t);
+   P1.lerpVectors(c.p, box.p, u);
+   P1.y += 0.07 * sin(PI * u);
+   // a thing looks the same from behind: it is turned the short way, while the hands get to it
+   if (c.q) {
+    if (!c.on) {
+     c.on = true;
+     if (p.carry.k === 'can' && abs(c.q.dot(box.q)) < 0.7071) c.q.multiply(q0.setFromAxisAngle(UP, PI));
+    }
+    Q1.copy(c.q).slerp(box.q, smooth(0.05, 0.4, c.t));
+   }
+   moved(p, box, P1, Q1, true);
+  } else if (W && W.w > 0 && (W.how === 'pour' || W.how === 'fit')) {
+   if (W.how === 'pour') {
+    // the spout to the filler, the can tips over it
+    A.copy(S)
+     .addScaledVector(F, -0.27)
+     .addScaledVector(UP, 0.1 + 0.012 * sin(W.t * 3));
+    q0.setFromAxisAngle(R, -1.12 * W.w);
+   } else {
+    // the wheel onto the studs: closer, and turned until the holes fit
+    A.copy(S).addScaledVector(F, -0.3 + 0.17 * smooth(0, 0.35, W.done));
+    q0.setFromAxisAngle(F, 0.2 * sin(W.t * 4) * (1 - smooth(0.4, 0.8, W.done)));
+   }
+   P1.lerp(A, W.w);
+   Q1.premultiply(q0);
+   moved(p, box, P1, Q1, true);
+   if (W.how === 'pour' && W.w > 0.4) {
+    // the other hand lifts it by the bottom
+    h0.set(0, -0.17, 0.02).applyQuaternion(Q1).add(P1).addScaledVector(UP, -0.09);
+    hand(p, 0, h0, elbow(E, -0.35, -0.6, -0.3).add(h0), A.copy(F).addScaledVector(R, 0.5), 0.5);
+   }
+  }
+  return (H.busy = 0);
+ }
+ if (W && WORK[W.how] && W.w > 0 && W.on > 0) {
+  WORK[W.how](p, W.t, d);
+  H.key = W.how;
+  return (H.busy = 2);
+ }
+ const c = H.clip;
+ if (c) {
+  const k = smooth(0, 0.15, c.t) * (1 - smooth(0.22, c.T, c.t));
+  A.copy(p.cam.position).addScaledVector(R, -0.2).addScaledVector(F, 0.2).addScaledVector(UP, -0.52);
+  h0.copy(c.s).addScaledVector(F, c.ob ? -0.02 : -0.05);
+  h0.lerpVectors(A, B.copy(h0), k);
+  hand(
+   p,
+   0,
+   h0,
+   elbow(E, -0.3, -0.62, c.s.y < p.cam.position.y - 0.8 ? 0.2 : -0.35).add(h0),
+   A.copy(UP).addScaledVector(R, 0.5),
+   c.ob ? (c.t < 0.1 ? 1 : c.t < 0.17 ? 0.5 : 0) : c.t < 0.26 ? 1 : 0.5
+  );
+  if (c.ob && c.t > 0.15) c.ob.g.position.copy(h0);
+  H.key = 'clip';
+  return (H.busy = 1);
+ }
+ return 0;
+}
+// ---- one place of the hand flows into the next, seen from the eye ----
+const REST = [-1, 1].map(s => {
+  const z = new V.Vector3(s * 0.25, -0.8, 0.55).normalize(),
+   y = new V.Vector3(0, 0.6, -0.8);
+  y.addScaledVector(z, -y.dot(z)).normalize();
+  const m = new V.Matrix4().makeBasis(new V.Vector3().crossVectors(y, z), y, z);
+  return {p: new V.Vector3(s * 0.25, -0.6, -0.24), q: new V.Quaternion().setFromRotationMatrix(m)};
+ }),
+ ci = new V.Matrix4(),
+ cw = new V.Matrix4(),
+ tp = v3(),
+ tq = new V.Quaternion(),
+ ts = v3(),
+ LONG = 0.2;
+export function flowHands(p, d) {
+ const H = state(p);
+ cw.compose(p.cam.position, p.cam.quaternion, one);
+ ci.copy(cw).invert();
+ for (let i = 0; i < 2; i++) {
+  const s = H.h[i],
+   h = p.dh[i],
+   on = h.visible,
+   key = on ? H.key : '';
+  if (on) m2.multiplyMatrices(ci, h.matrix).decompose(tp, tq, ts);
+  else {
+   tp.copy(REST[i].p);
+   tq.copy(REST[i].q);
+  }
+  if (key !== s.key) {
+   s.key = key;
+   if (!s.vis) {
+    s.p.copy(REST[i].p);
+    s.q.copy(REST[i].q);
+   }
+   s.t = 0;
+   s.op.copy(s.p).sub(tp);
+   s.oq.copy(s.q).multiply(q1.copy(tq).invert());
+  }
+  s.t += d;
+  if (!on && (s.t >= LONG || !s.vis)) {
+   s.vis = false;
+   h.open(0);
+   continue;
+  }
+  const k = 1 - smooth(0, LONG, s.t);
+  if (k > 0) {
+   tp.addScaledVector(s.op, k);
+   tq.premultiply(q0.identity().slerp(s.oq, k));
+   h.matrix.compose(tp, tq, one).premultiply(cw);
+   h.matrixWorldNeedsUpdate = true;
+   h.visible = true;
+  }
+  s.vis = true;
+  s.p.copy(tp);
+  s.q.copy(tq);
+ }
+}
+/** a new start: nothing in motion */
+export function handsReset(p) {
+ const H = p.H;
+ if (!H) return;
+ endClip(H);
+ H.work = H.pick = null;
+ H.dip = H.lean = 0;
+ H.off.set(0, 0, 0);
+ for (const s of H.h) ((s.key = ''), (s.vis = false));
+ for (const k in H.tools) if (H.tools[k]) H.tools[k].visible = false;
+ if (H.line) H.line.visible = false;
+}

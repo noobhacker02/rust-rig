@@ -1193,7 +1193,20 @@ export function noteHere(p, bd) {
  return null;
 }
 /** can: the fuel can in the hands. Then only things that give or take petrol count */
+let hitO = null;
+/** what one can do here, with where it is, so that the hand can go there */
 export function useHere(p, can) {
+ hitO = null;
+ const u = useIn(p, can);
+ // the mark is where one stands before it, the thing is a little behind
+ if (u && hitO) {
+  const o = hitO,
+   b = o.yaw === undefined || o.k === 'note' ? 0 : 0.2;
+  u.at = {x: o.x - Math.sin(o.yaw || 0) * b, y: o.y, z: o.z - Math.cos(o.yaw || 0) * b};
+ }
+ return u;
+}
+function useIn(p, can) {
  let b = null,
   bd = 1.9;
  for (const o of INTER) {
@@ -1224,7 +1237,7 @@ export function useHere(p, can) {
      }
     };
  if (b) {
-  const o = b;
+  const o = (hitO = b);
   if (o.k === 'door' && o.jam) return {k: 'dr', t: 'This door is nailed shut', soft: 1};
   if (o.k === 'door')
    return {
@@ -1303,6 +1316,7 @@ export function useHere(p, can) {
      k: 'ry',
      t: 'Hold {use}: search the body',
      h: 1,
+     at: {x: r.x, y: ground(r.x, r.z) + 0.2, z: r.z},
      do() {
       r.looted = true;
       const g = r.gun;

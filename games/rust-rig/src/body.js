@@ -5026,8 +5026,10 @@ export const warmBodies = () => {
 };
 // ---------------------------------------------------------------- first person hand
 const FPG = {};
-function fpGeo(side) {
- if (FPG[side]) return FPG[side];
+// op: 0 a fist, 1 half open, 2 open
+function fpGeo(side, op = 0) {
+ const id = side + '_' + op;
+ if (FPG[id]) return FPG[id];
  PR = [];
  const q = (x, y, z) => [x * side, y, -z],
   C = (a, b, ra, rb, o) => cap(q(...a), q(...b), ra, rb, o),
@@ -5039,14 +5041,37 @@ function fpGeo(side) {
    const y = fy[i],
     w = [0.96, 1.03, 1, 0.86][i],
     t = i === 3 ? 0.004 : 0;
-   C([0.024, -0.006 + y * 0.3, 0.056], [0.035 - t * 0.5, y, -0.012 + t], 0.0155, 0.0125, {k: 0.014, mat: DARK});
-   C([0.035 - t * 0.5, y, -0.012 + t], [0.014, y - 0.001, -0.039 * w], 0.0108 * w, 0.0101 * w, {k: 0.007, mat: DARK});
-   C([0.014, y - 0.001, -0.039 * w], [-0.019, y - 0.002, -0.032 * w], 0.0099 * w, 0.009 * w, {k: 0.003, mat: i === 0 ? SKIN : SKIN});
-   C([-0.019, y - 0.002, -0.032 * w], [-0.0265, y - 0.003, -0.008], 0.0088 * w, 0.0075 * w, {k: 0.003, mat: NAIL});
+   if (!op) {
+    C([0.024, -0.006 + y * 0.3, 0.056], [0.035 - t * 0.5, y, -0.012 + t], 0.0155, 0.0125, {k: 0.014, mat: DARK});
+    C([0.035 - t * 0.5, y, -0.012 + t], [0.014, y - 0.001, -0.039 * w], 0.0108 * w, 0.0101 * w, {k: 0.007, mat: DARK});
+    C([0.014, y - 0.001, -0.039 * w], [-0.019, y - 0.002, -0.032 * w], 0.0099 * w, 0.009 * w, {k: 0.003, mat: SKIN});
+    C([-0.019, y - 0.002, -0.032 * w], [-0.0265, y - 0.003, -0.008], 0.0088 * w, 0.0075 * w, {k: 0.003, mat: NAIL});
+    continue;
+   }
+   // stretched: every joint opens, and the fingers spread a little
+   const e = op === 2 ? 1 : 0.5,
+    P = [0.035 - t * 0.5, y, -0.012 + t];
+   C([0.024, -0.006 + y * 0.3, 0.056], P, 0.0155, 0.0125, {k: 0.014, mat: DARK});
+   [
+    [0.034, 0.66, 0.1 + i * 0.03, 0.0108, 0.0101, 0.007, DARK],
+    [0.034, 1.78, 0.34 + i * 0.05, 0.0099, 0.009, 0.003, SKIN],
+    [0.025, 2.84, 0.52 + i * 0.05, 0.0088, 0.0075, 0.003, NAIL]
+   ].forEach(([l, shut, open, ra, rb, k, mat]) => {
+    const a = lerp(shut, open, e),
+     Q = [P[0] - sin(a) * l * w, P[1] + y * 0.16 * e * (l / 0.034), P[2] - cos(a) * l * w];
+    C(P, Q, ra * w, rb * w, {k, mat});
+    P.splice(0, 3, ...Q);
+   });
   }
-  C([0.022, 0.012, 0.045], [0.007, 0.034, 0.036], 0.017, 0.0135, {k: 0.012, mat: DARK});
-  C([0.007, 0.034, 0.036], [-0.016, 0.042, 0.02], 0.012, 0.0105, {k: 0.005, mat: SKIN});
-  C([-0.016, 0.042, 0.02], [-0.027, 0.041, -0.004], 0.0104, 0.0082, {k: 0.003, mat: NAIL});
+  {
+   const e = op / 2,
+    T1 = [0.007, 0.034 + 0.004 * e, 0.036],
+    T2 = [-0.016 + 0.012 * e, 0.042 + 0.021 * e, 0.02 - 0.008 * e],
+    T3 = [-0.027 + 0.02 * e, 0.041 + 0.034 * e, -0.004 - 0.014 * e];
+   C([0.022, 0.012, 0.045], T1, 0.017, 0.0135, {k: 0.012, mat: DARK});
+   C(T1, T2, 0.012, 0.0105, {k: 0.005, mat: SKIN});
+   C(T2, T3, 0.0104, 0.0082, {k: 0.003, mat: NAIL});
+  }
   C([0.03, -0.004, 0.02], [0.026, -0.006, 0.05], 1, 1, {s: [0.02, 0.034, 0.03], k: 0.012, mat: DARK});
   C([0.025, -0.008, 0.055], [0.028, -0.022, 0.1], 0.027, 0.027, {s: [0.85, 1.1, 1], k: 0.012, mat: DARK});
   C([0.028, -0.02, 0.093], [0.0285, -0.0235, 0.108], 0.04, 0.041, {k: 0.004, mat: STRAP});
@@ -5106,8 +5131,8 @@ function fpGeo(side) {
  else
   net(
    axis(-0.115, 0.125, () => 0.0066),
-   axis(-0.2, 0.075, y => (y < -0.055 ? 0.013 : 0.0064)),
-   axis(-0.062, 0.52, z => (z < 0.075 ? 0.0066 : z < 0.12 ? 0.01 : 0.022)),
+   axis(-0.2, op ? 0.1 : 0.075, y => (y < -0.055 ? 0.013 : 0.0064)),
+   axis(op ? -0.125 : -0.062, 0.52, z => (z < 0.075 ? 0.0066 : z < 0.12 ? 0.01 : 0.022)),
    () => true,
    out,
    paint,
@@ -5126,7 +5151,7 @@ function fpGeo(side) {
  ])
   g.setAttribute(k, new V.BufferAttribute(new Float32Array(out[a]), n));
  g.setIndex(out.i);
- return (FPG[side] = g);
+ return (FPG[id] = g);
 }
 /** upper arm in its sleeve: elbow at the origin, shoulder towards +z */
 export const fpUpper = (tint = 0) => {
@@ -5144,8 +5169,17 @@ export function fpHand(side = 1, tint = 0) {
  m.receiveShadow = true;
  m.frustumCulled = false;
  g.add(m);
+ /** 0 a fist .. 1 wide open */
+ g.open = o => {
+  const k = o < 0.25 ? 0 : o < 0.75 ? 1 : 2;
+  if (k !== g.op) m.geometry = fpGeo(side < 0 ? -1 : 1, (g.op = k));
+ };
+ g.op = 0;
  return g;
 }
+export const warmHands = () => {
+ for (const s of [-1, 1]) for (const o of [1, 2]) fpGeo(s, o);
+};
 
 /** a skin for something that is not a person: `prims(cap,ell)` lists the flesh (bones 0-15, mat 0 skin, 3 mouth, 9 claw), `grids` = [xs,ys,zs][] , `paint(x,y,z,mat,ao,normal)` gives [r,g,b,rough,wet,glow], `bump(x,y,z,d)` shapes the surface. Returns {out,finish}: push extra hard parts with `part` before finish() */
 export function sculpt({prims, grids, paint, bump, tau = 0.014}) {
