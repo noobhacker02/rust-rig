@@ -31,6 +31,7 @@
 | `objects.js` `breaks.js` | Loose things as rigid bodies, climbing. Breaking, explosions |
 | `look.js` `stage.js` `mats.js` `fx.js` `tracks.js` `prints.js` | Light, weather, last steps of the picture. Renderer and quality levels. Surfaces. Smoke, fire, sparks. Tyre and foot marks |
 | `settings.js` `input.js` `shell.html` | Settings, controllers and keys, the page with the menus |
+| `bench.js` | "Test this computer": how long one picture takes at each level |
 
 ## Traps
 - **Modules need each other in circles.** Something called across files that would close a new circle goes through a hook on `G` (like `G.wreckNear`). In `main.js`, `body.js` must stay the last import.

@@ -34,7 +34,7 @@ The order was changed on 27 Dec after a review by three helpers: too much polish
 Claude
 - [x] 1a. Menu fits seven sizes from a phone to a big TV (`test/menu.cjs`), a phone says that it needs a controller or a keyboard and can watch the film. The sharp picture for slow machines is in
 - [x] 1b. **The screen that lies:** a bitten person in front has a picture of their own until they are cured, the friend beside them sees the truth. The first grab of a trip always bites, the first lie is one that nobody can miss (`test/cablies.cjs` counts the pixels on both screens)
-- [ ] 1c. **"Test this computer"** in the menu and the settings: half a minute with fixed cameras in the city, picks the best level by itself, shows one line to photograph. Counts milliseconds for one picture, because a 60 Hz screen never shows more than 60
+- [x] 1c. **"Test this computer"** in the settings (`src/bench.js`, `test/bench.cjs`): two pictures side by side in the city at s 1200, milliseconds for one picture, at most 12.5. Still open: the numbers of a real computer, the owner's and a friend's
 - [ ] 1d. **Join at any time:** in the yard and from the pause screen too, not only in the menu
 - [ ] 1e. **A real run as proof:** from the menu through film, yard and gate to the petrol station with one and with four pretend controllers. Red when somebody gets stuck or it takes too long
 - [ ] 1f. **Photos of the best moments** (a scare, a crash, somebody left behind), hung up on the end screen with a line each. Taken from the picture that was drawn anyway, read back only at the end

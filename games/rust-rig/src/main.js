@@ -34,7 +34,7 @@ import {stepDrop, drawDrop, resetDrop, DROP} from './drop.js';
 import {stepDog, drawDog, resetDog, dogInit, DOG} from './dog.js';
 import {stepTrader, drawTrader, resetTraders, traders} from './trader.js';
 import {NIGHTS, setNight, nightLamps} from './nights.js';
-import {TR, SEATS, ENG, RIG, showRigs, W, stepTruck, drawTruck, stepLog} from './truck.js';
+import {TR, SEATS, ENG, RIG, showRigs, W, stepTruck, drawTruck, stepLog, resetTruck} from './truck.js';
 import {poseCargo, CAN, litres} from './cargo.js';
 import {
  dress,
@@ -73,6 +73,7 @@ import {startYard, endYard, stepYard, goal} from './yard.js';
 import {beginIntro, stepIntro, end as endIntro, cam as filmCam} from './intro.js';
 import {S} from './sound.js';
 import {DOOR} from './doors.js';
+import {startBench, stepBench, stopBench} from './bench.js';
 import {OPT, setOpt, loadOpt, initSettings, stepTab} from './settings.js';
 import {read, none, keys, mouse, pads, nm, inp, rumble, NAME} from './input.js';
 import {makeBody} from './body.js';
@@ -97,7 +98,7 @@ let qual = 1,
 try {
  const s = JSON.parse(localStorage.getItem('rust-rig-2') || '{}');
  loadOpt(s);
- qual = !location.hash.startsWith('#debug') && (GPU.soft || (GPU.weak && OPT.slow)) ? 0 : OPT.q;
+ qual = !location.hash.startsWith('#debug') && (GPU.soft || (GPU.weak && OPT.slow && !OPT.tested)) ? 0 : OPT.q;
  G.best = s.b || 0;
  G.read = s.n || {};
  G.nights = s.w || 1;
@@ -119,10 +120,73 @@ let hasKeys = false;
 const onlyFinger = () => PHONE && !hasKeys && !pads().length;
 // one page at a time: the main menu or the pause screen, and the pages that open from them
 function goPage(id) {
- for (const i of ['menu', 'pause', 'trip', 'set', 'ctl']) $(i).hidden = i !== id;
+ for (const i of ['menu', 'pause', 'trip', 'set', 'ctl', 'test']) $(i).hidden = i !== id;
  $(id).scrollTop = 0;
  pf && pick_($(id).querySelector('.go'));
  menu();
+}
+// ---- "Test this computer" ----
+const LEVELS = ['Low', 'Medium', 'High'],
+ tests = {at: 1200, ms: {}, src: null, fake: null, cams: [0, 1].map(() => new V.PerspectiveCamera(70, 1, 0.1, 260))};
+for (const c of tests.cams) for (let i = 5; i < 9; i++) c.layers.enable(i);
+function testLine(q) {
+ $('testl').innerHTML = LEVELS.map(
+  (n, i) =>
+   `<li${i === q ? ' class="now"' : ''}><b>${n}</b>${tests.ms[i] ? tests.ms[i].toFixed(tests.ms[i] < 100 ? 1 : 0) + ' ms for one picture' : i === q ? 'testing…' : i > q || q < 0 ? 'not tested' : ''}</li>`
+ ).join('');
+}
+/** the city with two players, the most work there is on two screens. Low first, then higher while it stays fast */
+function testPC() {
+ goPage('test');
+ $('testb').hidden = true;
+ if (GPU.soft && !location.hash.startsWith('#debug')) {
+  $('testt').textContent =
+   'Your browser does not use the graphics card, so there is nothing to test yet. In the browser settings open System, turn on graphics acceleration, then start the browser again.';
+  $('testl').innerHTML = '';
+  $('testb').hidden = false;
+  return;
+ }
+ $('testt').textContent = 'Building the city…';
+ tests.ms = {};
+ tests.src = joined;
+ joined = [joined[0] || 'km', joined[1] || 'none'];
+ people();
+ loadKit();
+ loadStage(3, true);
+ resetTruck(tests.at, {fuel: 60});
+ G.fires.push(...FIRES.map(f => ({...f})));
+ for (const p of P) p.rect = {x: 0, y: 0, w: 1, h: 1, new: true};
+ G.mode = 'test';
+ readyThen(() => {
+  if (G.mode !== 'test') return;
+  $('testt').textContent = 'About ten seconds. Leave the window as big as you play.';
+  startBench(
+   q => level(q, 1),
+   testLine,
+   r => {
+    tests.ms = r.ms;
+    endTest();
+    setOpt('tested', 1);
+    setOpt('res', r.sharp);
+    setOpt('q', r.best);
+    save();
+    goPage('test');
+    testLine(-1);
+    $('testt').textContent =
+     (r.sharp < 100
+      ? 'This computer is slow for this game. Graphics are now on Low, a little softer.'
+      : 'Graphics are now on ' + LEVELS[r.best] + ', the best that stays fast here.') + ' You can change it in the settings.';
+    $('testg').textContent = gpuName() + ', window ' + W0 + ' x ' + H0;
+    $('testb').hidden = false;
+    pf && pick_($('testb'));
+   }
+  );
+ });
+}
+function endTest() {
+ stopBench();
+ joined = tests.src;
+ toMenu();
 }
 const homePage = () => goPage(G.mode === 'pause' ? 'pause' : 'menu');
 function menu() {
@@ -306,7 +370,7 @@ function toMenu() {
  G.fires.push(...FIRES.map(f => ({...f})));
  document.body.classList.remove('pz');
  $('menu').hidden = false;
- for (const i of ['end', 'pause', 'trip', 'set', 'ctl', 'obj', 'hud']) $(i).hidden = i !== 'hud' ? true : false;
+ for (const i of ['end', 'pause', 'trip', 'set', 'ctl', 'test', 'obj', 'hud']) $(i).hidden = i !== 'hud' ? true : false;
  $('fade').style.opacity = 0;
  unlock();
  S.engine(false, 0);
@@ -944,9 +1008,10 @@ function speed(raw) {
   ' shown, ' +
   Q[qual].name +
   ', ' +
-  GPU.name.replace(/^ANGLE \(|Direct3D.*$|\(0x.*$/g, '').slice(0, 60);
+  gpuName();
  fN = fT = fW = 0;
 }
+const gpuName = () => GPU.name.replace(/^ANGLE \(|Direct3D.*$|\(0x.*$/g, '').slice(0, 60);
 function pace(raw) {
  speed(raw);
  if (!OPT.slow || (G.mode !== 'play' && G.mode !== 'intro') || document.hidden || raw > 1500) {
@@ -1042,8 +1107,9 @@ export function render(n, d) {
  for (const p of P) {
   if (p.on) TR.geiger = max(TR.geiger, p.geig || 0);
   posePlayer(p, n, d);
-  if (p.on && G.mode !== 'intro') eyes.push(p.cam.position);
+  if (p.on && G.mode !== 'intro' && G.mode !== 'test') eyes.push(p.cam.position);
  }
+ if (G.mode === 'test') for (const c of tests.cams) eyes.push(c.position);
  if (G.mode === 'intro') eyes.push(filmCam.position);
  if (!eyes.length) eyes.push(TR.p);
  World.cull?.(eyes);
@@ -1126,6 +1192,30 @@ export function render(n, d) {
   menuCam.updateProjectionMatrix();
   for (let i = 5; i < 9; i++) menuCam.layers.enable(i);
   drawViews([{cam: menuCam, x: 0, y: 0, cw: W0, ch: H0, fx: fxM.set(0, 0, 0, 0)}]);
+  return;
+ }
+ if (G.mode === 'test') {
+  // two players beside the truck, both look round slowly, so that nothing is left out
+  tests.cams.forEach((c, i) => {
+   const a = (i ? 2.4 : -0.5) + sin(n / 1600) * 0.5;
+   TR.toWorld(c.position.set(i ? 3.4 : -3, 0, i ? -4 : 6.5), c.position);
+   c.position.y = ground(c.position.x, c.position.z) + 1.75;
+   c.rotation.set(0.04, TR.yaw + a, 0, 'YXZ');
+   c.fov = 70;
+   c.aspect = W0 / 2 / H0;
+   c.updateProjectionMatrix();
+  });
+  const L = tests.cams.map((cam, i) => ({cam, x: (i * W0) / 2, y: 0, cw: W0 / 2, ch: H0, fx: fxM.set(0, 0, 0, 0)})),
+   f = tests.fake;
+  // fake: a test gives the milliseconds, to see whether the right level is picked
+  stepBench(
+   f
+    ? () => {
+       const t = performance.now();
+       while (performance.now() - t < f[qual]);
+      }
+    : () => drawViews(L)
+  );
   return;
  }
  if (G.mode === 'intro') {
@@ -1227,7 +1317,7 @@ const was = {};
 // ---- menus with a controller: stick or d-pad moves, A picks, B leaves ----
 let pf = null,
  endT = 0;
-const panel = () => ['trip', 'set', 'ctl', 'menu', 'end', 'pause'].map($).find(e => !e.hidden);
+const panel = () => ['test', 'trip', 'set', 'ctl', 'menu', 'end', 'pause'].map($).find(e => !e.hidden);
 function pick_(e) {
  pf?.classList.remove('pf');
  pf = e;
@@ -1367,6 +1457,7 @@ function loop(n) {
  requestAnimationFrame(loop);
 }
 $('go').onclick = () => start(stage);
+$('testb').onclick = () => (G.mode === 'test' ? endTest() : goPage('menu'));
 $('watch').onclick = () => start(0, false, true);
 $('bld').onclick = e => {
  const b = e.target.closest('button');
@@ -1418,8 +1509,8 @@ initSettings(k => {
   setQuality(qual, [...TR.spots, ...spots]);
  }
  if (['q', '*', 'res', 'lens'].includes(k)) size();
-});
-for (const b of document.querySelectorAll('[data-p]')) b.onclick = () => goPage(b.dataset.p);
+}, testPC);
+for (const b of document.querySelectorAll('[data-p]')) b.onclick = () => (b.dataset.p === 'test' ? testPC() : goPage(b.dataset.p));
 for (const b of document.querySelectorAll('.bk')) b.onclick = homePage;
 $('full').onclick = () => {
  try {
@@ -1439,7 +1530,7 @@ addEventListener('keydown', e => {
    menu();
   }
   if (e.code === 'Escape') {
-   homePage();
+   if ($('test').hidden || !$('testb').hidden) homePage();
    return;
   }
   if (/^Arrow/.test(e.code) && e.target === document.body) joinSrc('ar');
@@ -1619,6 +1710,9 @@ if (location.hash.startsWith('#debug')) {
    joined.kept = true;
    menu();
   },
+  tests,
+  OPT,
+  testPC,
   get vis() {
    return vis;
   }

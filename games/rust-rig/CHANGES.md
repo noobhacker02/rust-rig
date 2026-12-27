@@ -4,6 +4,10 @@ Newest on top, in plain words. Pictures are in `pictures/`.
 
 ## 27 Dec
 
+**"Test this computer"** in Settings, Picture. The game draws the heaviest street in the city for two players, starts at Low and goes up as long as it stays fast. Then it sets the best level by itself and shows how long one picture takes.
+
+![The test](pictures/2026-12-27-test-computer.jpg)
+
 **Your screen lies to you.** When somebody in the front of the truck is bitten, the picture splits: the bitten one gets their own, and it shows things that are not there. The friend beside them sees the truth. An antidote puts the pictures back together.
 
 ![Left: the bitten driver. Right: the friend in the next seat](pictures/2026-12-27-lying-screen.jpg)

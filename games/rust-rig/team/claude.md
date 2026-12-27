@@ -5,10 +5,9 @@ Changed at every step, so whoever starts can see at once where I am. **You never
 
 | | Step | Files I am in | Stands |
 |---|---|---|---|
-| **1** | "Test this computer" (1c) | `main.js`, `settings.js`, `look.js`, `shell.html` | next |
-| **2** | Joining in the yard and from pause, the real run as proof (1d, 1e) | `main.js`, `input.js`, new test | |
-| **3** | Photos at the end (1f) | `look.js`, `main.js`, `shell.html` | |
-| **4** | Pushing, locks for cars, hands and legs (1g) | `players.js`, `cars.js`, `body.js` | |
+| **1** | Joining in the yard and from pause, the real run as proof (1d, 1e) | `main.js`, `input.js`, new test | next |
+| **2** | Photos at the end (1f) | `look.js`, `main.js`, `shell.html` | |
+| **3** | Pushing, locks for cars, hands and legs (1g) | `players.js`, `cars.js`, `body.js` | |
 
 **Free for Codex right now:** C1, then C4, C2, C3. They live in files I do not touch: `raiders.js` `monsters.js` `mutants.js` `chase.js` `haul.js` `dog.js` `trader.js` `drop.js` `sound.js` `lies.js` `events.js`.
 

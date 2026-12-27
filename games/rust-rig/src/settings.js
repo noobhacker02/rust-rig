@@ -3,6 +3,7 @@ import {G, T} from './core.js';
 import {S} from './sound.js';
 const DEF = {
  q: 1,
+ tested: 0,
  res: 100,
  slow: 1,
  bright: 100,
@@ -86,7 +87,8 @@ const LIST = [
 const KEY = 'rust-rig-set',
  $ = i => document.getElementById(i);
 export const OPT = (G.opt = {...DEF});
-let tab = 0,
+let testing = null,
+ tab = 0,
  on = () => {};
 if (matchMedia('(prefers-reduced-motion:reduce)').matches) OPT.calm = DEF.calm = 1;
 /** old: what the save from before this list knew */
@@ -120,8 +122,10 @@ function use() {
  S.mix(OPT.vol / 100, OPT.wx / 100, OPT.eng / 100, OPT.rad / 100);
  document.body.classList.toggle('nodot', !OPT.dot);
 }
-export function initSettings(changed) {
+/** test: starts "Test this computer" */
+export function initSettings(changed, test) {
  on = changed;
+ testing = test;
  const T_ = $('tabs'),
   B = $('opts');
  T_.innerHTML = LIST.map((l, i) => `<button data-t="${i}">${l[0]}</button>`).join('');
@@ -135,7 +139,8 @@ export function initSettings(changed) {
  B.addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) return;
-  if (b.dataset.k) setOpt(b.dataset.k, +b.dataset.v);
+  if (b.dataset.t) testing();
+  else if (b.dataset.k) setOpt(b.dataset.k, +b.dataset.v);
   else if (b.id === 'reset') {
    Object.assign(OPT, DEF);
    use();
@@ -158,6 +163,9 @@ function show() {
  if (drawn !== tab) {
   drawn = tab;
   B.innerHTML =
+   (tab === 0
+    ? '<div class="op" id="tpc"><b>Best for this computer</b><div class="ch"><button data-t="pc">Test this computer</button></div><small>About ten seconds. It picks the best graphics that stay fast</small></div>'
+    : '') +
    L[1]
     .map(([k, n, r, d]) =>
      typeof r[0] === 'string'
