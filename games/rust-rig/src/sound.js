@@ -3,12 +3,81 @@ import {G, sin, cos, hypot, max, min, exp, clamp, rnd, lerp} from './core.js';
 let ac,
  B,
  out,
+ ringOut,
  L = {},
  ECHO,
  MUF,
  SEND = null,
  ringAt = -9;
 const CARS_ = [];
+let preview = false;
+const ready = () => ac && (preview || ac.state === 'running' || ac.startRendering);
+const weather = new Set(['wind', 'rain', 'roar', 'hiss', 'howl', 'area', 'insects']);
+const ground = {road: [1300, 0.24], sand: [700, 0.22], dirt: [620, 0.22], mud: [380, 0.32], snow: [2400, 0.15], ice: [3000, 0.15], wood: [420, 0.3]};
+// A loop preview fades on the audio clock. A live update takes back
+// control immediately, even when the settings screen closes early.
+function level(loop, value, tau) {
+ const t = ac.currentTime,
+  gain = loop.g.gain;
+ if (loop.preview) gain.cancelScheduledValues(t);
+ gain.setTargetAtTime(value, t, tau);
+ loop.preview = preview;
+ if (preview) gain.setTargetAtTime(0, t + 1.6, 0.08);
+}
+function nearest(x, z) {
+ let best = null,
+  dist = Infinity;
+ for (const p of G.P) {
+  if (!p.on || p.mode === 'dead') continue;
+  const d = hypot(p.x - x, p.z - z);
+  if (d < dist) {
+   best = p;
+   dist = d;
+  }
+ }
+ return best;
+}
+// The same wind update that runs in play also runs with zero gain at pause.
+function area(stage) {
+ const t = ac.currentTime;
+ const [freq, gain] = [
+  [1850, 0.034], // sand against metal
+  [860, 0.055], // leaves
+  [4100, 0.015], // blowing snow
+  [145, 0.115] // a distant rumble
+ ][stage];
+ S.set('area', gain * (0.8 + 0.2 * sin(t * 2.1)) * (0.8 + 0.2 * sin(t * 0.7)), freq);
+ const bugs = stage === 1 || stage === 0;
+ S.set('insects', bugs ? (stage === 1 ? 0.12 : 0.065) * max(0, sin(t * 1.9 + 1)) * max(0, cos(t * 38)) : 0, stage === 1 ? 3800 : 5000);
+}
+let nextRear = 0;
+function surroundings() {
+ if (G.mode !== 'play' || G.yard || G.over) {
+  S.set('area', 0);
+  S.set('insects', 0);
+  return;
+ }
+ area(G.stage || 0);
+ if (ac.currentTime < nextRear) return;
+ nextRear = ac.currentTime + 0.25;
+ let close,
+  dist = 4;
+ for (const m of G.M) {
+  if (!m.b || (m.s !== 'hunt' && m.s !== 'stalk' && m.s !== 'dash')) continue;
+  const p = nearest(m.x, m.z);
+  if (!p || p.mode !== 'foot') continue;
+  const x = m.x - p.x,
+   z = m.z - p.z,
+   d = hypot(x, z);
+  if (d >= dist || x * sin(p.wyaw) + z * cos(p.wyaw) < d * 0.65) continue;
+  close = m;
+  dist = d;
+ }
+ if (close) {
+  S.rear(close.x, close.z);
+  nextRear = ac.currentTime + 1.15 + 0.22 * dist;
+ }
+}
 const env = (g, t, v, a, d) => {
  g.gain.setValueAtTime(0.0001, t);
  g.gain.linearRampToValueAtTime(v, t + a);
@@ -24,7 +93,7 @@ export const S = {
   S.kw = w;
   S.ke = e;
   S.kr = r;
-  if (ac && out) out.gain.setTargetAtTime(v, ac.currentTime, 0.05);
+  if (ac && out) for (const bus of [out, ringOut]) bus.gain.setTargetAtTime(v, ac.currentTime, 0.05);
  },
  /** 0..1: how much the wind and rain hold their breath before something comes */ hq: 0,
  // ---- the mutants. every kind has a noise you hear before you see it
@@ -119,10 +188,10 @@ export const S = {
   S.noise(2.6, 320, 0.1 * k, p, 'bandpass', 160, 0.2);
  },
 
- init() {
+ init(context) {
   try {
-   ac ??= new AudioContext();
-   ac.resume();
+   ac ??= context || new AudioContext();
+   if (!ac.startRendering) ac.resume();
    if (B) return;
    const n = ac.sampleRate * 4;
    B = ac.createBuffer(1, n, ac.sampleRate);
@@ -132,7 +201,9 @@ export const S = {
    c.threshold.value = -14;
    c.ratio.value = 5;
    out = ac.createGain();
-   out.gain.value = S.vol;
+   ringOut = ac.createGain();
+   ringOut.connect(c);
+   ringOut.gain.value = out.gain.value = S.vol;
    MUF = ac.createBiquadFilter();
    MUF.type = 'lowpass';
    MUF.frequency.value = 20000;
@@ -183,6 +254,8 @@ export const S = {
     return {g, b};
    };
    L.wind = loop('bandpass', 300, 0.8);
+   L.area = loop('bandpass', 860, 1.8);
+   L.insects = loop('bandpass', 3800, 50);
    L.rain = loop('highpass', 2600, 0.4);
    L.roll = loop('lowpass', 240, 0.6);
    L.fire = loop('bandpass', 900, 0.5);
@@ -208,11 +281,11 @@ export const S = {
  set(k, v, f) {
   const l = L[k];
   if (!l || !ac) return;
-  if (k === 'wind' || k === 'rain' || k === 'roll') v *= 1 - S.hq;
-  if (k === 'wind' || k === 'rain') v *= S.kw;
-  else if (k === 'roll') v *= S.ke;
+  if (k === 'wind' && !preview) surroundings();
+  if (weather.has(k)) v *= S.kw * (preview ? 1 : G.hunt?.ph === 'quiet' ? 0 : 1 - S.hq);
+  else if (k === 'roll') v *= S.ke * (preview ? 1 : 1 - S.hq);
   else if (k === 'radio') v *= S.kr;
-  l.g.gain.setTargetAtTime(v, ac.currentTime, 0.12);
+  level(l, v, 0.12);
   if (f && l.b) l.b.frequency.setTargetAtTime(f, ac.currentTime, 0.2);
  },
  engine(on, rev, rough, hz = 1, loud = 1) {
@@ -223,7 +296,7 @@ export const S = {
   e.o1.frequency.setTargetAtTime(f, t, 0.06);
   e.o2.frequency.setTargetAtTime(f * 0.5 + 0.4, t, 0.06);
   e.f.frequency.setTargetAtTime(170 + rev * 520, t, 0.08);
-  e.g.gain.setTargetAtTime(on ? (0.13 + rev * 0.09) * (0.6 + 0.4 * loud) * S.ke : 0, t, 0.07);
+  level(e, on ? (0.13 + rev * 0.09) * (0.6 + 0.4 * loud) * S.ke : 0, 0.07);
  },
  node(v, pan) {
   const g = ac.createGain(),
@@ -238,7 +311,7 @@ export const S = {
   return g;
  },
  noise(dur, f, v = 0.5, pan = 0, type = 'lowpass', to, wait = 0) {
-  if (!ac || !B || ac.state !== 'running') return;
+  if (!B || !ready()) return;
   const s = ac.createBufferSource(),
    b = ac.createBiquadFilter(),
    g = S.node(0, pan),
@@ -249,11 +322,11 @@ export const S = {
   if (to) b.frequency.exponentialRampToValueAtTime(to, t + dur);
   env(g, t, v, 0.004, dur);
   s.connect(b).connect(g);
-  s.start(t, Math.random() * 3);
+  s.start(t, Math.random() * max(0, B.duration - dur - 0.02));
   s.stop(t + dur + 0.02);
  },
  tone(f0, f1, dur, v = 0.2, pan = 0, type = 'sawtooth', cut = 700, wait = 0, vib = 0) {
-  if (!ac || ac.state !== 'running') return;
+  if (!ready()) return;
   const o = ac.createOscillator(),
    b = ac.createBiquadFilter(),
    g = S.node(0, pan),
@@ -278,17 +351,10 @@ export const S = {
   o.stop(t + dur + 0.02);
  },
  at(x, z) {
-  let b = null,
-   bd = 1e9;
-  for (const p of G.P)
-   if (p.on && p.mode !== 'dead') {
-    const d = hypot(p.x - x, p.z - z);
-    if (d < bd) {
-     bd = d;
-     b = p;
-    }
-   }
+  if (x === undefined) return [1, 0];
+  const b = nearest(x, z);
   if (!b) return [0.3, 0];
+  const bd = hypot(x - b.x, z - b.z);
   return [1 / (1 + bd / 6), clamp(((x - b.x) * cos(b.wyaw || 0) - (z - b.z) * sin(b.wyaw || 0)) / max(bd, 2), -0.9, 0.9)];
  },
  shot(x, z) {
@@ -321,8 +387,17 @@ export const S = {
  },
  step(x, z, s, k = 1) {
   const [v, p] = S.at(x, z),
-   q = {road: [1300, 0.18], sand: [700, 0.13], dirt: [620, 0.16], mud: [380, 0.24], snow: [2400, 0.13], ice: [3000, 0.09], wood: [420, 0.25]}[s] || [900, 0.15];
-  S.noise(s === 'snow' ? 0.16 : 0.09, q[0], q[1] * v * k, p, s === 'snow' ? 'bandpass' : 'lowpass', q[0] * 0.4);
+   [freq, gain] = ground[s] || ground.dirt;
+  S.noise(s === 'snow' ? 0.16 : 0.09, freq, gain * v * k, p, s === 'snow' ? 'bandpass' : 'lowpass', freq * 0.4);
+  if (s === 'mud' || s === 'sand') S.noise(0.13, s === 'mud' ? 480 : 3900, 0.1 * v * k, p, 'bandpass', 1000, 0.045);
+  if (s === 'ice' || s === 'wood') S.tone(s === 'ice' ? 1450 : 260, s === 'ice' ? 920 : 160, 0.08, 0.07 * v * k, p, 'triangle', 2400);
+ },
+ rear(x, z) {
+  const [v, p] = S.at(x, z);
+  S.noise(0.12, 2900, 0.09 * v, p, 'bandpass', 950);
+  S.noise(0.09, 1700, 0.08 * v, p, 'bandpass', 2300, 0.1);
+  S.noise(0.42, 880, 0.17 * v, p, 'bandpass', 400, 0.16);
+  S.noise(0.38, 1550, 0.095 * v, p, 'bandpass', 750, 0.42);
  },
  thud(x, z, k = 1) {
   const [v, p] = S.at(x, z);
@@ -360,9 +435,11 @@ export const S = {
     S.noise(0.03 + rnd() * 0.06, 900 + rnd() * 2800, (0.05 + rnd() * 0.12) * v, p + (rnd() - 0.5), 'bandpass', 300, wait + 0.5 + rnd() * 1.3);
  },
  thunder(k, wait) {
+  if (!S.kw) return;
+  k *= S.kw;
   S.noise(3.6, 420, 0.8 * k, rnd() - 0.5, 'lowpass', 50, wait);
   S.tone(52, 28, 2.6, 0.5 * k, 0, 'sine', 200, wait);
-  if (k > 0.8) S.noise(0.35, 5000, 0.5, 0, 'lowpass', 300, wait);
+  if (k > 0.8) S.noise(0.35, 5000, 0.5 * S.kw, 0, 'lowpass', 300, wait);
  },
  sting() {
   S.tone(62, 47, 2.6, 0.34, 0, 'sawtooth', 240);
@@ -374,7 +451,7 @@ export const S = {
   S.tone(52, 38, 0.15, 0.35 * k, 0, 'sine', 400, 0.17);
  },
  click(v) {
-  if (!ac || ac.state !== 'running') return;
+  if (!ready()) return;
   S.noise(0.006 + rnd() * 0.004, 5200, 0.16 * v, -0.25, 'bandpass');
  },
  horn() {
@@ -461,8 +538,8 @@ export const S = {
   SEND = null;
  },
  impact(kind, x, z) {
-  if (!ac || (S.iT || 0) > ac.currentTime) return;
-  S.iT = ac.currentTime + 0.035;
+  if (!ac || (!preview && (S.iT || 0) > ac.currentTime)) return;
+  if (!preview) S.iT = ac.currentTime + 0.035;
   const {v, p, wait} = S.far(x, z);
   if (v < 0.08) return;
   if (kind === 'metal') {
@@ -478,11 +555,11 @@ export const S = {
  },
  // ears ringing after a blast: everything goes dull and a thin tone hangs on
  ring() {
-  if (!ac || ac.state !== 'running' || ac.currentTime - ringAt < 2.5) return;
+  if (!ready() || (!preview && ac.currentTime - ringAt < 2.5)) return;
   const t = ac.currentTime,
    k = G.calm ? 0.3 : 1;
-  ringAt = t;
-  if (!G.calm) {
+  if (!preview) ringAt = t;
+  if (!G.calm && !preview) {
    MUF.frequency.cancelScheduledValues(t);
    MUF.frequency.setValueAtTime(20000, t + 0.12);
    MUF.frequency.exponentialRampToValueAtTime(700, t + 0.3);
@@ -499,7 +576,7 @@ export const S = {
    o.frequency.value = f;
    p.pan.value = pan;
    env(g, t + 0.1, v * k, 0.08, 3.1);
-   o.connect(g).connect(p).connect(ac.destination);
+   o.connect(g).connect(p).connect(ringOut);
    o.start(t + 0.1);
    o.stop(t + 3.3);
   }
@@ -543,7 +620,7 @@ export const S = {
   e.o2.frequency.setTargetAtTime(hz * 0.5 + 0.7 + i * 0.2, t, 0.07);
   e.am.frequency.setTargetAtTime(hz * 0.25, t, 0.07);
   e.f.frequency.setTargetAtTime((200 + r * 900) * (0.3 + 0.7 * top), t, 0.09);
-  e.g.gain.setTargetAtTime(on ? (0.075 + r * 0.06) * v : 0, t, 0.09);
+  level(e, on ? (0.075 + r * 0.06) * v * S.ke : 0, 0.09);
   e.p.pan.setTargetAtTime(p, t, 0.08);
  },
  // ---- using things ----
@@ -601,7 +678,7 @@ export const S = {
  },
  // a person yelling: a rough buzz pushed through two mouth shapes
  shout(x, z) {
-  if (!ac || ac.state !== 'running') return;
+  if (!ready()) return;
   const {v, p, top, wait} = S.far(x, z),
    base = 125 + rnd() * 75;
   SEND = 0.35;
@@ -841,3 +918,94 @@ const RELOAD = {
   [1700, 3, 0.32]
  ]
 };
+
+// Settings can call entry.play() from a button, including before a trip starts.
+// Omitted coordinates mean a centred preview at the listener's position.
+S.list = [];
+function sample(id, name, play) {
+ S.list.push({
+  id,
+  name,
+  play() {
+   S.init();
+   if (!ac || !B) return;
+   preview = true;
+   try {
+    play();
+   } finally {
+    preview = false;
+   }
+  }
+ });
+}
+const cues = {
+ bark: 'Dog bark',
+ whine: 'Dog whine',
+ stray: 'Stray growl',
+ rasp: 'Rasping throat',
+ swell: 'Swelling scream',
+ call: 'Caller alarm',
+ gurgle: 'Wet growl',
+ scrape: 'Claws scraping',
+ hum: 'Lantern hum',
+ burstwet: 'Infected burst',
+ under: 'Under the truck',
+ erupt: 'Digger emerging',
+ omen: 'Hunt warning',
+ shot: 'Gunshot',
+ growl: 'Infected growl',
+ scream: 'Infected scream',
+ jump: 'Sudden scare',
+ thud: 'Heavy thud',
+ metal: 'Metal crash',
+ wood: 'Wood breaking',
+ glass: 'Glass breaking',
+ boom: 'Explosion',
+ sting: 'Spotted',
+ horn: 'Truck horn',
+ ui: 'Menu button',
+ ratchet: 'Ratchet',
+ empty: 'Empty weapon',
+ ricochet: 'Bullet ricochet',
+ ring: 'Ears ringing',
+ craft: 'Making gear',
+ shout: 'Raider shout',
+ rear: 'Breath and cloth behind you'
+};
+for (const [id, name] of Object.entries(cues)) sample(id, name, () => S[id]());
+sample('stray-alert', 'Stray alarm', () => S.stray(undefined, undefined, 1));
+sample('stray-snap', 'Stray bite', () => S.stray(undefined, undefined, 2));
+sample('whisper', 'Whisper', () => S.whisper(0));
+sample('heart', 'Heartbeat', () => S.heart(1));
+sample('click', 'Switch click', () => S.click(1));
+sample('clk', 'Metal click', () => S.clk(2000));
+sample('thunder', 'Thunder', () => S.thunder(1, 0));
+sample('storm', 'Sandstorm', () => S.storm(0.9));
+sample('engine', 'Truck engine', () => S.engine(true, 0.65, 0));
+sample('car', 'Car engine', () => S.car(0, true, 0.65));
+for (const [key, gain] of Object.entries({wind: 0.1, rain: 0.2, roll: 0.25, fire: 0.15, breath: 0.2, radio: 0.1})) {
+ sample('loop-' + key, {wind: 'Wind', rain: 'Rain', roll: 'Tyres rolling', fire: 'Fire', breath: 'Breathing', radio: 'Radio static'}[key], () =>
+  S.set(key, gain)
+ );
+}
+['Desert sand', 'Forest insects', 'Snow blowing', 'City rumble'].forEach((name, i) => sample('area-' + i, name, () => area(i)));
+for (const surface in ground) sample('step-' + surface, 'Step on ' + surface, () => S.step(undefined, undefined, surface));
+for (const kind of ['metal', 'wood', 'glass', 'flesh', 'water', 'stone', 'dirt']) sample('hit-' + kind, 'Hit ' + kind, () => S.impact(kind));
+for (const kind of ['drawer', 'crate', 'fridge', 'vending', 'radio', 'bed', 'pump', 'medbox', 'toolbox', 'gunsafe', 'door', 'wreck', 'cupboard']) {
+ const label = {medbox: 'first aid box', gunsafe: 'gun safe', vending: 'vending machine', toolbox: 'tool box'}[kind] || kind;
+ sample('open-' + kind, 'Search ' + label, () => S.open(kind));
+}
+for (const id in RELOAD) {
+ const label =
+  {
+   sawn: 'double barrel',
+   smg: 'submachine gun',
+   sniper: 'hunting rifle',
+   mounted: 'mounted gun',
+   flaregun: 'flare gun',
+   lmg: 'machine gun',
+   flamer: 'flamethrower'
+  }[id] || id;
+ sample('gun-' + id, 'Fire ' + label, () => S.gun(id));
+ sample('reload-' + id, 'Reload ' + label, () => S.reload(id));
+}
