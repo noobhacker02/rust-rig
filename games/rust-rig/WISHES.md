@@ -186,3 +186,4 @@ What was decided from it is in `DECISIONS.md`. The owner's words are below the t
 - Codex got access to the repository as a collaborator, but says it still cannot push: its GitHub app has to be installed on the account that owns the repository, for this repository only (told the owner how, 27 Dec).
 - "Constantly take screenshots and keep constantly updating. Before you end, give me an update and the changes" -> pictures all the time, `CHANGES.md` with pictures, and a short update with pictures before every stop.
 - "Do it yourself": move the game to a new repository `rust-rig` on the other account (the one Codex is connected to). GitHub does not let Claude create it, the owner has the form. Done on 27 Dec: everything is there with its history, we work only there, the old one is a backup.
+- "Stop pushing to a" -> nothing goes to `NoahSayed/a` any more, only to `noobhacker02/rust-rig`.

@@ -1,7 +1,7 @@
 // What is not there: scares nobody can shoot, and what a bitten player sees. Only that player's own screen lies, the others show the truth.
 // The figures (p.wrong, p.phan) are on the layer of one player's camera. Real infected make the controller pulse, lies never do.
 // The radiation meter never lies either (the owner's rule): it is how a bitten player finds out what is true.
-import {V, G, sin, cos, min, max, abs, hypot, PI, wrap, rnd, pick} from './core.js';
+import {V, G, sin, cos, min, max, abs, hypot, PI, wrap, rnd, pick, lerp, smooth} from './core.js';
 import {los, inside, LAMPS} from './world.js';
 import {INTER} from './places.js';
 import {TR, SEATS} from './truck.js';
@@ -9,7 +9,8 @@ import {S} from './sound.js';
 import {rumble} from './input.js';
 import {P, ID4, live, startGrab} from './players.js';
 import {M, spawn} from './monsters.js';
-const v = new V.Vector3();
+const v = new V.Vector3(),
+ v2 = new V.Vector3();
 // not bitten: only real things. Bitten: anything goes, and more often as it spreads
 /** p has been calm for a while: one scare that fits where they are and what they have */
 export function scare(p) {
@@ -29,7 +30,15 @@ export function scare(p) {
   p.calm = 6;
   return;
  }
- const k = pick(a);
+ // the first lie after a bite is one that nobody can miss: the friend next to you is one of them, or somebody climbs up to the windscreen
+ let k = pick(a);
+ if (p.bite && p.lie1) {
+  const o = nearFriend(p);
+  if (foot ? o && hypot(o.x - p.x, o.z - p.z) < 12 : p.mode === 'seat' && p.seat < 2) {
+   k = foot ? 'friend' : 'face';
+   p.lie1 = false;
+  }
+ }
  // a door slams somewhere in the house and the lamps stutter
  if (k === 'slam') {
   for (const o of INTER) {
@@ -95,7 +104,7 @@ export function scare(p) {
    if (p.pr0) S.scream(x, z, 1.1);
   }
  } else if (k === 'friend') p.wr = 5;
- else if (k === 'face') p.wf = 1.6;
+ else if (k === 'face') p.wf = FACE;
  else if (k === 'behind') {
   p.beh = 7;
   if (p.bite) S.whisper(0);
@@ -103,22 +112,37 @@ export function scare(p) {
  }
  p.calm = (18 + rnd() * 22) * (p.bite ? 1.15 - 0.6 * p.bite : 1.5);
 }
+/** seconds a face at the windscreen stays */
+export const FACE = 2.6;
+/** the friend a lie can use: the nearest one who stands or sits somewhere */
+const nearFriend = p => {
+ let b = null,
+  e = 1e9;
+ for (const q of P)
+  if (q !== p && q.on && (q.mode === 'foot' || q.mode === 'seat')) {
+   const l = hypot(q.head.x - p.head.x, q.head.z - p.head.z);
+   if (l < e) ((e = l), (b = q));
+  }
+ return b;
+};
 const realNear = (p, q) => q.b && (q.s === 'hunt' || q.s === 'stalk') && q.t !== 'brute' && hypot(q.x - p.x, q.z - p.z) < 30;
 /** once per frame for every player: what only this player's screen shows. p.wr: a friend looks wrong, p.wf: a face in the cab, p.beh: turn round and it is there */
 export function stepLies(p, d) {
  if (p.wr > 0) {
   p.wr -= d;
-  const o = P.find(q => q !== p && q.on && (q.mode === 'foot' || q.mode === 'seat'));
+  // the same friend from beginning to end
+  const o = p.fakeOf === undefined ? nearFriend(p) : P[p.fakeOf].on && P[p.fakeOf].mode !== 'dead' ? P[p.fakeOf] : null;
   if (o && p.wr > 0) {
    for (let i = 0; i < 17; i++) p.wrong.p[i].copy(o.body.p[i]);
    p.wrong.flush();
    p.wrong.show(true);
    p.cam.layers.disable(5 + o.i);
-   p.hid = o.i;
+   p.fakeOf = o.i;
   } else p.wr = 0;
   if (p.wr <= 0) {
    p.wrong.show(false);
-   if (p.hid !== undefined) p.cam.layers.enable(5 + p.hid);
+   if (p.fakeOf !== undefined) p.cam.layers.enable(5 + p.fakeOf);
+   p.fakeOf = undefined;
   }
  }
  // someone sits beside you, or looks in through the windscreen
@@ -131,8 +155,27 @@ export function stepLies(p, d) {
     emp = !P.some(q => q.on && q.seat === o);
    if (emp) p.wrong.anim({x: SEATS[o].x, y: SEATS[o].y - 0.1, z: SEATS[o].z, yaw: 0, sit: true, headYaw: p.seat ? -1.5 : 1.5, jaw: 0.2, mat: TR.g.matrixWorld});
    else {
-    TR.toWorld(v.set(0, 0.75, -2.2), v);
-    p.wrong.anim({x: v.x, y: v.y, z: v.z, yaw: TR.yaw + PI, crawl: true, jaw: 0.8, mat: ID4});
+    // it comes up over the front, lies on the bonnet and puts both hands on the glass right in front of you
+    const t = FACE - p.wf,
+     u = smooth(0, 0.7, t),
+     x = SEATS[p.seat].x * 0.8,
+     on = t > 0.65;
+    p.wrong.anim({
+     x,
+     y: lerp(1.2, 1.57, smooth(0, 0.45, t)),
+     z: lerp(-3.3, -1.78, u),
+     yaw: PI,
+     crawl: true,
+     palm: true,
+     spd: on ? 0 : 2,
+     ph: t * 13,
+     headPitch: 0.25,
+     headRoll: 0.5 * smooth(0.9, 1.5, t),
+     jaw: 0.25 + 0.75 * smooth(1, 1.4, t),
+     mat: TR.g.matrixWorld,
+     handL: on ? v.set(x + 0.27, 1.98, -1.27) : null,
+     handR: on ? v2.set(x - 0.25, 2.07, -1.25) : null
+    });
    }
    p.wrong.show(p.wf > 0);
    if (!p.wfs) {

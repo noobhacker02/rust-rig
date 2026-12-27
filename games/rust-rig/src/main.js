@@ -601,13 +601,16 @@ const e1 = new V.Euler(0, 0, 0, 'YXZ'),
  qa = new V.Quaternion(),
  qb = new V.Quaternion();
 const menuCam = new V.PerspectiveCamera(46, 1, 0.1, 260);
+/** who shares a picture: the people in front share one. Whoever is bitten has their own until they are cured, because their eyes lie */
 function groups() {
- const c = P.filter(p => p.on && inCab(p)),
+ const front = P.filter(p => p.on && inCab(p)),
+  c = front.filter(p => !p.bite),
   dead = P.filter(p => p.on && p.mode === 'dead'),
   a = [];
  if (c.length > 1) a.push([...c, ...dead]);
  else if (c.length) a.push([c[0], ...dead]);
  for (const p of P) if (p.on && !c.includes(p) && !dead.includes(p)) a.push([p]);
+ // the dead look on with a friend who sees the truth. Nobody there: their own picture
  if (!c.length) for (const p of dead) a.push([p]);
  return a.sort((x, y) => min(...x.map(p => p.i)) - min(...y.map(p => p.i)));
 }

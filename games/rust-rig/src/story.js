@@ -66,7 +66,7 @@ export function loadStage(k, fresh) {
  G.resetWrecks?.();
  const s = CHECK[k];
  if (fresh) {
-  Object.assign(G, {t: 0, shots: 0, kills: 0, rkills: 0, cans: 0});
+  Object.assign(G, {bitten: false, t: 0, shots: 0, kills: 0, rkills: 0, cans: 0});
   for (const p of P) p.tal = {};
  }
  const fuel = fresh ? [World.START !== undefined ? 44 : 17, 60, 58, 60][k] : max(TR.fuel, 45);

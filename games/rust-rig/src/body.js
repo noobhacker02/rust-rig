@@ -4356,6 +4356,12 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
     else t4.applyMatrix4(WI.copy(W).invert());
     E.copy(t4);
     fl = -0.3;
+    // flat against a window: elbows low, palms forward, fingers up
+    if (a.palm) {
+     t3.set(sd * 0.8, -0.8, 0.3);
+     fl = -0.5;
+     pv = -1.25;
+    }
    }
    if (!formed) {
     form(l);

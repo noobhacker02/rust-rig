@@ -1000,9 +1000,17 @@ export function biteP(p) {
  if (p.mode === 'dead') return;
  const first = !p.bite;
  p.bite = max(p.bite, 0.3);
+ G.bitten = true;
  if (first) {
   p.calm = min(p.calm, 7);
-  note(p, 'You were bitten. Find an antidote, and do not trust your eyes', 6);
+  p.lie1 = true;
+  note(
+   p,
+   live().length > 1
+    ? 'You were bitten. Your eyes lie now, trust what your friends see. An antidote helps'
+    : 'You were bitten. Do not trust your eyes. An antidote helps',
+   7
+  );
   S.sting();
  }
 }
@@ -1466,6 +1474,8 @@ function endGrab(p, won) {
  p.pr = none();
  if (m.s === 'grab') {
   if (won) {
+   // the first one of a trip gets its teeth in, also when it is shaken off: this is how everybody learns about bites
+   if (!G.bitten && m.t !== 'raider') biteP(p);
    m.hp = max(1, m.hp - (g.k === 'seat' ? 60 : 35));
    const a = atan2(-(m.x - p.x), -(m.z - p.z));
    if (g.k === 'still') freeM(m, true);
