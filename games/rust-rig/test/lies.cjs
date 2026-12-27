@@ -25,6 +25,7 @@ L.run(async b => {
    });
   };
   let hurt = 0,
+   why = null,
    meter = 0,
    quiet = 0,
    calm = 0;
@@ -41,9 +42,23 @@ L.run(async b => {
     const hp = P[0].hp;
     rig.pose(G.t * 1000, 1 / 60);
     rig.tick(1 / 60, none());
-    // a real one close by may hurt, the rest may not
-    const real = M.some(m => m.b && m.s !== 'off' && Math.hypot(m.x - P[0].x, m.z - P[0].z) < 5);
-    if (P[0].hp < hp && !P[0].gr && !real) hurt++;
+    // a real one close by may hurt, or one with a body that drags you away (raiders are not in M). The rest may not
+    const real = !!P[0].dr?.m?.b || M.some(m => m.b && m.s !== 'off' && Math.hypot(m.x - P[0].x, m.z - P[0].z) < 5);
+    if (P[0].hp < hp && !P[0].gr && !real && hurt++ < 1)
+     why = {
+      lost: +(hp - P[0].hp).toFixed(3),
+      hp: +hp.toFixed(1),
+      rads: P[0].rads,
+      bite: P[0].bite,
+      mode: P[0].mode,
+      x: +P[0].x.toFixed(1),
+      z: +P[0].z.toFixed(1),
+      seat,
+      t: +G.t.toFixed(1),
+      fire: TR.fire,
+      cold: P[0].cold,
+      bleed: P[0].bleed
+     };
     // nothing real within 60 m for two seconds: then the meter has to be as quiet as the friend's
     quiet = M.some(m => m.s !== 'off' && m.s !== 'dead' && Math.hypot(m.x - P[0].x, m.z - P[0].z) < 60) ? 0 : quiet + 1;
     if (quiet > 120) {
@@ -56,7 +71,7 @@ L.run(async b => {
     });
    }
   }
-  return {seen, hurt, meter, calm: calm / 60};
+  return {seen, hurt, why, meter, calm: calm / 60};
  });
  console.log(JSON.stringify(r));
  for (const k of ['wr', 'wf', 'beh', 'pg']) if (!r.seen.bitten[k]) L.fail('never seen by the bitten player: ' + k);
