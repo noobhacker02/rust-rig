@@ -1,0 +1,127 @@
+// Everybody has something to do: the front passenger repairs from inside while the truck drives, and whoever died is back at the next stop.
+const L = require('./lib.cjs');
+L.run(async b => {
+ const p = await L.page(b, 640, 360, 5);
+ const r = await p.evaluate(async () => {
+  const {P, G, M, TR} = rig,
+   out = [],
+   say = (n, ok, x) => out.push([n, !!ok, x]);
+  let t = 1000;
+  let gas = 0;
+  const step = (n, o = {}) => {
+   for (let i = 0; i < n; i++) {
+    G.spawnT = G.raidT = 9999;
+    if (G.hunt) G.hunt.t = 9999;
+    for (const m of M) m.s = 'off';
+    rig.clearRaiders();
+    if (P[0].on) P[0].hp = 100;
+    const a = Object.assign(rig.none(), o);
+    rig.pose((t += 16.7), 1 / 60);
+    rig.tick(
+     1 / 60,
+     P.map((_, k) => (k === 1 ? a : Object.assign(rig.none(), k ? {} : {gas})))
+    );
+   }
+  };
+  rig.join(['p0', 'p1']);
+  rig.start(0);
+  const q = P[1],
+   T = TR.parts;
+  step(20);
+  say('nothing broken, nothing offered', !/Hold/.test(q.ms || ''), q.ms);
+  for (const [k, w, to] of [
+   ['glass', 30, 60],
+   ['engine', 30, 55],
+   ['doorR', 20, 60]
+  ]) {
+   rig.bag.scrap = 2;
+   T[k] = w;
+   step(3);
+   say(k + ': offered', /^Hold \{winch\}/.test(q.ms), q.ms);
+   step(400, {winch: true});
+   say(k + ': holds again, for one scrap', Math.abs(T[k] - to) < 1.5 && rig.bag.scrap === 1, [T[k], rig.bag.scrap]);
+   say(k + ': still in the seat', q.mode === 'seat' && q.seat === 1);
+   step(5);
+  }
+  rig.bag.scrap = 0;
+  T.glass = 30;
+  step(200, {winch: true});
+  say('no scrap, no repair', T.glass === 30 && /need scrap/.test(q.ms), q.ms);
+  T.glass = 100;
+  TR.fire = 0.3;
+  step(60, {winch: true});
+  say('the hands are up at it', q.dh[0].visible && q.dh[1].visible);
+  step(180, {winch: true});
+  say('the fire is out', TR.fire === 0, TR.fire);
+  step(40);
+  say('and down again', !q.dh[0].visible && !q.dh[1].visible);
+  // somebody dies: not back at once, not while driving, but at the next place where they stop
+  const put = s => rig.resetTruck(s, {keep: true});
+  put(60);
+  step(30);
+  q.mode = 'dead';
+  q.seat = -1;
+  q.x = TR.p.x;
+  q.z = TR.p.z;
+  G.gone(q);
+  step(60);
+  say('says where', /wait for them at Petrol/.test(q.ms), q.ms);
+  step(1600);
+  say('not at the place where it happened', q.mode === 'dead');
+  T.engine = 100;
+  TR.fuel = 60;
+  TR.on = true;
+  put(92);
+  TR.on = true;
+  gas = 1;
+  let past = 0;
+  for (let i = 0; i < 420 && q.mode === 'dead'; i++) {
+   step(1);
+   if (-TR.p.z > 106 && TR.spd > 1) past++;
+  }
+  gas = 0;
+  say('not while they drive past', q.mode === 'dead' && past > 60, [q.mode, past, -TR.p.z, TR.spd]);
+  put(150);
+  TR.v.set(0, 0, 0);
+  step(200);
+  const e = Math.hypot(q.x - TR.p.x, q.z - TR.p.z);
+  say('back on foot, near the truck, alive', q.mode === 'foot' && q.hp > 40 && e > 2 && e < 14, [q.mode, q.hp, e]);
+  const x0 = q.x,
+   z0 = q.z;
+  step(60, {my: 1});
+  say('and can walk', Math.hypot(q.x - x0, q.z - z0) > 0.8, Math.hypot(q.x - x0, q.z - z0));
+  return out;
+ });
+ for (const [n, ok, x] of r) if (!ok) throw Error(n + ' ' + JSON.stringify(x));
+ console.log(r.length + ' checks');
+ // the button on a controller: X repairs, and nobody changes seats or gets out by it
+ const pad = await p.evaluate(async () => {
+  const {P, TR} = rig,
+   hold = {};
+  navigator.getGamepads = () =>
+   [0, 1].map(index => ({
+    index,
+    connected: true,
+    axes: [0, 0, 0, 0],
+    buttons: [...Array(17)].map((_, i) => ({pressed: !!(index && hold[i]), value: +!!(index && hold[i])}))
+   }));
+  rig.start(0);
+  TR.parts.glass = 30;
+  rig.bag.scrap = 2;
+  const run = n => {
+   for (let i = 0; i < n; i++) {
+    rig.G.spawnT = rig.G.raidT = 9999;
+    rig.pose(9000 + i * 17, 1 / 60);
+    rig.tick(
+     1 / 60,
+     P.map(q => (q.on ? rig.read(q.src, 1 / 60) : rig.none()))
+    );
+   }
+  };
+  run(10);
+  hold[2] = true;
+  run(260);
+  return [TR.parts.glass, P[1].mode, P[1].seat, P[1].src];
+ });
+ if (!(pad[0] >= 59 && pad[1] === 'seat' && pad[2] === 1)) throw Error('controller ' + JSON.stringify(pad));
+});

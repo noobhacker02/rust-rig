@@ -12,7 +12,7 @@ const ROWS = [
  ['City', 1010, 1660]
 ];
 // g garage, r raiders, p petrol, l landmark
-const MARKS = [
+export const MARKS = [
  [-300, "Dusty's garage", 'g'],
  [-120, 'Raiders', 'r'],
  [60, 'Motorway', 'l'],

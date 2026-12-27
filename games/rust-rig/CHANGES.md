@@ -4,6 +4,12 @@ Newest on top, in plain words. Pictures are in `pictures/`.
 
 ## 27 Dec
 
+**The front passenger has work.** While somebody else drives they hold the winch button (X, R on the keyboard) and tape the cracked windscreen, patch the engine through the dashboard, beat the door straight or put an engine fire out. It costs one scrap (a fire costs nothing) and holds less well than a repair from outside.
+
+![Taping the windscreen and putting out a fire, seen by both and by the passenger alone](pictures/2026-12-27-passenger.jpg)
+
+**Whoever died is back at the next stop.** The picture says where they wait and how far it is: petrol station, ranger, cabin, garages, inn and so on. As soon as the friends stop there they walk up to the truck. Before, it could take 745 m of road.
+
 **Being hit.** You see where it came from: head, trunk and gun swing away from the blow and back again, in your own view and for your friends. Before, there was only a red edge. Shots now show on the part they hit: an arm drops, a leg buckles, a head snaps back.
 
 **Infected stumble** when they are shot in the leg at a run, trip over a body or miss a kerb: they lunge forward, throw their arms out and catch themselves.

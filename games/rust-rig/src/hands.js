@@ -247,7 +247,7 @@ export function atHand(p, ob) {
 /** before everything else: nothing stays in the air when somebody is grabbed, falls, sits down or leaves */
 export function restHands(p) {
  const H = p.H;
- if (!H || (p.on && p.mode === 'foot' && !p.gr)) return;
+ if (!H || (p.on && !p.gr && (p.mode === 'foot' || (H.work?.cab && p.mode === 'seat' && p.seat === 1)))) return;
  endClip(H);
  H.work = H.pick = null;
  for (const k in H.tools) if (H.tools[k]) H.tools[k].visible = false;
@@ -419,6 +419,24 @@ const WORK = {
   h0.copy(S).addScaledVector(R, -0.22).addScaledVector(UP, -0.12).addScaledVector(F, -0.05);
   hand(p, 0, h0, elbow(E, -0.3, -0.6, -0.5).add(h0), A.copy(UP).addScaledVector(R, 0.3), 1);
  },
+ /** tape over a crack: the left holds the end, the right pulls the strip across and presses it down */
+ tape(p, t) {
+  const u = (t / 1.05) % 1,
+   n = Math.floor(t / 1.05) % 3,
+   k = u < 0.62 ? smooth(0.04, 0.62, u) : 1 - smooth(0.7, 1, u),
+   off = u > 0.62 ? sin(((u - 0.62) / 0.38) * PI) * 0.07 : 0,
+   y = [0.05, -0.05, 0][n],
+   sl = [0.05, -0.07, 0.1][n];
+  h1.copy(S).addScaledVector(R, -0.16).addScaledVector(UP, y).addScaledVector(F, -0.05);
+  hand(p, 0, h1, elbow(E, -0.3, -0.62, -0.5).add(h1), A.copy(UP).addScaledVector(R, 0.4), 1);
+  h0
+   .copy(S)
+   .addScaledVector(R, lerp(-0.08, 0.2, k))
+   .addScaledVector(UP, y + sl * k)
+   .addScaledVector(F, -0.05 - off);
+  hand(p, 1, h0, elbow(E, 0.3, -0.62, -0.5).add(h0), A.copy(UP).addScaledVector(R, -0.3), off > 0.02 ? 0.4 : 1);
+  if (u < 0.66) line(p, A.copy(h1).addScaledVector(F, 0.035), B.copy(h0).addScaledVector(F, 0.035), 5);
+ },
  /** a lamp, a pane, a fuse: fingers turn it in */
  twist(p, t) {
   const u = (t / 0.7) % 1,
@@ -555,6 +573,36 @@ function moved(p, g, P, Q, arm) {
 const box = {p: null, q: null},
  P1 = v3(),
  Q1 = new V.Quaternion();
+/** the front passenger at work in the cab, every step while the button is held. at = place in the truck's own axes */
+export function seatWork(p, j, done) {
+ const H = state(p);
+ if (!H.work || H.work.k !== j.k) H.work = {k: j.k, how: j.how, s: v3(), t: 0, on: 0, w: 0, has: false, cab: v3().set(...j.at)};
+ H.work.done = done;
+ H.work.on = 0.13;
+}
+/** the hands of whoever does that. Gives back how far they are up, 0 = nothing to do */
+export function seatHands(p, d) {
+ const H = state(p),
+  W = H.work;
+ for (const k in H.tools) if (H.tools[k]) H.tools[k].visible = false;
+ if (H.line) H.line.visible = false;
+ if (!W?.cab) return 0;
+ W.t += d;
+ W.on -= d;
+ W.w = clamp(W.w + (W.on > 0 ? d : -d) * 5, 0, 1);
+ if (W.on <= 0 && W.w <= 0) {
+  H.work = null;
+  return 0;
+ }
+ TR.toWorld(W.cab, S);
+ F.copy(S).sub(p.cam.position).setY(0).normalize();
+ R.set(-F.z, 0, F.x);
+ // they come up from the lap and go back there
+ const w = smooth(0, 1, W.w);
+ S.addScaledVector(UP, -0.5 * (1 - w)).addScaledVector(F, -0.25 * (1 - w));
+ WORK[W.how](p, W.t, d);
+ return w;
+}
 /** after the hands have their usual place. Gives back 2 both hands are busy, 1 only the left, 0 nothing */
 export function poseHands(p, d) {
  const H = state(p),

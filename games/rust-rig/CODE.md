@@ -35,6 +35,8 @@
 | `hands.js` | What hands do: reach, close, lift, and a movement and a tool for every repair. Only looks, the rules are in `players.js` and `gear.js` |
 | `board.js` | How climbing into the truck and out of it looks |
 | `leaves.js` | Doors of houses: hinges, pushing, kicking, slamming. `doors.js` does the same for the truck and the cars |
+| `inside.js` | What the front passenger can repair without getting out |
+| `back.js` | Whoever died waits at the next place where the friends stop |
 | `join.js` | Somebody joins while the others already play |
 | `bench.js` | "Test this computer": how long one picture takes at each level |
 

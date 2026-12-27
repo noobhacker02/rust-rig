@@ -18,6 +18,7 @@ Then from `games/rust-rig`. Each run takes about a minute.
 | `node test/limbs.cjs` | Measures hands, arms, legs and heads in walls, in the ground and in each other: every gun and carried thing, on foot and in every seat. With numbers (`4 3 40` = players, stage, seconds) it measures everybody during a piece of the trip |
 | `node test/jumps.cjs` | How far a hand, a foot or a head jumps from one picture to the next, for everybody and every change of state. Numbers as above |
 | `node test/give.cjs` | Handing something to a friend: offered only to free hands in reach, goes over once, can be put down |
+| `node test/friends.cjs` | The front passenger repairs from inside, also with the real button of a controller; whoever died is back at the next stop, not earlier and not while driving past |
 | `node test/hit.cjs` | Being hit: from four sides the head swings away and comes back, a leg hit makes a runner stumble, damage stays the same |
 | `node test/hands.cjs` | Picking up and every repair seen from the eye: no jump, no arm longer than an arm, no forearm from the front. With a job (`wheel`, `can`, `gen` ...) only that one |
 | `node test/bench.cjs` | "Test this computer" picks the right level for four made up computers and really draws the city |

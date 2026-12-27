@@ -44,7 +44,8 @@ import {hurtM, freeM, noise, knockM} from './monsters.js';
 import {smash} from './breaks.js';
 import {yardHere} from './yard.js';
 import {boardStart, boardPose} from './board.js';
-import {lendHands, working, reaching, bendFor, poseHands, grabHands, thrust, upFrom, flowHands, handsReset, restHands, atHand} from './hands.js';
+import {lendHands, working, reaching, bendFor, poseHands, grabHands, thrust, upFrom, flowHands, handsReset, restHands, atHand, seatHands} from './hands.js';
+import {stepInside} from './inside.js';
 import {
  support,
  block,
@@ -2682,6 +2683,7 @@ export function stepPlayer(p, d, act) {
  p.kick = max(0, p.kick - d * 3.2);
  p.sc = max(0, p.sc - d * 0.9);
  p.show = 0;
+ p.job = false;
  p.ms = '';
  p.calm -= d;
  if (p.ht > 9 && p.hp < (p.wear.c === 3 ? 70 : 55) && p.hp > 0 && p.mode !== 'dead' && p.mode !== 'down' && !p.gr) p.hp += 1.6 * d;
@@ -2697,7 +2699,7 @@ export function stepPlayer(p, d, act) {
  if (p.mode === 'dead') {
   p.x = TR.p.x;
   p.z = TR.p.z;
-  p.ms = 'You are gone. You come back at the next stop';
+  p.ms = G.goneText(p);
   fin(p);
   return;
  }
@@ -2755,6 +2757,7 @@ export function stepPlayer(p, d, act) {
   }
   if (p.bleed <= 0) {
    p.mode = 'dead';
+   G.gone(p);
    G.onDead?.(p);
   }
   fin(p);
@@ -2887,8 +2890,11 @@ export function stepPlayer(p, d, act) {
    }
   }
   if (s === 1) {
-   TR.search.yaw = p.look;
-   TR.search.pitch = p.lookP;
+   const busy = stepInside(p, q, d);
+   if (!busy) {
+    TR.search.yaw = p.look;
+    TR.search.pitch = p.lookP;
+   }
    TR.search.on = TR.lights && TR.batt > 0;
   }
   if (s < 2) {
@@ -4352,9 +4358,17 @@ export function posePlayer(p, n, d) {
     a.lean += 0.2;
     a.pedal = true;
     if (!g) driverHands(p, TR.g.matrixWorld, hL, hR, -0.5, 1.44, -0.6);
-   } else a.knees = true;
+   } else {
+    a.knees = true;
+    const w = g ? 0 : seatHands(p, d);
+    if (w > 0.02) {
+     a.handL = TR.toLocal(hL, hL);
+     a.handR = TR.toLocal(hR, hR);
+     a.lean += 0.24 * w;
+    }
+   }
    b.anim(a);
-   if (!g) sitBody(p, s === 0);
+   if (!g) sitBody(p, s === 0 || !!p.H?.work?.cab);
   }
  } else if (p.mode === 'move' && p.dir) {
   boardPose(p, d, gy, BOARD);

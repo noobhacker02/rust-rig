@@ -91,6 +91,7 @@ import {torchGlare, hz, RA, stepRaiders, poolRaiders, clearRaiders, spawnRaider,
 import * as World from './world.js';
 import {scare} from './lies.js';
 import {dropIn, noRoom} from './join.js';
+import {stepBack} from './back.js';
 import {startYard, endYard, stepYard, goal} from './yard.js';
 import {beginIntro, stepIntro, end as endIntro, cam as filmCam} from './intro.js';
 import {S} from './sound.js';
@@ -756,6 +757,8 @@ export function tick(raw, inputs) {
   stepCars(d);
   if (!calm) for (const m of M) stepM(m, d);
   stepStory(d);
+  if (!G.yard && !G.over) stepBack(d);
+
   if (!calm) stepChase(d, CTX);
   stepShards(d);
   stepThrown(d);
@@ -939,7 +942,8 @@ function hud() {
   const c = v.children,
    // a dead friend looks on in this picture: health and petrol still belong to somebody alive
    up = ps.filter(q => q.mode !== 'dead'),
-   p = up.find(q => q.ms) || up[0] || ps[0],
+   /* the front seats share this picture: whoever has work there is told before the driver is told how to get out */
+   p = up.find(q => q.job) || up.find(q => q.ms) || up[0] || ps[0],
    told = p.ms ? p : ps.find(q => q.ms) || p,
    fmt = keyed;
   const set = (e, t) => {
@@ -1837,6 +1841,8 @@ if (location.hash.startsWith('#debug')) {
   poseM,
   bindM,
   none,
+  read,
+  resetTruck,
   live,
   ground,
   roadX,
