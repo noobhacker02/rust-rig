@@ -2,7 +2,7 @@
 // Shapes are smooth-blended capsules meshed once per kind (surface nets), then shared by every instance.
 import {V, G, sin, cos, atan2, hypot, min, max, abs, PI, sqrt, floor, exp, clamp, lerp, smooth, ease, wrap, vn, rng} from './core.js';
 import {scene, U} from './look.js';
-import {ground, near} from './world.js';
+import {ground, near, segHit} from './world.js';
 import {hatMesh, gearMesh} from './hats.js';
 const v3 = (x = 0, y = 0, z = 0) => new V.Vector3(x, y, z),
  lin = h => {
@@ -3262,6 +3262,7 @@ const l = Array.from({length: 17}, () => v3()),
  t5 = v3(),
  t6 = v3(),
  wv = v3(),
+ hv = v3(),
  RS = v3();
 // two bones: middle joint bends towards `po`; the end is pulled back when out of reach
 function ik(A, M, E, L1, L2, po, hinge, leg) {
@@ -3985,7 +3986,10 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
     let gr = 0;
     if (!mt && !fly) {
      wv.set(x, 0, z - fl * 0.5).applyMatrix4(W);
-     gr = clamp(ground(wv.x, wv.z) - a.y, -0.42, 0.42);
+     gr = ground(wv.x, wv.z);
+     // on a steep slope the ankle can be deeper in than the middle of the foot
+     wv.set(x, 0, z).applyMatrix4(W);
+     gr = clamp(max(gr, ground(wv.x, wv.z) - 0.05) - a.y, -0.42 * k0, 0.42 * k0);
     }
     i ? (g1 = gr) : (g0 = gr);
     const pp = atan2(h - th, fl),
@@ -4290,11 +4294,29 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
    }
    E.z += flF * 0.12;
    E.y += abs(flF) * 0.1;
+   if (!mt && !T) shy(Sp, E);
    armIK(i, Sp, l[si + 1], E, t3, HL[i]);
    set(7, l[si + 1], E, sw0, K.arm[2], K.arm[2]);
    o.pr[i] = clamp(pv, -0.4, 1.25);
    o.fx[i] = fl;
   }
+ }
+ // a hand stops in front of a wall, the elbow bends for it
+ function shy(Sp, E) {
+  wv.copy(Sp).applyMatrix4(W);
+  hv.copy(E).applyMatrix4(W);
+  const L = hypot(hv.x - wv.x, hv.z - wv.z);
+  if (L < 0.05) return;
+  const k = 1 + 0.07 / L,
+   bx = wv.x + (hv.x - wv.x) * k,
+   bz = wv.z + (hv.z - wv.z) * k;
+  let f = 1;
+  near(min(wv.z, bz), max(wv.z, bz), c => {
+   if (!c.box || (c.top ?? 1e9) < min(hv.y, wv.y - 0.1)) return;
+   const u = segHit(wv.x, wv.z, bx, bz, c);
+   if (u) f = min(f, u);
+  });
+  if (f < 1) E.lerpVectors(Sp, E, max(0.2, f * k - 0.07 / L));
  }
  function crawlPose(a, ph, amp, cr, reach, mt, t, hy, hp, hr, lean, flF, flR, breath, dt) {
   let formed = false; // on the hands, legs trailing; crawlers climb high on the elbows, a wounded person stays flat
@@ -4363,6 +4385,7 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
      pv = -1.25;
     }
    }
+   if (!mt && !T) shy(Sp, E);
    if (!formed) {
     form(l);
     /* legs are not placed yet */ CP_[3].on = CP_[4].on = CP_[5].on = CP_[6].on = false;
@@ -4706,6 +4729,9 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
   ragStart,
   ragStep,
   riseStart,
+  /** 1..0 while it gets up from where it lay */ get rise() {
+   return rise;
+  },
   pin,
   flush,
   height: K.H,

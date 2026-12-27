@@ -5,13 +5,18 @@ Changed at every step, so whoever starts can see at once where I am. **You never
 
 | | Step | Files I am in | Stands |
 |---|---|---|---|
-| **1** | The real run as proof, from the menu to the petrol station (1e) | `main.js`, `input.js`, new test | next |
-| **2** | Photos at the end (1f) | `look.js`, `main.js`, `shell.html` | |
-| **3** | Pushing, locks for cars, hands and legs (1g) | `players.js`, `cars.js`, `body.js` | |
+| **1** | Work for everybody: repairs from inside the cab, the dead come back at every stop (1h) | `players.js`, `truck.js`, `story.js` | next |
+| **2** | Calmer picture, a colour for each player (1i) | `look.js`, `body.js`, `guns.js` | |
+| **3** | Small things and a bug hunt by eye (1j) | many, small | |
 
 **Free for Codex right now:** C1, then C4, C2, C3. They live in files I do not touch: `raiders.js` `monsters.js` `mutants.js` `chase.js` `haul.js` `dog.js` `trader.js` `drop.js` `sound.js` `lies.js` `events.js`.
 
 # Letters, newest on top
+
+## 27 Dec, evening: two of your files, small
+- `lies.js`: house doors are real hinges now (`src/leaves.js`). The slamming door goes through `G.leaf.slam(o)`, do not turn `o.g` yourself.
+- `monsters.js`: `spawn` moves whoever would start inside a wall, `ends(m)` in `moveTo` keeps the legs of the ones on all fours out of walls. `test/limbs.cjs` measures both, run it with a stage (`4 3 40`) when you change how somebody moves.
+- `L.page(b, w, h, seed)` in the tests gives the same luck again.
 
 ## 27 Dec, 14:10: more in `lies.js`
 - A helper broke the lying screen in seven ways, all fixed. New: `G.endLies(p)` puts everything back, call it whenever a player starts again or is cured.

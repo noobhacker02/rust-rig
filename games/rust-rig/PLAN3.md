@@ -38,7 +38,15 @@ Claude
 - [x] 1d. **Join at any time**: on the road, on foot, in a car, in the yard, from the pause screen (`src/join.js`, `test/join.cjs`)
 - [x] 1e. (done 27 Dec: `test/first.cjs`) **A real run as proof:** from the menu through film, yard and gate to the petrol station with one and with four pretend controllers. Red when somebody gets stuck or it takes too long
 - [x] 1f. (done 27 Dec: `src/photos.js`, `test/photos.cjs`) **Photos of the best moments** (a scare, a crash, somebody left behind), hung up on the end screen with a line each. Taken from the picture that was drawn anyway, read back only at the end
-- [ ] 1g. People push loose things and doors. Cars can be locked like the truck (today a raider opens them at the first pull). Hands, arms and legs never pass through things: a test that measures it
+- [x] 1g. People push loose things and doors. Cars can be locked like the truck (today a raider opens them at the first pull). Hands, arms and legs never pass through things: a test that measures it. Done 27 Dec (`test/doors.cjs`, `test/limbs.cjs`). Open: dead bodies and ragdolls still go through each other a little
+- [ ] 1k. **Everything moves fluidly** (the owner, 27 Dec evening: picking up, fixing, grabbing, infected running, everything, in depth). Comes before 1h. In this order, each with a before and after strip of pictures:
+  1. A test that measures jumps: how far a hand, foot, head or hip moves from one picture to the next against what is possible, for every change of state
+  2. One blend for all bodies: whoever changes what they do flows from the old posture into the new one, nothing snaps
+  3. Infected running: weight, push off, arms that lag behind, leaning into bends, stumbling, starting and stopping, each kind their own
+  4. Hands: reach for the thing, close, lift it with weight, put it down, hand it over. In your own view and seen by friends
+  5. Fixing: tools in the hand, every kind of repair its own movement, both hands at the spot
+  6. Grabs: a lunge before, a struggle that answers to the button, a push off or a bite at the end
+  7. The rest: reloading and changing guns, getting in and out, climbing, being hit, getting up, raiders, dog, doors
 - [ ] 1h. **Everybody has something to do:** the front passenger can repair from inside, the dead come back at every stop, not only after up to 745 m of road
 - [ ] 1i. Calmer picture: less grain on ground, wood and walls, round moon, ammo number off the gun, a colour for each player. The scarf stays visible in the cab (today it is hidden with the rucksack and the neck is bare)
 - [ ] 1j. Small things: the car in the first film picture seems to float, the lantern at the forest cabin is a flat bright box, two climbs that fail (at 29.6, 289 and 34.3, -159.4). Bug hunt by eye through climbing, carrying, throwing, garage menu, end screen, being dragged and healed

@@ -243,6 +243,27 @@ export const rect = (x0, z0, x1, z1, o = {}) =>
   min(z0, z1),
   max(z0, z1)
  );
+/** two big buildings with a slit between them that nobody fits through: closed, or the infected squeeze in half inside both walls */
+export function closeSlits(wide = 0.85) {
+ const big = new Set();
+ for (const a of BK.values()) for (const c of a) if (c.box && c.tall && !((c.top ?? 1e9) < 1e6) && min(c.x1 - c.x0, c.z1 - c.z0) > 3) big.add(c);
+ const L = [...big],
+  out = [];
+ for (let i = 0; i < L.length; i++)
+  for (let j = i + 1; j < L.length; j++) {
+   const a = L[i],
+    b = L[j],
+    x0 = max(a.x0, b.x0),
+    x1 = min(a.x1, b.x1),
+    z0 = max(a.z0, b.z0),
+    z1 = min(a.z1, b.z1);
+   // side by side along z, or along x
+   if (x1 - x0 > 1 && z0 - z1 > 0.02 && z0 - z1 < wide) out.push([x0, z1, x1, z0]);
+   else if (z1 - z0 > 1 && x0 - x1 > 0.02 && x0 - x1 < wide) out.push([x1, z0, x0, z1]);
+  }
+ for (const q of out) rect(...q);
+ return out;
+}
 export function near(z0, z1, f) {
  stamp++;
  for (let k = cell(min(z0, z1)); k <= cell(max(z0, z1)); k++) {

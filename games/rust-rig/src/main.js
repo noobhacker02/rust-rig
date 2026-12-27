@@ -106,6 +106,7 @@ scene.add(root);
 poolInit();
 dogInit();
 poolRaiders();
+G.slits = World.closeSlits();
 itemsInit();
 notesInit();
 for (const f of FIRES) f.home = 1;

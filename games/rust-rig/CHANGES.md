@@ -10,6 +10,10 @@ Newest on top, in plain words. Pictures are in `pictures/`.
 
 **Cars can be locked** like the truck. Raiders then have to beat the door in, which takes them about 6 seconds longer.
 
+**Arms and legs stay out of walls.** Hands stop at a wall and the elbow bends, feet stand on steep slopes instead of in them, the ones on all fours keep their legs out of walls. Nobody starts inside a building any more, and slits between city houses that only half a body fits into are closed. When something grabs you its feet stay on the ground and the knees bend.
+
+![Grabbed, seen by both](pictures/2026-12-27-grab.jpg)
+
 **Fixed:** some doors looked open and were shut, a vending machine stood in front of a door, two doors led into a wall (they are nailed shut now).
 
 **Photos on the end screen.** The game takes pictures of the best moments by itself: somebody grabbed, a crash, a friend on the ground, somebody left behind, things only one of you saw. The three best hang on the end screen with a line under each.

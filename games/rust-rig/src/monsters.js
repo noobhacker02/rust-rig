@@ -51,6 +51,22 @@ export const poolInit = () => {
   });
  chunkPool();
 };
+// the ones on all fours need more room than their middle
+const LONG = {crawler: 0.95, stray: 0.8, roofer: 0.9},
+ BACK = {crawler: 0.75, roofer: 0.55, stray: 0.5},
+ tail = {x: 0, z: 0};
+/** the legs of those on all fours trail behind the middle and may not hang in a wall either */
+function ends(m) {
+ const l = BACK[m.t];
+ if (!l) return;
+ const x = (tail.x = m.x + sin(m.yaw) * l),
+  z = (tail.z = m.z + cos(m.yaw) * l),
+  w = collide(tail, 0.26);
+ if (w) {
+  m.x += (tail.x - x) * 0.6;
+  m.z += (tail.z - z) * 0.6;
+ }
+}
 export function spawn(t, x, z, yaw = 0, s = 'idle', o = {}) {
  const m = {
   t,
@@ -84,6 +100,8 @@ export function spawn(t, x, z, yaw = 0, s = 'idle', o = {}) {
   reach: 0,
   ...o
  };
+ // nobody starts inside a wall or a car. The digger is under everything anyway
+ if (t !== 'digger' && s !== 'rag') for (let i = 0; i < 6 && collide(m, LONG[t] || TY[t].r + 0.12); i++);
  M.push(m);
  return m;
 }
@@ -404,6 +422,7 @@ export function moveTo(m, g, v, d) {
  m.x += dx * v * d;
  m.z += dz * v * d;
  const w = collide(m, TY[m.t].r);
+ ends(m);
  if (w?.brk && (HULK(m) || (w.brk.kind === 'pane' && m.s === 'hunt'))) smash(w.brk, dx * 4, dz * 4, HULK(m) ? 3 : 1);
  m.yaw += wrap(atan2(-dx, -dz) - m.yaw) * ease(8, d);
  const real = hypot(m.x - ox, m.z - oz);
@@ -1097,6 +1116,10 @@ function pose(m, d) {
  }
  m.ph += m.spd * d * TY[m.t].ph;
  const idle = m.s === 'idle' || m.spd < 0.1;
+ // close in front of a wall they straighten up instead of leaning their head into it
+ tail.x = m.x - sin(m.yaw) * 0.5;
+ tail.z = m.z - cos(m.yaw) * 0.5;
+ m.up_ = lerp(m.up_ || 0, collide(tail, 0.2) ? 1 : 0, ease(14, d));
  m.b.anim({
   x: m.x,
   y: ground(m.x, m.z) + (inside(m.x, m.z) ? 0.05 : 0) + (m.yc || 0),
@@ -1107,7 +1130,7 @@ function pose(m, d) {
   reach: m.reach,
   jaw: m.jaw,
   crawl: m.t === 'crawler',
-  lean: m.t === 'caller' ? -0.12 * m.sw : m.t === 'lantern' ? 0.16 : m.t === 'runner' ? (idle ? 0.18 : 0.32) : HULK(m) ? 0.25 : 0.05,
+  lean: (m.t === 'caller' ? -0.12 * m.sw : m.t === 'lantern' ? 0.16 : m.t === 'runner' ? (idle ? 0.18 : 0.32) : HULK(m) ? 0.25 : 0.05) * (1 - m.up_),
   headRoll: idle ? 0 : 0.18 * sin(m.ph * 1.3),
   headYaw: 0,
   twist: idle ? 0 : 0.14 * sin(m.ph)
@@ -1199,13 +1222,45 @@ function poseGrab(m, d) {
   hB.set(p.x - sin(a) * 0.12 + cos(a) * 0.2, c.y - 0.3, p.z - cos(a) * 0.12 - sin(a) * 0.2);
   b.anim({x: m.x, y: ground(m.x, m.z), z: m.z, yaw: m.yaw, lean: 0.3, handL: hB, handR: hA, jaw: 0.7 + 0.3 * sin(G.t * 21), headRoll: 0.2 * sin(G.t * 15)});
  }
- snap(b, v2);
+ snap(b, v2, true);
 }
-export const snap = (b, h) => {
+/** moves the whole body so that the head is at h. With feet: those stay on the ground and the knees bend for it */
+export const snap = (b, h, feet) => {
  v1.subVectors(h, b.p[2]);
  for (const q of b.p) q.add(v1);
+ if (feet)
+  for (const [i, t] of [
+   [9, 15],
+   [12, 16]
+  ]) {
+   const hip = b.p[i],
+    kn = b.p[i + 1],
+    an = b.p[i + 2],
+    A = hip.distanceTo(kn),
+    B = kn.distanceTo(an),
+    y = an.y;
+   sn1.subVectors(kn, hip);
+   an.y -= v1.y;
+   // not further than the leg is long
+   sn2.subVectors(an, hip);
+   const l = min(max(sn2.length(), abs(A - B) + 0.02), (A + B) * 0.995);
+   sn2.normalize();
+   an.copy(hip).addScaledVector(sn2, l);
+   b.p[t].y += an.y - y;
+   // the knee keeps pointing where it pointed
+   sn1.addScaledVector(sn2, -sn1.dot(sn2));
+   if (sn1.lengthSq() < 1e-5) sn1.set(b.p[t].x - an.x, 0, b.p[t].z - an.z);
+   sn1.normalize();
+   const c = (A * A + l * l - B * B) / (2 * l);
+   kn
+    .copy(hip)
+    .addScaledVector(sn2, c)
+    .addScaledVector(sn1, Math.sqrt(max(0, A * A - c * c)));
+  }
  b.flush();
 };
+const sn1 = new V.Vector3(),
+ sn2 = new V.Vector3();
 
 const Y_ = m => TY[m.t],
  earth = (m, k) =>
