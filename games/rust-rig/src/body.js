@@ -4431,10 +4431,16 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
    gG.set(lerp(Sp.x, e.x, 0.75), e.y - 0.1, lerp(Sp.z, e.z, 0.75)).addScaledVector(gD, 0.47);
    t2.copy(Sp).lerp(l[3], 0.35);
    t2.y -= 0.28;
-   t2.addScaledVector(t3.set(-sin(aY) * 0.3, 0, -cos(aY) * 0.3), 1);
+   t2.addScaledVector(t3.set(-sin(aY) * 0.34, 0, -cos(aY) * 0.34), 1);
    gG.lerp(t2, max(low, rk * 0.55));
   }
   gG.addScaledVector(gD, -rec * (long ? 0.045 : 0.05) - (a.pull || 0));
+  if (long && rk > 0) {
+   // while it is loaded the end of the stock stays in front of the chest, else it comes out at the back
+   t2.copy(gG).addScaledVector(gD, -0.33).sub(l[1]);
+   const f = -sin(aY) * t2.x - cos(aY) * t2.z;
+   if (f < 0.15) gG.add(t3.set(-sin(aY), 0, -cos(aY)).multiplyScalar((0.15 - f) * rk));
+  }
   if (a.rack) toRack(a.rack);
   onGun(1, gG, holdOf(a, 1), t1);
   t2.copy(t1);
@@ -4476,6 +4482,14 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
   gun.on = true;
   gun.two = a.hold2 && a.tool.two > 0.03 && !(a.rack?.k > 0.12);
   gL.copy(gG).addScaledVector(gD, -(a.hold2 || 0));
+  // somebody who looks at the ground: the hands stay in front of the belly
+  t3.set(-sin(aY), 0, -cos(aY));
+  const near = min(t2.subVectors(gL, l[0]).dot(t3), t2.subVectors(gG, l[0]).dot(t3) + 0.06),
+   room = 0.3 * (1 - (a.rack?.k || 0));
+  if (near < room) {
+   gG.addScaledVector(t3, room - near);
+   gL.addScaledVector(t3, room - near);
+  }
   for (const i of [0, 1]) {
    // knuckles away from the shoulder, across the handle
    t2.subVectors(i ? gG : gL, l[3 + i * 3]);

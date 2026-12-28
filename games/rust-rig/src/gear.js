@@ -21,7 +21,7 @@ const {ground, collide, inside, LAMPS, lamp} = World,
 // ---- weapons ----
 export const WPN = {
  sawn: {n: 'Double barrel', two: 1, a: 'shells', mag: 2, dmg: 130, cone: 0.21, rng: 18, rate: 0.5, rel: 1.6, kick: 1, loud: 62, pel: 6},
- shotgun: {n: 'Pump shotgun', a: 'shells', mag: 5, dmg: 135, cone: 0.18, rng: 21, rate: 0.8, rel: 2.3, kick: 1, loud: 64, pel: 6, two: 1},
+ shotgun: {n: 'Pump shotgun', a: 'shells', mag: 5, dmg: 135, cone: 0.18, rng: 21, rate: 0.8, rel: 2.3, one: 0.42, kick: 1, loud: 64, pel: 6, two: 1},
  pistol: {n: 'Pistol', a: 'bullets', mag: 10, dmg: 38, cone: 0.07, rng: 34, rate: 0.2, rel: 1.3, kick: 0.42, loud: 44},
  revolver: {n: 'Revolver', a: 'bullets', mag: 6, dmg: 82, cone: 0.06, rng: 36, rate: 0.42, rel: 2, kick: 0.75, loud: 52},
  smg: {n: 'Submachine gun', a: 'bullets', mag: 28, dmg: 22, cone: 0.09, rng: 27, rate: 0.085, rel: 1.9, kick: 0.24, loud: 48, auto: 1, two: 1},
@@ -94,7 +94,7 @@ export const WPN = {
   a: 'scrap',
   per: 6,
   mag: 24,
-  dmg: 13,
+  dmg: 8,
   cone: 0.07,
   rng: 17,
   rate: 0.13,
@@ -118,7 +118,8 @@ export const WPN = {
   kick: 0.6,
   loud: 58,
   two: 1,
-  d: 'Filled one round at a time. Fire breaks it off'
+  thru: 1,
+  d: 'Goes through one and hits the next. Filled round by round, fire breaks it off'
  },
  wrench: {n: 'Wrench', melee: 1, dmg: 55, rng: 2, rate: 0.5},
  bat: {n: 'Bat', melee: 1, dmg: 66, rng: 2.2, rate: 0.58},
@@ -129,6 +130,74 @@ export const curGun = p =>
  p.mode === 'seat' && p.seat === 2 && TR.up?.mount ? mount : p.mode === 'car' && p.car?.gun && p.cs === p.car.gunSeat ? p.car.gun : p.guns[p.gi] || p.guns[0];
 export const magOf = g => floor((WPN[g.id].mag || 0) * (1 + 0.25 * g.lv)),
  dmgOf = g => WPN[g.id].dmg * (1 + 0.25 * g.lv);
+/** how many rounds p has for this gun. per: one piece makes so many, and only out of the own bag, so that nobody shoots the repairs away */
+export const rounds = (p, w) => (w.per ? mine(p, w.a) * w.per : have(p, w.a));
+/** how many rounds go in now */
+export function goesIn(p, g) {
+ const w = WPN[g.id],
+  n = magOf(g) - g.n;
+ return w.per ? min(floor(n / w.per), mine(p, w.a)) * w.per : min(n, floor(have(p, w.a)));
+}
+/** n rounds go in, and out of the bag */
+export function fill(p, g, n) {
+ const w = WPN[g.id];
+ if (w.per) p.bag[w.a] -= n / w.per;
+ else if (!use(p, w.a, n)) return false;
+ g.n += n;
+ return true;
+}
+// guns that are filled round by round (one: seconds for each). a to b: the same movement again for each, c: where the last one ends, t: from there the hand goes back
+const ONE = {shotgun: {a: 0.13, b: 0.39, c: 0.29, t: 0.81}, turner: {a: 0.14, b: 0.5, c: 0.4, t: 0.7}},
+ IN = 0.3,
+ OUT = 0.45,
+ BRK = 0.2;
+/** starts to reload */
+export function reload(p, g) {
+ const w = WPN[g.id];
+ p.relD = p.relB = p.fq = 0;
+ p.relN = w.one ? goesIn(p, g) : 0;
+ p.rel = p.relT = w.one ? IN + p.relN * w.one + OUT : w.rel;
+ S.reload(g.id, p.relN);
+}
+/** how far a reload is, 0 to 1 the way the pictures in guns.js count. -1: none */
+export function relK(p) {
+ if (!(p.rel > 0)) return -1;
+ const g = curGun(p),
+  w = WPN[g.id],
+  R = w.one && ONE[g.id];
+ if (!R) return clamp(1 - p.rel / (w.rel || 1), 0, 1);
+ if (p.relB) return (p.relB * p.rel) / BRK;
+ const e = p.relT - p.rel - IN,
+  i = floor(e / w.one),
+  f = e / w.one - i;
+ if (e < 0) return (R.a * (e + IN)) / IN;
+ if (i < p.relN) return R.a + ((i < p.relN - 1 ? R.b : R.c) - R.a) * f;
+ return clamp(R.t + ((1 - R.t) * (e - p.relN * w.one)) / OUT, 0, 1);
+}
+/** fire while it is filled round by round: the hand goes back, then it shoots with what is in it */
+export function breakOff(p) {
+ const g = curGun(p),
+  k = relK(p);
+ if (!WPN[g.id].one || g.n < 1 || p.relB || k > ONE[g.id].t) return;
+ p.relB = max(0.01, k);
+ p.rel = BRK;
+ p.fq = 1;
+}
+/** true: the gun is ready again */
+export function stepReload(p, d) {
+ const g = curGun(p),
+  w = WPN[g.id];
+ p.rel -= d;
+ if (w.one && !p.relB)
+  while (p.relD < p.relN && p.relT - p.rel - IN > (p.relD + 0.72) * w.one) {
+   p.relD++;
+   if (!fill(p, g, 1)) p.relN = p.relD;
+  }
+ if (p.rel > 0) return false;
+ if (!w.one && w.a) fill(p, g, goesIn(p, g));
+ S.noise(0.08, 1800, 0.3, 0, 'bandpass');
+ return true;
+}
 export const newGun = (id, n) => ({id, n: n ?? WPN[id].mag ?? 0, lv: 0}),
  starter = () => [newGun('sawn'), newGun('wrench')];
 export const gunCopy = (id, lod = 0) => gunMesh(id, lod);
@@ -179,7 +248,7 @@ export function giveGun(p, id, n, lv = 0) {
  if (same_ && !w.melee) {
   const k = n ?? floor(w.mag / 2);
   if (w.a === 'gas') same_.n = min(magOf(same_), same_.n + k);
-  else gain(p, w.a, k);
+  else gain(p, w.a, w.per ? floor(k / w.per) : k);
   same_.lv = max(same_.lv, lv);
   note(p, w.n + ': took the ammo');
   return;
@@ -236,7 +305,9 @@ export function pack(p) {
  for (const k of ['scrap', 'cloth', 'wire', 'powder', 'chem', 'part']) n += shift(b, BOX, BOXN, k, 999);
  for (const g of p.guns) {
   const a = WPN[g.id].a;
-  if (a && a !== 'gas') n += shift(BOX, b, z, a, min(Math.ceil((BOX[a] || 0) / near), max(0, AMMO[a] - mine(p, a))));
+  // the nailer eats scrap: some stays with you
+  if (WPN[g.id].per) shift(BOX, b, z, a, 4 - mine(p, a));
+  else if (a && a !== 'gas') n += shift(BOX, b, z, a, min(Math.ceil((BOX[a] || 0) / near), max(0, AMMO[a] - mine(p, a))));
  }
  for (const [k, m] of [
   ['bandage', 2],
@@ -1315,7 +1386,7 @@ function useIn(p, can) {
     o.isOpen = true;
     S.open?.(o.k);
     if (o.k === 'gunsafe') {
-     giveGun(p, o.gun || pick(['pistol', 'revolver', 'smg', 'rifle', 'shotgun', 'sniper', 'crossbow', 'flaregun', 'lmg', 'flamer']));
+     giveGun(p, o.gun || pick(['pistol', 'revolver', 'smg', 'rifle', 'shotgun', 'sniper', 'crossbow', 'flaregun', 'lmg', 'flamer', 'nailer', 'turner']));
      const n = p.nt;
      take(p, o.k, [n.replace('Took: ', '')]);
     } else take(p, o.k);

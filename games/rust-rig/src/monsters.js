@@ -418,6 +418,35 @@ export function knockM(m, vx, vy, vz, t) {
  m.rt = t * (HULK(m) ? 0.8 : 1);
  m.b.ragStart(vx, vy, vz);
 }
+const NAILS = new Set(['hunt', 'idle', 'stalk']);
+/** a nail hits: slower with every one, and the fourth holds its foot to the ground for a while. was: how long it stood still before the hit */
+export function nailM(m, was) {
+ if (m.s === 'dead' || m.s === 'off' || m.s === 'rag') return;
+ // nails do not stop anybody like a bullet does
+ m.wait = was;
+ S.clk(2600 + rnd() * 900, 0, 0.12 * S.at(m.x, m.z)[0]);
+ m.nk = (m.nk || 0) + 1;
+ m.nkT = 2;
+ if (m.nk < 4 || m.nail || HULK(m) || m.cl > 0 || !NAILS.has(m.s) || m.t === 'crawler' || BEAST(m) || m.t === 'digger' || m.t === 'roofer' || m.t === 'watcher')
+  return;
+ m.nail = {x: m.x, z: m.z, t: 2.5};
+ m.trip = 0;
+ m.stuck = 0;
+ S.metal(m.x, m.z, 0.5);
+ cry(m, 1);
+ m.jaw = 1;
+}
+function stepNail(m, d) {
+ if (m.nkT > 0 && (m.nkT -= d) <= 0) m.nk = 0;
+ const N = m.nail;
+ if (!N) return;
+ // something pushed it, or it lies down: the nail is out
+ if (!NAILS.has(m.s) || hypot(m.x - N.x, m.z - N.z) > 0.04 || (N.t -= d) <= 0) {
+  m.nail = null;
+  m.nk = 0;
+  if (N.t <= 0) (stumble(m, 1), burst(3, m.x, ground(m.x, m.z) + 0.05, m.z, 1.2, {s: 0.1, g: 0.5, l: 0.5, a: 0.4, r: 0.2, gn: 0.17, b: 0.13, up: 1.2}));
+ }
+}
 export function freeM(m, gone) {
  if (m.s === 'grab' || m.s === 'drag') {
   m.s = 'hunt';
@@ -446,6 +475,14 @@ const seesM = (p, m) => {
 export const watched = m => P.some(p => p.on && p.mode !== 'dead' && p.mode !== 'down' && seesM(p, m));
 export function moveTo(m, g, v, d) {
  if (!g) return 99;
+ if (m.nail) {
+  // it pulls, claws at the air and turns to you, but the foot stays
+  m.yaw += wrap(atan2(-(g.x - m.x), -(g.z - m.z)) + 0.22 * sin(G.t * 9 + m.x) - m.yaw) * ease(6, d);
+  m.spd = 0;
+  m.reach = 1;
+  m.jaw = 1;
+  return hypot(g.x - m.x, g.z - m.z);
+ }
  const to = route(m, g);
  let dx = to.x - m.x,
   dz = to.z - m.z,
@@ -488,6 +525,7 @@ export function moveTo(m, g, v, d) {
  dx = sin(m.hd) * l0;
  dz = cos(m.hd) * l0;
  m.dt_ = G.t;
+ if (m.nk > 0) v *= 1 - (HULK(m) ? min(0.35, m.nk * 0.07) : min(0.7, m.nk * 0.2));
  if (m.trip > 0) v *= 1 - 0.5 * m.tk * smooth(0, 0.3, m.trip);
  const ox = m.x,
   oz = m.z;
@@ -516,7 +554,9 @@ export function stepM(m, d) {
  }
  if (m.s === 'off') return;
  const Y = m.Y || TY[m.t];
+ stepNail(m, d);
  stepM1(m, d, Y);
+ if (m.nail) ((m.x = m.nail.x), (m.z = m.nail.z));
  if (m.b && !NOPUSH.has(m.s) && m.t !== 'digger')
   for (const p of G.P) {
    if (!p.on || p.mode !== 'foot' || p.gr) continue;
@@ -526,6 +566,13 @@ export function stepM(m, d) {
     r = Y.r + 0.6;
    if (e < r && abs((m.y ?? p.y ?? 0) - (p.y ?? 0)) < 1.6) {
     const k = e > 0.01 ? (r - e) / e : 0;
+    if (m.nail) {
+     // nailed down it does not give way, you do
+     p.x -= x * k;
+     p.z -= z * k;
+     collide(p, 0.33);
+     continue;
+    }
     m.x += e > 0.01 ? x * k : r;
     m.z += z * k;
    }

@@ -45,7 +45,7 @@ function middle(id, g) {
  return mid[id];
 }
 /** two straps tight round the gun, where it is thinnest in its front half and in its rear half */
-function straps(k, id, m) {
+function straps(k, id, m, side = 0) {
  const P = [];
  m.traverse(o => {
   const a = o.geometry?.attributes.position;
@@ -54,6 +54,17 @@ function straps(k, id, m) {
  let z0 = 9,
   z1 = -9;
  for (const q of P) ((z0 = min(z0, q.z)), (z1 = max(z1, q.z)));
+ // a holster: a leather plate between the gun and the leg, with a turned edge
+ if (side) {
+  const r = [9, -9, 9, -9];
+  for (const q of P) ((r[0] = min(r[0], q.x)), (r[1] = max(r[1], q.x)), (r[2] = min(r[2], q.y)), (r[3] = max(r[3], q.y)));
+  const x = side > 0 ? r[0] : r[1],
+   h = min(0.115, (r[3] - r[2]) * 0.8),
+   y = r[3] - h / 2 - 0.006,
+   l = (z1 - z0) * 0.8;
+  k.rb(LTH, x - side * 0.004, y, (z0 + z1) / 2, 0.008, h, l, 0.003);
+  for (const e of [-1, 1]) k.rb(LTH, x - side * 0.001, y + (e * h) / 2, (z0 + z1) / 2, 0.012, 0.01, l, 0.003);
+ }
  for (const [f0, f1] of WPN[id].melee
   ? [
      [0.3, 0.42],
@@ -92,17 +103,40 @@ function straps(k, id, m) {
   }
  }
 }
+const HIPS = new Set([0, 10, 11, 13, 14]);
+/** how far a gun on the thigh has to move out so that it hangs on the clothes and not in them. Wide trousers stick out more than narrow ones */
+function outside(p, m, side) {
+ let S = null;
+ p.body.mesh.traverse(o => {
+  if (o.isSkinnedMesh) S ??= o;
+ });
+ if (!S) return 0;
+ m.updateMatrixWorld(true);
+ box.setFromObject(m, true);
+ const a = S.geometry.attributes,
+  P = a.position,
+  I = a.skinIndex,
+  gun = side > 0 ? box.min.x : -box.max.x;
+ let out = 0;
+ for (let i = 0; i < P.count; i++) {
+  const y = P.getY(i),
+   z = P.getZ(i);
+  if (y > box.min.y && y < box.max.y && z > box.min.z && z < box.max.z && HIPS.has(I.getX(i))) out = max(out, side * P.getX(i));
+ }
+ return out ? max(-0.05, out + 0.013 - gun) : 0;
+}
 function make(p, id, A) {
  const g = new V.Group(),
   m = gunCopy(id, 1),
   M_ = middle(id, m),
   k = new Kit();
- straps(k, id, m);
+ straps(k, id, m, sort(id) === 'short' ? Math.sign(A.p[0]) : 0);
  g.matrixAutoUpdate = false;
  q.setFromEuler(e.set(...A.r, 'ZXY'));
  if (A.roll) q.multiply(q1.setFromAxisAngle(v.set(0, 0, 1), A.roll));
  m.quaternion.copy(q);
  m.position.set(...A.p).sub(v.copy(M_).applyQuaternion(q));
+ if (sort(id) === 'short') m.position.x += Math.sign(A.p[0]) * outside(p, m, Math.sign(A.p[0]));
  g.add(m);
  k.done(m);
  g.traverse(x => x.layers.set(5 + p.i));

@@ -4,6 +4,12 @@ Newest on top, in plain words. Pictures are in `pictures/`.
 
 ## 28 Dec
 
+**Two new guns, each with a job of its own.** The **nailer** is quiet and eats scrap: one piece is six nails. Every hit slows an infected down, the fourth nails its foot to the ground for two and a half seconds, so a friend can finish it. Big ones only get slower. The **drum rifle** takes eight pistol bullets, one after the other, and a bullet goes through the first one into the next. The pump shotgun is filled the same way now. Press fire while you fill: you stop and shoot with what is in it.
+
+![Nailer (top) and drum rifle](pictures/2026-12-28-newguns.jpg)
+
+**Found while taking those pictures.** Aiming and changing to a tool at that moment turned your screen black for good. The stock of every long gun came out of your back while loading. Guns on the thigh sat inside wide trousers: they hang in a leather holster outside them now, and move to the new clothes when you change.
+
 **Hands that really hold the guns.** Hands were one stiff fist, pushed through every gun. Now they have joints: five fingers that close until they touch, a thumb, a wrist that bends. For each of the 14 guns the hands were fitted to its real shape: palm behind the grip, first finger at the trigger, left hand under the barrel. You see the same in your own view and on your friends. A pistol is held with both hands. Measured: before, up to 2 cm of hand was inside the gun, now it is about 1 mm, 6 mm at the very most. Some guns could not be held by anybody and were changed: the tanks of the flamethrower sat where the hand goes, the crossbow had no room for a thumb, the drum of the machine gun none for the fingers. At the wheel both hands close round the rim, in the truck and in every car.
 
 ![Before and now, twice in each row](pictures/2026-12-28-hands.jpg)

@@ -68,10 +68,11 @@ export const RW = {
  sawn: {d: 8, n: 7, sp: 0.11, rate: 0.5, burst: [1, 2], rest: 2.2, mag: 2, rel: 2.2, rg: 13, long: false, v: 1.4},
  smg: {d: 7.5, sp: 0.045, rate: 0.1, burst: [4, 8], rest: 1.7, mag: 24, rel: 2.3, rg: 30, long: true, v: 0.9},
  rifle: {d: 20, sp: 0.017, rate: 0.7, burst: [1, 3], rest: 1.6, mag: 6, rel: 2.6, rg: 60, long: true, v: 1.3},
+ turner: {d: 24, sp: 0.02, rate: 0.72, burst: [1, 3], rest: 1.8, mag: 8, rel: 3.4, rg: 50, long: true, v: 1.2},
  lmg: {d: 8.5, sp: 0.06, rate: 0.11, burst: [9, 16], rest: 2.5, mag: 60, rel: 4.2, rg: 44, long: true, v: 1.5},
  sniper: {d: 38, sp: 0.007, rate: 1.6, burst: [1, 1], rest: 2.8, mag: 4, rel: 3, rg: 90, long: true, v: 1.6}
 };
-const GUNS = ['rifle', 'shotgun', 'pistol', 'smg', 'revolver', 'rifle', 'sawn', 'smg'];
+const GUNS = ['rifle', 'shotgun', 'pistol', 'smg', 'revolver', 'turner', 'sawn', 'smg'];
 export const RA = [];
 Object.assign(RA, {deal: null, auto: true, light: null, camps: [], chase: null, pay, refuse});
 const v1 = new V.Vector3(),
@@ -340,7 +341,7 @@ export function stageRaiders(s0 = -1e9) {
      cs,
      gang,
      rank: ['normal', 'boss', 'thrower', 'heavy', 'normal', 'normal', 'thrower', 'normal'][i % 8],
-     gun: c.kind === 'block' ? ['shotgun', 'rifle', 'pistol', 'smg', 'revolver', 'rifle', 'sawn', 'smg'][i % 8] : GUNS[(i * 3 + 1) % 8]
+     gun: c.kind === 'block' ? ['shotgun', 'rifle', 'pistol', 'smg', 'revolver', 'turner', 'sawn', 'smg'][i % 8] : GUNS[(i * 3 + 1) % 8]
     })
    );
   }

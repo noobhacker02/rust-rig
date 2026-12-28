@@ -6656,11 +6656,11 @@ Object.assign(GUNS, {
    [
     [-0.028, 0.044, 0.003],
     [-0.04, 0.044, 0.003],
-    [-0.046, 0.084, 0.004],
-    [-0.064, 0.094, 0.004],
-    [-0.062, 0.1, 0.003],
-    [-0.036, 0.094, 0.004],
-    [-0.026, 0.07, 0.004]
+    [-0.044, 0.066, 0.004],
+    [-0.066, 0.073, 0.004],
+    [-0.064, 0.08, 0.003],
+    [-0.036, 0.079, 0.004],
+    [-0.026, 0.06, 0.004]
    ],
    0.011,
    0.002
@@ -6772,6 +6772,10 @@ Object.assign(GUNS, {
     0.0012,
     {x: x * 0.0225}
    );
+  // the round in the fingers while it is filled
+  b.part('round', [-0.0215, C, 0.0]);
+  cart(b, -0.0215, C, -0.03, 0.05, 0.0072);
+  b.body();
   // eight-sided barrel, with the rod under it
   const oct = r => Array.from({length: 8}, (_, i) => [cos(PI / 8 + (i * PI) / 4) * r, U + sin(PI / 8 + (i * PI) / 4) * r]);
   b.ext('b', BLUE, oct(0.0168), 0.146, 0.33, 0.0012);
@@ -6894,7 +6898,7 @@ const KEEP = {
  lmg: ['mag'],
  flamer: ['mag'],
  nailer: ['mag', 'shoe'],
- turner: ['cylinder', 'gate']
+ turner: ['cylinder', 'gate', 'round']
 };
 const TESS = {
   revolver: 0.045,
@@ -7082,6 +7086,21 @@ const ANIM = {
  flamer(p, r) {
   magIn(p.mag, r, 0.1, 0.42, 0.62, 0.3);
  },
+ nailer(p, r, k) {
+  go(p.shoe, 0, 0, r < 0 ? 0.012 * smooth(0.3, 0.9, k) : 0);
+  magIn(p.mag, r, 0.12, 0.4, 0.62, 0.3);
+ },
+ turner(p, r, k, c) {
+  // one chamber on: after a shot, and after every round that went in. Eight are alike, so it may start again at nothing
+  go(p.cylinder, 0, 0, 0, 0, 0, ((r >= 0 ? smooth(0.41, 0.5, r) * (r < 0.6) : smooth(0.35, 0.8, c)) * PI) / 4);
+  go(p.gate, 0, 0, 0, 0, 0, r >= 0 ? 1.7 * smooth(0.02, 0.12, r) * (1 - smooth(0.72, 0.84, r)) : 0);
+  go(p.hammer, 0, 0, 0, r < 0 ? (k > 0.8 ? 0.45 : -0.35 * bump(c, 0.3, 0.65, 0.96, 1)) : 0);
+  const q = p.round,
+   a = smooth(0.2, 0.33, r),
+   b = smooth(0.33, 0.39, r);
+  vis(q, r > 0.15 && r < 0.4);
+  go(q, -(1 - a) * 0.06, -(1 - a) * 0.16, (1 - a) * 0.1 + (1 - b) * 0.045, -0.4 * (1 - a));
+ },
  smg(p, r, k, c, e, t) {
   const s = r >= 0 ? (r < 0.72 ? (e ? 1 : 0) : bump(r, 0.7, 0.8, 0.86, 0.89)) : e ? 0 : k > 0.12 ? 0.5 + 0.5 * sin(t * 75) : 0;
   go(p.bolt, 0, 0, s * 0.045);
@@ -7226,6 +7245,38 @@ export const REL = {
    [1, 0, 0.01, -0.28]
   ]
  },
+ nailer: {
+  tilt: [0.35, 0.32, -0.5, -0.05, 0.06, 0],
+  path: [
+   [0, ...S],
+   [0.12, -0.04, -0.07, -0.13],
+   [0.24, -0.08, -0.3, -0.02],
+   [0.32, ...HIP],
+   [0.4, -0.08, -0.33, -0.04],
+   [0.62, -0.04, -0.07, -0.13],
+   [0.7, -0.05, -0.03, -0.12],
+   [0.76, -0.05, -0.05, -0.12],
+   [0.88, -0.04, -0.05, -0.02],
+   [1, ...S]
+  ]
+ },
+ turner: {
+  tilt: [0.34, 0.3, -0.55, -0.05, 0.06, 0],
+  path: [
+   [0, 0, 0.004, -0.235],
+   [0.12, ...HIP],
+   [0.14, ...HIP],
+   [0.27, -0.075, 0.0, 0.05],
+   [0.33, -0.05, 0.025, 0.045],
+   [0.39, -0.05, 0.025, 0.005],
+   [0.41, -0.05, 0.025, 0.005],
+   [0.5, ...HIP],
+   [0.68, -0.05, 0.025, 0.005],
+   [0.71, -0.05, 0.025, 0.005],
+   [0.84, 0, 0.004, -0.235],
+   [1, 0, 0.004, -0.235]
+  ]
+ },
  smg: {
   tilt: [0.3, 0.34, -0.45, -0.05, 0.05, 0],
   path: [
@@ -7326,7 +7377,18 @@ export const relHold = k => (k < 0 ? 0 : smooth(0, 0.12, k) * (1 - smooth(0.88, 
 // ---- empty cases ----
 const NC = 40,
  CK = {small: 0, rifle: 1, shell: 2},
- KC = {pistol: 'small', revolver: 'small', smg: 'small', lmg: 'rifle', rifle: 'rifle', sniper: 'rifle', mounted: 'rifle', sawn: 'shell', shotgun: 'shell'},
+ KC = {
+  pistol: 'small',
+  revolver: 'small',
+  smg: 'small',
+  lmg: 'rifle',
+  rifle: 'rifle',
+  sniper: 'rifle',
+  mounted: 'rifle',
+  sawn: 'shell',
+  shotgun: 'shell',
+  turner: 'small'
+ },
  cases = [],
  inst = [];
 let next = 0,
@@ -7498,7 +7560,7 @@ export function drawCases() {
 }
 // throws out empties for a gun held somewhere: call every frame with the same values as animGun. v: speed of the truck if standing on it
 const LATE = {lmg: 0.02, pistol: 0.03, smg: 0.02, rifle: 0.03, mounted: 0.02, shotgun: 0.36, sniper: 0.55},
- TIP = {sawn: 2, revolver: 6},
+ TIP = {sawn: 2, revolver: 6, turner: 1},
  ej = new V.Vector3(),
  ed = new V.Vector3();
 export function spent(g, {rel = -1, kick = 0}, d, v = null) {

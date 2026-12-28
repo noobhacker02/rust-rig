@@ -27,6 +27,12 @@ L.run(async b => {
   sc.add(new V.HemisphereLight('#dfe6ee', '#5a4a3a', 2.1));
   li('#fff1d8', 4.2, -1, 2, 1.4);
   li('#9fc0ff', 2.2, 1.6, 0.6, -1);
+  // as text: a list of numbers for every picture is too much at once
+  const b64 = a => {
+   let s = '';
+   for (let i = 0; i < a.length; i += 8192) s += String.fromCharCode(...a.subarray(i, i + 8192));
+   return btoa(s);
+  };
   const px = () => {
    const a = new Uint8Array(K2 * K2 * 4);
    ren.readRenderTargetPixels(rt, 0, 0, K2, K2, a);
@@ -76,7 +82,7 @@ L.run(async b => {
    }
    ren.setRenderTarget(null);
    sc.remove(w);
-   out.push([isGun ? 'gun ' + k : k, Array.from(im[0]), Array.from(im[1])]);
+   out.push([isGun ? 'gun ' + k : k, b64(im[0]), b64(im[1])]);
   }
   return out;
  }, S);
@@ -88,8 +94,8 @@ L.run(async b => {
    L.fail(k + ': ' + a);
    continue;
   }
-  fs.writeFileSync(dir + names.length + '_0.raw', Buffer.from(a));
-  fs.writeFileSync(dir + names.length + '_1.raw', Buffer.from(c));
+  fs.writeFileSync(dir + names.length + '_0.raw', Buffer.from(a, 'base64'));
+  fs.writeFileSync(dir + names.length + '_1.raw', Buffer.from(c, 'base64'));
   names.push(k);
  }
  // black and white behind it give the shape

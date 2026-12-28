@@ -1,6 +1,6 @@
 # More guns (PLAN3 4f, 5)
 
-The owner, 28 Dec: "add more guns", one by one. Every new one has a job that none of the seventeen we have does. Each goes through the list "how to build a gun so that it does not look like a toy" in `WISHES.md`, is fitted to the hands with `tools/grips.cjs` and has to pass `test/grip.cjs`, `test/racks.cjs` and `test/hits.cjs`.
+The owner, 28 Dec: "add more guns", one by one. Every new one has a job that none of the seventeen we have does. Each goes through the list "how to build a gun so that it does not look like a toy" in `WISHES.md`, is fitted to the hands with `tools/grips.cjs` and has to pass `test/grip.cjs`, `test/racks.cjs` and `test/newguns.cjs`.
 
 What we have: loud and near (double barrel, pump), near and fast (submachine gun), middle (pistol, revolver, rifle), far (hunting rifle), silent and slow (crossbow), light (flare gun), many (machine gun), fire (flamethrower). Tools: wrench, bat, machete.
 
@@ -13,18 +13,16 @@ A yard's nail gun with a gas bottle under it and a coil of nails.
 - Eats scrap: one piece is six nails. So it competes with repairs, and there is nearly always some
 - With friends: one nails, the other hits
 
-## 2. The lever rifle (long, back)
-An old saddle rifle with a ring for the hand, brass sides, a mended stock.
-- Eight pistol bullets, one good hit each, the lever goes down and up between shots, seen by everybody
-- Filled one round at a time through the side. Press fire during it: it stops and shoots with what is in it. No other gun does that
+## 2. The drum rifle (long, back). Was going to be a lever rifle
+Working a lever turns the gun in the hand, which is just what the owner did not want to see. So the rounds sit in a drum in front of the trigger.
+- Eight pistol bullets, one good hit each, goes through one infected into the next
+- Filled one round at a time through a gate in the side. Press fire during it: it stops and shoots with what is in it. The pump shotgun works the same way
 
-## 3. The sledge (tool, across the bag)
-A road worker's hammer with a head cut out of a rail.
-- Slow, two hands, costs a lot of breath. What it hits goes down, also raiders. Boards, doors and barricades break with the first blow
-- Does not kill faster than the machete
+## 3. Later, not decided: the sledge, or a hand line gun
+The critic (28 Dec): the sledge has no real job yet. Boarded windows are fixed scenery, doors of houses cannot be hurt, raiders do not fall from a blow. Either boards become breakable by the sledge only, with something behind them, or it is left out. The better idea for four friends: a hand line gun that drags a downed friend out of a crowd.
 
 ## Where they are found
-At the trader, in crates and lockers, on raiders (lever rifle), in garages and on building sites (nailer, sledge). Not at the start.
+At the trader, in crates and lockers, on raiders (drum rifle), in gun safes and among what lies about (nailer). Not at the start.
 
 ## Test
-`test/newguns.cjs`: the nailer eats scrap 1 to 6 and never makes any; four hits hold an infected for 2 to 3 seconds and it does not slide, then it goes on; a brute never stops; the lever rifle can be broken off after two rounds with two in it, and nothing is lost; the sledge brings an infected and a raider down and breaks a barricade in one blow; all three can be put away, laid down, sold, saved and loaded; pictures of each in the hand, on the body and on the ground.
+`test/newguns.cjs`: scrap becomes nails 1 to 6 and never more; four hits hold a runner for 2 to 3 seconds, it does not slide, then it goes on; brutes and haulers are never held; running into a nailed one does not move it and it cannot grab; a push tears the nail out; both guns that are filled round by round break off after two with nothing lost, also when you change guns; the drum rifle goes through one into the next, the revolver does not; the stock stays in front of the chest with every long gun; aiming and changing guns in every pair never breaks the view; both are saved and loaded.

@@ -75,7 +75,26 @@ import {stepSides} from './sides.js';
 import {stepWrecks, WR} from './wrecks.js';
 import {drawUnder} from './under.js';
 import {deal, draw, way, stepDeal, dealLamps} from './deal.js';
-import {heal, WPN, curGun, magOf, page, stepThrown, stepUse, save as saveKit, loadKit, wipeKit, hasKit, mount, setMount, TH, supply, gunCopy} from './gear.js';
+import {
+ heal,
+ WPN,
+ curGun,
+ magOf,
+ page,
+ stepThrown,
+ stepUse,
+ save as saveKit,
+ loadKit,
+ wipeKit,
+ hasKit,
+ mount,
+ setMount,
+ TH,
+ supply,
+ gunCopy,
+ giveGun,
+ relK
+} from './gear.js';
 import {CARS, stepCars, drawCars, resetCars, addCar, warmCars, fitGun} from './cars.js';
 import {torchGlare, hz, RA, stepRaiders, poolRaiders, clearRaiders, spawnRaider, raidCars, stageRaiders, hurtRaider, boardTruck} from './raiders.js';
 import * as World from './world.js';
@@ -998,7 +1017,7 @@ function hud() {
            ? ''
            : p.rel > 0
              ? 'Reloading'
-             : `<em class="${cg.n < 0.05 ? 'e' : ''}">${Math.ceil(cg.n - 0.01)}</em> / ${floor(cw.a === 'gas' ? have(p, 'gas') : mine(p, cw.a))}${cw.a !== 'gas' && have(p, cw.a) > mine(p, cw.a) ? `<small> +${have(p, cw.a) - mine(p, cw.a)}</small>` : ''}`)
+             : `<em class="${cg.n < 0.05 ? 'e' : ''}">${Math.ceil(cg.n - 0.01)}</em> / ${floor(cw.a === 'gas' ? have(p, 'gas') : mine(p, cw.a) * (cw.per || 1))}${cw.a !== 'gas' && !cw.per && have(p, cw.a) > mine(p, cw.a) ? `<small> +${have(p, cw.a) - mine(p, cw.a)}</small>` : ''}`)
         : p.carry?.k === 'can'
           ? `<b>Fuel can</b><em>${Math.round(p.carry.L)}</em> / ${CAN} L`
           : ''
@@ -1848,6 +1867,8 @@ if (location.hash.startsWith('#debug')) {
   loadKit,
   unpack,
   supply,
+  giveGun,
+  relK,
   used,
   fits,
   put,

@@ -486,6 +486,13 @@ export const S = {
    S.noise(0.16, 700, 0.22 * v, p, 'bandpass', 300, 0.02);
    return;
   }
+  if (id === 'nailer') {
+   const {v, p} = S.far(x, z);
+   S.noise(0.025, 3400, 0.4 * v, p, 'bandpass', 1500);
+   S.tone(260, 110, 0.05, 0.35 * v, p, 'triangle', 900);
+   S.noise(0.09, 5200, 0.16 * v, p, 'highpass', 3000, 0.025);
+   return;
+  }
   if (id === 'flaregun') {
    const {v, p} = S.far(x, z);
    S.noise(0.09, 900, 0.8 * v, p, 'lowpass', 200);
@@ -518,7 +525,13 @@ export const S = {
   if (d > 18) S.noise(tail * 0.8, 420, a * 0.3, -p * 0.6, 'lowpass', 80, wait + 0.16 + d / 900);
   if (d < 14) for (const [f, t, g] of act || []) S.clk(f, t, g * v, p);
  },
- reload(id) {
+ /** n: so many rounds one after the other */
+ reload(id, n = 0) {
+  if (n) {
+   const [q, z] = EACH[id];
+   for (let i = 0; i < n; i++) for (const [f, t, g] of q) S.clk(f * (0.96 + rnd() * 0.08), 0.3 + (i + t) * z, g);
+   return;
+  }
   for (const [f, t, g, slide] of RELOAD[id] || RELOAD.pistol) {
    S.clk(f, t, g);
    if (slide) S.noise(0.11, f * 0.5, g * 0.7, 0, 'bandpass', f, t - 0.09);
@@ -763,6 +776,7 @@ const GUN = {
   ]
  ],
  smg: [0.8, 5600, 1400, 0.16, 70, 0.45, 0.14, [[3000, 0.045, 0.06]]],
+ turner: [0.92, 5400, 820, 0.32, 54, 1.2, 0.36, [[2100, 0.2, 0.12]]],
  rifle: [0.82, 6200, 950, 0.28, 56, 1.1, 0.34, [[2400, 0.08, 0.09]]],
  sniper: [
   1.1,
@@ -808,6 +822,24 @@ const GUN = {
   ]
  ]
 };
+// one round after the other: [pitch, when in its turn, loudness], and seconds for each
+const EACH = {
+ shotgun: [
+  [
+   [1500, 0.5, 0.2],
+   [900, 0.72, 0.32]
+  ],
+  0.42
+ ],
+ turner: [
+  [
+   [2600, 0.55, 0.16],
+   [1700, 0.72, 0.26],
+   [3100, 0.95, 0.18]
+  ],
+  0.52
+ ]
+};
 // the sounds of loading: [pitch, when, loudness, slides into place]
 const RELOAD = {
  pistol: [
@@ -838,6 +870,12 @@ const RELOAD = {
   [900, 0.05, 0.36],
   [1800, 0.6, 0.22, 1],
   [800, 1.2, 0.42]
+ ],
+ nailer: [
+  [900, 0.2, 0.34],
+  [700, 1.1, 0.3, 1],
+  [1400, 1.35, 0.34],
+  [2600, 1.6, 0.16]
  ],
  lmg: [
   [900, 0.2, 0.4],

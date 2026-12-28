@@ -279,7 +279,9 @@ G.dropHere = p => {
    give('medkit', 1);
    if (D.a > 0) give('rifle', 10);
    const g = pick(
-    ['revolver', 'smg', 'shotgun', 'rifle', 'crossbow', 'lmg', 'flamer', 'sniper'].filter(i => WPN[i] && (D.a > 0 || !/lmg|sniper|flamer/.test(i)))
+    ['revolver', 'smg', 'shotgun', 'rifle', 'crossbow', 'nailer', 'turner', 'lmg', 'flamer', 'sniper'].filter(
+     i => WPN[i] && (D.a > 0 || !/lmg|sniper|flamer/.test(i))
+    )
    );
    giveGun(p, g);
    addItem('can', D.x + cos(D.yaw) * 1.25, D.z - sin(D.yaw) * 1.25, {temp: true, L: 20});

@@ -57,6 +57,15 @@ L.run(async b => {
    P.forEach(q => (q.scan = false));
    for (let j = 0; j < 4; j++) step(24, () => (j < 4 ? {next: j % 2 === 0} : {}));
   }
+  // other clothes: they hang on the new body, and outside of what it wears
+  for (let c = 0; c < 4; c++) {
+   P[0].guns = ['pistol', 'nailer', 'rifle', 'bat'].map(id => ({id, n: 5, lv: 0}));
+   P[0].gi = 3;
+   rig.dress(P[0], {...P[0].wear, c});
+   step(40);
+   for (const [k, g] of Object.entries(P[0].racks)) if (g.visible && g.parent !== P[0].body.mesh) bad.add(k + ' hangs on the old clothes');
+   if (Object.values(P[0].racks).filter(g => g.visible).length !== 3) bad.add('clothes ' + c + ': not all guns are there');
+  }
   // the others stay where they are when one of them comes into the hand
   P[0].guns = ['rifle', 'pistol', 'shotgun', 'revolver', 'bat'].map(id => ({id, n: 5, lv: 0}));
   P[0].gi = 0;

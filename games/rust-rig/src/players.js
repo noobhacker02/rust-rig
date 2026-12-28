@@ -23,6 +23,12 @@ import {
  sort,
  SWAP,
  giveGun,
+ rounds,
+ goesIn,
+ reload,
+ relK,
+ breakOff,
+ stepReload,
  atRide,
  laySack,
  note,
@@ -44,7 +50,7 @@ import {RA, hurtRaider} from './raiders.js';
 import * as Look from './look.js';
 import {shotQ} from './fx.js';
 import {S} from './sound.js';
-import {hurtM, freeM, noise, knockM} from './monsters.js';
+import {hurtM, freeM, nailM, noise, knockM} from './monsters.js';
 import {smash} from './breaks.js';
 import {yardHere} from './yard.js';
 import {boardStart, boardPose} from './board.js';
@@ -406,7 +412,7 @@ itemMesh.flares = () => {
  return g;
 };
 // one special gun waits at each garage
-const FINDS = ['flaregun', 'crossbow', 'flamer', 'lmg'];
+const FINDS = ['flaregun', 'nailer', 'flamer', 'lmg'];
 /** what lies on the ground tied up in a cloth: it.has. At most one in reach of p */
 export const sackBy = (p, r = 1.9) => items.find(i => i.k === 'sack' && !i.gone && hypot(i.x - p.x, i.z - p.z) < r && abs(i.y - feetY(p)) < 1);
 /** where somebody's feet are, also when they lie down */
@@ -933,6 +939,8 @@ export function dress(p, w) {
  p.body = makeBody('human', {tint: c, hat: h, col, who: p.i});
  p.body.layer(5 + p.i);
  p.body.show(on);
+ // the guns hang on the new clothes
+ p.racks = {};
  for (let i = 0; i < 17; i++) p.body.p[i].copy(o.p[i]);
  for (const g of p.skins)
   g.traverse(q => {
@@ -1515,7 +1523,7 @@ export function shoot(p) {
   noise(v1.x, v1.z, w.loud);
   return;
  }
- const quiet = g.id === 'crossbow';
+ const quiet = g.id === 'crossbow' || !!w.nail;
  if (!quiet) flashL.position.copy(v1).addScaledVector(v2, 0.9);
  if (!quiet) flashL.intensity = (w.pel ? 110 : 60) * (p.mode === 'car' || p.mode === 'seat' ? 0.22 : 1);
  S.gun ? S.gun(g.id, v1.x, v1.z) : S.shot(v1.x, v1.z);
@@ -1576,7 +1584,8 @@ export function shoot(p) {
   const hy = v1.y + sl * best.sd,
    head = best.b.p[2].y,
    hs = abs(hy - head) < 0.2 && best.sd > 1.2,
-   k = (hs ? 1.8 : 1) * (quiet && (best.s === 'idle' || best.s === 'stalk') ? 1.6 : 1);
+   k = (hs ? 1.8 : 1) * (quiet && !w.nail && (best.s === 'idle' || best.s === 'stalk') ? 1.6 : 1);
+  const was = best.wait || 0;
   hit1(
    best,
    DM * k * (1 - (0.35 * best.sd) / Rg),
@@ -1586,6 +1595,17 @@ export function shoot(p) {
    hs ? 2 : struck(best, v1, ux * Math.sqrt(1 - sl * sl), sl, uz * Math.sqrt(1 - sl * sl))
   );
   if (w.kick > 0.9 && best.t !== 'raider') S.thud(best.x, best.z, 1);
+  if (w.nail && best.t !== 'raider') nailM(best, was);
+  // through that one and into the next behind it
+  if (w.thru)
+   for (const m of foes()) {
+    const dx = m.x - v1.x,
+     dz = m.z - v1.z,
+     e = hypot(dx, dz);
+    if (m === best || e < best.sd || e > Rg || abs(wrap(atan2(-dx, -dz) - yaw)) > 0.02 + 0.32 / e || !los(v1.x, v1.z, m.x, m.z)) continue;
+    hit1(m, DM * 0.7 * (1 - (0.35 * e) / Rg), ux * 2, uz * 2, false, struck(m, v1, ux * Math.sqrt(1 - sl * sl), sl, uz * Math.sqrt(1 - sl * sl)));
+    break;
+   }
  }
  for (const c of CARS) {
   const t = !c.who.some(q => P.includes(q)) && segHit(v1.x, v1.z, v1.x + ux * Rg, v1.z + uz * Rg, {x: c.p.x, z: c.p.z, r: 1.35});
@@ -1620,7 +1640,7 @@ export function shoot(p) {
   }
   const pt = b * Rg,
    y = v1.y + sl * pt;
-  if (quiet) {
+  if (g.id === 'crossbow') {
    const bx = v1.x - sin(a) * (pt - 0.25),
     bz = v1.z - cos(a) * (pt - 0.25),
     gt = sl < -0.02 ? min(1, (v1.y - ground(v1.x, v1.z)) / (-sl * Rg)) : 1;
@@ -1746,7 +1766,8 @@ const knockAny = (m, x, y, z, t) => (m.t === 'raider' ? hurtRaider(m, 12, x, z, 
   } else freeM(m, false);
  };
 export function startGrab(p, m, k) {
- if (!p.on || p.gr || !m.b || !(p.mode === 'foot' || p.mode === 'seat') || (p.mode === 'foot' && (p.mv || p.y - ground(p.x, p.z) > 1.35))) return false;
+ if (!p.on || p.gr || !m.b || m.nail || !(p.mode === 'foot' || p.mode === 'seat') || (p.mode === 'foot' && (p.mv || p.y - ground(p.x, p.z) > 1.35)))
+  return false;
  p.gr = {m, k, t: 0, n: k === 'match' ? 0 : k === 'mash' || k === 'seat' ? 0.4 : 0.35, key: '', kt: 0, side: 0, step: 0, back: p.mode};
  p.mode = 'grab';
  p.menu = null;
@@ -2211,7 +2232,7 @@ function jobs(p) {
       S.ui(1.4);
       if (b.k === 'gun') giveGun(p, b.gid, b.gn, b.glv);
       else if (b.k === 'ammo') {
-       const n = w === 'bullets' ? 12 : w === 'rifle' ? 6 : w === 'bolts' ? 4 : w === 'flares' ? 2 : 5;
+       const n = w === 'bullets' ? 12 : w === 'rifle' ? 6 : w === 'bolts' ? 4 : w === 'flares' ? 2 : w === 'scrap' ? 2 : 5;
        gain(p, w, n);
        note(p, 'Took ' + words(w, n));
       } else if (b.k === 'bolts' || b.k === 'flares') {
@@ -2840,6 +2861,8 @@ export const ZOOM = {
  flaregun: 1.3,
  lmg: 1.4,
  flamer: 1.15,
+ nailer: 1.25,
+ turner: 1.7,
  sawn: 1.25,
  shotgun: 1.25,
  pistol: 1.35,
@@ -2893,7 +2916,7 @@ function stepAim(p, q, d, hit) {
  if (!on) p.snap = null;
  p.aim = clamp((p.aim || 0) + (on ? d / 0.2 : -d / 0.16), 0, 1);
  if (p.aim > 0) {
-  const k = 1 / (1 + (ZOOM[curGun(p).id] - 1) * p.aim);
+  const k = 1 / (1 + ((ZOOM[curGun(p).id] || 1) - 1) * p.aim);
   q.lx *= k;
   q.ly *= k;
  }
@@ -2957,18 +2980,9 @@ export function stepPlayer(p, d, act) {
   fin(p);
   return;
  }
- if (p.rel > 0) {
-  p.rel -= d;
-  if (p.rel <= 0) {
-   const g = curGun(p),
-    w = WPN[g.id];
-   if (w.a) {
-    const a = min(magOf(g) - g.n, floor(have(p, w.a)));
-    g.n += a;
-    use(p, w.a, a);
-   }
-   S.noise(0.08, 1800, 0.3, 0, 'bandpass');
-  }
+ if (p.rel > 0 && stepReload(p, d) && p.fq) {
+  p.fq = 0;
+  if (p.mode === 'foot' && !p.carry && !p.menu && !p.scan) shoot(p);
  }
  stepHeal(p, d);
  if (p.mode === 'down') {
@@ -3811,18 +3825,17 @@ function gunHands(p, q, hit) {
  if (p.hl || (p.lock && q.fire)) return;
  const g = curGun(p),
   w = WPN[g.id];
- if (hit('fire') || (w.auto && q.fire)) {
+ if (p.rel > 0 && w.one && hit('fire')) breakOff(p);
+ else if (hit('fire') || (w.auto && q.fire)) {
   if (w.melee || g.n >= (w.use || 1) * 0.99) shoot(p);
-  else if (hit('fire') && have(p, w.a) < 1) {
+  else if (hit('fire') && rounds(p, w) < 1) {
    S.empty ? S.empty() : S.ui(0.8);
    if (w.a === 'gas') note(p, Cargo.litres() < 1 ? 'No petrol in the cans' : 'Fill it next to the cans in the truck', 3);
    else note(p, 'No ' + words(w.a, 2).slice(2) + ' left');
   }
  }
- if (!w.melee && p.rel <= 0 && have(p, w.a) >= 1 && p.cd <= 0 && (g.n < (w.use || 1) * 0.99 || (hit('reload') && g.n < magOf(g) && p.mode === 'foot'))) {
-  p.rel = w.rel;
-  S.reload ? S.reload(g.id) : S.noise(0.07, 2500, 0.25, 0, 'bandpass');
- }
+ if (!w.melee && p.rel <= 0 && p.cd <= 0 && (g.n < (w.use || 1) * 0.99 || (hit('reload') && g.n < magOf(g) && p.mode === 'foot')) && goesIn(p, g) > 0)
+  reload(p, g);
  if (p.mode !== 'foot' && hit('next') && !w.mnt) nextGun(p);
  if (q.pick && !w.mnt && hit('pick')) takeGun(p, q.pick - 1);
 }
@@ -3943,6 +3956,8 @@ const SIGHT = {
  flaregun: [0.098, -0.42],
  lmg: [0.112, -0.36],
  flamer: [0.1, -0.38],
+ nailer: [0.112, -0.42],
+ turner: [0.101, -0.34],
  sawn: [0.088, -0.34],
  shotgun: [0.112, -0.36],
  pistol: [0.096, -0.42],
@@ -3990,7 +4005,7 @@ function aimArgs(p, a, pull) {
  a.grip = p.gid;
  a.slide = slideOf(p.wg[p.gid]);
  a.rec = p.kick;
- a.reload = p.rel > 0 ? clamp(1 - p.rel / (w.rel || 1), 0, 1) : -1;
+ a.reload = relK(p);
  a.pull = pull;
  // the others see the gun lowered until you aim, shoot, reload or something is close
  if ((p.ltk = (p.ltk || 0) - 1) < 0) {
@@ -5174,7 +5189,7 @@ function pose_(p, n, d) {
  p.vm.visible = vis && !(p.mode === 'foot' && p.hid > 0.5);
  const W0 = WPN[gid],
   ga = {
-   rel: p.rel > 0 ? clamp(1 - p.rel / (W0.rel || 1), 0, 1) : -1,
+   rel: relK(p),
    kick: p.cd > 0 && W0.kick ? clamp(p.kick / W0.kick, 0, 1) : 0,
    cyc: p.cd > 0 ? 1 - clamp(p.cd / W0.rate, 0, 1) : 1,
    empty: g0.n < 1,
@@ -5185,7 +5200,7 @@ function pose_(p, n, d) {
   r0 = tl
    ? 0
    : p.rel > 0
-     ? sin(clamp(1 - p.rel / (W0.rel || 1), 0, 1) * PI)
+     ? sin(relK(p) * PI)
      : p.sw > 0
        ? (p.sw > 0.16 ? 1 - smooth(0.16, 0.28, p.sw) : smooth(0, 0.16, p.sw)) * 2.1
        : p.hl || p.menu
@@ -5275,7 +5290,7 @@ function pose_(p, n, d) {
  p.lh.visible = !(p.mode === 'foot' && p.lhid) && (!sg || !!p.carry || !!twoH || !!tl);
  if (twoH && vis) {
   qG.copy(p.gun.quaternion);
-  const rk = p.rel > 0 ? sin(clamp(1 - p.rel / (W0.rel || 1), 0, 1) * PI) : 0;
+  const rk = p.rel > 0 ? sin(relK(p) * PI) : 0;
   if (H0) h2v.copy(H0.p);
   else {
    h2v.copy(p.h2[gid]);

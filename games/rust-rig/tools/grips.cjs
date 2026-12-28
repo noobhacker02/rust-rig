@@ -3,7 +3,7 @@
 // Right hand: the palm behind the grip, as high as it goes, three fingers round it, the first one along the frame.
 // Left hand: the palm under the fore-end. On a pistol: round the right hand.
 const L = require('../test/lib.cjs'), fs = require('fs'), path = require('path'), es = require('esbuild'), {solid, triangles} = require('./solid.cjs');
-const IDS = ['pistol', 'revolver', 'flaregun', 'sawn', 'shotgun', 'smg', 'rifle', 'sniper', 'crossbow', 'lmg', 'flamer', 'mounted', 'cannon', 'launcher'];
+const IDS = ['pistol', 'revolver', 'flaregun', 'sawn', 'shotgun', 'smg', 'nailer', 'turner', 'rifle', 'sniper', 'crossbow', 'lmg', 'flamer', 'mounted', 'cannon', 'launcher'];
 const OUT = path.join(__dirname, '../src/grips.js');
 const tmp = path.join(__dirname, '../test/out/fingers.cjs');
 es.buildSync({entryPoints: [path.join(__dirname, '../src/fingers.js')], bundle: true, platform: 'node', format: 'cjs', outfile: tmp});

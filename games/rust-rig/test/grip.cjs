@@ -3,7 +3,7 @@
 //   node test/grip.cjs [ids]     e.g. node test/grip.cjs rifle,smg
 const L = require('./lib.cjs'),
  {solid, triangles} = require('../tools/solid.cjs');
-const IDS = (process.argv[2] || 'pistol,revolver,flaregun,sawn,shotgun,smg,rifle,sniper,crossbow,lmg,flamer').split(',');
+const IDS = (process.argv[2] || 'pistol,revolver,flaregun,sawn,shotgun,smg,rifle,sniper,crossbow,lmg,flamer,nailer,turner').split(',');
 const DEEP = 0.006, // how deep skin may be pressed in
  NEAR = 0.004, // this close counts as touching
  TOUCH = {left: 0.03, right: 0.05}; // so much of the hand has to touch. On a pistol the left hand mostly lies on the right one

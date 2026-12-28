@@ -313,8 +313,8 @@ function offers(ai) {
  for (let i = 0; i < 3; i++) sell(...some.splice(floor(rnd() * some.length), 1)[0]);
  const g = pick(
   [
-   ['revolver', 'crossbow', 'smg'],
-   ['shotgun', 'crossbow', 'smg'],
+   ['revolver', 'crossbow', 'smg', 'nailer'],
+   ['shotgun', 'crossbow', 'smg', 'turner'],
    ['rifle', 'shotgun', 'flaregun'],
    ['rifle', 'sniper', 'lmg']
   ][ai < 2 ? 0 : ai < 4 ? 1 : ai < 5 ? 2 : 3].filter(id => WPN[id])
