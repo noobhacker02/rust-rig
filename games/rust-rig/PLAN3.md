@@ -68,6 +68,23 @@ Codex: C1 warm-up, C4 sounds (fear on a couch is sound), C2 raiders as a team, C
   - [x] (breaker) knocked out of a seat beside a house you landed inside its wall, on the bridge over the railing
   - [x] (breaker) healing went on while grabbed or knocked over, and in seats nobody could see it
   - [x] the road map cannot be read with four players
+- [ ] 1m. What the player found on the second walk (28 Dec, 01:20 UTC):
+  - [x] with four players the big lamp of the yard went out whenever the others were in the workshop or the gun shop (`test/lamps.cjs`: before, dark in 37 of 116 pictures, now in none)
+  - [x] getting up looked like a plank: now a hand on the ground, one knee, then up, in 1.15 s
+  - [x] no syringe to be seen; the bandage went round too fast for the hand
+  - [x] the engine and the battery went in through a closed bonnet: it opens, and they go in from above
+  - [x] can and engine were carried on stretched arms (friends see them low now, you see them in front of you)
+  - [x] one could look through a loose wheel, and it was put on with the brake side out
+  - [x] the start of a slide was sitting in the air
+  - [x] the mast of the hoist stood on nothing; the gun stayed in the hand while climbing; the roof lamp lit the roof more than the floor; no board said where wheels, petrol and doors are
+  - [x] (found by `jumps.cjs`) infected who play dead stood upright for a moment; the test had an exception that hid it, the exception is gone
+  - [ ] a bright patch on the workshop wall without a lamp
+  - [ ] two dark knobs beside the hinge of the cab door
+  - [ ] broken window glass is a few clean triangles; KEEP OUT hangs inside the gate; food is eaten through the scarf
+  - [ ] the rear hand of a raider with a rifle seems to be in front of his face
+  - [ ] the line of missing parts crosses the middle with four players
+  - [ ] healing in a raider's car cannot be seen
+  - [ ] the wheel fills the whole view while it is fitted
 
 ## Round 2: no trip is like the last one
 Claude

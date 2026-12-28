@@ -134,7 +134,8 @@ const bind = m => {
      o.b &&
      (!none || o.t === m.t) &&
      (o.s !== 'idle' || eyeD(o) > 24 || m.s !== 'hunt') &&
-     (o.s === 'idle' || o.s === 'dead' || (o.play && o.s === 'rag'))
+     // whoever plays dead near somebody keeps the body: nobody lying there may be gone from one picture to the next
+     (o.s === 'idle' || o.s === 'dead' || (o.play && o.s === 'rag' && eyeD(o) > 26))
     ) {
      const e = eyeD(o) + (o.s === 'dead' ? 25 : o.play ? 12 : 0);
      if (e > wd) {
@@ -144,7 +145,6 @@ const bind = m => {
     }
    if (!w) return false;
    drop(w);
-   if (w.play && w.s === 'rag') w.s = 'idle';
    if (w.s === 'dead') w.s = 'off';
   }
   const a = pool[m.t],
@@ -156,11 +156,25 @@ const bind = m => {
   b.show(true);
   b.anim({x: m.x, y: ground(m.x, m.z), z: m.z, yaw: m.yaw, crawl: m.t === 'crawler'});
   b.isFar = undefined;
+  if (m.play && m.s === 'idle') {
+   if (m.lie) {
+    for (let i = 0; i < 17; i++) b.p[i].copy(m.lie[i]);
+    m.s = 'rag';
+    m.rt = 1e9;
+    m.age = 9;
+    b.ragStart(0, 0, 0);
+   } else layDown(m);
+  }
   if (m.t === 'digger' && !m.dg) m.dg = {under: 1, up: 0, st: 'under', t: 0};
   return true;
  },
  drop = m => {
   if (m.b) {
+   // the one that plays dead lies there the same way when it gets a body again
+   if (m.play && m.s === 'rag') {
+    m.lie = m.b.p.map(q => q.clone());
+    m.s = 'idle';
+   }
    m.b.show(false);
    m.b.pin(11, null);
    m.b.by = null;
@@ -598,9 +612,9 @@ function stepM1(m, d, Y) {
   }
  }
  if (nd > 95 && m.s !== 'grab' && m.s !== 'drag') {
+  const lay = m.play && m.s === 'rag';
   drop(m);
-  if (m.play && m.s === 'rag') m.s = 'idle';
-  else if (m.s === 'dead' || m.s === 'hunt' || m.s === 'dash' || m.s === 'rag' || m.s === 'hold' || m.s === 'flee' || m.s === 'ride') {
+  if (!lay && (m.s === 'dead' || m.s === 'hunt' || m.s === 'dash' || m.s === 'rag' || m.s === 'hold' || m.s === 'flee' || m.s === 'ride')) {
    m.s = 'off';
   }
   return;
@@ -2262,7 +2276,7 @@ function stepHunt(d) {
   let w = null,
    wd = 14;
   for (const o of M)
-   if (o.b && !['grab', 'drag', 'ride', 'stand'].includes(o.s) && !o.lp) {
+   if (o.b && !['grab', 'drag', 'ride', 'stand'].includes(o.s) && !o.lp && !(o.play && o.s === 'rag' && eyeD(o) < 26)) {
     const e = eyeD(o) + (o.s === 'dead' ? 25 : o.s === 'idle' ? 8 : 0);
     if (e > wd) {
      wd = e;
@@ -2271,7 +2285,6 @@ function stepHunt(d) {
    }
   if (!w) break;
   drop(w);
-  if (w.play && w.s === 'rag') w.s = 'idle';
   if (w.s === 'dead') w.s = 'off';
  }
  const L = live(),

@@ -3529,6 +3529,8 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
    n: 0,
    on: false
   };
+ let riseT = 0.7,
+  riseK = 0;
  let rise = 0,
   mode = 0,
   sleep = 0,
@@ -3960,8 +3962,11 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
   o.hk[0] = o.hk[1] = false;
   gun.on = false;
   if (dt > 0) for (let i = 0; i < 6; i++) hit[i] = max(0, hit[i] - dt * (i > 3 ? 1.5 : 2.2));
-  const kn = a.kneel || 0,
+  // the first half: from the ground onto one knee, bent over the hand. The second half: up
+  const rk = rise > 0 && riseK ? 1 - smooth(0.5, 1, 1 - rise) : 0,
+   kn = max(a.kneel || 0, rk),
    upk = a.up || 0;
+  lean += rk * 0.62;
   if (a.aim && !crawl) {
    WI.copy(W).invert();
    aT.copy(a.aim).applyMatrix4(WI);
@@ -4810,8 +4815,8 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
    for (let i = 0; i < 17; i++) p[i].copy(l[i]).applyMatrix4(W);
    for (let i = 0; i < 4; i++) H[i].copy(HL[i]).transformDirection(W);
    dt = dt || 0.016;
-   rise = max(0, rise - dt / 0.7);
-   const k = 1 - rise,
+   rise = max(0, rise - dt / riseT);
+   const k = min(1, (1 - rise) / (riseK ? 0.5 : 1)),
     e = k * k * (3 - 2 * k);
    takePose(pT, p, H);
    blendPose(snap, pT, e, p, H);
@@ -5032,10 +5037,13 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
   pins[i] = v || null;
   if (v) sleep = 0;
  };
- const riseStart = () => {
+ /** T seconds. `knee`: over one knee with a hand on the ground, the way somebody hurt gets up */
+ const riseStart = (T = 0.7, knee = 0) => {
   takePose(snap, p, H);
   sq.copy(o.hq);
   rise = 1;
+  riseT = T;
+  riseK = knee;
   mode = 0;
   FL.w = true;
   VL.fill(0);

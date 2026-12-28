@@ -2836,8 +2836,8 @@ export function stepPlayer(p, d, act) {
    unfoot(p);
    p.y = p.body.p[0].y;
    collide(p, 0.33);
-   p.body.riseStart();
-   p.up = 0.7;
+   p.body.riseStart(UPT, 1);
+   p.up = UPT;
   }
   fin(p);
   return;
@@ -3878,8 +3878,9 @@ function holdPose(p, c, at) {
  if (wh) {
   const R = 0.5;
   at(g.position, f, 0, -0.78 + pc * 0.42 + bob);
-  hQ.setFromAxisAngle(UPV, p.yaw + PI / 2);
-  hQ2.setFromAxisAngle(aH.set(0, 0, 1), -0.22);
+  // the nuts towards the one who carries it, the way it goes on
+  hQ.setFromAxisAngle(UPV, p.yaw - PI / 2);
+  hQ2.setFromAxisAngle(aH.set(0, 0, 1), 0.22);
   g.quaternion.copy(hQ).multiply(hQ2);
   for (let i = 0; i < 2; i++) {
    const s = i ? 1 : -1,
@@ -3967,6 +3968,40 @@ function holdPose(p, c, at) {
     .addScaledVector(fw, 0.9)
   );
  }
+}
+/** the others see it carried the way it weighs: a can hangs beside the leg, an engine low against the belly. You see it in front of you, or you would not see it at all */
+function seenHold(p, w, d) {
+ const k = p.hk,
+  g = p.hm[k],
+  can = k === 'can';
+ let o = g.seen;
+ if (!o) {
+  o = g.seen = g.clone();
+  g.traverse(q => q.layers.set(1 + i0(p)));
+  o.traverse(q => q.layers.set(5 + i0(p)));
+  scene.add(o);
+ }
+ if (k === 'wheel') o.children[0].geometry = g.children[0].geometry;
+ const e = p.cam.position;
+ if (can)
+  aS
+   .copy(e)
+   .addScaledVector(fw, 0.02)
+   .addScaledVector(rt, 0.31)
+   .addScaledVector(aU, -0.86 + sin(p.bob * 2) * 0.012)
+   .sub(hR);
+ else
+  aS
+   .copy(fw)
+   .multiplyScalar(k[0] === 'd' ? -0.08 : -0.16)
+   .addScaledVector(aU, k[0] === 'e' ? -0.2 : k === 'bat' ? -0.22 : k === 'wheel' ? -0.12 : -0.05);
+ // at work with it, it is where the hands really are
+ p.sho = lerp(p.sho ?? w, w, ease(9, d));
+ aS.multiplyScalar(p.sho);
+ o.position.copy(g.position).add(aS);
+ o.quaternion.copy(g.quaternion);
+ hR.add(aS);
+ if (!can) hL.add(aS);
 }
 function hookPose(p, at) {
  at(hR, 0.52, 0.2, -0.27 + clamp(p.pitch, -0.6, 0.7) * 0.42 + sin(p.bob * 2) * 0.012);
@@ -4111,6 +4146,7 @@ function actPose(p, c, gy, d) {
   else holdPose(p, p.carry, at);
  }
  const busy = poseHands(p, d);
+ if (p.hkOn) seenHold(p, 1 - (/pour|fit|sink/.test(p.H?.work?.how) ? p.H.work.w : 0), d);
  if (busy === 2) hid = 1;
  if (busy) lh = true;
  flowHands(p, d);
@@ -4119,6 +4155,8 @@ function actPose(p, c, gy, d) {
 }
 /** the body the others see: a kicking leg, legs stretched out in a slide */
 const aS = new V.Vector3();
+/** seconds from lying to standing */
+const UPT = 1.15;
 function bodyLegs(p, b) {
  // on a slope the legs lie along it, not in it
  const up = clamp((ground(p.x + fw.x * 0.8, p.z + fw.z * 0.8) - ground(p.x, p.z)) / 0.8, -0.3, 0.9);
@@ -4157,8 +4195,10 @@ function bodyLegs(p, b) {
   leg(i, 1, lerp(0.75, 0.1, k), lerp(0.5, 1, k), lerp(-0.85, 0.02, k), 1);
   leg(1 - i, 0.85, 0.6, 0.55, -0.95, 1);
  } else if (sl) {
-  leg(0, 1, -0.08, 1, -0.14, p.slk);
-  leg(1, 0.8, 0.55, 0.6, -0.95, p.slk);
+  // the legs go out as far as the hips are down, never in the air
+  const low = 1 - smooth(0.24, 0.62, B[0].y - ground(B[0].x, B[0].z));
+  leg(0, 1, -0.08, 1, -0.14, min(low, p.slk));
+  leg(1, 0.8, 0.55, 0.6, -0.95, min(low * low, p.slk));
  } else {
   const u = 1 - p.kc / 0.42,
    k = u < 0.32 ? smooth(0, 0.32, u) : 1 - smooth(0.42, 1, u);
@@ -4568,7 +4608,7 @@ export function posePlayer(p, n, d) {
    c.position.z -= cos(p.yaw) * f;
    c.quaternion.setFromEuler(e1.set(p.pitch + k * 0.1 + 0.12 * e + (rnd() - 0.5) * j, p.yaw + (rnd() - 0.5) * j, sin(n * 0.021) * 0.07 * bb + 0.3 * e));
   } else {
-   const up = p.up > 0 ? p.up / 0.7 : 0,
+   const up = p.up > 0 ? p.up / UPT : 0,
     cm = G.calm ? 0.35 : 1,
     mv = p.mv,
     mu = mv ? sin(PI * mv.t) : 0,
@@ -4674,9 +4714,11 @@ export function posePlayer(p, n, d) {
    }
   }
   if (p.sl && !p.gr) {
-   a.sit = true;
-   a.lean = -0.32;
-   a.crouch = 0;
+   const k = p.slk || 0;
+   a.sit = k > 0.55;
+   a.lean = -0.32 * k;
+   a.crouch = a.sit ? 0 : 1;
+   if (!a.sit) a.y = gy;
   }
   const busy = p.gr ? 0 : p.H?.busy || 0;
   // held by a stare: the arms hang down
@@ -4690,7 +4732,7 @@ export function posePlayer(p, n, d) {
    // on the way up from the ground the gun stays low at the hip, not in front of the face
    if (p.up > 0 && !p.gr && !mv && !p.carry && a.handR)
     a.handR = upR
-     .set(p.x, gy + 0.86 - 0.35 * (p.up / 0.7), p.z)
+     .set(p.x, gy + 0.86 - 0.35 * (p.up / UPT), p.z)
      .addScaledVector(fw, 0.34)
      .addScaledVector(rt, 0.27);
   }
@@ -4738,7 +4780,7 @@ export function posePlayer(p, n, d) {
  p.wyaw = atan2(-fw.x, -fw.z);
  p.head.copy(c.position);
  const free = p.mode === 'foot' || (p.mode === 'seat' && p.seat > 1) || (p.mode === 'car' && p.cs > 0),
-  armed = free && !p.carry && !p.menu && !(p.hl && p.mode === 'seat') && !p.scan && !(p.mode === 'foot' && p.H?.busy === 2);
+  armed = free && !p.carry && !p.menu && !(p.hl && p.mode === 'seat') && !p.scan && p.mv?.k !== 'climb' && !(p.mode === 'foot' && p.H?.busy === 2);
  p.sv = clamp((p.sv || 0) + (p.scan ? d : -d) / 0.32, 0, 1);
  const sg = p.sv < 0.5,
   sq = sg ? p.sv * 2 : (1 - p.sv) * 2;
@@ -4949,7 +4991,12 @@ export function posePlayer(p, n, d) {
  p.met.needle.rotation.z = 1.02 - clamp(p.geig + (p.geig > 0.4 ? (rnd() - 0.5) * 0.05 : 0), 0, 1) * 2.04;
  p.met.led.material.color.setRGB(p.geig > 0.5 && sin(n * 0.03) > 0 ? 3 : 0.15, 0.02, 0.02);
  // only what is really carried at this moment, not what was carried before
- if (p.hm) for (const k in p.hm) p.hm[k].visible = p.hkOn && k === p.hk && p.mode === 'foot' && !!p.carry && !p.gr;
+ if (p.hm)
+  for (const k in p.hm) {
+   const on = p.hkOn && k === p.hk && p.mode === 'foot' && !!p.carry && !p.gr;
+   p.hm[k].visible = on;
+   if (p.hm[k].seen) p.hm[k].seen.visible = on;
+  }
  p.hkOn = false;
  // torch
  const on =

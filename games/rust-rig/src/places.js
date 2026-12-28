@@ -917,7 +917,7 @@ function sheet() {
     txt(x, t, w / 2 + (d === 'r' ? -24 : 24), h / 2 + 14, 40, '#d8b25a', 'Impact,sans-serif', 400, w - 100);
     x.save();
     x.translate(d === 'r' ? w - 36 : 36, h / 2);
-    x.rotate(d === 'l' ? PI : d === 'd' ? PI2 : 0);
+    x.rotate(d === 'l' ? PI : d === 'd' ? PI2 : d === 'u' ? -PI2 : 0);
     x.beginPath();
     x.moveTo(20, 0);
     x.lineTo(-2, -16);
@@ -932,7 +932,8 @@ function sheet() {
    });
   arrow('yA', 'WORKSHOP', 'l');
   arrow('yB', 'GUNS, CLOTHES', 'r');
-  arrow('yC', 'GATE', 'd');
+  arrow('yC', 'GATE, BEHIND YOU', 'd');
+  arrow('yE', 'WHEELS, PETROL, DOORS', 'u');
   board('yW', 256, 48, '#2a2621', '#d8b25a', ['WORKSHOP'], 38, {edge: 3, font: 'Impact,sans-serif'});
   board('yG', 256, 48, '#2a2621', '#d8b25a', ['GUNS + CLOTHES'], 34, {edge: 3, font: 'Impact,sans-serif'});
   for (const t of ['WHEELS', 'PETROL', 'DOORS']) board('y' + t, 128, 44, '#8f2a1c', '#eadfc4', [t], 30, {edge: 3, font: 'Impact,sans-serif', wear: 0.6});
@@ -7114,7 +7115,7 @@ function shed(k) {
   k.geo(X.bulb, '#ffffff', new V.SphereGeometry(0.1, 10, 8), x, y - 0.04, z);
   glow(k, x, 0.082, z, 9.5, 11);
  }
- k.lamp(0, 5.2, 31.6, '#ffce94', 62, 27);
+ k.lamp(0, 4.5, 31.6, '#ffce94', 58, 27, {main: 1});
  // the numbers of the bays, sprayed on the floor so that you read them from the gate side
  const seg = {1: 'bc', 2: 'abged', 3: 'abgcd'},
   at = {a: [0, 1, 1], b: [1, 0.5, 0], c: [1, -0.5, 0], d: [0, -1, 1], e: [-1, -0.5, 0], g: [0, 0, 1]};
@@ -7128,18 +7129,18 @@ function shed(k) {
  {
   const x = 3.9,
    z = 26.2;
-  k.cyl(X.wood, '#5c4a38', x, 1.5, z, 0.08, 0.065, 3, 0, 0, 0.02, 8);
+  k.cyl(X.wood, '#5c4a38', x, 1.62, z, 0.08, 0.065, 3.24, 0, 0, 0.02, 8);
   k.circ(x, z, 0.12);
-  ['yA', 'yB', 'yC'].forEach((n, i) => {
-   const y = 2.62 - i * 0.46,
-    dx = [0.35, -0.35, 0][i];
+  ['yA', 'yB', 'yE', 'yC'].forEach((n, i) => {
+   const y = 2.96 - i * 0.46,
+    dx = [0.35, -0.35, 0.1, 0][i];
    k.cb(X.wood, '#4a3a2a', x + dx, y, z - 0.09, 2.36, 0.4, 0.04, 0.01, 0, 0, (i - 1) * 0.02);
    k.sign(n, x + dx, y, z - 0.115, 2.3, null, {lit: X.dusk, ry: PI, rz: (1 - i) * 0.02});
   });
  }
  // and a small one where the parts lie
  for (const [n, x, z, a] of [
-  ['yWHEELS', 16.2, 39.4, PI + 0.5],
+  ['yWHEELS', 16.9, 40.9, PI + 0.5],
   ['yPETROL', -17.6, 38.2, PI - 0.5],
   ['yDOORS', -8.2, 45.4, PI - 0.2],
   ['yDOORS', 13.4, 45.4, PI + 0.3]
@@ -7544,8 +7545,11 @@ function yard() {
    q.bar(X.metal, c, e * 0.45, 0.1, -0.7, e * 0.62, 0.1, 1.3, 0.045);
    for (const g of [-0.7, 1.3]) q.cyl(X.rubber, '#161718', e * (g > 0 ? 0.62 : 0.45), 0.07, g, 0.07, 0.07, 0.05, 0, 0, PI2, 12);
   }
-  q.bar(X.metal, c, -0.45, 0.1, -0.7, 0.45, 0.1, -0.7, 0.045);
-  q.bar(X.metal, c, 0, 0.1, -0.6, 0, 1.7, -0.45, 0.06, 8);
+  q.cb(X.metal, c, 0, 0.1, -0.66, 1.0, 0.1, 0.14, 0.01);
+  q.cb(X.metal, c, 0, 0.17, -0.62, 0.3, 0.05, 0.24, 0.008);
+  q.bar(X.metal, c, 0, 0.12, -0.62, 0, 1.7, -0.45, 0.06, 8);
+  // two struts, so that the mast cannot fall over
+  for (const e of [-1, 1]) q.bar(X.metal, c, e * 0.47, 0.12, -0.3, 0, 1.05, -0.52, 0.026, 6);
   q.bar(X.metal, c, 0, 1.7, -0.45, 0, 2.25, 1.25, 0.05, 8);
   q.bar(X.chrome, '#8d9092', 0, 0.6, -0.5, 0, 1.9, 0.25, 0.03, 8);
   q.bar(X.chrome, '#707476', 0, 2.22, 1.2, 0, 1.3, 1.2, 0.009, 5);

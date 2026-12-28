@@ -103,6 +103,42 @@ export function wheel(k, r, w, o = {}) {
   -PI / 2,
   {cr: 0.7, flip: true}
  );
+ // the inside of the rim, from the bead to the drum: seen as soon as the wheel is off
+ if (lug)
+  k.lathe(
+   [
+    [rr * 0.8, -h * 0.5],
+    [rr * 0.93, -h * 0.46, 0.4],
+    [rr * 0.97, -h * 0.62, 0.3],
+    [rr * 1.05, -h * 0.8, 0.5]
+   ],
+   n,
+   0,
+   0,
+   0,
+   0,
+   0,
+   -PI / 2,
+   {cr: 0.7}
+  );
+ // and its outside, seen through the opening of the tyre
+ if (lug)
+  k.lathe(
+   [
+    [rr * 1.05, h * 0.8],
+    [rr * 0.97, h * 0.6, 0.3],
+    [rr * 0.95, d, 0.2],
+    [rr * 0.84, d - 0.01, 0.3]
+   ],
+   n,
+   0,
+   0,
+   0,
+   0,
+   0,
+   -PI / 2,
+   {cr: 0.7}
+  );
  const m = o.holes || 6,
   rc = rr * 0.62,
   hx = q => d + ((0.05 * rr) / 0.27) * smooth(rr * 0.75, rr * 0.3, q);

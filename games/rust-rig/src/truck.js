@@ -2426,6 +2426,7 @@ function weathering(d) {
 }
 let wipT = 0,
  wipK = 0;
+let hood = 0;
 export function drawTruck(n, d) {
  {
   const r = min(1, (G.rain || 0) * 1.1 + (G.snow || 0) * 0.45),
@@ -2471,7 +2472,9 @@ export function drawTruck(n, d) {
  {
   const hp = P_.bonnet;
   bonG.visible = hp > 0;
-  bonG.rotation.x = -0.035 + (hp < 50 ? (50 - hp) * 0.0022 * (1 + 0.7 * sin(n * 0.045) * min(1, abs(s) / 8)) : 0);
+  TR.hoodT = max(0, (TR.hoodT || 0) - d);
+  hood = lerp(hood, TR.hoodT > 0 ? 1 : 0, ease(TR.hoodT > 0 ? 5 : 8, d));
+  bonG.rotation.x = 0.98 * hood - 0.035 + (hp < 50 ? (50 - hp) * 0.0022 * (1 + 0.7 * sin(n * 0.045) * min(1, abs(s) / 8)) : 0);
  }
  // windscreen
  const gl = P_.glass;

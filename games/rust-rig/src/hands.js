@@ -34,6 +34,8 @@ const HOW = {
  ti: 'ratchet',
  wk: 'ratchet',
  fw: 'fit',
+ fe: 'sink',
+ fb: 'sink',
  po: 'pour',
  ex: 'spray',
  fu: 'twist',
@@ -52,7 +54,7 @@ const HOW = {
  rev: 'lift'
 };
 const howOf = (k, p) => {
- if (HOW[k]) return p.carry && k !== 'fw' ? (HOW[k] === 'pour' ? 'pour' : 'none') : HOW[k];
+ if (HOW[k]) return p.carry && k !== 'fw' && HOW[k] !== 'sink' ? (HOW[k] === 'pour' ? 'pour' : 'none') : HOW[k];
  if (p.carry) return 'none';
  if (k.startsWith('sc')) return /door|bonnet/.test(k) ? 'knock' : /lamp|glass/.test(k) ? 'twist' : 'ratchet';
  return 'rummage';
@@ -117,10 +119,14 @@ const TOOL = {
  },
  needle(g) {
   const k = new Kit();
-  k.cyl(M.glass || M.steel, 0, 0.055, 0, 0.0125, 0.0125, 0.09, 0, 0, 0, 12);
-  k.cyl(M.steel, 0, 0.125, 0, 0.0016, 0.0016, 0.06, 0, 0, 0, 6);
-  k.cyl(M.steel, 0, -0.01, 0, 0.004, 0.004, 0.09, 0, 0, 0, 6);
-  k.cyl(M.steel, 0, -0.055, 0, 0.013, 0.013, 0.004, 0, 0, 0, 12);
+  // a thick one from an army box: you can see it in the fist, from across the road too
+  k.cyl(M.gauze, 0, 0.075, 0, 0.0165, 0.0165, 0.1, 0, 0, 0, 14);
+  k.cyl(M.red, 0, 0.082, 0, 0.0172, 0.0172, 0.05, 0, 0, 0, 14);
+  k.cyl(M.steel, 0, 0.13, 0, 0.009, 0.015, 0.014, 0, 0, 0, 12);
+  k.cyl(M.steel, 0, 0.162, 0, 0.0022, 0.0022, 0.06, 0, 0, 0, 6);
+  k.cyl(M.steel, 0, 0.022, 0, 0.027, 0.027, 0.005, 0, 0, 0, 14);
+  k.cyl(M.steel, 0, -0.012, 0, 0.006, 0.006, 0.07, 0, 0, 0, 8);
+  k.cyl(M.steel, 0, -0.048, 0, 0.018, 0.018, 0.006, 0, 0, 0, 14);
   k.done(g);
  }
 };
@@ -179,6 +185,8 @@ export function working(p, c, d) {
  if (!H.work || H.work.k !== c.k) H.work = {k: c.k, how: howOf(c.k, p), s: v3(), t: 0, on: 0, w: 0, has: false};
  H.work.at = c.at || null;
  H.work.part = c.part;
+ // the bonnet stands open while somebody works under it
+ if (c.k === 'fe' || c.k === 'fb' || c.part === 'engine') TR.hoodT = 0.7;
  if (c.part && !H.work.tr) onTruck(p, H.work);
  H.work.done = c.h && c.h < 90 ? p.hold / c.h : 0;
  H.work.on = 0.13;
@@ -343,7 +351,9 @@ export function bendFor(p, d) {
    z = s.z - p.z,
    l = hypot(x, z) || 1;
   // a wheel sits under its mudguard: down on a knee for it
-  dip = clamp(e - s.y - (W && s === W.s && (W.wheel || W.how === 'stroke' || W.how === 'lift') ? 0.42 : 0.78), 0, max(0, (p.eh || 1.64) - 0.92)) * w;
+  dip =
+   clamp(e - s.y - (W && s === W.s && (W.wheel || W.how === 'stroke' || W.how === 'lift') ? 0.42 : 0.78), 0, max(0, (p.eh || 1.64) - 0.92)) *
+   (W && s === W.s && W.how === 'sink' ? 0 : w);
   lean = clamp(l - 0.58, 0, 0.62) * w;
   A.set(x / l, 0, z / l);
   B.set(p.x + A.x * lean, 0, p.z + A.z * lean);
@@ -657,15 +667,15 @@ const HEALS = {
  bandage(p, t, u) {
   foreArm(p);
   // round and round, from the wrist to the elbow
-  const a = t * 11,
+  const a = t * 6.5,
    w = smooth(0.08, 0.86, u);
   mid.copy(arm0).addScaledVector(armD, 0.1 + 0.11 * w);
   T.copy(UP).addScaledVector(armD, -UP.dot(armD)).normalize();
   B.crossVectors(armD, T);
   h0
    .copy(mid)
-   .addScaledVector(T, 0.1 * cos(a))
-   .addScaledVector(B, -0.1 * sin(a));
+   .addScaledVector(T, 0.078 * cos(a))
+   .addScaledVector(B, -0.078 * sin(a));
   h1.copy(h0);
   const g = tool(p, 'wrap'),
    n = max(0.05, w);
@@ -857,8 +867,21 @@ export function poseHands(p, d) {
     Q1.copy(c.q).slerp(box.q, smooth(0.05, 0.4, c.t));
    }
    moved(p, box, P1, Q1, true);
-  } else if (W && W.w > 0 && (W.how === 'pour' || W.how === 'fit')) {
-   if (W.how === 'pour') {
+  } else if (W && W.w > 0 && (W.how === 'pour' || W.how === 'fit' || W.how === 'sink')) {
+   if (W.how === 'sink') {
+    // up over the grille first, then down into the bay
+    const bat = p.carry.k === 'battery',
+     u = W.done;
+    TR.toWorld(A.set(bat ? 0.35 : 0, 0, -2.35), A);
+    const dx = A.x - p.cam.position.x,
+     dz = A.z - p.cam.position.z,
+     l = hypot(dx, dz) || 1,
+     f = min(l, bat ? 0.72 : 0.8) / l,
+     y = A.y;
+    A.set(p.cam.position.x + dx * f, y + (bat ? 1.66 : 1.56) - 0.42 * smooth(0.45, 1, u), p.cam.position.z + dz * f);
+    A.lerpVectors(P1, A, smooth(0, 0.35, u));
+    q0.setFromAxisAngle(F, 0.05 * sin(W.t * 3));
+   } else if (W.how === 'pour') {
     // the spout to the filler, the can tips over it
     A.copy(S)
      .addScaledVector(F, -0.27)

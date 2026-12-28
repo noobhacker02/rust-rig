@@ -34,7 +34,5 @@ L.run(async b => {
  for (const [k, e] of l.slice(0, 12))
   console.log(k.padEnd(40), ['hand', 'foot', 'head', 'hip', 'elbow', 'knee'].map(q => String(Math.round(e[q] || 0)).padStart(4)).join(' '));
  // a stray is its own small body and still jerks more, a foot swings faster than a hand
- for (const [k, e] of l)
-  // whoever plays dead is let go and taken again, that is another body
-  if (!/rag > idle/.test(k)) if (e.hand > 45 || e.head > 45 || e.foot > 55) L.fail(k + ': ' + Math.round(top(e)) + ' cm in one picture');
+ for (const [k, e] of l) if (e.hand > 45 || e.head > 45 || e.foot > 55) L.fail(k + ': ' + Math.round(top(e)) + ' cm in one picture');
 });

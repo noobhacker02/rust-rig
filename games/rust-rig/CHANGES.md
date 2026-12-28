@@ -22,6 +22,16 @@ Newest on top, in plain words. Pictures are in `pictures/`.
 
 **Knocked out of the truck beside a house** you do not land inside the wall any more. Whoever is grabbed or knocked over stops healing.
 
+**Heavy things are heavy.** A can hangs beside the leg, an engine low against the belly. The bonnet opens before an engine or a battery goes in, and they go in from above. A loose wheel is a whole wheel, and it goes on with the nuts outside.
+
+![Fitting a wheel and an engine, carrying, getting up, sliding, climbing](pictures/2026-12-28-heavy.jpg)
+
+**Getting up** goes over a hand and a knee. **Climbing** is done with two empty hands. The boards in the yard say where wheels, petrol and doors are.
+
+**The dead stay down.** Infected who play dead among the bodies sometimes stood upright for a moment, 7 to 16 m away, and lay there again. Their body had been lent to somebody else.
+
+**The big lamp stays on.** With four players it went out as soon as the others walked into the workshop or the gun shop.
+
 **Small things:** no second fuel can hanging in the air, a slide is on the road and not above it, no red sleeve beside the menus, a road map with big letters when three or four play.
 
 **Every trip is different now.** Cans, ammo and scrap lie in other places, infected wait somewhere else, dead cars stand elsewhere, the storm comes earlier, later or not at all. In most areas the radio tells you one thing that is special tonight: nobody answers at the roadblock, the street lamps are out, a pack came down to the mountain road. "Try again" gives you the same road again, so you can learn it.
