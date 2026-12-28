@@ -3,7 +3,7 @@
 import {V, G, sin, cos, atan2, hypot, min, max, abs, PI, sqrt, sign, clamp, lerp, ease, smooth, vn, rnd} from './core.js';
 import * as WD from './world.js';
 import {ground, normal, surf, near, roadX} from './world.js';
-import {scene, beam, puff, burst, DUST} from './look.js';
+import {scene, beam, puff, burst, DUST, tyreSmoke} from './look.js';
 import {glare} from './fx.js';
 import {coachMat, dentGeo, dentable, bake} from './coach.js';
 import {TR, ATLAS, flatBox, knock, IY} from './truck.js';
@@ -1424,6 +1424,11 @@ export function drawCars(n, d) {
    for (const w of c.wh) {
     if (w.off || !w.n) continue;
     const k = abs(c.spd) * 0.04 + w.slip * 0.16;
+    if (w.s === 'road' && (w.lock || w.spin || w.slip > 2.5) && abs(c.spd) > 2.5) {
+     c.toWorld(t2.set(w.x, 0.03, w.z + 0.2), t2);
+     tyreSmoke(t2.x, t2.y, t2.z, min(1, abs(c.spd) * 0.09), vx, vz);
+     continue;
+    }
     if (rnd() > k) continue;
     const q = DUST[w.s] || DUST.road;
     c.toWorld(t2.set(w.x, 0.08, w.z + 0.3), t2);

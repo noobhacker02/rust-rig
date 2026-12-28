@@ -6,7 +6,7 @@ import * as WD from './world.js';
 import {ground, normal, surf, near, collide, ANCH, log, LOG_S, roadX, roadYaw} from './world.js';
 import * as LK from './look.js';
 import {glare} from './fx.js';
-import {M, U, scene, spot, beam, puff, burst, DUST} from './look.js';
+import {M, U, scene, spot, beam, puff, burst, DUST, tyreSmoke} from './look.js';
 import {Coach, coachMat, glassMat, atlas, bake, dentGeo, dentable as mkDent, undentGeo, envLevel, DIRT} from './coach.js';
 import {tyre, box, gears, steerLimit, steady, GRAV} from './drive.js';
 import {truckBody, upgradeParts, smallParts, PANE} from './truckbody.js';
@@ -2645,6 +2645,15 @@ export function drawTruck(n, d) {
    if (!w.n) continue;
    const sl = w.slip,
     k = abs(s) * 0.045 + sl * 0.16;
+   if (w.s === 'road' && (w.lock || w.spin || sl > 2)) {
+    // a wheel that stands still or spins on the road burns
+    const q = clamp(max(abs(s), abs(w.sp)) * 0.09 - 0.12, 0, 1);
+    if (q > 0.05) {
+     wl(w.x, 0.03, w.z + 0.2, t2);
+     tyreSmoke(t2.x, t2.y, t2.z, q * (w.lock || w.spin ? 1 : 0.7), vx, vz);
+     continue;
+    }
+   }
    if (rnd() > k * 1.3) continue;
    const c = DUST[w.s] || DUST.road;
    wl(w.x, 0.08, w.z + 0.35, t2);

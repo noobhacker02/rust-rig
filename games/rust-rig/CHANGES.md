@@ -4,6 +4,8 @@ Newest on top, in plain words. Pictures are in `pictures/`.
 
 ## 28 Dec
 
+**Tyres smoke.** Lock the wheels or spin them on dry road and white smoke comes off the rubber and rolls on, for the truck and for every car. On wet road it is spray, as before. The two black strips were there already.
+
 **Guns that look less like toys.** We held every gun against the list of nine: parts, screws, round edges, engraving and moving parts were there. What failed was the material. Wood is dark oiled walnut now instead of orange with cartoon grain, brass is metal instead of yellow plastic, steel is grey and shines, tape and paint are old. You see it most on guns that others carry and guns that lie about.
 
 ![Before (top) and now](pictures/2026-12-28-guns.jpg)

@@ -6,7 +6,7 @@ import {puff, burst, DUST, drawFires, flashL, stepPuffs, strike, bolt, boltAt, W
 import {roadX, ground} from './world.js';
 import {S} from './sound.js';
 export {Q, GPU, ren, scene, U, M, surface, terrainMat, leafMat, grassMat, ready, puff, burst, DUST, drawFires, flashL, strike};
-export {tracer, muzzle, impact, mark, scorch, splash, wheelDust, shockwave, clearPuffs, clearMarks} from './fx.js';
+export {tracer, muzzle, impact, mark, scorch, splash, wheelDust, tyreSmoke, shockwave, clearPuffs, clearMarks} from './fx.js';
 // ---- sky ----
 const MD = new V.Vector3(35, 42, -52).normalize(),
  MDG = `vec3(${MD.x.toFixed(4)},${MD.y.toFixed(4)},${MD.z.toFixed(4)})`;

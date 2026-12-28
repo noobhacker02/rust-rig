@@ -705,6 +705,38 @@ export function wheelDust(x, y, z, surface, slip, v, vx = 0, vz = 0) {
   dr: 1.6
  });
 }
+/** rubber burning on the road: white where it leaves the tyre, then a cloud that rolls on with the wind. k 0..1 how hard it slides */
+export function tyreSmoke(x, y, z, k, vx = 0, vz = 0) {
+ if (U.wet.value > 0.5) return wheelDust(x, y, z, 'road', k, 14, vx, vz);
+ const a = rnd() * 6.28;
+ puff(x + cos(a) * 0.1, y + 0.06, z + sin(a) * 0.1, {
+  vx: vx * 0.32 + cos(a) * 0.9,
+  vz: vz * 0.32 + sin(a) * 0.9,
+  vy: 0.35 + rnd() * 0.5,
+  s: 0.26,
+  g: 2.3 + k,
+  l: 0.7 + rnd() * 0.4,
+  a: 0.5 * k,
+  r: 0.66,
+  gn: 0.67,
+  b: 0.7,
+  dr: 2
+ });
+ if (rnd() < 0.5 * fxLevel.k)
+  puff(x, y + 0.3, z, {
+   vx: vx * 0.12 + cos(a) * 0.5,
+   vz: vz * 0.12 + sin(a) * 0.5,
+   vy: 0.5 + rnd() * 0.4,
+   s: 0.7,
+   g: 1.5,
+   l: 2.2 + rnd() * 1.4,
+   a: 0.2 * k,
+   r: 0.5,
+   gn: 0.51,
+   b: 0.55,
+   dr: 1.2
+  });
+}
 // ---- burnt ground: small grids laid over the terrain ----
 const GN = 9,
  SC = Array.from({length: 6}, () => {
