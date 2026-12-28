@@ -103,7 +103,7 @@ L.run(async b => {
   if (o.hurt < 30) L.fail(id + ' does not hurt: ' + o.hurt);
   if (o.foot > 0.12) L.fail(id + ': a foot is off the ground by ' + o.foot);
  }
- if (r.bat.hand > 0.2) L.fail('the left hand lets go of the bat: ' + r.bat.hand);
+ if (r.bat.hand > 0.13) L.fail('the left hand lets go of the bat: ' + r.bat.hand);
  if (r.kick[0] < 1 || r.kick[1] < 0.6 || r.kick[2] > 0.5) L.fail('the kick is a stiff leg: ' + r.kick);
  if (!r.back) L.fail('a wall does not stop the bat');
 });

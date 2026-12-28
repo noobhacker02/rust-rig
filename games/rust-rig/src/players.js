@@ -44,6 +44,7 @@ import {hurtM, freeM, noise, knockM} from './monsters.js';
 import {smash} from './breaks.js';
 import {yardHere} from './yard.js';
 import {boardStart, boardPose} from './board.js';
+import {hold, FIST, HALF} from './fingers.js';
 import {startBlow, stepBlow, blowOff, blowPose, kickPose, track, met, lay, bend, GRIP2} from './blow.js';
 import {lendHands, working, reaching, bendFor, poseHands, grabHands, thrust, upFrom, flowHands, handsReset, restHands, atHand, seatHands} from './hands.js';
 import {stepInside} from './inside.js';
@@ -615,6 +616,7 @@ function legAt(p, i, hip, ankle, knee, toe) {
 function handAt(p, i, t, elbow, grip) {
  const h = p.dh[i];
  h.open(0);
+ h.elbow();
  wz.subVectors(elbow, t).normalize();
  wy.copy(grip).addScaledVector(wz, -grip.dot(wz)).normalize();
  wx.crossVectors(wy, wz);
@@ -672,6 +674,7 @@ export function makePlayer(i) {
  p.met.rotation.set(-0.42, 0.16, 0);
  p.lh.add(p.met);
  const hl = fpHand(-1, i);
+ p.hl_ = hl;
  hl.position.set(0, -0.045, 0.0);
  p.lh.add(hl);
  setL(vm, 1 + i);
@@ -3758,6 +3761,12 @@ const aimV = new V.Vector3(),
   y.addScaledVector(z, -y.dot(z)).normalize();
   return new V.Quaternion().setFromRotationMatrix(new V.Matrix4().makeBasis(new V.Vector3().crossVectors(y, z), y, z));
  })();
+// which way the rim runs under the left and the right hand, up along the thumb
+const RIM = [new V.Vector3(), new V.Vector3()];
+const rimAt = (th, rx, ry, tl) => {
+ const k = th > 0 ? 1 : -1;
+ RIM[th > 0 ? 1 : 0].set(-ry * k, rx * k * cos(tl), rx * k * sin(tl)).normalize();
+};
 function wheelHands(l, r) {
  if (!wheelNode)
   TR.g.traverse(o => {
@@ -3775,14 +3784,15 @@ function wheelHands(l, r) {
   tilt = wheelNode?.rotation.x ?? -1,
   turn = clamp(wheelNode ? wheelNode.children[0].rotation.z : -TR.steer * 2, -0.85, 0.85);
  for (const [o, th] of [
-  [l, -1],
-  [r, 1]
+  [l, -1.4],
+  [r, 1.4]
  ]) {
   const x = sin(th) * 0.2,
    y = cos(th) * 0.2,
    rx = x * cos(turn) - y * sin(turn),
    ry = x * sin(turn) + y * cos(turn);
-  o.set(w.x + rx, w.y + ry * cos(tilt) + 0.012, w.z + ry * sin(tilt) + 0.035);
+  o.set(w.x + rx, w.y + ry * cos(tilt), w.z + ry * sin(tilt));
+  rimAt(th, rx, ry, tilt);
  }
 }
 // height of the sight line above the gun's origin, and how far in front of the eye the gun is held
@@ -3807,6 +3817,11 @@ const holds = p => {
   w = WPN[g.id];
  return w.melee || p.carry || p.menu || p.scan ? null : w;
 };
+/** a pump goes back and forth, and the hand on it goes along */
+const slideOf = g => {
+ const q = g?.userData.parts?.pump;
+ return q?.userData.at ? q.position.z - q.userData.at[2] : 0;
+};
 function aimArgs(p, a, pull) {
  const w = holds(p);
  if (p.bp && !p.carry && !p.menu && !p.scan) {
@@ -3821,6 +3836,8 @@ function aimArgs(p, a, pull) {
  a.aim = aimV;
  a.long = !!w.two || p.gid === 'sawn';
  a.hand2 = w.two ? p.h2?.[p.gid] : null;
+ a.grip = p.gid;
+ a.slide = slideOf(p.wg[p.gid]);
  a.rec = p.kick;
  a.reload = p.rel > 0 ? clamp(1 - p.rel / (w.rel || 1), 0, 1) : -1;
  a.pull = pull;
@@ -3868,16 +3885,14 @@ function driverHands(p, mat, l, r, cx, cy, cz) {
   const h = p.dh[i],
    t = i ? r : l,
    sd = i ? 1 : -1;
-  wy.set(cx - t.x, cy - t.y, cz - t.z);
-  wx.set(0, 0.84, 0.54);
-  wy.cross(wx).normalize();
-  if (wy.y < 0) wy.negate();
-  wz.set(cx + sd * 0.34 - t.x, cy - 0.2 - t.y, cz + 0.5 - t.z).normalize();
-  wy.addScaledVector(wz, -wy.dot(wz)).normalize();
+  wy.copy(RIM[i]);
+  wz.set(cx + sd * 0.34 - t.x, cy - 0.2 - t.y, cz + 0.5 - t.z);
+  wz.addScaledVector(wy, -wz.dot(wy)).normalize();
   wx.crossVectors(wy, wz);
   wM.makeBasis(wx, wy, wz);
-  wM.setPosition(t.x - wy.x * 0.045, t.y - wy.y * 0.045, t.z - wy.z * 0.045);
+  wM.setPosition(t.x, t.y, t.z);
   h.matrix.multiplyMatrices(mat, wM);
+  h.elbow(v1.set(cx + sd * 0.38, cy - 0.3, cz + 0.5).applyMatrix4(wM.invert()));
   h.matrixWorldNeedsUpdate = true;
   h.visible = true;
  }
@@ -4306,7 +4321,7 @@ function bodyLegs(p, b) {
 // sitting down you see your own legs, and upper arms that join the sleeves to the shoulders
 const lK0 = new V.Vector3();
 /** where the sleeve of the own hand ends */
-const sleeveEnd = (p, i) => aH.set((i ? 1 : -1) * 0.05, -0.115, 0.44).applyMatrix4(p.dh[i].matrix);
+const sleeveEnd = (p, i) => p.dh[i].end(aH).applyMatrix4(p.dh[i].matrix);
 /** the piece from there to the shoulder S */
 function upperArm(p, i, S, e) {
  const m = p.ua[i];
@@ -4440,7 +4455,14 @@ function toolArms(p, id, d) {
   if (v2.z < -0.1) upperArm(p, i, tS, v1);
  }
 }
+/** the player and everything in their hands, one picture further */
 export function posePlayer(p, n, d) {
+ pose_(p, n, d);
+ for (const h of p.dh) h.settle(d);
+ p.hr.settle(d);
+ p.hl_.settle(d);
+}
+function pose_(p, n, d) {
  drawArc(p);
  restHands(p);
  if (p.gl && p.mode !== 'foot' && p.mode !== 'car') p.gl = null;
@@ -4615,8 +4637,10 @@ export function posePlayer(p, n, d) {
     }
     a.handL = hL;
     a.handR = hR;
-    a.z -= 0.17;
-    a.lean += 0.2;
+    a.barL = RIM[0];
+    a.barR = p.hl?.t0 ? null : RIM[1];
+    a.z -= 0.19;
+    a.lean += 0.3;
     a.pedal = true;
     if (!g) driverHands(p, TR.g.matrixWorld, hL, hR, -0.5, 1.44, -0.6);
    } else {
@@ -4695,14 +4719,15 @@ export function posePlayer(p, n, d) {
     tl = C.sw.rotation.x,
     tn = clamp(C.swm.rotation.z, -0.8, 0.8);
    for (const [o, th] of [
-    [hL, -1.05],
-    [hR, 1.05]
+    [hL, -1.4],
+    [hR, 1.4]
    ]) {
     const x = sin(th) * 0.185,
      y = cos(th) * 0.185,
      rx = x * cos(tn) - y * sin(tn),
      ry = x * sin(tn) + y * cos(tn);
-    o.set(w.x + rx, w.y + ry * cos(tl) + 0.012, w.z + ry * sin(tl) + 0.035);
+    o.set(w.x + rx, w.y + ry * cos(tl), w.z + ry * sin(tl));
+    rimAt(th, rx, ry, tl);
    }
    if (p.hl?.t0) {
     // one hand stays on the wheel, the other one sees to the wound or the mouth
@@ -4712,6 +4737,8 @@ export function posePlayer(p, n, d) {
    }
    a.handL = hL;
    a.handR = hR;
+   a.barL = RIM[0];
+   a.barR = p.hl?.t0 ? null : RIM[1];
    driverHands(p, C.mat, hL, hR, w.x, w.y, w.z);
   } else {
    if (!aimArgs(p, a, 0)) a.knees = true;
@@ -5016,8 +5043,17 @@ export function posePlayer(p, n, d) {
  animGun(p.wg[gid], ga);
  p.gun.visible = !p.carry && sg;
  p.hr.visible = !W0.melee;
- p.hr.position.set(0, -0.045, 0.02);
- p.hr.rotation.set(-0.1, 0, 0, 'XYZ');
+ const H1 = W0.melee ? null : hold(gid, 1),
+  H0 = W0.melee ? null : hold(gid, 0);
+ if (H1) {
+  p.hr.position.copy(H1.p);
+  p.hr.quaternion.copy(H1.q);
+  p.hr.pose(H1.pose);
+ } else {
+  p.hr.position.set(0, -0.045, 0.02);
+  p.hr.rotation.set(-0.1, 0, 0, 'XYZ');
+  p.hr.open(0);
+ }
  p.gun.position.set(0.165 + sw * 0.012 + bx, -0.15 - r * 0.13 - by + sh * 0.03, -0.33 + k * 0.1 - sh * 0.16);
  p.gun.rotation.set(k * 0.32 - r * 0.8 + sh * 0.3, 0.045 + sw * 0.02, r * 0.5);
  if (W0.melee && p.bp) {
@@ -5061,16 +5097,25 @@ export function posePlayer(p, n, d) {
  if (W0.melee && p.bp && vis && p.gun.visible) toolArms(p, gid, d);
  p.gun.visible = p.gun.visible && !(gid === 'sniper' && (p.aim || 0) > 0.8);
  // two-handed guns: the left hand is on the gun and the meter rides on the back of that wrist
- const twoH = W0.two && p.h2?.[gid] && sg && !p.carry && !p.menu && !p.hl;
+ // a pistol too, as long as the other hand has nothing else to do
+ const both = W0.two ? !!p.h2?.[gid] : !!H0 && !W0.melee && !W0.mnt && !p.scan,
+  twoH = both && sg && !p.carry && !p.menu && !p.hl;
  p.lh.visible = !(p.mode === 'foot' && p.lhid) && (!sg || !!p.carry || !!twoH || !!tl);
- if (W0.two && sg && p.h2?.[gid] && !p.lhid && !p.carry && !p.menu && !p.hl && vis) {
+ if (twoH && !p.lhid && vis) {
   qG.copy(p.gun.quaternion);
-  h2v.copy(p.h2[gid]);
   const rk = p.rel > 0 ? sin(clamp(1 - p.rel / (W0.rel || 1), 0, 1) * PI) : 0;
-  h2v.y -= 0.012 + rk * 0.16;
-  h2v.z += rk * 0.12;
+  if (H0) h2v.copy(H0.p);
+  else {
+   h2v.copy(p.h2[gid]);
+   h2v.y -= 0.012;
+  }
+  h2v.z += slideOf(p.vg[gid]);
+  if (!H0 || !tl) {
+   h2v.y -= rk * 0.16;
+   h2v.z += rk * 0.12;
+  }
   h2v.applyQuaternion(qG).add(p.gun.position);
-  p.lh.quaternion.copy(qG).multiply(gripQ);
+  p.lh.quaternion.copy(qG).multiply(H0 ? H0.q : gripQ);
   p.lh.position.set(0, 0.045, 0).applyQuaternion(p.lh.quaternion).add(h2v);
   if (!tl) {
    qH.copy(p.lh.quaternion).invert();
@@ -5096,8 +5141,23 @@ export function posePlayer(p, n, d) {
   h2v.applyQuaternion(qG).add(p.gun.position);
   qH.copy(qG).multiply(gripQ);
   v1.set(0, 0.045, 0).applyQuaternion(qH).add(h2v);
-  p.lh.position.lerp(v1, two);
-  p.lh.quaternion.slerp(qH, two);
+  // the hold itself at both ends, the way to the magazine and back in between
+  const off = twoH && H0 ? smooth(0, 0.1, ga.rel) * (1 - smooth(0.9, 1, ga.rel)) : two;
+  p.lh.position.lerp(v1, off);
+  p.lh.quaternion.slerp(qH, off);
+  p.hl_.open(0.35);
+ } else if (twoH && H0) p.hl_.pose(H0.pose);
+ else p.hl_.open(0);
+ // the wrists bend, the elbows stay where elbows are
+ for (const [h, x, y, z] of [
+  [p.hr, 0.27, -0.46, 0.04],
+  [p.hl_, -0.27, -0.46, -0.02]
+ ]) {
+  if (!h.visible || (h === p.hr ? !p.gun.visible : !p.lh.visible)) continue;
+  h.updateMatrix();
+  h.parent.updateMatrix();
+  mH.multiplyMatrices(h.parent.matrix, h.matrix).invert();
+  h.elbow(v1.set(x, y, z).applyMatrix4(mH));
  }
  if (p.shQ) {
   const e = p.vg[gid],

@@ -133,7 +133,7 @@ Codex: C8 the deck of lies
 - [ ] 4a. Study the owner's assets, write down in `ASSETS.md` how they are built and what each licence allows (X9). Read on in open code and on the web how others do it (the owner's wish), the open list is in `REFERENCES.md`
 - [ ] 4e. (the owner, 28 Dec, goes first) **More depth**, all three lists are in `WISHES.md` under 28 Dec:
   0. Actions that move like a door on a hinge: wind-up, weight, wrists, the hit is felt, follow through. In your own view and seen by the others. **Done 28 Dec: bat, wrench, machete (`blow.js`, `test/blow.cjs`), the kick.** Still to check the same way: push, throw, what raiders and the infected do when they hit
-  0a. (28 Dec, **first job of the next run**) **Hands that really hold the gun.** Plan:
+  0a. (28 Dec) **Hands that really hold the gun. Done 28 Dec for all guns, the wheel, bat, wrench, machete and scanner (`fingers.js`, `grips.js`, `tools/grips.cjs`, `test/grip.cjs`).** Left: the door motion and the own-hand detail (last two lines). The plan was:
      - Pictures first: every gun, both hands, own view and from outside, standing, aiming, shooting, reloading, running, swapping. Write down which hand goes through what
      - Measure it: a test that counts how deep fingers, palm and forearm sit inside the gun, for every gun and every one of those moments. It must be red on today's build, then green
      - Fix: each gun gets its own grip points (where the palm lies, how far each finger closes, trigger finger along the guard), fingers stop at the surface, wrist and elbow follow. The same for bat, wrench, machete, scanner, torch and things you carry

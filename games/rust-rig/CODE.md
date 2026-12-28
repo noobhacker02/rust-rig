@@ -33,6 +33,7 @@
 | `sound.js` | `S`: all sounds, made by calculation |
 | **World and picture** | |
 | `layers.js` | Clothes with thickness: cuts a pocket, flap, cuff or patch out of the body along an exact line and lifts it. `jacket()` is what the players wear, `scav()` what raiders wear |
+| `fingers.js` `grips.js` | The hand: 17 bones, poses, where the wrist is. `grips.js` is a table for every gun, written by `tools/grips.cjs` (which closes the fingers on the real shape of the gun): run that after you change a gun or the hand, then `test/grip.cjs` |
 | `blow.js` | Blows with bat, wrench, machete: one movement for the own view, the body the others see and the moment it hits |
 | `desert.js` | What stands in the desert besides grass: cactus, Joshua trees, slabs, bones, rolling tumbleweed |
 | `world.js` `places.js` | Road, ground, forest, collision (`collide`, `los`, `inside`), finding ways (`route`). Houses, camps, city |

@@ -120,10 +120,19 @@ L.run(async b => {
   for (let i = 0; i < 80 && P[1].mode === 'down'; i++) {
    P[0].safe = 9;
    step(1, () => ({use: true}));
-   for (const h of [5, 8]) for (const v of q) near = Math.min(near, v.distanceTo(P[0].body.p[h]));
+   // the middle of the palm, not the wrist
+   for (const h of [5, 8]) {
+    const w = P[0].body.p[h],
+     palm = w
+      .clone()
+      .sub(P[0].body.p[h - 1])
+      .setLength(0.09)
+      .add(w);
+    for (const v of q) near = Math.min(near, v.distanceTo(palm));
+   }
   }
   did.push('helping: hand to body ' + near.toFixed(2) + ' m');
-  if (near > 0.3) bad.push('helping up without touching: ' + near.toFixed(2) + ' m');
+  if (near > 0.26) bad.push('helping up without touching: ' + near.toFixed(2) + ' m');
   // up from the ground
   put(0, X, 150, 0);
   step(5);

@@ -268,6 +268,7 @@ function bind(r) {
    const i = bodies.findIndex(q => !q.by);
    if (i < 0) return false;
    Look.scene.remove(bodies[i].mesh);
+   bodies[i].mesh.skeleton.dispose();
    bodies.splice(i, 1);
   }
   b = newBody(r.look, r.gang, r.rank);
@@ -2203,6 +2204,7 @@ function rideStep(r, d) {
   mat: c.mat || c.g?.matrixWorld || null,
   long: r.w.long,
   hand2: r.gm.u.hand2,
+  grip: r.gm.u.id,
   rec: r.rec,
   reload: r.rel,
   low: r.low
@@ -3091,6 +3093,7 @@ function pose(r, d, y, lean = 0) {
   AO.aim = v4;
   AO.long = r.w.long;
   AO.hand2 = r.gm.u.hand2;
+  AO.grip = r.gm.u.id;
   AO.low = r.low;
   AO.rec = r.rec;
   AO.reload = r.rel;

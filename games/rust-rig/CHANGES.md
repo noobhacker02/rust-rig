@@ -4,6 +4,10 @@ Newest on top, in plain words. Pictures are in `pictures/`.
 
 ## 28 Dec
 
+**Hands that really hold the guns.** Hands were one stiff fist, pushed through every gun. Now they have joints: five fingers that close until they touch, a thumb, a wrist that bends. For each of the 14 guns the hands were fitted to its real shape: palm behind the grip, first finger at the trigger, left hand under the barrel. You see the same in your own view and on your friends. A pistol is held with both hands. Measured: before, up to 2 cm of hand was inside the gun, now it is about 1 mm, 6 mm at the very most. Some guns could not be held by anybody and were changed: the tanks of the flamethrower sat where the hand goes, the crossbow had no room for a thumb, the drum of the machine gun none for the fingers. At the wheel both hands close round the rim, in the truck and in every car.
+
+![Before and now, twice in each row](pictures/2026-12-28-hands.jpg)
+
 **From Codex: no bites through walls, and new sounds.** An infected no longer bites a raider through a wall. Each area has its own air: sand on metal, insects in the forest, blowing snow, a far rumble in the city. Steps sound different on sand, mud, ice and wood, and when something comes up close behind you, you hear breath and cloth. The volume sliders now also turn down thunder, other cars and the ringing in your ears. `test/wall.cjs` checks the wall, `test/sounds.cjs` plays all 107 sounds and measures them.
 
 **Clear characters, nothing in the way.** Straps lie on the shoulder outside the scarf, the end of the scarf hangs between them, the strap across the chest runs below it, and there are no pockets under straps any more. The brown blotches that made every jacket look like camouflage are mostly gone, so you see the shape. Hats, hair, gloves and rucksacks are cloth and leather instead of noise. Fingers are single fingers, not a mitten. Patches that stuck out at the elbow are gone.
