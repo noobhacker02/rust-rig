@@ -1,5 +1,6 @@
 // People and infected: one organic skin per kind, 17 points that both the animation and the ragdoll drive.
 // Shapes are smooth-blended capsules meshed once per kind (surface nets), then shared by every instance.
+import {lay} from './blow.js';
 import {V, G, sin, cos, atan2, hypot, min, max, abs, PI, sqrt, floor, exp, clamp, lerp, smooth, ease, wrap, vn, rng} from './core.js';
 import {scene, U} from './look.js';
 import {ground, near, segHit} from './world.js';
@@ -3879,7 +3880,8 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
   const t = now + seed,
    spd = abs(a.spd || 0),
    yaw = a.yaw || 0,
-   cr = a.crouch || 0,
+   // with a tool in both hands the weight goes down into the knees
+   cr = max(a.crouch || 0, a.tool?.sink || 0),
    crawl = a.crawl ?? false,
    sit = !!a.sit,
    reach = a.reach || 0,
@@ -4026,6 +4028,10 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
    hr += long ? -0.16 * (1 - low) : 0;
    lean -= (a.rec || 0) * 0.05;
   }
+  if (a.tool && !crawl) {
+   tw += a.tool.tw * 1.25;
+   lean += a.tool.lean * 1.3;
+  }
   if (hit[3] > 0) {
    hp += hit[3] * 0.7;
    hr += hit[3] * 0.4;
@@ -4111,9 +4117,14 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
      out = ft.x - J[A0].x,
      h = J[A0].y,
      th = ft.y,
-     aimF = a.aim && !mt ? (1 - k) * (1 - kn) : 0,
+     aimF = (a.aim || a.tool) && !mt ? (1 - k) * (1 - kn) : 0,
      x = rx + Sr * g.s + (kn > 0 ? sd * 0.05 * kn : 0) + aimF * sd * 0.03,
-     z = rz - Sf * g.s + (i ? 0.03 : -0.03) * (1 - k) * (hum ? 1 : 1.8) + (kn > 0 ? (i ? 0.36 : -0.27) * kn : 0) + aimF * (i ? 0.17 : -0.13);
+     z =
+      rz -
+      Sf * g.s +
+      (i ? 0.03 : -0.03) * (1 - k) * (hum ? 1 : 1.8) +
+      (kn > 0 ? (i ? 0.36 : -0.27) * kn : 0) +
+      aimF * (i ? 0.17 + (a.tool?.step || 0) * 0.1 : -0.13 - (a.tool?.step || 0) * 0.22);
     let gr = 0;
     if (!mt && !fly) {
      wv.set(x, 0, z - fl * 0.5).applyMatrix4(W);
@@ -4211,6 +4222,7 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
   }
   form(l);
   if (a.aim) holdGun(a, mt);
+  else if (a.tool && !crawl) holdTool(a);
   else gun.on = false;
   arms(a, ph, amp, run, reach, mt, t, sit, cr, flF);
   if (gun.on) {
@@ -4295,6 +4307,33 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
    gL.lerp(t5, go);
   }
   gun.two = !one;
+ }
+ /** a tool swung with one or two hands: the grip where the own view has it, the fists across the handle */
+ function holdTool(a) {
+  const e = a.eye;
+  WI.copy(W).invert();
+  gG.copy(a.tool.h).applyQuaternion(e.quaternion).add(e.position);
+  // the eye sees the hands higher than they are
+  gG.y -= 0.15;
+  gG.applyMatrix4(WI);
+  gD.copy(a.tool.d).applyQuaternion(e.quaternion).transformDirection(WI);
+  t1.copy(a.tool.n).applyQuaternion(e.quaternion).transformDirection(WI);
+  lay(gQ, gD, t1);
+  gun.on = true;
+  gun.two = a.hold2 && a.tool.two > 0.03;
+  gL.copy(gG).addScaledVector(gD, -(a.hold2 || 0));
+  for (const i of [0, 1]) {
+   // knuckles away from the shoulder, across the handle
+   t2.subVectors(i ? gG : gL, l[3 + i * 3]);
+   t2.addScaledVector(gD, -t2.dot(gD));
+   if (t2.lengthSq() < 1e-4) t2.set(0, 0, -1);
+   t2.normalize();
+   if (i || gun.two) {
+    o.hk[i] = i === 1 || a.tool.two > 0.6;
+    o.hY[i].copy(t2).multiplyScalar(-1);
+    o.hZ[i].copy(gD).multiplyScalar(-1);
+   }
+  }
  }
  /** the fore-end comes to where the other hand can take it: the gun turns round the grip */
  function meet(a, Sp) {
@@ -4429,7 +4468,19 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
     fl = hum ? 0 : -0.25;
    }
    if (gun.on && (i || gun.two)) {
-    if (i) {
+    if (a.tool) {
+     // the other hand goes where the handle really is by now
+     if (!i)
+      gL
+       .copy(l[8])
+       .addScaledVector(o.hY[1], -0.082)
+       .addScaledVector(t5.set(1, 0, 0).applyQuaternion(gQ), -0.014)
+       .addScaledVector(gD, -a.hold2);
+     t4.copy(i ? gG : gL).addScaledVector(o.hY[i], 0.082);
+     if (i) E.copy(t4).addScaledVector(t5.set(1, 0, 0).applyQuaternion(gQ), 0.014);
+     else E.lerp(t4, smooth(0, 1, a.tool.two));
+     t3.set(sd * 0.6, -0.8, 0.3);
+    } else if (i) {
      E.copy(gG)
       .addScaledVector(gD, -0.082)
       .addScaledVector(t4.set(1, 0, 0).applyQuaternion(gQ), 0.014);
@@ -4457,7 +4508,8 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
     fl = 0.1;
     pv = 0.6;
     armIK(i, Sp, l[si + 1], E, t3, HL[i]);
-    set(7, l[si + 1], E, sw0, K.arm[2], K.arm[2]);
+    // two fists on one handle: the forearms may touch
+    set(7, l[si + 1], E, sw0, K.arm[2] * (a.tool ? 0.4 : 1), K.arm[2] * (a.tool ? 0.4 : 1));
     o.pr[i] = pv;
     o.fx[i] = fl;
     continue;
@@ -4695,6 +4747,9 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
    for (let i = 0; i < 4; i++) FH[i].copy(H[i]).transformDirection(WI);
    takePose((from = pF), FP, FH);
   }
+  // a blow is fast and one curve in itself: nothing to smooth
+  const fast = a.tool && FL.tool ? 9 : 1;
+  FL.tool = !!a.tool;
   const V3 = (P, i) => (i ? (i < 6 ? P.t[i - 1] : i < 17 ? P.d[i - 6] : P.h[i - 17]) : P.o),
    th = max(1, dt * 60),
    w = key === FL.key && !from ? 17 : 12;
@@ -4716,7 +4771,7 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
    }
    if (dt > 0) {
     const e = hypot(x - tgt[n] - tv[n] * dt, y - tgt[n + 1] - tv[n + 1] * dt, z - tgt[n + 2] - tv[n + 2] * dt),
-     lim = (i < 6 ? 0.025 : i === 6 ? 0.3 : i < 11 ? (a.crawl || a.quad ? 0.25 : 0.1) : i < 17 ? 0.2 : 0.35) * th,
+     lim = (i < 6 ? 0.025 : i === 6 ? 0.3 : i < 11 ? (a.crawl || a.quad ? 0.25 : 0.1) : i < 17 ? 0.2 : 0.35) * th * fast,
      jump = e > lim,
      row = (FL.row[i] = jump ? min(9, FL.row[i] + 1) : max(0, FL.row[i] - 1));
     if (from || jump) {
@@ -4797,7 +4852,7 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
     continue;
    }
    if (dt > 0) {
-    if (from || 2 * Math.acos(min(1, abs(Q.tgt.dot(q)))) > 0.16 * th) {
+    if (from || 2 * Math.acos(min(1, abs(Q.tgt.dot(q)))) > 0.16 * th * fast) {
      turnOf(Q.off, q3.copy(from ? from.q[i] : Q.out).multiply(q4.copy(q).invert()));
      Q.ov.copy(Q.uv).clampLength(0, 6);
      Q.off.addScaledVector(Q.ov, dt);

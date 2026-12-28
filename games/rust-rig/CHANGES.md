@@ -12,6 +12,10 @@ Newest on top, in plain words. Pictures are in `pictures/`.
 
 ![Before (top) and now](pictures/2026-12-28-van.jpg)
 
+**Blows look like blows.** The bat, the wrench and the machete used to turn like a door on a hinge, and the others only ever saw them point straight ahead. Now you wind up over the shoulder, hips and shoulders go first and the wrists last, with a step forward and both hands on the bat. Press again for the way back, and a third time to bring it down from above. It hurts when it arrives, not when you press the button. What you hit stops it for a moment, a wall throws it back.
+
+![The bat](pictures/2026-12-28-bat.jpg)
+
 **The desert is alive.** It was mostly bare sand. Now there are Joshua trees, prickly pears with red fruit, barrel cactus in flower, slabs of sandstone and the bones of a cow or two, in groups with open sand between them. Tumbleweed rolls over the road in the wind and flies when you hit it. The truck drives cactus flat, on foot you have to walk round it.
 
 ![The desert](pictures/2026-12-28-desert.jpg)

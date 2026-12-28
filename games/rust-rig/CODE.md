@@ -32,6 +32,7 @@
 | `lies.js` | Scares, and what only bitten people see |
 | `sound.js` | `S`: all sounds, made by calculation |
 | **World and picture** | |
+| `blow.js` | Blows with bat, wrench, machete: one movement for the own view, the body the others see and the moment it hits |
 | `desert.js` | What stands in the desert besides grass: cactus, Joshua trees, slabs, bones, rolling tumbleweed |
 | `world.js` `places.js` | Road, ground, forest, collision (`collide`, `los`, `inside`), finding ways (`route`). Houses, camps, city |
 | `objects.js` `breaks.js` | Loose things as rigid bodies, climbing. Breaking, explosions |

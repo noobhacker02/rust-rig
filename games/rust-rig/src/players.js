@@ -44,6 +44,7 @@ import {hurtM, freeM, noise, knockM} from './monsters.js';
 import {smash} from './breaks.js';
 import {yardHere} from './yard.js';
 import {boardStart, boardPose} from './board.js';
+import {startBlow, stepBlow, blowOff, blowPose, met, lay, bend, GRIP2} from './blow.js';
 import {lendHands, working, reaching, bendFor, poseHands, grabHands, thrust, upFrom, flowHands, handsReset, restHands, atHand, seatHands} from './hands.js';
 import {stepInside} from './inside.js';
 import {
@@ -1149,19 +1150,26 @@ export function biteP(p) {
  }
 }
 // ---- shotgun: wide, loud, forgiving ----
-/** how high the head of a tool is during a blow. u: 0 to 1, a: where it was */
-const swingAt = (u, a) =>
- u < 0.25 ? lerp(a, 1.2, smooth(0, 0.25, u)) : u < 0.55 ? lerp(1.2, -0.25, smooth(0.25, 0.55, u)) : lerp(-0.25, a, smooth(0.55, 1, u));
 function swing(p, g, w) {
  if (p.st < 0.5) return;
  p.cd = w.rate;
  p.st -= 0.55;
- p.swg = 0.32;
- p.swT = G.t;
- S.noise(0.15, 1300, 0.28, 0, 'bandpass', 400);
+ startBlow(p, g.id, G.t);
+ S.noise(0.07, 500, 0.07, 0, 'bandpass', 300);
+}
+/** the head of the tool arrives: now it hits, not when the button goes down */
+function strike(p) {
+ const g = curGun(p),
+  w = WPN[g.id];
+ if (!w.melee) return;
+ S.noise(0.16, 1500, 0.3, 0, 'bandpass', 420);
  const y = p.wyaw ?? p.yaw,
   fx = -sin(y),
-  fz = -cos(y);
+  fz = -cos(y),
+  // the way the blow goes: across from the right, back again, or straight down
+  sd = p.bl.k === 0 ? 1 : p.bl.k === 1 ? -1 : 0,
+  ix = fx * 3.6 - fz * -sd * 2.4,
+  iz = fz * 3.6 + fx * -sd * 2.4;
  let n = 0;
  for (const m of foes()) {
   const dx = m.x - p.x,
@@ -1169,26 +1177,43 @@ function swing(p, g, w) {
    d = hypot(dx, dz);
   if (d > w.rng + (m.t === 'brute' ? 0.4 : 0) || (dx * fx + dz * fz) / max(d, 0.1) < 0.55 || n > 1) continue;
   n++;
-  hit1(m, dmgOf(g), fx * 4.5, fz * 4.5, m.hp <= dmgOf(g));
+  hit1(m, dmgOf(g), ix, iz, m.hp <= dmgOf(g));
   p.kick = 0.4;
   S.thud(m.x, m.z, 1.1);
   rumble(p, 90, 0.7);
  }
- if (!n)
-  near(p.z - 2.4, p.z + 2.4, b => {
-   if (b.brk && b.brk.kind !== 'tree' && !n) {
-    const cx = b.box ? clamp(p.x, b.x0, b.x1) : b.x,
-     cz = b.box ? clamp(p.z, b.z0, b.z1) : b.z,
-     dx = cx - p.x,
-     dz = cz - p.z,
-     d = hypot(dx, dz);
-    if (d < 1.9 && (dx * fx + dz * fz) / max(d, 0.1) > 0.4) {
-     n = 1;
-     smash(b.brk, fx * 4, fz * 4, 1);
-     rumble(p, 90, 0.7);
-    }
+ if (n) return met(p, false);
+ near(p.z - 2.4, p.z + 2.4, b => {
+  if (b.brk && b.brk.kind !== 'tree' && !n) {
+   const cx = b.box ? clamp(p.x, b.x0, b.x1) : b.x,
+    cz = b.box ? clamp(p.z, b.z0, b.z1) : b.z,
+    dx = cx - p.x,
+    dz = cz - p.z,
+    d = hypot(dx, dz);
+   if (d < 1.9 && (dx * fx + dz * fz) / max(d, 0.1) > 0.4) {
+    n = 1;
+    smash(b.brk, fx * 4, fz * 4, 1);
+    rumble(p, 90, 0.7);
    }
-  });
+  }
+ });
+ if (n) return met(p, false);
+ // a wall or the truck: it bounces off
+ let t = 1.15;
+ v1.set(p.x, (p.y ?? 0) + 1.25, p.z);
+ near(p.z - 1.5, p.z + 1.5, b => {
+  if (!b.tall) return;
+  const q = segHit(p.x, p.z, p.x + fx * 1.15, p.z + fz * 1.15, b);
+  if (q) t = min(t, q * 1.15);
+ });
+ for (let k = 0.45; k < t; k += 0.1) if (TR.pushPoint(v2.set(p.x + fx * k, v1.y, p.z + fz * k), 0.01)) t = k;
+ if (t > 1.1) return;
+ met(p, true);
+ p.kick = max(p.kick, 0.22);
+ S.metal(p.x + fx * t, p.z + fz * t, 0.45);
+ S.thud(p.x + fx * t, p.z + fz * t, 0.5);
+ burst(4, p.x + fx * t, v1.y, p.z + fz * t, 1.6, {s: 0.02, g: 0, l: 0.35, a: 0.8, r: 0.3, gn: 0.24, b: 0.18, gr: 8, dr: 1});
+ rumble(p, 70, 0.5);
 }
 const FO = [];
 function foes() {
@@ -2791,7 +2816,8 @@ export function stepPlayer(p, d, act) {
  p.rads = max(0, p.rads - 0.12 * d);
  p.lookT += d;
  p.sw = max(0, (p.sw || 0) - d);
- p.swg = max(0, (p.swg || 0) - d);
+ if (p.gr || p.mv || p.carry || p.menu || p.mode === 'dead' || p.mode === 'down' || p.mode === 'rag') blowOff(p);
+ else if (stepBlow(p, d)) strike(p);
  if (!q.use && !q.fire) p.lock = false;
  const hit = k => q[k] && !p.pr[k];
  stepAim(p, q, d, hit);
@@ -3783,6 +3809,13 @@ const holds = p => {
 };
 function aimArgs(p, a, pull) {
  const w = holds(p);
+ if (p.bp && !p.carry && !p.menu && !p.scan) {
+  // a tool in the hand: the same movement as in the own view
+  a.tool = p.bp;
+  a.hold2 = GRIP2[p.gid] || 0;
+  a.eye = p.cam;
+  return true;
+ }
  if (!w) return false;
  aimV.set(0, 0, -20).applyQuaternion(p.cam.quaternion).add(p.cam.position);
  a.aim = aimV;
@@ -3804,7 +3837,7 @@ function aimArgs(p, a, pull) {
  if (p.aim > 0.2 || p.kick > 0.15 || p.q?.fire || p.rel > 0) p.rdy = 90;
  else if (p.rdy > 0) p.rdy--;
  p.lowg = lerp(p.lowg ?? 1, p.rdy > 0 || p.foeN ? 0 : w.two || p.gid === 'sawn' ? 0.92 : 0.8, 0.11);
- a.low = w.melee || w.mnt ? 0 : p.lowg;
+ a.low = w.mnt ? 0 : p.lowg;
  return true;
 }
 /** how far the muzzle would be inside a wall */
@@ -4356,6 +4389,33 @@ function drawArc(p) {
  m.visible = true;
 }
 const BOARD = {hL, hR, ID4, own: sitBody, wheel: wheelHands, drive: p => driverHands(p, TR.g.matrixWorld, hL, hR, -0.5, 1.44, -0.6)};
+/** the own arms on a tool, from the shoulders, both of them on a bat */
+const tS = new V.Vector3(),
+ tH = new V.Vector3(),
+ tE = new V.Vector3(),
+ tD = new V.Vector3();
+function toolArms(p, id, d) {
+ const mw = p.cam.matrixWorld,
+  tw = p.bp.tw * 0.8,
+  two = (GRIP2[id] || 0) && !p.lhid ? p.bp.two : 0;
+ tD.set(0, 0, -1).applyQuaternion(p.gun.quaternion);
+ for (let i = 1; i >= 0; i--) {
+  if (!i && two < 0.03) break;
+  const s = i ? 1 : -1;
+  tS.set(s * 0.19 * cos(tw), -0.27, 0.07 - s * 0.19 * sin(tw));
+  tH.copy(p.gun.position);
+  if (!i) tH.addScaledVector(tD, -GRIP2[id]).lerp(v1.set(-0.27, -0.62, -0.2), 1 - smooth(0, 1, two));
+  bend(tS, tH, tD, v1.set(s * 0.5, -0.85, 0.3), tE);
+  tH.applyMatrix4(mw);
+  tE.applyMatrix4(mw);
+  tS.applyMatrix4(mw);
+  handAt(p, i, tH, tE, v1.copy(tD).transformDirection(mw));
+  p.dh[i].matrix.setPosition(tH);
+  v1.copy(sleeveEnd(p, i));
+  v2.copy(v1).applyMatrix4(p.cam.matrixWorldInverse);
+  if (v2.z < -0.1) upperArm(p, i, tS, v1);
+ }
+}
 export function posePlayer(p, n, d) {
  drawArc(p);
  restHands(p);
@@ -4363,6 +4423,7 @@ export function posePlayer(p, n, d) {
  p.dh[0].visible = p.dh[1].visible = p.ua[0].visible = p.ua[1].visible = false;
  for (const l of p.lg) for (const g of l) g.visible = false;
  const b = p.body;
+ p.bp = p.on && WPN[p.gid]?.melee ? blowPose(p, d, G.t) : null;
  if (!p.on) {
   // what somebody carried who does not play any more
   if (p.hm)
@@ -4501,6 +4562,7 @@ export function posePlayer(p, n, d) {
    const w = p.hl && !g ? seatHands(p, d) : 0;
    if (w > 0.02) {
     delete a.aim;
+    delete a.tool;
     delete a.reach;
     a.handL = TR.toLocal(hL, hL);
     a.handR = TR.toLocal(hR, hR);
@@ -4632,6 +4694,7 @@ export function posePlayer(p, n, d) {
    const w = seatHands(p, d);
    if (w > 0.02) {
     delete a.aim;
+    delete a.tool;
     a.handL = C.toLocal(hL, hL);
     a.handR = C.toLocal(hR, hR);
    }
@@ -4698,9 +4761,9 @@ export function posePlayer(p, n, d) {
       k * T.kick -
       up * 0.5 +
       (rnd() - 0.5) * j +
-      ((p.dp || 0) * 1.1 - (mv ? mu * 0.16 : 0) - p.slk * 0.1 + (p.kc > 0 ? 0.05 * sin((PI * p.kc) / 0.42) : 0)) * cm,
-     p.yaw + (rnd() - 0.5) * j,
-     sin(p.bob) * (0.004 + 0.009 * run) * bo + up * 0.3 + p.rol * cm
+      ((p.dp || 0) * 1.1 + (p.bp?.view[0] || 0) - (mv ? mu * 0.16 : 0) - p.slk * 0.1 + (p.kc > 0 ? 0.05 * sin((PI * p.kc) / 0.42) : 0)) * cm,
+     p.yaw + (rnd() - 0.5) * j + (p.bp?.view[1] || 0) * cm,
+     sin(p.bob) * (0.004 + 0.009 * run) * bo + up * 0.3 + (p.rol + (p.bp?.view[2] || 0)) * cm
     )
    );
    gliding(p, d);
@@ -4870,6 +4933,8 @@ export function posePlayer(p, n, d) {
     o.castShadow = false;
     o.receiveShadow = false;
    });
+   // two hands on the handle: the upper one higher up
+   a.position.z = e.position.z = GRIP2[gid] || 0;
    p.wgun.add(a);
    p.gun.add(e);
   }
@@ -4916,11 +4981,6 @@ export function posePlayer(p, n, d) {
   // a gun tips forward out of the way, a tool goes down with the whole arm
   r = W0.melee ? 0 : r0,
   dn = W0.melee ? min(1, r0) : 0,
-  mw = p.swg > 0 ? sin((1 - p.swg / 0.32) * PI) : 0,
-  // a tool in the hand hangs low, goes up for the blow and stays half up while there is a fight
-  mu = p.swg > 0 ? 1 - p.swg / 0.32 : 1,
-  up = W0.melee ? (p.toolUp = lerp(p.toolUp || 0, mu < 1 || G.t - (p.swT ?? -9) < 2.5 ? 1 : 0, ease(mu < 1 ? 14 : 5, d))) : 0,
-  tool = W0.melee ? swingAt(mu, 0.3 + up * 0.35) : 0,
   sh = p.shove > 0 ? sin((1 - p.shove / 0.45) * PI) : 0,
   sw = clamp(p.sx, -3, 3),
   bx = sin(p.bob) * 0.009 * bb,
@@ -4930,34 +4990,15 @@ export function posePlayer(p, n, d) {
  animGun(p.vg[gid], ga);
  animGun(p.wg[gid], ga);
  p.gun.visible = !p.carry && sg;
- if (W0.melee) {
-  p.hr.position.set(0, 0, 0);
-  // the wrist gives and the fist rolls round the handle, so that the elbow stays at the side of the body
-  p.hr.rotation.set(-PI / 2 + clamp((0.65 - tool) * 0.6, -0.55, 0.55), 0, clamp((0.65 - tool) * -1.5, -1.5, 1.5), 'ZXY');
- } else {
-  p.hr.position.set(0, -0.045, 0.02);
-  p.hr.rotation.set(-0.1, 0, 0, 'XYZ');
- }
+ p.hr.visible = !W0.melee;
+ p.hr.position.set(0, -0.045, 0.02);
+ p.hr.rotation.set(-0.1, 0, 0, 'XYZ');
  p.gun.position.set(0.165 + sw * 0.012 + bx, -0.15 - r * 0.13 - by + sh * 0.03, -0.33 + k * 0.1 - sh * 0.16);
- p.gun.rotation.set(
-  k * 0.32 - r * 0.8 + sh * 0.3 + tool,
-  0.045 + sw * 0.02 + mw * 0.5 + (W0.melee ? 0.2 * (1 - up) : 0),
-  r * 0.5 + (W0.melee ? -0.25 + mw * 0.6 : 0)
- );
- if (W0.melee) {
-  p.gun.position.x += 0.045 * (1 - up) + dn * 0.08;
-  p.gun.position.y -= dn * 0.42;
-  p.gun.position.y -= 0.055 * (1 - up);
-  // out for the blow: over the shoulder, then forward and down
-  if (mu < 1) {
-   const hi = smooth(0, 0.25, mu) * (1 - smooth(0.25, 0.5, mu)),
-    lo = smooth(0.3, 0.55, mu) * (1 - smooth(0.6, 1, mu));
-   p.gun.position.y += hi * 0.06 - lo * 0.02;
-   p.gun.position.z += hi * 0.07 - lo * 0.12;
-   p.gun.position.x -= lo * 0.07;
-  }
+ p.gun.rotation.set(k * 0.32 - r * 0.8 + sh * 0.3, 0.045 + sw * 0.02, r * 0.5);
+ if (W0.melee && p.bp) {
+  p.gun.position.set(p.bp.h.x + sw * 0.012 + bx + dn * 0.1, p.bp.h.y - by - dn * 0.42 + sh * 0.03, p.bp.h.z - sh * 0.16);
+  lay(p.gun.quaternion, p.bp.d, p.bp.n);
  }
-
  if (tl) {
   p.gun.position.x += tl[3] * rh;
   p.gun.position.y += tl[4] * rh;
@@ -4992,6 +5033,7 @@ export function posePlayer(p, n, d) {
   p.gun.rotation.y = lerp(p.gun.rotation.y, sw * 0.004, AM);
   p.gun.rotation.z = lerp(p.gun.rotation.z, 0, AM);
  }
+ if (W0.melee && p.bp && vis && p.gun.visible) toolArms(p, gid, d);
  p.gun.visible = p.gun.visible && !(gid === 'sniper' && (p.aim || 0) > 0.8);
  // two-handed guns: the left hand is on the gun and the meter rides on the back of that wrist
  const twoH = W0.two && p.h2?.[gid] && sg && !p.carry && !p.menu && !p.hl;
