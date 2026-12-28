@@ -42,6 +42,8 @@ L.run(async b => {
   put(P[1], X + 40, 60);
   tick(20);
   const mon = (t, x, z) => {
+   // there are only so many bodies: the ones from before give theirs back
+   if (!keep.size) rig.clearM();
    const m = rig.spawn(t, x, z, Math.PI, 'hunt');
    if (!m) return null;
    keep.add(m);
@@ -209,6 +211,86 @@ L.run(async b => {
    out[id + ' two'] = [Math.round(400 - a.hp), Math.round(400 - c.hp)];
    if (!(a.hp < 400) || c.hp < 400 !== (id === 'turner')) bad.push(id + ' and two in a row: ' + out[id + ' two']);
   }
+  // three in a row, the farthest one made first: the bullet goes into the next one, not over it
+  keep.clear();
+  arm('turner', 6, {});
+  put(P[0], X, 60);
+  tick(3);
+  const row = [mon('runner', X, 55), mon('runner', X, 44), mon('runner', X, 51)];
+  tick(3);
+  P[0].yaw = Math.atan2(P[0].x - row[0].x, P[0].z - row[0].z);
+  P[0].cd = P[0].sw = 0;
+  tick(2, i => (i ? null : {}));
+  tick(1, me({fire: true}));
+  out.row = row.map(m => Math.round(400 - m.hp));
+  if (!(row[2].hp < 400) || row[1].hp < 400) bad.push('three in a row: ' + out.row);
+  // the truck takes a nailed one along, it does not stand in it
+  m = nailed('runner');
+  if (m?.nail) {
+   put(P[0], X + 12, 60);
+   rig.resetTruck(-(m.z + 4), {keep: true});
+   TR.p.x = m.x;
+   let inside = 0;
+   for (let i = 0; i < 130; i++) {
+    TR.v.set(0, 0, -2);
+    TR.p.z -= 2 / 60;
+    if (m.nail) m.nail.t = 9;
+    tick();
+    if (TR.near(m.x, m.z, -0.05)) inside++;
+   }
+   out.truck = [inside, !!m.nail, +TR.p.z.toFixed(1), +m.z.toFixed(1)];
+   if (inside > 6 || m.nail) bad.push('a slow truck and a nailed one: ' + out.truck);
+   rig.resetTruck(-150, {keep: true});
+  }
+  // nailed down it does not climb
+  m = nailed('runner', 2.2);
+  if (m?.nail) {
+   put(P[0], m.x, m.z + 1.2);
+   let up = 0;
+   for (let i = 0; i < 130 && m.nail; i++) {
+    Object.assign(P[0], {x: m.x, z: m.z + 1.2, y: 1.5, vy: 0, safe: 0, hp: 100});
+    tick();
+    up = Math.max(up, m.cl || 0, m.yc || 0);
+    P[0].safe = 0;
+   }
+   out.climb = [up, P[0].mode];
+   if (up > 0 || P[0].mode === 'rag') bad.push('nailed and still climbs: ' + out.climb);
+   put(P[0], X, 60);
+  }
+  // on the truck: fire stops the loading and shoots, and it can be filled up again
+  for (const [id, a] of [
+   ['turner', 'bullets'],
+   ['shotgun', 'shells']
+  ]) {
+   keep.clear();
+   arm(id, 0, {[a]: 20});
+   P[0].mode = 'seat';
+   P[0].seat = 3;
+   let i = 0;
+   while (P[0].guns[0].n < 2 && i++ < 400) tick();
+   tick(1, me({fire: true}));
+   tick(75);
+   const n = P[0].guns[0].n;
+   tick(1, me({reload: true}));
+   tick(330);
+   (out.bed ??= {})[id] = [n, P[0].guns[0].n, P[0].mode + P[0].seat];
+   if (n !== 1 || P[0].guns[0].n < 5) bad.push(id + ' on the truck: ' + out.bed[id]);
+  }
+  put(P[0], X, 60);
+  // the clicks stop with the loading
+  arm('turner', 0, {bullets: 20});
+  let clicks = 0;
+  const clk0 = rig.S?.round;
+  if (clk0) {
+   rig.S.round = id => (clicks++, clk0(id));
+   let i = 0;
+   while (P[0].guns[0].n < 2 && i++ < 400) tick();
+   tick(1, me({fire: true}));
+   tick(30);
+   rig.S.round = clk0;
+   out.clicks = clicks;
+   if (clicks < 2 || clicks > 3) bad.push('two rounds, ' + clicks + ' sounds');
+  } else out.clicks = 'no sound here';
   // ---- on the body: while it is loaded the end of the stock is in front of the chest
   keep.clear();
   const v = new rig.V.Vector3();

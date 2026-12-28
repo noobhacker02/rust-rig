@@ -604,6 +604,7 @@ function reachUp(m, p, e, d) {
  m.yaw += wrap(atan2(-(p.x - m.x), -(p.z - m.z)) - m.yaw) * ease(9, d);
  m.reach = 1;
  m.spd = 0;
+ if (m.nail) m.cl = 0;
  if (m.cl > 0) {
   m.cl += d;
   m.yc = max(0, h - 0.95) * smooth(0.1, 1.1, m.cl);
@@ -627,7 +628,7 @@ function reachUp(m, p, e, d) {
     G.say?.('It pulled you down', 2);
    }
   }
- } else if (m.at <= 0 && h < 2.6 && m.t !== 'crawler' && M.filter(o => o.cl > 0).length < 2 && (m.t === 'runner' || rnd() < 0.35)) {
+ } else if (m.at <= 0 && !m.nail && h < 2.6 && m.t !== 'crawler' && M.filter(o => o.cl > 0).length < 2 && (m.t === 'runner' || rnd() < 0.35)) {
   m.cl = 0.01;
   S.growl(m.x, m.z, 0.7);
   S.metal(m.x, m.z, 0.5);
@@ -708,6 +709,8 @@ function stepM1(m, d, Y) {
    byCar = !!v;
   }
   if (v) {
+   // nailed or not: a truck takes it along
+   if (m.nail) ((m.nail = null), (m.nk = 0));
    const s = hypot(v.x, v.z),
     into = byCar || (m.x - TR.p.x) * v.x + (m.z - TR.p.z) * v.z > 0;
    if (s > 3.6 && into) {

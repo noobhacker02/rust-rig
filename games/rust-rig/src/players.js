@@ -939,8 +939,6 @@ export function dress(p, w) {
  p.body = makeBody('human', {tint: c, hat: h, col, who: p.i});
  p.body.layer(5 + p.i);
  p.body.show(on);
- // the guns hang on the new clothes
- p.racks = {};
  for (let i = 0; i < 17; i++) p.body.p[i].copy(o.p[i]);
  for (const g of p.skins)
   g.traverse(q => {
@@ -1597,15 +1595,21 @@ export function shoot(p) {
   if (w.kick > 0.9 && best.t !== 'raider') S.thud(best.x, best.z, 1);
   if (w.nail && best.t !== 'raider') nailM(best, was);
   // through that one and into the next behind it
-  if (w.thru)
+  if (w.thru) {
+   let b2 = null,
+    e2 = Rg;
    for (const m of foes()) {
     const dx = m.x - v1.x,
      dz = m.z - v1.z,
      e = hypot(dx, dz);
-    if (m === best || e < best.sd || e > Rg || abs(wrap(atan2(-dx, -dz) - yaw)) > 0.02 + 0.32 / e || !los(v1.x, v1.z, m.x, m.z)) continue;
-    hit1(m, DM * 0.7 * (1 - (0.35 * e) / Rg), ux * 2, uz * 2, false, struck(m, v1, ux * Math.sqrt(1 - sl * sl), sl, uz * Math.sqrt(1 - sl * sl)));
-    break;
+    if (m === best || e < best.sd || e > e2 || abs(wrap(atan2(-dx, -dz) - yaw)) > 0.02 + 0.32 / e || !los(v1.x, v1.z, m.x, m.z)) continue;
+    // not over its head and not into the ground in front of it
+    if (m.b && abs(v1.y + sl * e - m.b.p[1].y) > 1.1) continue;
+    e2 = e;
+    b2 = m;
    }
+   if (b2) hit1(b2, DM * 0.7 * (1 - (0.35 * e2) / Rg), ux * 2, uz * 2, false, struck(b2, v1, ux * Math.sqrt(1 - sl * sl), sl, uz * Math.sqrt(1 - sl * sl)));
+  }
  }
  for (const c of CARS) {
   const t = !c.who.some(q => P.includes(q)) && segHit(v1.x, v1.z, v1.x + ux * Rg, v1.z + uz * Rg, {x: c.p.x, z: c.p.z, r: 1.35});
@@ -2982,7 +2986,7 @@ export function stepPlayer(p, d, act) {
  }
  if (p.rel > 0 && stepReload(p, d) && p.fq) {
   p.fq = 0;
-  if (p.mode === 'foot' && !p.carry && !p.menu && !p.scan) shoot(p);
+  if ((p.mode === 'foot' || (p.mode === 'seat' && p.seat > 1) || (p.mode === 'car' && p.cs > 0)) && !p.carry && !p.menu && !p.scan) shoot(p);
  }
  stepHeal(p, d);
  if (p.mode === 'down') {
@@ -3834,7 +3838,13 @@ function gunHands(p, q, hit) {
    else note(p, 'No ' + words(w.a, 2).slice(2) + ' left');
   }
  }
- if (!w.melee && p.rel <= 0 && p.cd <= 0 && (g.n < (w.use || 1) * 0.99 || (hit('reload') && g.n < magOf(g) && p.mode === 'foot')) && goesIn(p, g) > 0)
+ if (
+  !w.melee &&
+  p.rel <= 0 &&
+  p.cd <= 0 &&
+  (g.n < (w.use || 1) * 0.99 || (hit('reload') && g.n < magOf(g) && (p.mode === 'foot' || w.one))) &&
+  goesIn(p, g) > 0
+ )
   reload(p, g);
  if (p.mode !== 'foot' && hit('next') && !w.mnt) nextGun(p);
  if (q.pick && !w.mnt && hit('pick')) takeGun(p, q.pick - 1);

@@ -157,7 +157,8 @@ export function reload(p, g) {
  p.relD = p.relB = p.fq = 0;
  p.relN = w.one ? goesIn(p, g) : 0;
  p.rel = p.relT = w.one ? IN + p.relN * w.one + OUT : w.rel;
- S.reload(g.id, p.relN);
+ p.relS = 0;
+ if (!w.one) S.reload(g.id);
 }
 /** how far a reload is, 0 to 1 the way the pictures in guns.js count. -1: none */
 export function relK(p) {
@@ -188,6 +189,10 @@ export function stepReload(p, d) {
  const g = curGun(p),
   w = WPN[g.id];
  p.rel -= d;
+ if (w.one && !p.relB && p.relS < p.relN && p.relT - p.rel - IN >= p.relS * w.one) {
+  p.relS++;
+  S.round(g.id);
+ }
  if (w.one && !p.relB)
   while (p.relD < p.relN && p.relT - p.rel - IN > (p.relD + 0.72) * w.one) {
    p.relD++;

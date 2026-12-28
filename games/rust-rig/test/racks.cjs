@@ -66,6 +66,13 @@ L.run(async b => {
    for (const [k, g] of Object.entries(P[0].racks)) if (g.visible && g.parent !== P[0].body.mesh) bad.add(k + ' hangs on the old clothes');
    if (Object.values(P[0].racks).filter(g => g.visible).length !== 3) bad.add('clothes ' + c + ': not all guns are there');
   }
+  // back in clothes worn before: the same holsters, nothing new is made
+  const made = Object.keys(P[0].racks).length;
+  for (let k = 0; k < 8; k++) {
+   rig.dress(P[0], {...P[0].wear, c: k % 4});
+   step(3);
+  }
+  if (Object.keys(P[0].racks).length !== made) bad.add('changing clothes makes more and more holsters');
   // the others stay where they are when one of them comes into the hand
   P[0].guns = ['rifle', 'pistol', 'shotgun', 'revolver', 'bat'].map(id => ({id, n: 5, lv: 0}));
   P[0].gi = 0;

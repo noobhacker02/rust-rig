@@ -162,7 +162,9 @@ export function stepRacks(p, held) {
    h = false;
    continue;
   }
-  const g = (R[o.id + n[s] + (S === NONE ? 'n' : '')] ??= make(p, o.id, A));
+  const g = (R[o.id + n[s] + 'c' + p.wear?.c] ??= make(p, o.id, A));
+  // other clothes are another body: the holster made for them is kept, and used again
+  if (g.parent !== p.body.mesh) p.body.mesh.add(g);
   g.visible = true;
   p.body.hang(A.b, g.matrix);
   g.matrixWorldNeedsUpdate = true;

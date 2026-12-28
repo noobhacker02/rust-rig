@@ -526,12 +526,12 @@ export const S = {
   if (d < 14) for (const [f, t, g] of act || []) S.clk(f, t, g * v, p);
  },
  /** n: so many rounds one after the other */
- reload(id, n = 0) {
-  if (n) {
-   const [q, z] = EACH[id];
-   for (let i = 0; i < n; i++) for (const [f, t, g] of q) S.clk(f * (0.96 + rnd() * 0.08), 0.3 + (i + t) * z, g);
-   return;
-  }
+ /** one round goes in */
+ round(id) {
+  const [q, z] = EACH[id];
+  for (const [f, t, g] of q) S.clk(f * (0.96 + rnd() * 0.08), t * z, g);
+ },
+ reload(id) {
   for (const [f, t, g, slide] of RELOAD[id] || RELOAD.pistol) {
    S.clk(f, t, g);
    if (slide) S.noise(0.11, f * 0.5, g * 0.7, 0, 'bandpass', f, t - 0.09);
@@ -1045,5 +1045,5 @@ for (const id in RELOAD) {
    flamer: 'flamethrower'
   }[id] || id;
  sample('gun-' + id, 'Fire ' + label, () => S.gun(id));
- sample('reload-' + id, 'Reload ' + label, () => S.reload(id));
+ sample('reload-' + id, 'Reload ' + label, () => (EACH[id] ? S.round(id) : S.reload(id)));
 }
