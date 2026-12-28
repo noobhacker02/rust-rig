@@ -359,7 +359,8 @@ function bandana(k, m) {
    const a = u * 2.75,
     ca = cos(a),
     fr = Math.max(0, ca),
-    top = -0.9 + 0.9 * Math.exp(-(((u * 2.75) / 0.42) ** 2)) + 1.6 * smooth(1.2, 2.75, abs(a)),
+    // below the glasses, up over the bridge of the nose, high behind
+    top = -2.55 + 1.75 * Math.exp(-((a / 0.15) ** 2)) + 3.2 * smooth(0.62, 2.6, abs(a)),
     bot = lerp(-4.2, -13.4, Math.pow(Math.max(0, 1 - abs(u) * 1.35), 1.15)),
     y = lerp(top, bot, v),
     n = Math.exp(-((a / 0.3) ** 2)),

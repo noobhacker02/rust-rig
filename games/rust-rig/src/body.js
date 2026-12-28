@@ -1,6 +1,7 @@
 // People and infected: one organic skin per kind, 17 points that both the animation and the ragdoll drive.
 // Shapes are smooth-blended capsules meshed once per kind (surface nets), then shared by every instance.
 import {lay} from './blow.js';
+import {jacket} from './layers.js';
 import {V, G, sin, cos, atan2, hypot, min, max, abs, PI, sqrt, floor, exp, clamp, lerp, smooth, ease, wrap, vn, rng} from './core.js';
 import {scene, U} from './look.js';
 import {ground, near, segHit} from './world.js';
@@ -858,13 +859,11 @@ function bodyShape(K, kind) {
   // the thin ones have shoulders that slope down from the neck, with the arm hanging below
   const thin = !hum && !HULK(kind) && kind !== 'crawler' && kind !== 'roofer';
   if (thin) cap([s * nk * 0.7, shy + 0.05, nb[2] - 0.012], [S[0] * 0.8, S[1] + 0.004, S[2] - 0.006], nk * 0.75, a0 * 0.85, {b: CHE, k: 0.05, mat: CLOTH});
-  ell(thin ? [S[0] * 0.965, S[1] - 0.014, S[2]] : S, thin ? [a0, a0, a0 * 1.08] : [a0 * 1.12, a0 * 1.18, a0 * 1.12], {
-   b: ua,
-   b2: CHE,
-   m: 0.4,
-   k: 0.04,
-   mat: CLOTH
-  });
+  ell(
+   thin ? [S[0] * 0.965, S[1] - 0.014, S[2]] : hum && !man ? [S[0] * 0.98, S[1] - 0.012, S[2]] : S,
+   thin ? [a0, a0, a0 * 1.08] : hum && !man ? [a0, a0, a0 * 1.08] : [a0 * 1.12, a0 * 1.18, a0 * 1.12],
+   {b: ua, b2: CHE, m: 0.4, k: 0.04, mat: CLOTH}
+  );
   cap(thin ? [S[0] * 0.965, S[1] - 0.016, S[2]] : S, E, thin ? a0 * 0.92 : a0, a1, {b: ua, k: 0.035, mat: AM});
   ell(mixP(S, E, 0.52, [0, 0, a0 * 0.28]), [a0 * 0.86, K.ua * 0.3, a0 * 0.86], {b: ua, k: 0.03, mat: AM});
   ell(E, [a1 * 0.95, a1 * 1.05, a1 * 1.02], {b: ua, b2: fa, m: 0.5, k: 0.015, mat: AM});
@@ -1238,14 +1237,14 @@ function faceShape(K, kind) {
   }
   E([0, -3.6, 4.2], [5.5, 6, 5]);
   C([-4, -7.6, 2.5], [4, -7.6, 2.5], 2.6, 2.6, {k: 2});
-  C([0, 0.8, 8.4], [0, -3, 10.6], 0.9, 1.1);
+  C([0, 0.8, 8], [0, -3, 9.7], 0.9, 1);
   two(q => E([q * 7.4, -1, -0.8], [0.8, 3, 1.8], {k: 0.4}));
   E([0, 5.4, -1.2], [8.5, 7.2, 10.6], {b: HEA, k: 0.3, mat: DARK});
   E([0, 3, -1], [8.9, 2, 10.9], {b: HEA, k: 0.4, mat: DARK});
   C([-1.2, -0.2, 8.6], [1.2, -0.2, 8.6], 1.5, 1.5, {b: HEA, k: 0.5, mat: RIM});
   two(q => {
-   C([q * 3.6, -0.1, 7.2], [q * 3.5, -0.15, 9.9], 3.15, 2.95, {b: HEA, k: 0.4, mat: RIM});
-   E([q * 3.5, -0.15, 11.9], [2.3, 2.15, 1.5], {b: HEA, sub: 1, k: 0.15, mat: RIM});
+   C([q * 3.65, -0.1, 7.1], [q * 3.6, -0.12, 8.5], 1, 1, {s: [3.25, 2.95, 1.1], b: HEA, k: 0.4, mat: RIM});
+   E([q * 3.6, -0.12, 10.1], [2.55, 2.3, 1.5], {b: HEA, sub: 1, k: 0.12, mat: RIM});
    C([q * 6.2, -0.1, 6.4], [q * 8.1, 0.3, -1], 1.1, 1, {s: [0.55, 1, 1], b: HEA, k: 0.4, mat: STRAP});
   });
   C([-8, 0.4, -1], [8, 0.4, -1], 1, 1, {s: [1, 1, 1], b: HEA, k: 0.3, mat: STRAP});
@@ -2108,7 +2107,7 @@ function buildKind(kind, low = 0) {
    if (hum)
     return (
      d -
-     (Y > 2.2 || Y < -3.4
+     ((Y > 2.2 && !(Y < 3.6 && -z > hf + 0.055 && abs(X) < 7.5)) || Y < -3.4
       ? Y < -3.4
         ? sin((Y + X * 0.35) * 2.2 + n3(x * 20, y * 20, z * 20) * 3) * 0.0011
         : (n3(x * 46 + 3, y * 70 + x * 40, z * 46) - 0.5) * 0.005
@@ -2130,7 +2129,7 @@ function buildKind(kind, low = 0) {
      (legs ? 0.35 + 0.9 * exp(-(((y - ky) / 0.09) ** 2)) + 0.9 * exp(-(((y - K.cuff - 0.06) / 0.08) ** 2)) : 0.55 + 0.5 * exp(-(((ha - K.ua) / 0.07) ** 2))),
     k = smooth(-0.012, 0.004, m),
     w = n3(x * 9 + 5, y * (legs || ha ? 15 : 10) + x * 7, z * 9);
-   q -= k * (K.thick + fo * (hum ? 0.009 : 0.019) * (abs(w - 0.5) * 2 - 0.35));
+   q -= k * (K.thick + fo * (hum ? (man ? 0.009 : 0.017) : 0.019) * (abs(w - 0.5) * 2 - 0.35));
   } else if (!hum) q -= (n3(x * 30, y * 30, z * 30) - 0.5) * 0.006;
   if (!hum && armD(x, y, z) > K.arm[0] * 1.25) q -= ribs(K, kind, x, y, z) * lerp(1, 0.12, smooth(-0.004, 0.02, m));
   if (!hum && !SI.bare && m > -0.004 && y > K.hem - 0.02 && y < p[1].y + 0.05) {
@@ -2249,8 +2248,9 @@ function buildKind(kind, low = 0) {
     cl = 1;
     rough = 0.97;
    } else if (mat === RIM) {
-    c = [0.018, 0.018, 0.02];
-    rough = 0.4;
+    c = [0.026, 0.023, 0.021];
+    rough = 0.62;
+    wet = 0.06;
    } else if (mat === PLATE) {
     c = [0.07, 0.09, 0.06];
     cl = -1;
@@ -2279,7 +2279,7 @@ function buildKind(kind, low = 0) {
    } else if (mat === CLOTH) {
     cl = 1;
     rough = K.v === 1 ? 0.62 : 0.86;
-    if (y > K.hem || at > 0.05) {
+    if (y > (hum && !man && !K.v ? 0.615 : K.hem) || at > 0.05) {
      if (man) c = [...col.top];
      else {
       tint = 0.27;
@@ -2401,7 +2401,8 @@ function buildKind(kind, low = 0) {
    const i = x < 0 ? 0 : 1;
    return (
     !(isHead(x, y - cy, z) && isHead(x - cx, y - cy, z) && isHead(x + cx, y - cy, z) && isHead(x, y - cy, z - cz) && isHead(x, y - cy, z + cz)) &&
-    !(abs(x) > K.sh[0] && hd(x, y, z, i) > cy * 0.85)
+    // the hands are made on their own, finer. Only out where they are: a wide coat hangs below the wrist too
+    !(abs(x) > (hum ? abs(wr[1].x) - 0.17 : K.sh[0]) && hd(x, y, z, i) > cy * 0.85)
    );
   },
   out,
@@ -2492,14 +2493,14 @@ function buildKind(kind, low = 0) {
    ball(
     s * (man ? (K.v ? 3.6 : 3.5) : 3.5),
     man ? 0.1 : -0.15,
-    man ? (K.v ? 8.2 : 8) : 8.9,
-    man ? 2.2 : 2.35,
+    man ? (K.v ? 8.2 : 8) : 8.05,
+    man ? 2.2 : 2.55,
     s * 0.12,
     [0, 0.05, 2, 0],
     [0.012, 0.014, 0.016],
-    low ? 6 : 14,
-    low ? 2 : 5,
-    0.62
+    low ? 6 : 18,
+    low ? 2 : 6,
+    man ? 0.62 : 0.42
    );
  if (bareF && !low) for (const s of [-1, 1]) ball(s * 3.15, -0.12, 6.95, 1.22, s * 0.03, [0, 0.08, 1.3, 0], [0.5, 0.45, 0.38]);
  const tooth = (X, Y, f, w, h, dr, rot, bone, c) => {
@@ -2663,6 +2664,7 @@ function buildKind(kind, low = 0) {
   if (kind === 'hauler') haulKit(K, p, low, out);
  }
  if (man) manParts(K, p, hs, hy, hf, low, out, add, ball, hp);
+ else if (hum && !low) jacket(out, {at: armT, off: armD, ua: K.ua, fa: K.fa, r: K.arm[0], el: [p[4], p[7]], hem: K.v ? 0.838 : 0.6});
  const g = new V.BufferGeometry(),
   fa = (k, n, T = Float32Array) => g.setAttribute(k[0], new V.BufferAttribute(new T(out[k[1]]), n));
  fa(['position', 'p'], 3);

@@ -4,6 +4,10 @@ Newest on top, in plain words. Pictures are in `pictures/`.
 
 ## 28 Dec
 
+**You wear real clothes now.** Jacket and trousers were one smooth skin with lines drawn on it. Now they are layers with thickness: a hem that hangs over the trousers, a yoke on the shoulders, cuffs, a flap over the zip with brass studs, pockets with flaps, leather on elbows and knees, a bag on each thigh, turned-up legs. The hauler has a coat down to the knees. The goggles have round glass instead of two dark lumps, and the scarf no longer cuts through them. On the way we found that all four had holes in their clothes at the hip; they are closed, and a new test guards it.
+
+![Before (top) and now](pictures/2026-12-28-clothes.jpg)
+
 **More weight.** Lorries and buses give a little when you ram them. Wheels climb over a body on the road, and everybody in the truck feels it. A hard crash throws cans out of the back: they lie beside the road, pick them up again, no petrol is lost. What stands on a bonnet slides when you brake.
 
 ![A wheel on a body, and a crash with cans in the air](pictures/2026-12-28-weight.jpg)

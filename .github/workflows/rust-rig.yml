@@ -30,8 +30,8 @@ jobs:
             run: node test/first.cjs 1,4
           - name: other roads
             run: node test/deal.cjs 25 && node test/lamps.cjs
-          - name: gates and weight
-            run: node test/gates.cjs && node test/weight.cjs
+          - name: gates, weight and clothes
+            run: node test/gates.cjs && node test/weight.cjs && node test/clothes.cjs
           - name: raiders and hunters
             run: node test/raiders.cjs && node test/acts.cjs && node test/hunts.cjs
           - name: desert and forest

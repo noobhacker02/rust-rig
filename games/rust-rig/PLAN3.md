@@ -133,7 +133,7 @@ Codex: C8 the deck of lies
 - [ ] 4a. Study the owner's assets, write down in `ASSETS.md` how they are built and what each licence allows (X9). Read on in open code and on the web how others do it (the owner's wish), the open list is in `REFERENCES.md`
 - [ ] 4e. (the owner, 28 Dec, goes first) **More depth**, all three lists are in `WISHES.md` under 28 Dec:
   0. Actions that move like a door on a hinge: wind-up, weight, wrists, the hit is felt, follow through. In your own view and seen by the others. **Done 28 Dec: bat, wrench, machete (`blow.js`, `test/blow.cjs`), the kick.** Still to check the same way: push, throw, what raiders and the infected do when they hit
-  1. Characters: players, raiders, infected. Layers of clothing with thickness, folds with shadow in them, straps that press in, faces with real hollows. Before and after pictures of each
+  1. Characters: players, raiders, infected. Layers of clothing with thickness, folds with shadow in them, straps that press in, faces with real hollows. Before and after pictures of each. **Players done 28 Dec (`layers.js`, `test/clothes.cjs`)**; their hands are still blobs in a photo. Next raiders, then the infected
   2. Guns: every gun against the nine lines (proportions, parts, round edges, screws, materials, shine, wear, a name engraved, it opens). What fails is made again
   3. Driving: skid marks, smoke from the tyres, clouds with depth, motion blur with a switch
   4. The five named Godot projects and what can be found of the others: read, write down in `REFERENCES.md` what we can learn, with licences
