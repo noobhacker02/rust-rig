@@ -66,6 +66,13 @@ Claude
 - [ ] 2c. **Two gates side by side:** the driver steers into one while the others shout. Storm, raiders and loot behind it differ, and each way has something you want
 - [ ] 2d. The rest of the physics: buses and lorries give a little when rammed, bodies under wheels, things slide off a bonnet or out of an open back. Flame pipes for your own car
 - [ ] 2e. The yard is a workshop at night: roof, tool wall, painted signs, things in the hand held low. Only four lamps burn at once, so the glow is painted
+  Plan, 28 Dec. Seen in pictures: a wrench over half of the first picture, a floor like the pavement of a shopping street, the workshop dark, strings of white dots, nothing says where guns, clothes and parts are.
+  1. Hand: the wrench and other hand tools are carried low (head of the tool below the middle of the picture, right third), up only for a blow
+  2. Floor: big cast slabs with joints every 6 m, cracks, oil, tyre marks, a drain. Painted bays with the numbers 1, 2, 3 and yellow edges, painted arrows with words: GUNS, CLOTHES, PARTS, GATE
+  3. A steel roof on posts over the three bays: trusses, corrugated sheets with two missing, hanging lamps with shades and a painted pool of light below each. No walls, so nobody gets stuck and the stars stay
+  4. Workshop front: open roller door with warm light inside, a tool wall with painted outlines, a workbench with a vice, a tyre rack, a welding set. Guns, clothes and parts each get a board over them with its word, readable from the start (15 to 20 m)
+  5. Strings of bulbs: warm, bigger with distance, a painted glow around each
+  6. Measured: drawing calls and time per frame in the yard before and after, not more than 5% slower. Same start places, same spots for every item, `first.cjs` stays green
 
 Codex: C5 things that happen on the road, C6 the boredom meter, C7 gang boss with a big gun
 
