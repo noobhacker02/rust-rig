@@ -8,6 +8,8 @@ Newest on top, in plain words. Pictures are in `pictures/`.
 
 ![A wheel on a body, and a crash with cans in the air](pictures/2026-12-28-weight.jpg)
 
+**Small things.** Broken shop windows have a jagged rim of glass. The scarf comes down to eat. The line at the top of a split screen is shorter and has a plate of its own. Nobody is knocked into a pocket between truck and wall any more.
+
 **Flame pipes for your own car.** Every car can have them at a garage now. Hold the horn: fire out of both sides.
 
 **The yard is a workshop now.** A steel roof with lamps over the three trucks, a floor of big concrete slabs with painted numbers, boards that say where the workshop, the guns, the clothes, the gate, wheels, petrol and doors are, warm bulbs on the wires.

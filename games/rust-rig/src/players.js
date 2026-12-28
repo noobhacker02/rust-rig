@@ -993,6 +993,37 @@ const exA = new V.Vector3(),
 /** where somebody from a seat ends up outside: at their own door, and if a wall is there on the other side, behind or in front. Never
  * through a wall. dz = that much further back, y above the ground of the truck */
 export function exitOf(seat, dz, y, out) {
+ return exit1(seat, dz, y, out, true) || exit1(seat, dz, y, out, false) || TR.toWorld(out.set(0, 1.9, 3.4), out); // walls all round: into the bed
+}
+const exD = {x: 0, z: 0, y: 0};
+/** can somebody walk away from here, or is it a pocket between the truck and a wall? */
+function wayOut(x0, z0) {
+ const S = 0.45,
+  seen = new Set([0]),
+  todo = [[0, 0]];
+ while (todo.length && seen.size < 260) {
+  const [i, j] = todo.shift();
+  if (hypot(i, j) * S > 4.5) return true;
+  for (const [a, b] of [
+   [1, 0],
+   [-1, 0],
+   [0, 1],
+   [0, -1]
+  ]) {
+   const n = (i + a) * 64 + j + b;
+   if (seen.has(n)) continue;
+   seen.add(n);
+   const x = x0 + (i + a) * S,
+    z = z0 + (j + b) * S;
+   Object.assign(exD, {x, z, y: ground(x, z)});
+   if (TR.near(x, z, 0.3)) continue;
+   collide(exD, 0.33);
+   if (hypot(exD.x - x, exD.z - z) < 0.16) todo.push([i + a, j + b]);
+  }
+ }
+ return todo.length > 0;
+}
+function exit1(seat, dz, y, out, free) {
  const [ox, oz] = SEATS[seat].out;
  for (const [x, z] of [
   [ox, oz + dz],
@@ -1015,13 +1046,12 @@ export function exitOf(seat, dz, y, out) {
   near(min(exA.z, exB.z, exC.z) - 0.4, max(exA.z, exB.z, exC.z) + 0.4, w => {
    if (ok && topOf(w) > g + 0.55 && (segHit(exA.x, exA.z, exC.x, exC.z, w) || segHit(exB.x, exB.z, exC.x, exC.z, w))) ok = false;
   });
-  if (!ok) continue;
+  if (!ok || (free && !wayOut(exC.x, exC.z))) continue;
   out.x = exC.x;
   out.z = exC.z;
   return out;
  }
- // walls all round: into the bed
- return TR.toWorld(out.set(0, 1.9, 3.4), out);
+ return null;
 }
 export function goDown(p) {
  p.hl = null;
@@ -1050,6 +1080,9 @@ export function knock(p, vx, vy, vz, t = 1.3) {
   for (const q of p.body.p) q.add(v2);
  }
  p.seat = -1;
+ // halfway up again the eyes are not where the head of the body is: they go there, they do not jump
+ p.cbk = p.up > 0 ? 0.35 : 0;
+ p.up = 0;
  p.body.ragStart(vx, vy, vz);
  if (p.mode !== 'down') p.mode = 'rag';
  p.rt = t;
@@ -4359,6 +4392,7 @@ export function posePlayer(p, n, d) {
  b.show(p.mode !== 'dead');
  // no rucksack on a seat, the scarf stays
  if (b.pack) b.pack.load.visible = !((p.mode === 'seat' && p.seat < 2) || p.mode === 'car' || (p.mode === 'grab' && p.seat >= 0 && p.seat < 2));
+ b.mask?.(p.hl?.k === 'food' ? 1 : 0, d);
  p.pull = lerp(p.pull || 0, muzzlePull(p), ease(14, d));
  if (p.mode === 'rag' || p.mode === 'drag' || p.mode === 'down') {
   if (p.dr?.m.b) {
@@ -4386,7 +4420,7 @@ export function posePlayer(p, n, d) {
   }
   m1.makeBasis(rt.crossVectors(v1, v2.copy(fw).negate()), v1, v2);
   q1.setFromRotationMatrix(m1);
-  c.position.lerp(v3.copy(B[2]).addScaledVector(fw, 0.12), 0.6);
+  c.position.lerp(v3.copy(B[2]).addScaledVector(fw, 0.12), (p.cbk = max(0, (p.cbk || 0) - d)) > 0 ? ease(9, d) : 0.6);
   const g = ground(c.position.x, c.position.z) + 0.16;
   if (c.position.y < g) c.position.y = g;
   if (p.mode === 'down') {

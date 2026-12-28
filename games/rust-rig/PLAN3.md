@@ -68,7 +68,7 @@ Codex: C1 warm-up, C4 sounds (fear on a couch is sound), C2 raiders as a team, C
   - [x] (breaker) knocked out of a seat beside a house you landed inside its wall, on the bridge over the railing
   - [x] (breaker) healing went on while grabbed or knocked over, and in seats nobody could see it
   - [x] the road map cannot be read with four players
-- [ ] 1m. What the player found on the second walk (28 Dec, 01:20 UTC):
+- [x] 1m. What the player found on the second walk (28 Dec, 01:20 UTC):
   - [x] with four players the big lamp of the yard went out whenever the others were in the workshop or the gun shop (`test/lamps.cjs`: before, dark in 37 of 116 pictures, now in none)
   - [x] getting up looked like a plank: now a hand on the ground, one knee, then up, in 1.15 s
   - [x] no syringe to be seen; the bandage went round too fast for the hand
@@ -80,18 +80,18 @@ Codex: C1 warm-up, C4 sounds (fear on a couch is sound), C2 raiders as a team, C
   - [x] (found by `jumps.cjs`) infected who play dead stood upright for a moment; the test had an exception that hid it, the exception is gone
   - [x] a bright patch on the workshop wall without a lamp (two lamps on arms)
   - [x] two dark knobs beside the hinge of the cab door (hinge pins, now with straps)
-  - [ ] broken window glass is a few clean triangles; food is eaten through the scarf
+  - [x] broken window glass was a few clean triangles (now a jagged rim in the frame); food was eaten through the scarf (it comes down)
   - [x] KEEP OUT hung inside the gate
   - [x] the rear hand of a raider with a rifle seems to be in front of his face (looked at: it is on the grip, close to the cheek, as it should be)
-  - [ ] the line of missing parts crosses the middle with four players
+  - [x] the line of missing parts crossed the middle with four players (shorter, and on a dark plate that belongs to everybody)
   - [x] healing in a raider's car cannot be seen
   - [x] (seen in those pictures) the gun of a raider's car hung in the air beside a buggy; its post now finds metal to stand on in all ten kinds of car
   - [x] the wheel fills the whole view while it is fitted
   - [x] (breaker, my own mistake of 01:50) hunters had no body, 1 of 10 arrived: now 17 of 20 (`test/hunts.cjs`)
   - [x] (breaker) a can went into the ground when crouching; the free arm was stuck at the face; what somebody carried who left the game hung in the air; getting up was saved for later in a seat
-  - [ ] (breaker) knocked out of the truck into a pocket between truck and wall, hardly any way out (rare, s 1224)
-  - [ ] (breaker) the view jumps 38 cm when knocked over again halfway up
-  - [ ] not tested by anybody yet: engine repair with the bonnet open, driving off with it open, a bonnet that is gone, pickup and bus
+  - [x] (breaker) knocked out of the truck into a pocket between truck and wall (400 falls in the city, everybody could walk away)
+  - [x] (breaker) the view jumped 38 cm when knocked over again halfway up
+  - [x] looked at: engine repair with the bonnet open and with none, on two trucks. It shuts by itself 0.7 s after the work, so nobody drives with it open. Raiders' cars have no such job
 
 ## Round 2: no trip is like the last one
 Claude

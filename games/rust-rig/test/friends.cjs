@@ -72,7 +72,9 @@ L.run(async b => {
   T.engine = 100;
   TR.fuel = 60;
   TR.on = true;
+  // in a lane: the wall between the two gates ends at 110
   put(92);
+  TR.p.x = rig.World.laneX(92, 1, 0);
   TR.on = true;
   gas = 1;
   let past = 0;

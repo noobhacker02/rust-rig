@@ -118,19 +118,16 @@ const ENOUGH = 38;
 const missing = () => {
  const a = [],
   w = WHEEL.filter(k => TR.parts[k] <= 0).length;
- if (w) a.push(w > 1 ? w + ' wheels' : 'a wheel');
- if (TR.gone.engine) a.push('the engine');
- if (TR.noB) a.push('the battery');
- for (const [k, t] of [
-  ['doorL', 'the left door'],
-  ['doorR', 'the right door']
- ])
-  if (TR.gone[k]) a.push(t);
+ if (w) a.push(w > 1 ? w + ' wheels' : '1 wheel');
+ if (TR.gone.engine) a.push('engine');
+ if (TR.noB) a.push('battery');
+ if (TR.gone.doorL && TR.gone.doorR) a.push('2 doors');
+ else if (TR.gone.doorL || TR.gone.doorR) a.push(TR.gone.doorL ? 'left door' : 'right door');
  {
   const l = ['lampL', 'lampR'].filter(k => TR.gone[k]).length;
-  if (l) a.push(l > 1 ? 'both headlights' : 'a headlight');
+  if (l) a.push(l > 1 ? '2 headlights' : '1 headlight');
  }
- if (TR.fuel < ENOUGH) a.push('petrol, ' + Math.floor(TR.fuel) + ' of ' + ENOUGH + ' litres');
+ if (TR.fuel < ENOUGH) a.push('petrol (' + Math.floor(TR.fuel) + ' of ' + ENOUGH + ' L)');
  return a;
 };
 const and = a => (a.length < 2 ? a[0] || '' : a.slice(0, -1).join(', ') + ' and ' + a.at(-1));
@@ -144,7 +141,7 @@ export function yardGoal() {
   const w = waiting();
   return w.length && c.p.z < YZ - 6 ? 'Wait for ' + and(w.map(p => 'player ' + (p.i + 1))) : 'Drive out through the gate';
  }
- if (m.length) return RIG[TR.rig].n.replace(/^t/, 'T') + ' still needs ' + and(m) + (y.t < 40 ? '. Or take one of the cars' : '');
+ if (m.length) return RIG[TR.rig].n.replace(/^t/, 'T') + ' needs ' + and(m) + (y.t < 40 ? '. Or take a car' : '');
  if (YARD.gate.k > 0.95) {
   const w = waiting();
   return w.length && TR.p.z < YZ - 6 ? 'Wait for ' + and(w.map(p => 'player ' + (p.i + 1))) : 'Drive out through the gate';

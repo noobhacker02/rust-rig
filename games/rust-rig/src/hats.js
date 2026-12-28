@@ -396,8 +396,15 @@ export function hatMesh(h, K, c) {
     const k = new HK(),
      q = new V.Group();
     MAKE[h]?.(k);
-    if (h !== 6) bandana(k, WOOL[c]);
     k.done(q);
+    // on its own: it comes down over the chin to eat
+    if (h !== 6) {
+     const b = new HK(),
+      n = q.children.length;
+     bandana(b, WOOL[c]);
+     b.done(q);
+     for (const m of q.children.slice(n)) m.userData.mask = 1;
+    }
     return q;
    })()),
   o = new V.Group(),
@@ -405,6 +412,7 @@ export function hatMesh(h, K, c) {
  for (const m of g.children) {
   const q = new V.Mesh(m.geometry, m.material);
   q.castShadow = q.receiveShadow = true;
+  q.userData.mask = m.userData.mask;
   o.add(q);
  }
  o.scale.setScalar(s);

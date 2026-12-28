@@ -3487,6 +3487,8 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
  scene.add(mesh);
  const hatM = hum && !man ? hatMesh(hat ?? (tint | 0) % 4, K, who ?? (tint | 0) % 4) : null;
  if (hatM) mesh.add(hatM);
+ const cloth = hatM ? hatM.children[0].children.filter(m => m.userData.mask) : [];
+ let clothA = 0;
  const pack = hum && !man ? gearMesh((tint | 0) % 4, S.g, who ?? (tint | 0) % 4) : null;
  if (pack) mesh.add(pack);
  const B = bones.map(b => b.matrixWorld),
@@ -5083,6 +5085,15 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
   tris: S.tris,
   buildMs: S.ms,
   /** infected only: `sick.uGlow` colour, `sick.uSwell` metres */ sick: own.userData.sick,
+  /** the cloth in front of the mouth: 1 = pulled down under the chin */
+  mask(k, d) {
+   if (clothA === k) return;
+   clothA = abs(k - clothA) < 0.02 ? k : lerp(clothA, k, ease(9, d));
+   for (const m of cloth) {
+    m.position.set(0, -8.2 * clothA, 1.5 * clothA);
+    m.scale.set(1 - 0.06 * clothA, 1 - 0.35 * clothA, 1 - 0.1 * clothA);
+   }
+  },
   show: b => {
    // back from being away: nothing to flow from
    if (b && !mesh.visible) FL.on = MO.on = MO.arm[0].on = MO.arm[1].on = false;

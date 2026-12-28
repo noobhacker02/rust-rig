@@ -3991,26 +3991,36 @@ function deco(q, o, t, trim) {
   const mv = brk('pane', q.wx(0, z), q.wz(0, z), {y: q.y + y - 0.9, w: w - 0.1, h: h - 0.08, ax: abs(q.c) > 0.5, yc: 0.9 + h / 2});
  } else shards(q, 0, y, z, w, h, k === 'shop' ? 0.55 : 0.75);
 }
+/** what is left of a window: a jagged rim of glass that still sits in the frame, long teeth from above, gaps where it fell out */
 function shards(q, x, y, z, w, h, f) {
+ // the shared dice go on as they always did, everything built after this stays where it is
  const n = Math.max(4, floor((w + h) * 3));
- for (let i = 0; i < n; i++) {
-  if (R() > f) continue;
-  const e = (R() * 4) | 0,
-   a = 0.12 + R() * 0.3,
-   b = 0.1 + R() * 0.35,
-   u = (R() - 0.5) * (w - a),
-   v = R() * (h - a),
-   X0 = e < 2 ? u : (e === 2 ? -1 : 1) * (w / 2 - 0.05),
-   Y0 = e === 0 ? 0.05 : e === 1 ? h - 0.05 : v,
-   d = e === 0 ? [a * 0.5, b] : e === 1 ? [a * 0.4, -b] : e === 2 ? [b, a * 0.5] : [-b, a * 0.5],
-   p2 = e < 2 ? [a, 0] : [0, a];
-  const P = [
-   [x + X0, y + Y0, z],
-   [x + X0 + p2[0], y + Y0 + p2[1], z],
-   [x + X0 + d[0], y + Y0 + d[1], z],
-   [x + X0 + d[0] * 0.98, y + Y0 + d[1] * 0.98, z]
+ for (let i = 0; i < n; i++) if (R() <= f) for (let j = 0; j < 5; j++) R();
+ const r = rng((Math.abs(q.wx(x, z) * 131 + q.wz(x, z) * 977 + y * 57) | 0) + 1),
+  // side by side round the frame: from, along, into the middle, how long, how deep a tooth may be
+  E = [
+   [-w / 2, 0, 1, 0, 0, 1, w, h * 0.3],
+   [w / 2, 0, 0, 1, -1, 0, h, w * 0.22],
+   [w / 2, h, -1, 0, 0, -1, w, h * 0.42],
+   [-w / 2, h, 0, -1, 1, 0, h, w * 0.22]
   ];
-  q.quad(X.pane, '#fff', P);
+ for (const [x0, y0, ax, ay, ix, iy, l, d] of E) {
+  let u = 0,
+   t0 = 0.02 + r() * 0.05,
+   s0 = 0;
+  while (u < l - 0.01) {
+   const a = Math.min(l - u, 0.07 + r() * 0.2),
+    gap = r() > f + 0.22,
+    // a tooth, then a notch
+    t1 = gap ? 0.012 : Math.min(d, t0 > d * 0.3 ? 0.02 + r() * 0.06 : d * (0.12 + 0.88 * r() ** 2.2)),
+    // it leans a little, so no two teeth look alike
+    s1 = (r() - 0.5) * a * 0.9,
+    p = (v, t, s) => [x + x0 + ax * (v + s) + ix * t, y + y0 + ay * (v + s) + iy * t, z];
+   if (!gap || t0 > 0.03) q.quad(X.pane, '#fff', [p(u, 0, 0), p(u + a, 0, 0), p(u + a, t1, u + a < l - 0.01 ? s1 : 0), p(u, t0, s0)]);
+   u += a;
+   t0 = t1;
+   s0 = s1;
+  }
  }
 }
 export function wall(k, mt, col, ax, az, bx, bz, h, ops = [], o = {}) {
