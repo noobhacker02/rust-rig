@@ -7,7 +7,8 @@ import {M, spawn, noise} from './monsters.js';
 import {spawnRaider} from './raiders.js';
 import {TR} from './truck.js';
 import {S} from './sound.js';
-import {add, giveGun, note, WPN} from './gear.js';
+import {put} from './bag.js';
+import {giveGun, note, WPN} from './gear.js';
 import {addItem} from './players.js';
 export const DROP = {s: 'no'};
 const D = DROP,
@@ -269,11 +270,11 @@ G.dropHere = p => {
    const n = G.P.filter(q => q.on).length;
    S.open?.('crate');
    S.thud(D.x, D.z, 0.8);
-   add('shells', 6 + 4 * n);
-   add('bullets', 14 + 10 * n);
-   add('bandage', n);
-   add('medkit', 1);
-   if (D.a > 0) add('rifle', 10);
+   put(p, 'shells', 6 + 4 * n);
+   put(p, 'bullets', 14 + 10 * n);
+   put(p, 'bandage', n);
+   put(p, 'medkit', 1);
+   if (D.a > 0) put(p, 'rifle', 10);
    const g = pick(
     ['revolver', 'smg', 'shotgun', 'rifle', 'crossbow', 'lmg', 'flamer', 'sniper'].filter(i => WPN[i] && (D.a > 0 || !/lmg|sniper|flamer/.test(i)))
    );

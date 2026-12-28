@@ -1,7 +1,8 @@
 // What the front passenger can do without getting out, also while the truck drives. It holds, but it is not as good as a repair from outside.
+import {have, use} from './bag.js';
 import {G, ease, lerp, wrap, abs, atan2, hypot} from './core.js';
 import {TR, W, SEATS, fix} from './truck.js';
-import {bag, note} from './gear.js';
+import {note} from './gear.js';
 import {S} from './sound.js';
 import {seatWork} from './hands.js';
 import {burst} from './look.js';
@@ -44,7 +45,7 @@ export function stepInside(p, q, d) {
   if (p.key?.startsWith?.('in-')) p.hold = 0;
   return false;
  }
- if (!j.free && !(bag.scrap > 0)) {
+ if (!j.free && !(have(p, 'scrap') > 0)) {
   p.ms = 'You need scrap to ' + j.t;
   p.job = abs(TR.spd) > 1;
   return false;
@@ -77,7 +78,7 @@ export function stepInside(p, q, d) {
   p.hold = 0;
   p.inL = true;
   if (j.part) {
-   bag.scrap--;
+   use(p, 'scrap');
    fix(j.part, j.to);
    S.metal(p.x, p.z, 0.5);
    note(p, 'It holds for now');

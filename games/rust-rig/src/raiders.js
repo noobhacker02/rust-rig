@@ -1,5 +1,6 @@
 // People with guns. They hold up the road, chase the truck, climb on to it, steal its petrol, and fight each other's enemies.
 // They warn before they shoot, they need to see you, and some of them would rather live than win.
+import {have, use} from './bag.js';
 import {wayIn, pull as pull_} from './doors.js';
 import {feetOf} from './bodies.js';
 import {glare} from './fx.js';
@@ -2920,9 +2921,11 @@ function campStep(cs, d) {
   }
  }
 }
+const inCab = p => p.on && p.mode === 'seat' && p.seat < 2;
 function offer(cs) {
  const n = nP(),
-  scrap = G.bag ? G.bag.scrap || 0 : G.scrap || 0;
+  // what one of the people in the cab can hand over
+  scrap = G.P.filter(inCab).reduce((n, p) => max(n, have(p, 'scrap')), 0);
  let k = 'fuel',
   a = Math.round(RT.fuelWant * (0.7 + 0.1 * n));
  if (TR.fuel < a + 9) {
@@ -2954,21 +2957,15 @@ function offer(cs) {
  if (b) shout(b);
 }
 const dealCs = () => RA.camps.find(c => c.camp === RA.deal?.camp);
-/** hand it over. false if you do not have it */
-function pay() {
+/** p hands it over. false if they do not have it */
+function pay(p) {
  const D = RA.deal,
   cs = dealCs();
  if (!D || !cs) return false;
  if (D.want.k === 'petrol') {
   if (TR.fuel + litres() < D.want.n + 3) return false;
   TR.fuel = max(0, TR.fuel - (D.want.n - drain(D.want.n)));
- } else if (G.bag) {
-  if ((G.bag.scrap || 0) < D.want.n) return false;
-  G.bag.scrap -= D.want.n;
- } else {
-  if ((G.scrap || 0) < D.want.n) return false;
-  G.scrap -= D.want.n;
- }
+ } else if (!use(p, 'scrap', D.want.n)) return false;
  RA.deal = null;
  cs.st = 'paid';
  cs.t = 0;

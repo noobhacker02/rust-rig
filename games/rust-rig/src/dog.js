@@ -1,4 +1,5 @@
 // A dog by the road. Give it something to eat and it comes along: it warns you, pulls the infected off you, finds loot and rides in the back.
+import {have, use} from './bag.js';
 import {G, sin, cos, atan2, hypot, min, max, abs, PI, clamp, lerp, smooth, ease, wrap, rnd, floor, V} from './core.js';
 import {ground, rside, roadX, collide, inside, INTER} from './world.js';
 import {makeBeast} from './mutants.js';
@@ -6,7 +7,7 @@ import {M, moveTo, hurtM} from './monsters.js';
 import {RA, hurtRaider} from './raiders.js';
 import {TR} from './truck.js';
 import {S} from './sound.js';
-import {bag, note} from './gear.js';
+import {note} from './gear.js';
 import {working} from './hands.js';
 import {scene} from './look.js';
 import {propMesh} from './props.js';
@@ -466,12 +467,12 @@ G.dogHere = p => {
   e = hypot(x, z);
  if (e > 1.75 || abs(wrap(atan2(-x, -z) - p.yaw)) > 0.75) return null;
  if (!g.own)
-  return bag.food > 0
+  return have(p, 'food') > 0
    ? {
       k: 'dg',
       t: '{use}: give the dog a food tin',
       do() {
-       bag.food--;
+       use(p, 'food');
        g.own = true;
        g.s = 'follow';
        g.ld = p;

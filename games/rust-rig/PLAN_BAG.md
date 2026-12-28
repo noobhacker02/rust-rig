@@ -28,7 +28,7 @@ One list `bag` in `gear.js` for everybody together, without a limit. The page "B
 4. No room: the gun of the same sort lies down where the new one was
 
 ## Order: every push stays whole
-- [ ] 1. The page remembers which button is held (it opens and closes by itself when you hold it). `bag.` in the code becomes `have / use / put` with a player, still one shared bag. Nothing changes for players
+- [x] 1. (28 Dec, `bag.js`, `test/bag.cjs`) The page remembers which button is held (it opens and closes by itself when you hold it). `bag.` in the code becomes `have / use / put` with a player, still one shared bag. Nothing changes for players
 - [ ] 2. The page on the shared bag: pictures, numbers, use
 - [ ] 3. Own bags, the box, the rest that stays, supplies, saves, Pack, moving, dropping, giving. In one push. Test `bag.cjs`: nothing made or lost in 2000 random steps with four players; two down with one bandage; paying at a roadblock; saving from inside a page; a full bag at the trader; another ride; joining late
 - [ ] 4. Rule for the guns, gun places in the box, LB, putting away and taking out

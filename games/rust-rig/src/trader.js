@@ -1,4 +1,5 @@
 // Somebody with a cart and a lantern by the road. They stand somewhere else on every trip and swap scrap for what you need.
+import {put, cost, can, pay, words} from './bag.js';
 import {V, G, sin, cos, atan2, hypot, min, max, abs, PI, clamp, lerp, ease, wrap, rnd, pick, floor} from './core.js';
 import * as Look from './look.js';
 import {puff} from './look.js';
@@ -9,7 +10,7 @@ import {makeBody} from './body.js';
 import {S} from './sound.js';
 import {TR} from './truck.js';
 import {M} from './monsters.js';
-import {bag, add, giveGun, note, open, cost, can, pay, words, WPN} from './gear.js';
+import {giveGun, note, open, WPN} from './gear.js';
 import {addItem} from './players.js';
 const AREAS = [
   [-260, -60],
@@ -277,7 +278,7 @@ function offers(ai) {
     c,
     n: q,
     go(p) {
-     add(give, n);
+     put(p, give, n);
      S.ui(1.4);
      note(p, 'Bought: ' + t);
     }
@@ -334,7 +335,7 @@ function offers(ai) {
    n: 9,
    say: 'You get 4 scrap for it',
    go(p) {
-    add('scrap', 4);
+    put(p, 'scrap', 4);
     note(p, 'Got 4 scrap');
    }
   },
@@ -470,9 +471,9 @@ G.tradePage = (p, b) => ({
   ...b.o.map(o => ({
    t: o.t,
    s: o.say || (o.n > 0 ? cost(o.c) + (o.d ? '. ' + o.d : '') : 'Sold out'),
-   ok: o.n > 0 && can(o.c) && !b.shut,
+   ok: o.n > 0 && can(p, o.c) && !b.shut,
    do() {
-    pay(o.c);
+    pay(p, o.c);
     o.n--;
     o.go(p);
     S.craft?.();

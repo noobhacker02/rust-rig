@@ -1,4 +1,5 @@
 // Guns, the shared bag, searching, making things, garages, throwing, and what is kept between trips.
+import {GAS, have, use, put, can, pay, cost, words, unpack, packed, least as atLeast} from './bag.js';
 import {CAN, litres, drain, kept as cargoKept, restore as cargoRestore} from './cargo.js';
 import {V, G, T, sin, cos, atan2, hypot, min, max, abs, PI, floor, clamp, wrap, rnd, pick} from './core.js';
 import * as World from './world.js';
@@ -124,7 +125,7 @@ export function giveGun(p, id, n, lv = 0) {
   have = p.guns.find(g => g.id === id);
  if (have && !w.melee) {
   const k = n ?? floor(w.mag / 2);
-  add(w.a, k);
+  put(p, w.a, k);
   have.lv = max(have.lv, lv);
   note(p, w.n + ': took the ammo');
   return;
@@ -143,71 +144,15 @@ export function giveGun(p, id, n, lv = 0) {
   p.gi = p.guns.length - 1;
  }
  p.sw = 0.35;
- if (n === undefined && (w.a === 'bolts' || w.a === 'flares')) add(w.a, w.a === 'bolts' ? 6 : 4);
+ if (n === undefined && (w.a === 'bolts' || w.a === 'flares')) put(p, w.a, w.a === 'bolts' ? 6 : 4);
  note(p, 'Took: ' + w.n + (w.d ? '. ' + w.d : ''), w.d ? 5 : 2.6);
  S.ratchet();
 }
 function dropGun(p, g) {
  addItem('gun', p.x - sin(p.yaw) * 0.8, p.z - cos(p.yaw) * 0.8, {temp: true, gid: g.id, gn: g.n, glv: g.lv});
 }
-// ---- the bag: shared by everyone ----
-export const NAME1 = {
- scrap: ['scrap', 'scrap'],
- cloth: ['cloth', 'cloth'],
- wire: ['wire', 'wire'],
- powder: ['gunpowder', 'gunpowder'],
- chem: ['spirit', 'spirit'],
- part: ['car part', 'car parts'],
- shells: ['shell', 'shells'],
- bullets: ['bullet', 'bullets'],
- bolts: ['bolt', 'bolts'],
- flares: ['flare', 'flares'],
- gas: ['L of petrol from a can', 'L of petrol from the cans'],
- rifle: ['rifle round', 'rifle rounds'],
- bandage: ['bandage', 'bandages'],
- medkit: ['medkit', 'medkits'],
- antidote: ['antidote', 'antidotes'],
- food: ['food tin', 'food tins'],
- molotov: ['petrol bomb', 'petrol bombs'],
- pipebomb: ['pipe bomb', 'pipe bombs'],
- petrol: ['L of petrol', 'L of petrol']
-};
-const CAP = {},
- EMPTY = {
-  scrap: 2,
-  cloth: 1,
-  wire: 0,
-  powder: 0,
-  chem: 0,
-  part: 0,
-  shells: 10,
-  bullets: 0,
-  bolts: 0,
-  flares: 0,
-  rifle: 0,
-  bandage: 1,
-  medkit: 0,
-  antidote: 0,
-  food: 1,
-  molotov: 0,
-  pipebomb: 0
- };
-export const bag = (G.bag = {...EMPTY});
-// the flamethrower drinks straight from the cans in the back of the truck, when it is held next to them
-Object.defineProperty(bag, 'gas', {
- enumerable: false,
- get: () => (P.some(p => p.on && p.guns?.[p.gi]?.id === 'flamer' && ((p.mode === 'seat' && p.seat > 1) || TR.near(p.x, p.z, 2))) ? floor(litres()) : 0),
- set(n) {
-  const k = this.gas - n;
-  if (k > 0) drain(k);
- }
-});
-export const add = (k, n) => {
- const b = bag[k] || 0;
- bag[k] = min(CAP[k] || 999, b + n);
- return bag[k] - b;
-};
-export const words = (k, n) => n + ' ' + NAME1[k][n === 1 ? 0 : 1];
+GAS.has = p => (p.on && p.guns?.[p.gi]?.id === 'flamer' && ((p.mode === 'seat' && p.seat > 1) || TR.near(p.x, p.z, 2)) ? floor(litres()) : 0);
+GAS.take = n => drain(n);
 export function note(p, t, s = 2.6) {
  p.nt = t;
  p.ntT = s;
@@ -282,7 +227,8 @@ export function take(p, k, extra = []) {
  }
  for (const [i, a, b, c] of TB[k] || TB.locker)
   if (rnd() < c || (got.length === 0 && i === (TB[k] || TB.locker)[0][0])) {
-   const n = add(i, Math.round((a + floor(rnd() * (b - a + 1))) * (G.mod?.loot || 1)));
+   const m = Math.round((a + floor(rnd() * (b - a + 1))) * (G.mod?.loot || 1)),
+    n = m - put(p, i, m);
    if (n > 0) got.push(words(i, n));
   }
  note(p, got.length ? 'Found ' + got.join(', ') : 'Nothing left here', 4);
@@ -292,14 +238,6 @@ G.loot = (x, z, k) => {
  for (let i = 0; i < 2; i++) addItem(rnd() < 0.5 ? 'scrap' : 'ammo', x + (rnd() - 0.5), z + (rnd() - 0.5), {temp: true});
 };
 // ---- making things ----
-export const cost = c =>
-  Object.entries(c)
-   .map(([k, n]) => words(k, n))
-   .join(', '),
- can = c => Object.entries(c).every(([k, n]) => (bag[k] || 0) >= n),
- pay = c => {
-  for (const k in c) bag[k] -= c[k];
- };
 const MAKE = [
   ['bandage', 1, {cloth: 2}],
   ['shells', 4, {scrap: 1, powder: 1}],
@@ -428,7 +366,7 @@ const DOES = {
  pipes: 'Hold the horn: fire out of both sides. Drinks petrol'
 };
 const made = (p, k, n) => {
- add(k, n);
+ put(p, k, n);
  S.craft?.();
  note(p, 'Made ' + words(k, n));
  save();
@@ -436,9 +374,9 @@ const made = (p, k, n) => {
 const rowMake = (p, [k, n, c]) => ({
  t: words(k, n),
  s: cost(c),
- ok: can(c),
+ ok: can(p, c),
  do() {
-  pay(c);
+  pay(p, c);
   made(p, k, n);
  }
 });
@@ -493,9 +431,9 @@ export const PAGES = {
     ...CUPS.map(([k, t, q, d]) => ({
      t,
      s: c.up[k] ? 'Fitted' : cost(q) + '. ' + d,
-     ok: !c.up[k] && can(q),
+     ok: !c.up[k] && can(p, q),
      do() {
-      pay(q);
+      pay(p, q);
       c.fit(k);
       S.craft?.();
       note(p, 'Fitted: ' + t);
@@ -509,9 +447,9 @@ export const PAGES = {
         return {
          t: WPN[id].n + (c.seats[2]?.stand ? ' in the back' : ' on the window'),
          s: on ? 'On the car now. ' + d : cost(q) + '. ' + d,
-         ok: !on && can(q),
+         ok: !on && can(p, q),
          do() {
-          pay(q);
+          pay(p, q);
           fitGun(c, id);
           if (id === 'launcher') c.gun.n = 0;
           S.craft?.();
@@ -523,9 +461,9 @@ export const PAGES = {
     ...['As it was', 'Sand yellow', 'Black', 'Raider red', 'Rescue white'].map((t, i) => ({
      t: i ? 'Paint it ' + t.toLowerCase() : 'Take the paint off',
      s: c.look.paint === i ? 'On the car now' : i ? cost({cloth: 1}) : 'Free',
-     ok: c.look.paint !== i && (!i || can({cloth: 1})),
+     ok: c.look.paint !== i && (!i || can(p, {cloth: 1})),
      do() {
-      if (i) pay({cloth: 1});
+      if (i) pay(p, {cloth: 1});
       c.paint(i, PNT[i]);
       S.noise(0.9, 3200, 0.22, 0, 'highpass', 900);
      }
@@ -600,8 +538,8 @@ export const PAGES = {
     : []),
    {
     t: 'Use a medkit',
-    s: bag.medkit + ' left',
-    ok: bag.medkit > 0 && p.hp < 100,
+    s: have(p, 'medkit') + ' left',
+    ok: have(p, 'medkit') > 0 && p.hp < 100,
     do() {
      heal(p, 'medkit');
      p.menu = null;
@@ -609,8 +547,8 @@ export const PAGES = {
    },
    {
     t: 'Use an antidote',
-    s: p.bite ? bag.antidote + ' left' : 'You are not bitten',
-    ok: bag.antidote > 0 && p.bite > 0,
+    s: p.bite ? have(p, 'antidote') + ' left' : 'You are not bitten',
+    ok: have(p, 'antidote') > 0 && p.bite > 0,
     do() {
      heal(p, 'antidote');
      p.menu = null;
@@ -618,8 +556,8 @@ export const PAGES = {
    },
    {
     t: 'Use a bandage',
-    s: bag.bandage + ' left',
-    ok: bag.bandage > 0 && p.hp < 100,
+    s: have(p, 'bandage') + ' left',
+    ok: have(p, 'bandage') > 0 && p.hp < 100,
     do() {
      heal(p, 'bandage');
      p.menu = null;
@@ -627,8 +565,8 @@ export const PAGES = {
    },
    {
     t: 'Eat',
-    s: bag.food + ' left',
-    ok: bag.food > 0 && p.hp < 100,
+    s: have(p, 'food') + ' left',
+    ok: have(p, 'food') > 0 && p.hp < 100,
     do() {
      heal(p, 'food');
      p.menu = null;
@@ -712,9 +650,9 @@ export const PAGES = {
           ? cost({scrap: damage()})
           : 'Park the truck inside first'
         : 'Nothing is broken',
-    ok: !TR.stand && !Object.keys(TR.gone).length && damage() > 0 && inBay(g) && bag.scrap >= damage(),
+    ok: !TR.stand && !Object.keys(TR.gone).length && damage() > 0 && inBay(g) && have(p, 'scrap') >= damage(),
     do() {
-     pay({scrap: damage()});
+     pay(p, {scrap: damage()});
      for (const k in TR.parts) TR.fix(k, 100);
      TR.fire = 0;
      S.craft?.();
@@ -732,9 +670,9 @@ export const PAGES = {
     return {
      t: FRONT[n].n,
      s: on ? 'On the truck now. ' + d : (fr ? 'Free' : cost(c)) + '. ' + d,
-     ok: !on && (fr || can(c)),
+     ok: !on && (fr || can(p, c)),
      do() {
-      if (!fr) pay(c);
+      if (!fr) pay(p, c);
       else if (!G.yard.fr) {
        G.yard.gift--;
        G.yard.fr = true;
@@ -772,10 +710,10 @@ export const PAGES = {
     return {
      t: WPN[MTG[n]].n,
      s: on ? 'On the truck now. ' + d : (fr ? 'Free' : cost(c)) + '. ' + d,
-     ok: !on && (fr || can(c)),
+     ok: !on && (fr || can(p, c)),
      do() {
       if (fr) G.yard.gift--;
-      else pay(c);
+      else pay(p, c);
       setMount(n);
       S.craft?.();
       note(p, 'Fitted: ' + WPN[MTG[n]].n);
@@ -809,9 +747,9 @@ export const PAGES = {
     return {
      t: name + t,
      s: on ? 'On the truck now. ' + d : (c ? cost(c) + '. ' : 'Free. ') + d,
-     ok: !on && (!c || can(c)),
+     ok: !on && (!c || can(p, c)),
      do() {
-      if (c) pay(c);
+      if (c) pay(p, c);
       TR.setLook({[k]: n});
       S.noise(0.9, 3200, 0.22, 0, 'highpass', 900);
       save();
@@ -829,9 +767,9 @@ export const PAGES = {
    return {
     t: WPN[g.id].n + (g.lv ? ' +' + g.lv : ''),
     s: g.lv > 1 ? 'Fully improved' : cost(c),
-    ok: g.lv < 2 && can(c),
+    ok: g.lv < 2 && can(p, c),
     do() {
-     pay(c);
+     pay(p, c);
      g.lv++;
      S.craft?.();
      note(p, WPN[g.id].n + (WPN[g.id].melee ? ' hits harder' : ' hits harder and holds more'));
@@ -854,10 +792,10 @@ export const PAGES = {
      ? {
         t: u[0],
         s: (fr ? 'Free' : cost(u[1])) + '. ' + DOES[k],
-        ok: fr || can(u[1]),
+        ok: fr || can(p, u[1]),
         do() {
          if (fr) G.yard.gift--;
-         else pay(u[1]);
+         else pay(p, u[1]);
          TR.setUp?.(k, n + 1);
          S.craft?.();
          note(p, 'Fitted: ' + u[0]);
@@ -907,20 +845,20 @@ export function stepMenu(p, q, hit, d) {
 const HEAL = {bandage: [35, 1.6, 0], medkit: [85, 2.4, 45], food: [18, 1.2, 0], antidote: [10, 2, 20]};
 export function heal(p, k) {
  k ??=
-  p.bite && bag.antidote && p.hp > 50
+  p.bite && have(p, 'antidote') && p.hp > 50
    ? 'antidote'
-   : p.hp < 45 && bag.medkit
+   : p.hp < 45 && have(p, 'medkit')
      ? 'medkit'
-     : bag.bandage
+     : have(p, 'bandage')
        ? 'bandage'
-       : bag.food
+       : have(p, 'food')
          ? 'food'
-         : bag.medkit
+         : have(p, 'medkit')
            ? 'medkit'
            : null;
  if (p.hl) return;
  if (p.hp >= 100 && k !== 'antidote') return note(p, p.bite ? 'You need an antidote for the bite' : 'You are not hurt');
- if (!k || !bag[k]) return note(p, 'No bandages or food left');
+ if (!k || !have(p, k)) return note(p, 'No bandages or food left');
  p.hl = {k, t: HEAL[k][1], t0: HEAL[k][1]};
  S.noise(0.5, 1800, 0.18, 0, 'bandpass', 700);
 }
@@ -936,8 +874,8 @@ export function stepHeal(p, d) {
  p.show = 1 - h.t / HEAL[h.k][1];
  if (h.t <= 0) {
   p.hl = null;
-  if (bag[h.k] > 0) {
-   bag[h.k]--;
+  if (have(p, h.k) > 0) {
+   use(p, h.k);
    p.hp = min(100, p.hp + HEAL[h.k][0]);
    p.rads = max(0, p.rads - HEAL[h.k][2]);
    if (h.k === 'antidote') {
@@ -951,10 +889,10 @@ export function stepHeal(p, d) {
 // ---- throwing ----
 export const TH = [];
 export function toss(p) {
- const k = bag.pipebomb ? 'pipebomb' : bag.molotov ? 'molotov' : null;
+ const k = have(p, 'pipebomb') ? 'pipebomb' : have(p, 'molotov') ? 'molotov' : null;
  if (!k) return note(p, 'Nothing to throw. Make a petrol bomb or a pipe bomb');
  if (p.cd > 0) return;
- bag[k]--;
+ use(p, k);
  p.cd = 0.6;
  p.shove = 0.4;
  const c = p.cam,
@@ -1329,7 +1267,7 @@ function useIn(p, can) {
       const g = r.gun;
       if (g && WPN[g]) {
        const w = WPN[g];
-       if (!w.melee) add(w.a, 4 + floor(rnd() * 6));
+       if (!w.melee) put(p, w.a, 4 + floor(rnd() * 6));
        giveGun(p, g);
        const n = p.nt;
        take(p, 'raider', [n.replace('Took: ', '').replace(': took the ammo', ' ammo')]);
@@ -1380,15 +1318,15 @@ function useIn(p, can) {
   if (abs(c.spd) < 1) {
    const w = c.wh.find(w => w.off && hypot(l.x - w.x * 1.5, l.z - w.z) < 1.15);
    if (w)
-    return bag.part > 0
+    return have(p, 'part') > 0
      ? {
         k: 'cw',
         t: 'Hold {use}: fit a new wheel. Uses 1 part',
         h: 3,
         snd: 1,
         do() {
-         if (bag.part > 0 && w.off) {
-          bag.part--;
+         if (have(p, 'part') > 0 && w.off) {
+          use(p, 'part');
           c.fixWheel(w);
           note(p, 'The wheel is on');
          }
@@ -1396,15 +1334,15 @@ function useIn(p, can) {
        }
      : {k: 'cn', t: 'You need a part to fit a wheel', soft: 1};
    if (l.z < 0 && abs(l.x) < c.K.x + 0.25 && c.hp < c.hp0 * 0.8)
-    return bag.scrap > 0
+    return have(p, 'scrap') > 0
      ? {
         k: 'cf',
         t: 'Hold {use}: repair the car. ' + Math.round((c.hp / c.hp0) * 100) + ' of 100. Uses 1 scrap',
         h: 2.4,
         snd: 1,
         do() {
-         if (bag.scrap > 0) {
-          bag.scrap--;
+         if (have(p, 'scrap') > 0) {
+          use(p, 'scrap');
           c.fixBody();
           note(p, 'Repaired');
          }
@@ -1512,7 +1450,7 @@ export const hasKit = () => !!kept;
 export function save() {
  kept = {
   cargo: cargoKept(),
-  bag: {...bag},
+  bag: packed(),
   up: {...TR.up},
   eng: TR.eng,
   rig: TR.rig,
@@ -1541,10 +1479,8 @@ export function kitOf(p, bare) {
  if (bare) p.guns = [newGun('wrench')];
 }
 export function loadKit() {
- Object.assign(bag, EMPTY, kept?.bag || {});
- delete bag.petrol;
+ unpack(kept?.bag);
  cargoRestore(kept?.cargo);
- bag.shells = max(bag.shells, 8);
  if (TR.setUp) for (const k in UPS) TR.setUp(k, kept?.up?.[k] || 0);
  TR.setRig(kept?.rig || 'hauler');
  G.rigs = [...(kept?.rigs || [])];
@@ -1558,11 +1494,7 @@ export function loadKit() {
 export function supply(k, n, f = 1) {
  let got = 0;
  const least = (i, v) => {
-  v = min(CAP[i] || 999, Math.round(v * f));
-  if ((bag[i] || 0) < v) {
-   bag[i] = v;
-   got++;
-  }
+  if (atLeast(i, Math.round(v * f))) got++;
  };
  least('shells', [7, 8, 10, 12][k] + [6, 7, 8, 9][k] * n);
  least('bandage', k ? n : 1);

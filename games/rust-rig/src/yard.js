@@ -5,7 +5,7 @@ import {YARD, YZ, INTER, ground} from './world.js';
 import {TR, W, RIG, ENG, PNT, parkRig, resetTruck, strip} from './truck.js';
 import {S} from './sound.js';
 import {P, items, addItem, resetPlayer} from './players.js';
-import {bag, note, newGun, hasKit, save, open} from './gear.js';
+import {note, newGun, hasKit, save, open} from './gear.js';
 import {cargo} from './cargo.js';
 import {addCar} from './cars.js';
 import {lead, setRide, rideName} from './ride.js';

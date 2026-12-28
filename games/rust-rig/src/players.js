@@ -1,4 +1,5 @@
 // People: walking, seats, getting in and out, tools, the meter, and every way to be grabbed.
+import {have, use, put, words} from './bag.js';
 import {fling, pass} from './doors.js';
 import {feetOf} from './bodies.js';
 import * as Cargo from './cargo.js';
@@ -18,9 +19,6 @@ import {
  gunCopy,
  nextGun,
  giveGun,
- bag,
- add,
- words,
  note,
  take,
  open,
@@ -2106,18 +2104,18 @@ function jobs(p) {
        let w = WPN[curGun(p).id].a || 'shells';
        if (w === 'gas') w = 'rifle';
        const n = w === 'bullets' ? 12 : w === 'rifle' ? 6 : w === 'bolts' ? 4 : w === 'flares' ? 2 : 5;
-       add(w, n);
+       put(p, w, n);
        note(p, 'Took ' + words(w, n));
       } else if (b.k === 'bolts' || b.k === 'flares') {
        const n = b.k === 'flares' ? 2 : 1;
-       add(b.k, n);
+       put(p, b.k, n);
        note(p, 'Took ' + words(b.k, n));
       } else if (b.k === 'scrap') {
-       add('scrap', 2);
-       if (rnd() < 0.5) add('powder', 1);
+       put(p, 'scrap', 2);
+       if (rnd() < 0.5) put(p, 'powder', 1);
        note(p, 'Took 2 scrap');
       } else if (b.k !== 'fuse') {
-       add(b.k, 1);
+       put(p, b.k, 1);
        note(p, 'Took ' + words(b.k, 1));
       }
       if (b.k === 'fuse') {
@@ -2283,7 +2281,7 @@ function jobs(p) {
     }
    };
   if (n.need === 'scrap' && !c)
-   return bag.scrap > 0
+   return have(p, 'scrap') > 0
     ? {
        k: 'sc' + n.part,
        at: n.p,
@@ -2292,8 +2290,8 @@ function jobs(p) {
        h: 2.4,
        snd: 1,
        do() {
-        if (bag.scrap > 0) {
-         bag.scrap--;
+        if (have(p, 'scrap') > 0) {
+         use(p, 'scrap');
          TR.fix(n.part);
          S.metal(p.x, p.z, 0.6);
         }
@@ -2719,7 +2717,7 @@ function dealHere(p, hit) {
  p.ms = '{use}: pay ' + words(q.want.k, q.want.n) + '. {light}: refuse';
  if (hit('use') && !p.lock) {
   p.lock = true;
-  if (RA.pay()) note(p, 'Paid');
+  if (RA.pay(p)) note(p, 'Paid');
   else note(p, 'You do not have that');
  } else if (hit('light')) {
   RA.refuse?.();
@@ -2820,6 +2818,8 @@ export function stepPlayer(p, d, act) {
  // getting up belongs to the feet: it is not saved for later in a seat or in somebody's grip
  if (p.mode !== 'foot') p.up = 0;
  const q = p.q;
+ // a page takes the buttons away from the body, but a button that is held stays held
+ p.held = p.menu ? {...q} : null;
  p.cd -= d;
  p.ht += d;
  p.safe -= d;
@@ -2855,9 +2855,9 @@ export function stepPlayer(p, d, act) {
    const g = curGun(p),
     w = WPN[g.id];
    if (w.a) {
-    const a = min(magOf(g) - g.n, floor(bag[w.a]));
+    const a = min(magOf(g) - g.n, floor(have(p, w.a)));
     g.n += a;
-    bag[w.a] -= a;
+    use(p, w.a, a);
    }
    S.noise(0.08, 1800, 0.3, 0, 'bandpass');
   }
@@ -2872,12 +2872,13 @@ export function stepPlayer(p, d, act) {
   p.ms = 'Down. ' + Math.ceil(max(0, p.bleed)) + ' seconds left';
   if (p.selfUp === undefined) {
    /* nobody left standing: a bandage gets you up again */ const lone = !P.some(o => o.on && o.mode !== 'down' && o.mode !== 'dead');
-   if (lone && bag.bandage > 0) {
+   if (lone && have(p, 'bandage') > 0) {
     p.sb = q.use ? (p.sb || 0) + d : 0;
-    p.ms = p.sb > 0 ? 'Bandaging yourself, ' + Math.round(min(1, p.sb / 2.4) * 100) + '%' : p.ms + '. Hold {use}: bandage yourself, ' + bag.bandage + ' left';
+    p.ms =
+     p.sb > 0 ? 'Bandaging yourself, ' + Math.round(min(1, p.sb / 2.4) * 100) + '%' : p.ms + '. Hold {use}: bandage yourself, ' + have(p, 'bandage') + ' left';
     if (p.sb > 2.4) {
      p.sb = 0;
-     bag.bandage--;
+     use(p, 'bandage');
      p.mode = 'rag';
      p.rt = 0.1;
      p.hp = 45;
@@ -3699,13 +3700,13 @@ function gunHands(p, q, hit) {
   w = WPN[g.id];
  if (hit('fire') || (w.auto && q.fire)) {
   if (w.melee || g.n >= (w.use || 1) * 0.99) shoot(p);
-  else if (hit('fire') && bag[w.a] < 1) {
+  else if (hit('fire') && have(p, w.a) < 1) {
    S.empty ? S.empty() : S.ui(0.8);
    if (w.a === 'gas') note(p, Cargo.litres() < 1 ? 'No petrol in the cans' : 'Fill it next to the cans in the truck', 3);
    else note(p, 'No ' + words(w.a, 2).slice(2) + ' left');
   }
  }
- if (!w.melee && p.rel <= 0 && bag[w.a] >= 1 && p.cd <= 0 && (g.n < (w.use || 1) * 0.99 || (hit('reload') && g.n < magOf(g) && p.mode === 'foot'))) {
+ if (!w.melee && p.rel <= 0 && have(p, w.a) >= 1 && p.cd <= 0 && (g.n < (w.use || 1) * 0.99 || (hit('reload') && g.n < magOf(g) && p.mode === 'foot'))) {
   p.rel = w.rel;
   S.reload ? S.reload(g.id) : S.noise(0.07, 2500, 0.25, 0, 'bandpass');
  }
@@ -3734,7 +3735,8 @@ function assist(p, q, d, yaw, turn) {
  }
 }
 function fin(p) {
- for (const k in p.q) p.pr[k] = p.q[k];
+ Object.assign(p.pr, p.held || p.q);
+ p.held = null;
 }
 // ---- meter reading: only what is really there ----
 const i0 = p => p.i;

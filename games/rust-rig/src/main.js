@@ -1,3 +1,4 @@
+import {bag, have, words} from './bag.js';
 import {stepChase, CH, resetChase} from './chase.js';
 import {V, G, T, smooth, sin, cos, hypot, min, max, abs, floor, clamp, lerp, ease, PI} from './core.js';
 import {buildWorld, root, FIRES, LAMPS, roadX, ground, BLD, HOT, log, gate, route, NAV, CHECK, los, inside} from './world.js';
@@ -71,26 +72,7 @@ import {stepSides} from './sides.js';
 import {stepWrecks, WR} from './wrecks.js';
 import {drawUnder} from './under.js';
 import {deal, draw, way, stepDeal, dealLamps} from './deal.js';
-import {
- heal,
- bag,
- words,
- WPN,
- curGun,
- magOf,
- page,
- stepThrown,
- stepUse,
- save as saveKit,
- loadKit,
- wipeKit,
- hasKit,
- mount,
- setMount,
- TH,
- supply,
- gunCopy
-} from './gear.js';
+import {heal, WPN, curGun, magOf, page, stepThrown, stepUse, save as saveKit, loadKit, wipeKit, hasKit, mount, setMount, TH, supply, gunCopy} from './gear.js';
 import {CARS, stepCars, drawCars, resetCars, addCar, warmCars, fitGun} from './cars.js';
 import {torchGlare, hz, RA, stepRaiders, poolRaiders, clearRaiders, spawnRaider, raidCars, stageRaiders, hurtRaider, boardTruck} from './raiders.js';
 import * as World from './world.js';
@@ -943,8 +925,8 @@ function menuHtml(p) {
    ? ''
    : `<div class="have">You have: ${
       ['scrap', 'cloth', 'wire', 'powder', 'chem', 'part']
-       .filter(k => bag[k] > 0)
-       .map(k => words(k, bag[k]))
+       .filter(k => have(p, k) > 0)
+       .map(k => words(k, have(p, k)))
        .concat(litres() > 0.5 ? [Math.round(litres()) + ' L of petrol in cans'] : [])
        .join(', ') || 'nothing to work with yet'
      }</div>`
@@ -999,7 +981,7 @@ function hud() {
         ? '<b>' +
           cw.n +
           '</b>' +
-          (cw.melee ? '' : p.rel > 0 ? 'Reloading' : `<em class="${cg.n < 0.05 ? 'e' : ''}">${Math.ceil(cg.n - 0.01)}</em> / ${floor(bag[cw.a])}`)
+          (cw.melee ? '' : p.rel > 0 ? 'Reloading' : `<em class="${cg.n < 0.05 ? 'e' : ''}">${Math.ceil(cg.n - 0.01)}</em> / ${floor(have(p, cw.a))}`)
         : p.carry?.k === 'can'
           ? `<b>Fuel can</b><em>${Math.round(p.carry.L)}</em> / ${CAN} L`
           : ''
