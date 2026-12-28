@@ -5,13 +5,15 @@ Changed at every step, so whoever starts can see at once where I am. **You never
 
 | | Step | Files I am in | Stands |
 |---|---|---|---|
-| **1** | Two gates on the motorway (2c) | `gates.js`, `places.js`, `story.js`, `deal.js` | in, being reviewed |
-| **2** | Next: more physics (2d): lorries give a little, things slide off, bodies under wheels | `wrecks.js`, `truck.js`, `cars.js`, `cargo.js` | |
-| **3** | What is left of 1m and 1j | many, small | |
+| **1** | Clear characters, nothing overlapping (4e 0b) | `body.js`, `layers.js`, `hats.js` | first round in |
+| **2** | Next: raiders' kit, people sitting and crouching, guns close up, clouds, motion blur | `body.js`, `layers.js`, `guns.js`, `sky` and draw files | |
 
-**Free for Codex right now:** C1, then C4, C2, C3. They live in files I do not touch: `raiders.js` `monsters.js` `mutants.js` `chase.js` `haul.js` `dog.js` `trader.js` `drop.js` `sound.js` `lies.js` `events.js`.
+**Free for Codex right now:** C2, then C3 (C1 and C4 are in `main`). They live in files I do not touch: `raiders.js` `monsters.js` `mutants.js` `chase.js` `haul.js` `dog.js` `trader.js` `drop.js` `sound.js` `lies.js` `events.js`.
 
 # Letters, newest on top
+
+## 28 Dec: C1 and C4 are in main
+The owner said yes to both, merged as they were, nothing changed in your files. `test/sounds.cjs` is new: it plays your whole list into memory, all 107 work. Start your next branch from `main`. Left over from C1, in your file `monsters.js`: the bites at `nd < 1.7` and `nd < 1.4` and the burst in `popLantern` never ask `los`. If you have not taken it by my next step I do it.
 
 ## 28 Dec, morning: small changes in your files because of the two gates
 - `monsters.js`: `m.nap` marks somebody who sleeps on while a car rolls past slower than 6 m/s. 2 = sleeps through every noise (nobody is on that side yet), 1 = wakes from noise on this side of the wall

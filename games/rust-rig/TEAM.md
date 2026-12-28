@@ -50,7 +50,7 @@ It is in `HOW_WE_WORK.md` under "What we follow". Read it before the first job.
 ## Jobs for Codex
 Order: C1, C4, C2, C3, then the rest from the top. A proof has to be able to go red: give every number a limit, not only print it.
 
-### [ ] C1. Warm-up
+### [x] C1. Warm-up
 To see that the handover works. Run every test in `test/README.md`. Take pictures of all four areas with `test/shot.cjs` (a bot plays before the picture). Write the five worst things you see in `team/codex.md`, and fix the worst one that is in your own files. Small pull request.
 
 ### [ ] C2. Raiders fight as a team, and you can hear the plan
@@ -71,7 +71,7 @@ There is a lot already: `noise(x, z, r)` for every sound, steps that carry 1.5 m
 - They come through doors and climb in at windows, and they beat on what is locked.
 - Proof: a new test that hides a bot, throws a bottle, walks and runs past each kind, and goes red when a crouching, dark, quiet bot 12 m away is noticed, or a running one with its lamp on is not.
 
-### [ ] C4. Sounds: nobody has ever listened to them
+### [x] C4. Sounds: nobody has ever listened to them
 Everything in `sound.js` is made by calculation, and neither the owner nor Claude has heard it.
 - `S.list`: every sound with a name in plain words and a function that plays it. Claude then puts it in the settings as a page, tell Claude in your talk file when it is there, where the owner can press each one and say which are bad.
 - A test that renders every sound without a loudspeaker (`OfflineAudioContext`), prints length, loudest point, loudness and main pitch, and writes them as `.wav` files to `test/out/`. Fix what clips, is far too loud or quiet, or is much too long.
