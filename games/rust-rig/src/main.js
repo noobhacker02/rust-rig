@@ -88,7 +88,8 @@ import {
  mount,
  setMount,
  TH,
- supply
+ supply,
+ gunCopy
 } from './gear.js';
 import {CARS, stepCars, drawCars, resetCars, addCar, warmCars, fitGun} from './cars.js';
 import {torchGlare, hz, RA, stepRaiders, poolRaiders, clearRaiders, spawnRaider, raidCars, stageRaiders, hurtRaider, boardTruck} from './raiders.js';
@@ -1770,6 +1771,7 @@ if (location.hash.startsWith('#debug')) {
  menu();
  G.dress = dress;
  window.rig = {
+  gunCopy,
   WR,
   WRK: World.WRK,
   BIG: World.BIG,

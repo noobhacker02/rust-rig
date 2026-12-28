@@ -4,6 +4,10 @@ Newest on top, in plain words. Pictures are in `pictures/`.
 
 ## 28 Dec
 
+**Guns that look less like toys.** We held every gun against the list of nine: parts, screws, round edges, engraving and moving parts were there. What failed was the material. Wood is dark oiled walnut now instead of orange with cartoon grain, brass is metal instead of yellow plastic, steel is grey and shines, tape and paint are old. You see it most on guns that others carry and guns that lie about.
+
+![Before (top) and now](pictures/2026-12-28-guns.jpg)
+
 **Raiders too.** Their jackets hang over the trousers with a torn edge, cuffs are strapped, there are pads or iron plates on the knees with straps round the leg, a bag on the thigh, trousers bunched over strapped boots. The boots of every raider were cut open at the toe, like a hoof: closed. The toll gang's blue board is a motorway sign now.
 
 ![Before (top) and now](pictures/2026-12-28-raiders.jpg)

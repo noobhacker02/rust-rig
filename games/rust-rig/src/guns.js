@@ -24,7 +24,22 @@ export const COL = {
  GREEN: '#3f9b46',
  COPPER: '#9a5630'
 };
-const {STEEL, DARK, BLUE, BRIGHT, BRASS, RUST, WOOD, WOOD2, RED, OLIVE, TAPE, BLACK, CLOTH, YEL, WHITE, COPPER} = COL;
+const {RUST, BLACK} = COL,
+ OLIVE = '#383a29',
+ // what a gun is made of, not what a toy is painted with: grey steel, blued steel, oiled walnut, dull brass, ochre paint, tape gone grey
+ STEEL = '#666b72',
+ DARK = '#34373d',
+ BLUE = '#3a404b',
+ BRIGHT = '#757b82',
+ BRASS = '#a17c3a',
+ WOOD = '#40230f',
+ WOOD2 = '#2c190c',
+ RED = '#541a11',
+ TAPE = '#6e654e',
+ CLOTH = '#7a7058',
+ YEL = '#8a6726',
+ WHITE = '#bdb9ab',
+ COPPER = '#96552f';
 
 // ---- surface pictures: red light and dark, green gloss and wear, blue and alpha the slope ----
 const TS = 256,
@@ -90,8 +105,8 @@ function pictures() {
    const w = n4[i] * 1.7 + n9[i] * 0.35,
     g = 0.5 + 0.5 * sin(((y / n) * 7 + w) * PI * 2),
     p = smooth(0.66, 0.8, po[i]),
-    v = 0.2 + g * 0.46 + (gr[i] - 0.5) * 0.62 - p * 0.34;
-   return [v, g * 0.12 - p * 0.7, n20[i] * 0.5 + n9[i] * 0.5];
+    v = 0.36 + g * 0.2 + (gr[i] - 0.5) * 0.44 - p * 0.2;
+   return [v, g * 0.06 - p * 0.14, n20[i] * 0.5 + n9[i] * 0.5];
   },
   (i, x, y) => {
    const a = abs(sin((x / n) * PI * 20)),
@@ -264,10 +279,11 @@ function pictures() {
 // fill: a little light of its own so shapes can be read in the dark. glow: how strongly lit labels shine
 export const gunLight = {value: 0.05},
  gunGlow = {value: 0.3};
-function make(fill, glow, dirt) {
+// steel: how much more a gun shines like bare metal than a can or a sign made with the same material
+function make(fill, glow, dirt, steel = 0) {
  const m = new V.MeshStandardMaterial({roughness: 1, metalness: 1});
  m.onBeforeCompile = s => {
-  Object.assign(s.uniforms, {gT: {value: pictures()}, gFill: fill, gGlow: glow, gDirt: {value: dirt}});
+  Object.assign(s.uniforms, {gT: {value: pictures()}, gFill: fill, gGlow: glow, gDirt: {value: dirt}, gSteel: {value: steel}});
   s.vertexShader = s.vertexShader
    .replace(
     '#include <common>',
@@ -277,16 +293,19 @@ function make(fill, glow, dirt) {
   s.fragmentShader = s.fragmentShader
    .replace(
     '#include <common>',
-    '#include <common>\nuniform sampler2DArray gT;uniform float gFill,gGlow,gDirt;varying vec4 vC;varying vec3 vS;varying vec2 vGu;flat varying vec2 vL;'
+    '#include <common>\nuniform sampler2DArray gT;uniform float gFill,gGlow,gDirt,gSteel;varying vec4 vC;varying vec3 vS;varying vec2 vGu;flat varying vec2 vL;'
    )
    .replace(
     '#include <color_fragment>',
     `vec4 tx=texture(gT,vec3(vGu,vL.x));vec3 gc=pow(vC.rgb,vec3(2.2));float gao=vC.a,wr=0.;
-if(vL.x>6.5){if(tx.r<.5)discard;tx.gba=vec3(.5);}else{gc*=.36+tx.r*1.28;wr=smoothstep(.34,.62,vS.z*(.42+tx.g*.62));float mx=max(gc.r,max(gc.g,gc.b)),sa=1.-min(gc.r,min(gc.g,gc.b))/(mx+1e-4);gc=mix(gc,mix(gc*1.5+.03,vec3(.52,.54,.56),vS.x*smoothstep(.75,.4,sa)),wr*.85);if(vL.x<.5&&vS.x<.75){float q=texture(gT,vec3(vGu*.31,4.)).r*.55+texture(gT,vec3(vGu*.11+.3,0.)).g*.5,cp=smoothstep(.6,.66,q)*smoothstep(.25,.5,sa);gc=mix(gc,mix(vec3(.085,.045,.028),vec3(.2,.19,.185),smoothstep(.66,.74,q)),cp*.92);}gc=mix(gc,gc*.5+vec3(.05,.038,.024),(1.-gao)*.55);gc=mix(gc,gc*vec3(.4,.33,.26)+.006,gDirt*smoothstep(.6,.34,texture(gT,vec3(vGu*.07,0.)).g+(gao-1.)*.3));}
+if(vL.x>6.5){if(tx.r<.5)discard;tx.gba=vec3(.5);}else{gc*=mix(.36+tx.r*1.28,.72+tx.r*.56,gSteel*step(.2,vS.x));wr=smoothstep(.34,.62,vS.z*(.42+tx.g*.62));float mx=max(gc.r,max(gc.g,gc.b)),sa=1.-min(gc.r,min(gc.g,gc.b))/(mx+1e-4);gc=mix(gc,mix(gc*1.5+.03,vec3(.52,.54,.56),vS.x*smoothstep(.75,.4,sa)),wr*.85);if(vL.x<.5&&vS.x<.75){float q=texture(gT,vec3(vGu*.31,4.)).r*.55+texture(gT,vec3(vGu*.11+.3,0.)).g*.5,cp=smoothstep(.6,.66,q)*smoothstep(.25,.5,sa);gc=mix(gc,mix(vec3(.085,.045,.028),vec3(.2,.19,.185),smoothstep(.66,.74,q)),cp*.92);}gc=mix(gc,gc*.5+vec3(.05,.038,.024),(1.-gao)*.55);gc=mix(gc,gc*vec3(.4,.33,.26)+.006,gDirt*smoothstep(.6,.34,texture(gT,vec3(vGu*.07,0.)).g+(gao-1.)*.3));}
 diffuseColor.rgb=gc;`
    )
-   .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(vS.y+(tx.g-.5)*.42-wr*.16+(1.-gao)*.25,.12,1.);')
-   .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=clamp(vS.x*(.35+.65*gao),0.,1.);')
+   .replace(
+    '#include <roughnessmap_fragment>',
+    'float roughnessFactor=clamp(vS.y-gSteel*.1*step(.2,vS.x)+(tx.g-.5)*(.42-gSteel*.24)-wr*.16+(1.-gao)*.25,.12,1.);'
+   )
+   .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=clamp(mix(vS.x,sqrt(vS.x),gSteel)*(.35+.65*gao),0.,1.);')
    .replace(
     '#include <normal_fragment_maps>',
     `{vec3 q0=dFdx(-vViewPosition),q1=dFdy(-vViewPosition);vec2 s0=dFdx(vGu),s1=dFdy(vGu);vec3 c1=cross(q1,normal),c0=cross(normal,q0),T=c1*s0.x+c0*s1.x,B=c1*s0.y+c0*s1.y;float dt=max(dot(T,T),dot(B,B));if(dt>0.){float k=inversesqrt(dt);vec2 b=(tx.ba-.50196)*2.;normal=normalize(normal+(T*b.x+B*b.y)*k);}}`
@@ -303,7 +322,7 @@ diffuseColor.rgb=gc;`
  m.customProgramCacheKey = () => 'rigguns';
  return m;
 }
-export const GMAT = make(gunLight, gunGlow, 0.12),
+export const GMAT = make(gunLight, gunGlow, 0.12, 1),
  PMAT = make({value: 0.1}, {value: 0.45}, 0.75);
 
 // ---- the workshop ----
@@ -313,7 +332,7 @@ const KIND = {
  b: [0, 0.3, 0.46, 0, 0.16],
  n: [4, 0.35, 0.82, 0, 0.12],
  r: [5, 0, 0.72, 0, 0.07],
- w: [1, 0, 0.46, 0, 0.17],
+ w: [1, 0, 0.36, 0, 0.13],
  c: [2, 0, 0.95, 0, 0.04],
  k: [3, 0, 0.62, 0, 0.034],
  q: [3, 0.7, 0.4, 0, 0.026],
@@ -5518,7 +5537,7 @@ Object.assign(GUNS, {
  flaregun(b) {
   const {dmg} = b.L,
    U = 0.06,
-   O = '#d1521c';
+   O = '#803314';
   b.pro(
    'r',
    '#1d1b1a',
