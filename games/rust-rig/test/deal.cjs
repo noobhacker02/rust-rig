@@ -3,6 +3,7 @@
 const L = require('./lib.cjs');
 const N = +process.argv[2] || 40;
 L.run(async b => {
+ L.build();
  const p = await L.page(b, 640, 360, 5);
  const r = await p.evaluate(N => {
   const {G, M, RA, World: Wo} = rig,

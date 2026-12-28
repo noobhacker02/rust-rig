@@ -1,6 +1,7 @@
 // Everybody has something to do: the front passenger repairs from inside while the truck drives, and whoever died is back at the next stop.
 const L = require('./lib.cjs');
 L.run(async b => {
+ L.build();
  const p = await L.page(b, 640, 360, 5);
  const r = await p.evaluate(async () => {
   const {P, G, M, TR} = rig,

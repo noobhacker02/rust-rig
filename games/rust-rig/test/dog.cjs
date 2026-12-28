@@ -1,6 +1,7 @@
 // The dog: begs, eats, is petted with both hands, sits and lies down, leaps into the truck and out again. No limb may jump or go into the ground.
 const L = require('./lib.cjs');
 L.run(async b => {
+ L.build();
  const p = await L.page(b, 480, 300, 5);
  const r = await p.evaluate(() => {
   const {P, G, M, TR, DOG: g} = rig,

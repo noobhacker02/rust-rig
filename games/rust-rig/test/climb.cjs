@@ -4,6 +4,7 @@ const L = require('./lib.cjs');
 const N = +(process.argv[2] || 400),
  seed = +(process.argv[3] || 1);
 L.run(async b => {
+ L.build();
  const p = await L.page(b, 320, 200, 5);
  await p.evaluate(() => {
   rig.join(['p0']);

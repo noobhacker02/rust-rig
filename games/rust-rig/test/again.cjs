@@ -1,6 +1,7 @@
 // "Try again" with the real button, before and after a checkpoint, and with a save that has rubbish in it. Nobody may be stuck on the end screen.
 const L = require('./lib.cjs');
 L.run(async b => {
+ L.build();
  for (const [name, s, junk] of [
   ['first stretch', 60],
   ['after the first checkpoint', 352],
