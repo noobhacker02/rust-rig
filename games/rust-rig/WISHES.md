@@ -193,6 +193,10 @@ What was decided from it is in `DECISIONS.md`. The owner's words are below the t
 - "Make animation for everything, pick up and fixing and grabbing and zombie running and everything more fluid, all of it in depth" -> own big step, comes next (1k): one thing flows into the other, no jumps. Hands really reach for what they pick up, repairs show the work, grabs have a start and an end, the infected run with weight, and the same for everything else that moves.
 
 ## 28 Dec: more depth, and three lists to work by
+
+> "And character clarify and no overlapping of stuff and actually like clear it doesn't look like actually good bro we gotta improve all of it man" (28 Dec, later)
+
+Goes first. What it means for the work: characters you can read at a glance (who, which side, where the hands and the head are), nothing on a body cutting through something else (straps, scarf, pouches, pack, gun, hands), clean surfaces instead of noise. Players, raiders and infected. Where it stands: see `PLAN3.md` 4e, 0b.
 "Bro proper the like character, give em more like depth bro" ... "All of it write it down bro and do it"
 - **Characters with more depth.** Everybody: the four players, raiders, the infected. Read as: they look too flat, give them layers, folds, thickness, light and shadow on them. (If the owner also means who they are, their stories: ask when they look at it.)
 
