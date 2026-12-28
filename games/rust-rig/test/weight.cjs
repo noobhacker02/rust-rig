@@ -64,13 +64,16 @@ L.run(async b => {
     out.bad.push('one kind of heavy vehicle is not there');
     continue;
    }
-   go(w.s - 45);
+   // a short run-up with the speed already on: further back stand rocks and trees
+   go(w.s - 22);
    const c = w.c.reduce((a, k) => (k.z > a.z ? k : a)),
     x0 = w.x,
     z0 = w.z,
     m0 = mid(w),
     fr = [w.x, w.z, w.yaw];
    TR.p.x = c.x + 0.4;
+   TR.p.z = c.z + 15;
+   TR.v.set(0, 0, -12);
    let top = 0;
    tick(420, () => {
     q.gas = 1;
