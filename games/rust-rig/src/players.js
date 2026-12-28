@@ -2736,6 +2736,8 @@ export const tally = (k, n = 1, q = G.by || P.find(o => o.on && o.mode === 'seat
 };
 export function stepPlayer(p, d, act) {
  if (!p.on) return;
+ // getting up belongs to the feet: it is not saved for later in a seat or in somebody's grip
+ if (p.mode !== 'foot') p.up = 0;
  const q = p.q;
  p.cd -= d;
  p.ht += d;
@@ -3998,6 +4000,9 @@ function seenHold(p, w, d) {
  // at work with it, it is where the hands really are
  p.sho = lerp(p.sho ?? w, w, ease(9, d));
  aS.multiplyScalar(p.sho);
+ // crouching or looking down does not push it into the ground
+ const low = (p.y ?? ground(p.x, p.z)) + (k === 'wheel' ? 0.58 : k[0] === 'd' ? 0.6 : k[0] === 'e' || can ? 0.3 : 0.16);
+ aS.y = max(aS.y, (low - g.position.y) * p.sho);
  o.position.copy(g.position).add(aS);
  o.quaternion.copy(g.quaternion);
  hR.add(aS);
@@ -4324,6 +4329,12 @@ export function posePlayer(p, n, d) {
  for (const l of p.lg) for (const g of l) g.visible = false;
  const b = p.body;
  if (!p.on) {
+  // what somebody carried who does not play any more
+  if (p.hm)
+   for (const k in p.hm) {
+    p.hm[k].visible = false;
+    if (p.hm[k].seen) p.hm[k].seen.visible = false;
+   }
   b.show(false);
   p.wgun.visible = p.wmet.visible = false;
   return;
@@ -4741,7 +4752,8 @@ export function posePlayer(p, n, d) {
    hR.set(p.x, gy + 0.78, p.z).addScaledVector(rt, 0.27);
   }
   if (busy === 2 || p.gr || p.up > 0 || (mv && mv.k === 'climb') || (p.carry && !p.carry.hook) || !aimArgs(p, a, p.pull)) {
-   a.handL = hL;
+   // a can takes one hand, the other arm swings
+   if (!(p.carry?.k === 'can' && !p.gr && p.sho > 0.6)) a.handL = hL;
    if (!p.scan || p.gr || p.carry || mv) a.handR = hR;
    // on the way up from the ground the gun stays low at the hip, not in front of the face
    if (p.up > 0 && !p.gr && !mv && !p.carry && a.handR)

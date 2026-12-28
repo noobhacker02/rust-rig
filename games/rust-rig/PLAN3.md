@@ -87,6 +87,11 @@ Codex: C1 warm-up, C4 sounds (fear on a couch is sound), C2 raiders as a team, C
   - [x] healing in a raider's car cannot be seen
   - [x] (seen in those pictures) the gun of a raider's car hung in the air beside a buggy; its post now finds metal to stand on in all ten kinds of car
   - [x] the wheel fills the whole view while it is fitted
+  - [x] (breaker, my own mistake of 01:50) hunters had no body, 1 of 10 arrived: now 17 of 20 (`test/hunts.cjs`)
+  - [x] (breaker) a can went into the ground when crouching; the free arm was stuck at the face; what somebody carried who left the game hung in the air; getting up was saved for later in a seat
+  - [ ] (breaker) knocked out of the truck into a pocket between truck and wall, hardly any way out (rare, s 1224)
+  - [ ] (breaker) the view jumps 38 cm when knocked over again halfway up
+  - [ ] not tested by anybody yet: engine repair with the bonnet open, driving off with it open, a bonnet that is gone, pickup and bus
 
 ## Round 2: no trip is like the last one
 Claude

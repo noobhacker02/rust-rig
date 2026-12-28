@@ -134,8 +134,8 @@ const bind = m => {
      o.b &&
      (!none || o.t === m.t) &&
      (o.s !== 'idle' || eyeD(o) > 24 || m.s !== 'hunt') &&
-     // whoever plays dead near somebody keeps the body: nobody lying there may be gone from one picture to the next
-     (o.s === 'idle' || o.s === 'dead' || (o.play && o.s === 'rag' && eyeD(o) > 26))
+     // whoever plays dead near somebody keeps the body, unless a hunter needs it and nobody is looking: nobody may be gone while you look
+     (o.s === 'idle' || o.s === 'dead' || (o.play && o.s === 'rag' && (eyeD(o) > 26 || (m.s === 'hunt' && eyeD(o) > 8 && !watched(o)))))
     ) {
      const e = eyeD(o) + (o.s === 'dead' ? 25 : o.play ? 12 : 0);
      if (e > wd) {
@@ -143,6 +143,22 @@ const bind = m => {
       w = o;
      }
     }
+   if (!w && m.s === 'hunt') {
+    // no body free, but one like it lies there and plays dead: that one gets up and hunts instead. An attack always comes
+    let o = null,
+     e = 5;
+    for (const q of M)
+     if (q.b && q.t === m.t && q.play && q.s === 'rag' && eyeD(q) > e) {
+      e = eyeD(q);
+      o = q;
+     }
+    if (o) {
+     o.play = o.rt = 0;
+     o.hu = m.hu;
+     m.hu = 0;
+     m.s = 'off';
+    }
+   }
    if (!w) return false;
    drop(w);
    if (w.s === 'dead') w.s = 'off';
