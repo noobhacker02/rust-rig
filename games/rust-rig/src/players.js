@@ -57,6 +57,7 @@ import {
  reachLoose,
  looseAhead,
  lift,
+ topOf,
  carry as carryLoose,
  letGo,
  throwV,
@@ -986,7 +987,44 @@ function jolt(p, c, d) {
  c.rotateZ(-r * 1.5 * k);
  c.rotateX(-f * 1.3 * k);
 }
+const exA = new V.Vector3(),
+ exB = new V.Vector3(),
+ exC = {x: 0, z: 0, r: 0.33};
+/** where somebody from a seat ends up outside: at their own door, and if a wall is there on the other side, behind or in front. Never
+ * through a wall. dz = that much further back, y above the ground of the truck */
+export function exitOf(seat, dz, y, out) {
+ const [ox, oz] = SEATS[seat].out;
+ for (const [x, z] of [
+  [ox, oz + dz],
+  [-ox, oz + dz],
+  [ox, 4.6],
+  [-ox, 4.6],
+  [0, 6.3],
+  [0, -4.7]
+ ]) {
+  // from the edge of the truck outwards
+  TR.toWorld(exA.set(clamp(x, -1, 1), y, clamp(z, -3.3, 5)), exA);
+  TR.toWorld(out.set(x, y, z), out);
+  const g = ground(out.x, out.z);
+  if (abs(g - ground(exA.x, exA.z)) > 1.2) continue;
+  Object.assign(exC, {x: out.x, z: out.z, y: g});
+  collide(exC, 0.33);
+  if (hypot(exC.x - out.x, exC.z - out.z) > 0.6) continue;
+  let ok = true;
+  TR.toWorld(exB.set(SEATS[seat].x, y, SEATS[seat].z), exB);
+  near(min(exA.z, exB.z, exC.z) - 0.4, max(exA.z, exB.z, exC.z) + 0.4, w => {
+   if (ok && topOf(w) > g + 0.55 && (segHit(exA.x, exA.z, exC.x, exC.z, w) || segHit(exB.x, exB.z, exC.x, exC.z, w))) ok = false;
+  });
+  if (!ok) continue;
+  out.x = exC.x;
+  out.z = exC.z;
+  return out;
+ }
+ // walls all round: into the bed
+ return TR.toWorld(out.set(0, 1.9, 3.4), out);
+}
 export function goDown(p) {
+ p.hl = null;
  leaveCar(p);
  dropCarry(p);
  if (p.gr) endGrab(p, true);
@@ -998,12 +1036,13 @@ export function goDown(p) {
 }
 export function knock(p, vx, vy, vz, t = 1.3) {
  if (p.mode === 'dead') return;
+ p.hl = null;
  leaveCar(p);
  dropCarry(p);
  unfoot(p);
  const s = p.mode === 'seat' || (p.mode === 'grab' && p.seat >= 0);
  if (s) {
-  const w = TR.toWorld(v1.set(SEATS[p.seat].out[0], 1.1, SEATS[p.seat].out[1]), v1);
+  const w = exitOf(p.seat, 0, 1.1, v1);
   p.x = w.x;
   p.z = w.z;
   // measured once: the hip is the first to move
@@ -1528,6 +1567,7 @@ export function startGrab(p, m, k) {
  if (!p.on || p.gr || !m.b || !(p.mode === 'foot' || p.mode === 'seat') || (p.mode === 'foot' && (p.mv || p.y - ground(p.x, p.z) > 1.35))) return false;
  p.gr = {m, k, t: 0, n: k === 'match' ? 0 : k === 'mash' || k === 'seat' ? 0.4 : 0.35, key: '', kt: 0, side: 0, step: 0, back: p.mode};
  p.mode = 'grab';
+ p.hl = null;
  p.sc = 1;
  p.calm = 26 + rnd() * 16;
  m.s = 'grab';
@@ -2404,7 +2444,7 @@ export function getOut(p) {
  if (i < 2) TR.door[i] = 1;
  S.noise(0.12, 1500, 0.3, 0, 'bandpass', 500);
  // out of the cab one stands behind the door, or it would shut through hand and gun
- const w = TR.toWorld(v1.set(s.out[0], 0, s.out[1] + (i < 2 ? 0.62 : 0)), v1);
+ const w = exitOf(i, i < 2 ? 0.62 : 0, 0, v1);
  p.x = w.x;
  p.z = w.z;
  collide(p, 0.33);
@@ -3056,6 +3096,12 @@ function stepMove(p, d) {
   m.o.toWorld(mvA, mvA);
   m.o.toWorld(mvE, mvE);
   m.o.toWorld(mvB, mvB);
+  // it turns while somebody climbs: the way over the edge turns with it
+  const t = wrap(m.o.yaw - m.yaw),
+   x = m.dx;
+  m.yaw = m.o.yaw;
+  m.dx = x * cos(t) + m.dz * sin(t);
+  m.dz = m.dz * cos(t) - x * sin(t);
  }
  const top = mvE.y;
  if (m.k === 'vault') {
@@ -3505,6 +3551,8 @@ function walk(p, q, d, hit) {
      p.hold = 0;
     }
     p.hold += d;
+    // both hands are needed for a friend
+    if (c.k === 'rev' && p.carry) dropCarry(p);
     working(p, c, d);
     if (c.tick) c.tick(d);
     else p.show = p.hold / c.h;
@@ -4363,6 +4411,13 @@ export function posePlayer(p, n, d) {
    if (!aimArgs(p, a, 0)) {
     a.reach = 0.6;
    }
+   const w = p.hl && !g ? seatHands(p, d) : 0;
+   if (w > 0.02) {
+    delete a.aim;
+    delete a.reach;
+    a.handL = TR.toLocal(hL, hL);
+    a.handR = TR.toLocal(hR, hR);
+   }
    b.anim(a);
   } else {
    const a = {
@@ -4379,6 +4434,12 @@ export function posePlayer(p, n, d) {
    };
    if (s === 0) {
     wheelHands(hL, hR);
+    if (p.hl?.t0 && !g) {
+     // one hand stays on the wheel, the other one sees to the wound or the mouth
+     const t = p.hl.t0 - p.hl.t,
+      k = smooth(0, 0.25, t) * smooth(0, 0.2, p.hl.t);
+     hR.lerp(v1.set(-0.36 + 0.03 * cos(t * 8), (p.hl.k === 'food' ? 1.74 : 1.5) + 0.04 * sin(t * 8), -0.34), k);
+    }
     a.handL = hL;
     a.handR = hR;
     a.z -= 0.17;
@@ -4677,7 +4738,7 @@ export function posePlayer(p, n, d) {
  p.wyaw = atan2(-fw.x, -fw.z);
  p.head.copy(c.position);
  const free = p.mode === 'foot' || (p.mode === 'seat' && p.seat > 1) || (p.mode === 'car' && p.cs > 0),
-  armed = free && !p.carry && !p.menu && !p.scan && !(p.mode === 'foot' && p.H?.busy === 2);
+  armed = free && !p.carry && !p.menu && !(p.hl && p.mode === 'seat') && !p.scan && !(p.mode === 'foot' && p.H?.busy === 2);
  p.sv = clamp((p.sv || 0) + (p.scan ? d : -d) / 0.32, 0, 1);
  const sg = p.sv < 0.5,
   sq = sg ? p.sv * 2 : (1 - p.sv) * 2;

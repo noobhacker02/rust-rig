@@ -16,6 +16,12 @@ Newest on top, in plain words. Pictures are in `pictures/`.
 
 ![Healing, helping, climbing](pictures/2026-12-28-moves.jpg)
 
+**Shops in the city are shops.** Behind a broken window was a grey wall. Now there is a grocer, a clothes shop with dummies, a shop full of old televisions or a cafe.
+
+![Televisions, a cafe, books](pictures/2026-12-28-shops.jpg)
+
+**Knocked out of the truck beside a house** you do not land inside the wall any more. Whoever is grabbed or knocked over stops healing.
+
 **Small things:** no second fuel can hanging in the air, a slide is on the road and not above it, no red sleeve beside the menus, a road map with big letters when three or four play.
 
 **Every trip is different now.** Cans, ammo and scrap lie in other places, infected wait somewhere else, dead cars stand elsewhere, the storm comes earlier, later or not at all. In most areas the radio tells you one thing that is special tonight: nobody answers at the roadblock, the street lamps are out, a pack came down to the mountain road. "Try again" gives you the same road again, so you can learn it.

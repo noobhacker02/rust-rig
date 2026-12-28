@@ -112,27 +112,44 @@ export const pool = Array.from({length: 4}, () => {
  scene.add(l);
  return l;
 });
+let lampN = -1e9;
 export function useLamps(list, eyes, n) {
  const a = [];
  for (const l of list) {
   if (l.on === false) continue;
   let d = 1e9;
   for (const e of eyes) d = min(d, hypot(e.x - l.x, e.z - l.z));
-  if (d < l.d * 2.6 + 12) a.push([d / l.d, l]);
+  // the big lamp of a place comes first, and one that is lit already has a small lead
+  if (d < l.d * 2.6 + 12) a.push([(d / l.d) * (l.main ? 0.25 : 1) * (pool.some(p => p.L === l) ? 0.85 : 1), l]);
  }
  a.sort((x, y) => x[0] - y[0]);
- pool.forEach((p, i) => {
-  const l = a[i]?.[1];
+ const want = a.slice(0, pool.length).map(q => q[1]),
+  dt = (n - lampN) / 1000,
+  cut = !(dt >= 0 && dt < 0.3);
+ lampN = n;
+ // a light stays with its lamp and fades: with several players the nearest ones change all the time, and that must not blink
+ for (const p of pool) if (p.L && (cut || !want.includes(p.L)) && (p.k = cut ? 0 : max(0, p.k - dt * 3.5)) <= 0) p.L = null;
+ for (const l of want) {
+  if (pool.some(p => p.L === l)) continue;
+  const p = pool.find(p => !p.L);
+  if (!p) break;
+  p.L = l;
+  p.k = cut ? 1 : 0;
+ }
+ for (const p of pool) {
+  const l = p.L;
   if (!l) {
    p.intensity = 0;
-   return;
+   continue;
   }
+  if (want.includes(l)) p.k = min(1, p.k + dt * 3.5);
+  if (cut) p.k = 1;
   const f = l.flick && !G.calm ? (sin(n * 0.011 + l.x) * sin(n * 0.0027 + l.z) > l.flick ? 0.18 : 0.92 + 0.08 * sin(n * 0.02 + l.x)) : 1;
   p.position.set(l.x, l.y, l.z);
   p.color.copy(l.c);
-  p.intensity = l.i * f;
+  p.intensity = l.i * f * p.k;
   p.distance = l.d;
- });
+ }
 }
 // light shafts for torches and headlights: brighter in fog, rain and blown sand
 export const beam = (len, r, op, c = '#ffe2b0') => {

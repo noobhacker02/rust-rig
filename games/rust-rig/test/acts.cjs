@@ -61,7 +61,54 @@ L.run(async b => {
    step(2);
    if (Object.values(P[0].H.tools).some(g => g?.visible)) bad.push(k + ': something stays in the hand afterwards');
   }
+  // in the seats as well, and whoever is grabbed or knocked over stops
+  for (const s of [1, 2]) {
+   Object.assign(P[0], {mode: 'seat', seat: s, car: null, carry: null, hp: 30, safe: 9, hl: null, bite: 0});
+   step(10);
+   rig.bag.bandage = 2;
+   rig.heal(P[0], 'bandage');
+   step(40);
+   if (!P[0].hl || !Object.values(P[0].H.tools).some(g => g?.visible) || !P[0].dh[1].visible) bad.push('seat ' + s + ': healing cannot be seen');
+   rig.knock(P[0], 0, 1, 0, 0.5);
+   if (P[0].hl) bad.push('knocked over and still healing');
+   step(120);
+  }
+  // knocked out of a seat beside a wall: never through it
+  let wn = 0;
+  const wl = [];
+  rig.World.near(-1600, 0, w => w.box && w.z1 - w.z0 > 4 && w.x1 - w.x0 < 1.2 && wl.push(w));
+  for (const w of wl) {
+   const s = -(w.z0 + w.z1) / 2,
+    x = (w.x0 + w.x1) / 2,
+    sd = x > rig.roadX(s) ? -1 : 1;
+   if (wn > 9 || Math.abs(x - rig.roadX(s)) > 30) continue;
+   // only where a truck can stand
+   const cx = x + sd * (1.25 + (w.x1 - w.x0) / 2),
+    room = z => {
+     const c = {x: cx, z: z - s, r: 0.33};
+     rig.collide(c, 1);
+     return Math.hypot(c.x - cx, c.z - z + s) < 0.05;
+    };
+   if (![-2, 0, 2].every(room)) continue;
+   wn++;
+   for (const k of sd > 0 ? [0, 2] : [1, 3]) {
+    rig.resetTruck(s, {keep: true});
+    step(1);
+    rig.TR.p.x = x + sd * (1.25 + (w.x1 - w.x0) / 2);
+    step(2);
+    Object.assign(P[0], {mode: 'seat', seat: k, car: null, carry: null, hp: 100, safe: 9, hl: null});
+    step(2);
+    const S = rig.TR.toWorld(new rig.V.Vector3(rig.SEATS[k].x, 1, rig.SEATS[k].z), new rig.V.Vector3());
+    rig.knock(P[0], 0, 1, 0, 0.6);
+    step(5);
+    const B = P[0].body.p[0];
+    if ((B.x - x) * sd < -0.1 && rig.World.segHit(S.x, S.z, B.x, B.z, w)) bad.push('seat ' + k + ' at ' + s.toFixed(0) + ': knocked out through the wall');
+    step(60);
+   }
+  }
+  did.push(wn + ' walls beside the seats');
   // helping up
+  rig.resetTruck(-190, {keep: true});
   put(1, X, 147, 0);
   step(3);
   P[1].safe = 0;

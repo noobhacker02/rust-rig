@@ -763,6 +763,12 @@ export function seatHands(p, d) {
   W = H.work;
  for (const k in H.tools) if (H.tools[k]) H.tools[k].visible = false;
  if (H.line) H.line.visible = false;
+ if (p.hl?.t0) {
+  F.set(0, 0, -1).applyQuaternion(p.cam.quaternion).setY(0).normalize();
+  R.set(-F.z, 0, F.x);
+  HEALS[p.hl.k]?.(p, p.hl.t0 - p.hl.t, 1 - p.hl.t / p.hl.t0);
+  return smooth(0, 0.2, p.hl.t0 - p.hl.t) * smooth(0, 0.15, p.hl.t);
+ }
  if (!W?.cab) return 0;
  W.t += d;
  W.on -= d;

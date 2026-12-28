@@ -32,6 +32,13 @@ import {
  tube as bent
 } from './world.js';
 let R = rng(77);
+/** something new in an old place: every box asks R for its shade, so R is lent a dice of its own meanwhile and nothing else on the road moves */
+const apart = (n, f) => {
+ const keep = R;
+ R = rng(n);
+ f();
+ R = keep;
+};
 const cR = rng(5),
  PI2 = PI / 2,
  pk = a => a[floor(R() * a.length)],
@@ -3516,7 +3523,17 @@ const sink = (k, x, z, ry) => {
  q.cb(X.gloss, '#c9c6ba', 0, 0.82, 0, 0.5, 0.16, 0.42, 0.05);
  q.cyl(X.gloss, '#c9c6ba', 0, 0.4, -0.05, 0.08, 0.07, 0.75);
  q.bar(X.chrome, '#9a9da0', 0, 0.9, -0.16, 0, 1.05, -0.08, 0.015);
- q.box(X.glass, '#3a4448', 0, 1.5, -0.2, 0.5, 0.7, 0.02);
+ // a blind mirror with a crack. Not X.glass: that one shows rooms behind it
+ q.box(X.chrome, '#4c585b', 0, 1.5, -0.2, 0.5, 0.7, 0.02);
+ apart(6, () => {
+  q.box(X.metal, '#6d6a62', 0, 1.5, -0.212, 0.54, 0.74, 0.02);
+  for (const [x, y, l, a] of [
+   [0.06, 1.62, 0.34, 0.7],
+   [-0.09, 1.5, 0.26, -0.5],
+   [0.13, 1.42, 0.24, 1.35]
+  ])
+   q.box(X.plain, '#14181a', x, y, -0.189, l, 0.004, 0.002, 0, 0, a);
+ });
  q.cb(X.gloss, '#c5c2b6', 0.75, 0.22, 0.02, 0.36, 0.42, 0.5, 0.08);
  q.cb(X.gloss, '#c5c2b6', 0.75, 0.6, -0.2, 0.4, 0.4, 0.18, 0.04);
  q.col(-0.25, -0.22, 1, 0.25, {tall: false});
@@ -4602,6 +4619,140 @@ const shell = (k, o) => {
  const H = tower(k, {...o, y0: o.y0 || 3.6});
  return H;
 };
+const HEAD = new V.SphereGeometry(0.1, 14, 10).scale(0.9, 1.22, 1);
+/** what is behind a broken shop window: a room with what was sold there. W wide, h high, D deep. Its own dice, so that nothing else on
+ * the road moves */
+function inShop(k, x, W, h, D) {
+ const r = rng((abs(k.wx(x, 0) * 131.7 + k.wz(x, 0) * 57.3) | 0) + 11),
+  of = (...a) => a[(r() * a.length) | 0],
+  kind = (r() * 4) | 0,
+  wall = ['#8b8468', '#7b6a63', '#5f7277', '#8a6f4e'][kind],
+  low = ['#54604a', '#4c3a38', '#39474c', '#553a28'][kind],
+  B = -D,
+  e = W / 2,
+  bx = (m, c, a, y, z, w, u, t, ry = 0, rz = 0, rx = 0) => k.box(m, c, x + a, y, z, w, u, t, rx, ry, rz);
+ bx(X.conc, kind === 3 ? '#5d4a3c' : '#6f6b62', 0, 0.06, B / 2, W, 0.12, D);
+ bx(X.plain, '#4e4b44', 0, h - 0.02, B / 2, W, 0.05, D);
+ bx(X.conc, wall, 0, h / 2, B, W, h, 0.08);
+ bx(X.wood, low, 0, 0.55, B + 0.05, W, 0.9, 0.04);
+ for (const s of [-1, 1]) {
+  bx(X.conc, wall, s * (e + 0.02), h / 2, B / 2, 0.06, h, D);
+  bx(X.wood, low, s * (e - 0.02), 0.55, B / 2, 0.04, 0.9, D);
+ }
+ // the step for the goods in the window
+ bx(X.wood, '#5b4a38', 0, 0.25, -0.62, W, 0.5, 0.72);
+ // a door to the back, half open on nothing
+ const dx = (r() < 0.5 ? -1 : 1) * (e - 0.62);
+ bx(X.plain, '#0c0b0a', dx, 1.1, B + 0.075, 0.86, 1.98, 0.03);
+ for (const s of [-1, 1]) bx(X.wood, '#3e3226', dx + s * 0.47, 1.12, B + 0.09, 0.08, 2.04, 0.06);
+ bx(X.wood, '#3e3226', dx, 2.15, B + 0.09, 1.02, 0.08, 0.06);
+ bx(X.wood, '#4d3f30', dx + 0.3, 1.09, B + 0.36, 0.05, 1.94, 0.6, 0.35);
+ const a0 = dx > 0 ? -e + 0.12 : dx + 0.62,
+  a1 = dx > 0 ? dx - 0.62 : e - 0.12,
+  am = (a0 + a1) / 2,
+  aw = a1 - a0;
+ // a lamp that hangs by one wire
+ bx(X.metal, '#8d918c', 0.2, h - 0.3, -1.5, 1.2, 0.06, 0.16, 0.1, 0.28);
+ bx(X.metal, '#2b2b2b', 0.75, h - 0.08, -1.5, 0.012, 0.2, 0.012);
+ const boards = (z, dp, n, fill) => {
+  for (const s of [-1, 1]) bx(X.metal, '#4d5254', am + (s * aw) / 2, 1.05, z, 0.04, 1.9, dp);
+  for (let j = 0; j < n; j++) {
+   const y = 0.4 + j * (1.5 / (n - 1)),
+    t = r() < 0.2 ? 0.12 * (r() < 0.5 ? -1 : 1) : 0;
+   bx(X.metal, '#6a7072', am, y, z, aw, 0.03, dp, 0, t);
+   if (!t) fill(y + 0.015, j);
+  }
+ };
+ if (kind === 0) {
+  // grocer: tins and boxes, half of them gone, the rest on the floor
+  boards(B + 0.3, 0.36, 4, y => {
+   for (let q = -aw / 2 + 0.12; q < aw / 2 - 0.1; q += 0.13)
+    if (r() < 0.55) {
+     const u = 0.11 + r() * 0.13;
+     r() < 0.5
+      ? k.cyl(X.metal, of('#8a3a2c', '#7c7f78', '#4d6a55', '#a08a44'), x + am + q, y + 0.055, B + 0.3 + r() * 0.12, 0.042, 0.042, 0.11, 0, 0, 0, 9)
+      : bx(X.plain, of('#92702f', '#5d2f28', '#3c5566', '#8c8674'), am + q, y + u / 2, B + 0.32 + r() * 0.08, 0.1, u, 0.07, r() - 0.5);
+    }
+  });
+  for (let j = 0; j < 9; j++)
+   k.cyl(X.metal, of('#8a3a2c', '#7c7f78', '#4d6a55'), x + (r() - 0.5) * W * 0.8, 0.165, -1.2 - r() * (D - 1.8), 0.042, 0.042, 0.11, PI2, r() * 3, 0, 9);
+  bx(X.wood, '#6b5842', e - 0.5, 0.55, -1.75, 0.5, 0.86, 1);
+  bx(X.metal, '#3d4346', e - 0.5, 1.08, -1.6, 0.34, 0.2, 0.36, 0.4);
+ } else if (kind === 1) {
+  // clothes: a rail, what still hangs on it, dummies in the window
+  for (const s of [-1, 1]) bx(X.metal, '#777c7e', am + (s * aw) / 2.2, 0.85, B + 0.5, 0.03, 1.5, 0.03);
+  bx(X.metal, '#777c7e', am, 1.6, B + 0.5, aw / 1.1, 0.03, 0.03);
+  for (let q = -aw / 2.4; q < aw / 2.4; q += 0.16)
+   if (r() < 0.6)
+    bx(X.cloth, of('#5a2f2b', '#38465a', '#5d5a3d', '#7d7566', '#3d3a3f'), am + q, 1.22 - r() * 0.05, B + 0.5, 0.05, 0.68 + r() * 0.2, 0.42, (r() - 0.5) * 0.5);
+  for (const s of [-0.28, 0.2]) {
+   const fall = r() < 0.4,
+    c = of('#b9ab97', '#a79c8c'),
+    g = of('#6a2c26', '#34465c', '#55603e'),
+    X0 = x + s * W;
+   if (fall) {
+    k.cyl(X.cloth, g, X0, 0.64, -0.62, 0.15, 0.19, 0.55, 0, r() - 0.5, PI2, 12);
+    k.geo(X.plain, c, HEAD, X0 + 0.42, 0.6, -0.5, 0, 0, PI2);
+   } else {
+    k.cyl(X.metal, '#5f6466', X0, 0.52, -0.62, 0.16, 0.16, 0.03, 0, 0, 0, 14);
+    k.cyl(X.metal, '#5f6466', X0, 0.8, -0.62, 0.015, 0.015, 0.55, 0, 0, 0, 6);
+    k.cyl(X.cloth, g, X0, 1.32, -0.62, 0.17, 0.2, 0.62, 0, 0, 0, 14);
+    k.geo(X.cloth, g, HEAD, X0, 1.62, -0.62, PI2, PI2, 0, 1.45);
+    k.cyl(X.plain, c, X0, 1.74, -0.62, 0.045, 0.05, 0.14, 0, 0, 0, 9);
+    k.geo(X.plain, c, HEAD, X0, 1.9, -0.62);
+   }
+  }
+  for (let j = 0; j < 4; j++) bx(X.cloth, of('#5a2f2b', '#38465a', '#7d7566'), (r() - 0.5) * W * 0.7, 0.14, -1.2 - r() * (D - 1.9), 0.5, 0.05, 0.4, r() * 3);
+ } else if (kind === 2) {
+  // radios and televisions: grey tubes that look back
+  const tv = (a, y, z, s, ry) => {
+   const q = k.at(x + a, y, z, ry);
+   q.cb(X.wood, of('#4a3527', '#33383b', '#5e564a'), 0, 0.2 * s, 0, 0.52 * s, 0.4 * s, 0.36 * s, 0.03);
+   q.cb(X.plain, '#20292a', -0.06 * s, 0.21 * s, 0.175 * s, 0.34 * s, 0.28 * s, 0.03, 0.012);
+   for (const j of [0, 1]) q.cyl(X.metal, '#8f8f86', 0.19 * s, (0.28 - j * 0.09) * s, 0.185 * s, 0.018 * s, 0.018 * s, 0.03, PI2, 0, 0, 8);
+  };
+  boards(B + 0.3, 0.42, 3, (y, j) => {
+   for (let q = -aw / 2 + 0.34; q < aw / 2 - 0.25; q += 0.62) if (r() < 0.6 && y < 1.7) tv(am + q, y, B + 0.32, 0.9, (r() - 0.5) * 0.5);
+  });
+  tv(-0.26 * W, 0.5, -0.62, 1.15, 0.25);
+  tv(0.24 * W, 0.5, -0.6, 1, -0.3);
+  tv(0.1, 0.12, -1.95, 1, 2.2);
+ } else {
+  // cafe: a counter, stools, a board with prices nobody pays
+  bx(X.wood, '#5a3b27', am, 0.6, B + 0.75, aw, 0.96, 0.4);
+  bx(X.conc, '#8d8a80', am, 1.1, B + 0.77, aw + 0.1, 0.05, 0.52);
+  for (let q = -aw / 2 + 0.3; q < aw / 2; q += 0.6) {
+   const fall = r() < 0.35;
+   if (fall) {
+    k.cyl(X.metal, '#7f8587', x + am + q, 0.28, B + 1.45, 0.02, 0.02, 0.6, PI2, r() * 3, 0, 7);
+    k.cyl(X.cloth, '#6b2a22', x + am + q, 0.29, B + 1.78, 0.16, 0.16, 0.07, PI2, 0, 0, 14);
+   } else {
+    k.cyl(X.metal, '#7f8587', x + am + q, 0.42, B + 1.28, 0.022, 0.022, 0.6, 0, 0, 0, 8);
+    k.cyl(X.metal, '#7f8587', x + am + q, 0.135, B + 1.28, 0.15, 0.15, 0.03, 0, 0, 0, 14);
+    k.cyl(X.cloth, '#6b2a22', x + am + q, 0.75, B + 1.28, 0.16, 0.16, 0.07, 0, 0, 0, 14);
+   }
+  }
+  bx(X.plain, '#20241f', am, 1.95, B + 0.07, min(1.5, aw * 0.8), 0.62, 0.03, 0, 0.05);
+  for (let j = 0; j < 4; j++) bx(X.plain, '#b9b4a2', am - 0.1, 2.12 - j * 0.12, B + 0.09, 0.4 + r() * 0.5, 0.022, 0.006, 0, 0.05);
+  for (let j = 0; j < 5; j++)
+   k.cyl(X.plain, '#c3bdad', x + am + (r() - 0.5) * aw * 0.8, 1.17, B + 0.7 + r() * 0.2, 0.04, 0.03, 0.09, r() < 0.4 ? PI2 : 0, 0, 0, 9);
+ }
+ // plaster and paper on the floor
+ for (let j = 0; j < 7; j++)
+  bx(
+   j % 2 ? X.conc : X.plain,
+   of('#98917f', '#7d776a', '#b0a995'),
+   (r() - 0.5) * W * 0.9,
+   0.135,
+   -1.1 - r() * (D - 1.4),
+   0.12 + r() * 0.2,
+   0.02,
+   0.1 + r() * 0.16,
+   r() * 3
+  );
+ // the step in the window is taken
+ return kind === 1 || kind === 2;
+}
 function wallFront(k, o) {
  const {w, d} = o,
   h = 3.6,
@@ -4620,12 +4771,14 @@ function wallFront(k, o) {
    k.cb(X.metal, '#3c4245', x, 0.05, -0.2, W, 0.1, 0.08);
    if (R() < 0.7) k.sign(pk(['graf1', 'graf2', 'keep']), x + (R() - 0.5), 1.35, -0.17, 1.9, null, {back: false});
   } else if (t < 0.8) {
-   k.box(X.plain, '#030303', x, (h - 0.7) / 2, -0.9, W, h - 0.7, 0.05);
+   R();
+   let full = 0;
+   apart(5, () => (full = inShop(k, x, W, h - 0.7, min(2.9, d - 0.6))));
    k.box(mt, c, x, 0.25, -0.15, W, 0.5, 0.25);
    for (const e of [-1, 0, 1]) k.box(X.metal, '#4a4e50', x + e * (W / 2 - 0.03), (h - 0.2) / 2, -0.15, 0.06, h - 1.2, 0.08);
    k.box(X.metal, '#4a4e50', x, h - 0.75, -0.15, W, 0.08, 0.08);
    shards(k, x, 0.5, -0.14, W, h - 1.3, 0.6);
-   for (let j = 0; j < 3; j++) cardbox(k, x + (R() - 0.5) * W * 0.6, 0.5, -0.6, 1);
+   for (let j = 0; j < 3; j++) cardbox(k, x + (R() - 0.5) * W * 0.6, full ? 0.12 : 0.5, full ? -1.3 : -0.6, 1);
   } else {
    for (const e of [-1, 1]) k.box(X.plain, '#030303', x + e * W * 0.3, 1.7, -0.32, W * 0.32, 2.2, 0.03);
    k.box(mt, c, x, 2.55, -0.2, W, 0.7, 0.2);

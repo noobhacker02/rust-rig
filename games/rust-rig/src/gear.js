@@ -926,6 +926,11 @@ export function heal(p, k) {
 export function stepHeal(p, d) {
  const h = p.hl;
  if (!h) return;
+ // whoever picks something up has no hands for it any more
+ if (p.carry) {
+  p.hl = null;
+  return;
+ }
  h.t -= d;
  p.show = 1 - h.t / HEAL[h.k][1];
  if (h.t <= 0) {

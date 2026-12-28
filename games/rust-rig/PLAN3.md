@@ -54,7 +54,7 @@ Claude
 
 Codex: C1 warm-up, C4 sounds (fear on a couch is sound), C2 raiders as a team, C3 infected with senses
 
-- [ ] 1l. What the player found on 28 Dec, worst first (each one is ticked off here):
+- [x] 1l. What the player found on 28 Dec, worst first (each one is ticked off here):
   - [x] a second fuel can hangs in the air when you carry something else
   - [x] (hands, knees and boots go over the edge, `test/acts.cjs`) in a climb or vault friends see you float: no hand on the edge
   - [x] sliding happens 20 cm above the road
@@ -62,9 +62,11 @@ Codex: C1 warm-up, C4 sounds (fear on a couch is sound), C2 raiders as a team, C
   - [x] (bandage, first aid box, tin and spoon, syringe) healing yourself cannot be seen, no hand, no bandage
   - [x] with the wrench in the hand a huge sleeve stands beside every menu
   - [x] standing raiders: the picture came from the test itself, but behind it was a real fault: between 26 and 42 m half of all raiders were never moved, statues without guns. Fixed, test `raiders.cjs`
-  - [ ] snow lies inside the guard house, under a roof
-  - [ ] broken shop windows in the city open onto a black wall
-  - [ ] the mirror at the petrol station shows another room
+  - [x] snow lies inside the guard house, under a roof (looked at again: only in a picture taken with nobody near, with a player inside there is none)
+  - [x] (now a grocer, clothes, televisions or a cafe) broken shop windows in the city open onto a black wall
+  - [x] the mirror at the petrol station shows another room
+  - [x] (breaker) knocked out of a seat beside a house you landed inside its wall, on the bridge over the railing
+  - [x] (breaker) healing went on while grabbed or knocked over, and in seats nobody could see it
   - [x] the road map cannot be read with four players
 
 ## Round 2: no trip is like the last one
