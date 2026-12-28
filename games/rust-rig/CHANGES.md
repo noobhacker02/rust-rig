@@ -6,6 +6,10 @@ Newest on top, in plain words. Pictures are in `pictures/`.
 
 **Raiders talk, and what they shout is true.** They used to shout anything at any time. Now every shout has a cause, and its own tune, so you know it with your back to them: "Contact!" when one sees you, and the others come to that place, not to where you have gone since. "Reloading! Cover me!" when the gun really is empty, and one friend shoots more meanwhile: a moment to run or to push. "He's down!" and soon somebody else has that job. "Going round!" when one really does. "Where did they go?" when nobody sees you any more. They only know what they see or hear.
 
+**Raiders look after their skin.** They run from a pipe bomb they can see, shout to the others, step out of fire and jump aside for the truck. The careful ones are quicker than the brave ones. Throw late and you still get them, and a fast truck still catches about half of them, a slow one hardly anybody. Fire hurts raiders now as well: a petrol bomb makes them leave their cover. They also hear explosions and come to look.
+
+![A bomb on the yellow line](pictures/2026-12-28-bomb.jpg)
+
 **Raiders who had given up looking never shot again.** If you were away for a while and came back, some looked at you in the middle of the fight and did nothing. Now they fight. `test/camp.cjs` checks all of this, and also that a deal with them is kept.
 
 **Two new guns, each with a job of its own.** The **nailer** is quiet and eats scrap: one piece is six nails. Every hit slows an infected down, the fourth nails its foot to the ground for two and a half seconds, so a friend can finish it. Big ones only get slower. The **drum rifle** takes eight pistol bullets, one after the other, and a bullet goes through the first one into the next. The pump shotgun is filled the same way now. Press fire while you fill: you stop and shoot with what is in it.

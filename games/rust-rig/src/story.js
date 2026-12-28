@@ -667,12 +667,13 @@ export function stepStory(d) {
     f.b = 0.5;
     hurt(p, 8);
    }
-  if (f.oil) {
+  if (f.oil || f.hot)
    for (const r of RA)
     if (r.b && r.s !== 'dead' && r.s !== 'off' && !r.car && !r.on && hypot(r.x - f.x, r.z - f.z) < 1 && (r.brn = (r.brn || 0) - d) < 0) {
      r.brn = 0.5;
      hurtRaider(r, 16);
     }
+  if (f.oil) {
    for (const c of CARS)
     if (!c.dead && c.oilT !== G.t && hypot(c.p.x - f.x, c.p.z - f.z) < 1.9) {
      c.oilT = G.t;

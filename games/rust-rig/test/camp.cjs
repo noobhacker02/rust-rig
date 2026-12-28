@@ -60,6 +60,13 @@ L.run(async b => {
     step(1, seat);
     if (shots && !first) first = i / 60;
    }
+   // paid: off you go, right past them. They step aside and that is all
+   if (answer === 'pay')
+    step(60 * 6, () => {
+     seat();
+     TR.v.set(0, TR.v.y, -9);
+     TR.p.x += (rig.roadX(-TR.p.z) - TR.p.x) * 0.1;
+    });
    out[answer] = {ok, before, shots, first: +first.toFixed(1), st: cs.st};
    if (!ok || before) bad.push(answer + ': shots before the answer');
    if (answer === 'pay' ? shots : !shots || first > 5) bad.push(answer + ': ' + JSON.stringify(out[answer]));
@@ -173,6 +180,81 @@ L.run(async b => {
   }
   out.hurt = gave + ' of ' + all;
   if (!gave || gave === all) bad.push('hurt: ' + out.hurt + ' give up or run');
+  // ---- out of the way of bombs, fire and the truck, but not always in time
+  const open = {x: rig.roadX(210), z: -210},
+   one = (x, z, i) => {
+    const r = rig.spawnRaider(x, z, {rank: 'normal', gun: 'rifle'});
+    Object.assign(r, {nerve: ((i % 10) + 0.5) / 10, s: 'hunt', gt: 9, goal: {x: x + 3, z}, yaw: 0});
+    return r;
+   },
+   ten = (f, m = 10) => {
+    let n = 0;
+    for (let i = 0; i < m; i++) {
+     rig.start(0);
+     rig.clearRaiders();
+     rig.resetTruck(260, {keep: true});
+     n += f(i) ? 1 : 0;
+    }
+    return n;
+   },
+   away = foot(open.x + 14, open.z + 14),
+   bomb = left => i => {
+    const r = one(open.x, open.z, i);
+    step(40, away);
+    if (!r.b) return bad.push('nobody there to bomb');
+    const a = i * 0.63,
+     x = r.x + 2 * Math.sin(a),
+     z = r.z + 2 * Math.cos(a);
+    G.thrown.push({k: 'pipebomb', g: rig.gunCopy('pipebomb', 1), x, y: rig.ground(x, z) + 0.06, z, vx: 0, vy: 0, vz: 0, t: left, b: 0});
+    step(Math.round(left * 60) + 20, away);
+    return r.hp > 0 && r.s !== 'dead' && !rig.inWall?.(r);
+   },
+   // a real driver, and one who stands in the way until they notice it
+   ram = v => i => {
+    const r = one(open.x + ((i % 5) - 2) * 0.35, open.z, i),
+     x0 = r.x;
+    step(40, away);
+    r.x = x0;
+    r.z = open.z;
+    rig.resetTruck(-(r.z + v * 2 + 3), {keep: true});
+    let saw = 0;
+    for (let k = 0; k < 60 * 4.5; k++) {
+     P.forEach((q, j) =>
+      Object.assign(q, j ? {mode: 'foot', seat: -1, x: open.x + 14, z: open.z + 30, hp: 100, safe: 9} : {mode: 'seat', seat: 0, hp: 100, safe: 9})
+     );
+     G.spawnT = G.raidT = 9999;
+     for (const m of M) m.s = 'off';
+     if (r.dodge?.kind === 'ride') saw = 1;
+     if (!saw && r.s !== 'rag' && r.s !== 'dead') Object.assign(r, {x: x0, z: open.z, vx: 0, vz: 0, s: 'hunt', rel: -1});
+     TR.v.set(0, TR.v.y, -v);
+     TR.p.x += (open.x - TR.p.x) * 0.1;
+     rig.tick(1 / 60, [Object.assign(rig.none(), {gas: 1}), rig.none()]);
+     if (r.s === 'rag' || r.s === 'dead' || r.hp < 90) return true;
+     if (TR.p.z < open.z - 8) break;
+    }
+    if (TR.p.z > open.z - 5) bad.push('the truck did not come by: ' + (TR.p.z - open.z).toFixed(1));
+    if (!saw) bad.push('nobody looked up at ' + v + ' m/s');
+    return false;
+   };
+  out.dodge = {
+   bombEarly: ten(bomb(1.6)),
+   bombLate: ten(bomb(0.7)),
+   fast: ten(ram(12), 20),
+   slow: ten(ram(6), 20),
+   fire: ten(i => {
+    const r = one(open.x, open.z, i);
+    step(40, away);
+    for (const k of [0, 1, 2]) G.fires.push({x: r.x + 0.4 * k, y: rig.ground(r.x, r.z), z: r.z + 0.3, k: 1, l: 9, hot: true});
+    step(120, away);
+    return r.hp > 40 && r.hp < 101 && !G.fires.some(f => f.hot && Math.hypot(f.x - r.x, f.z - r.z) < 0.9);
+   })
+  };
+  const D = out.dodge;
+  if (D.bombEarly < 7) bad.push('a bomb at 2 m, 1.6 s left: only ' + D.bombEarly + ' of 10 live');
+  if (D.bombLate > 2) bad.push('a bomb at 2 m, 0.7 s left: ' + D.bombLate + ' of 10 live');
+  if (D.fast < 6 || D.fast > 15) bad.push('truck at 12 m/s hits ' + D.fast + ' of 20');
+  if (D.slow > 5) bad.push('truck at 6 m/s hits ' + D.slow + ' of 20');
+  if (D.fire < 8) bad.push('out of the fire: ' + D.fire + ' of 10');
   // ---- a car full of them behind a truck that stands still: they get out and fight
   rig.start(0);
   rig.clearRaiders();

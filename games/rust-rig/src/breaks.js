@@ -452,6 +452,7 @@ export function boom(x, y, z, k = 1, kind = 'barrel') {
  flashL.color.set(kind === 'pipebomb' ? '#ffe0b0' : '#ffac55');
  flashL.intensity = B.flash * min(1, s) * (calm ? 0.25 : 1);
  noise(x, z, mol ? 40 : 90);
+ G.heard?.(x, z, mol ? 40 : 90);
  if (!mol) G.wreckBlast?.(x, z, R * 0.8, 7500 * s);
  if (mol) {
   S.noise(0.9, 500, 0.5 * S.at(x, z)[0], S.at(x, z)[1], 'bandpass', 2200);

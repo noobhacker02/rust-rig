@@ -1032,6 +1032,7 @@ export function stepHeal(p, d) {
 }
 // ---- throwing ----
 export const TH = [];
+G.thrown = TH;
 export function toss(p) {
  const k = have(p, 'pipebomb') ? 'pipebomb' : have(p, 'molotov') ? 'molotov' : null;
  if (!k) return note(p, 'Nothing to throw. Make a petrol bomb or a pipe bomb');

@@ -111,6 +111,7 @@ const CALL = {
   reload: [6, ['"Reloading! Cover me!"', '"I\'m empty! Cover me!"']],
   down: [2.5, ['"He\'s down!"', '"They got one of us!"']],
   round: [8, ['"Going round!"', '"Keep them busy, I\'m going round!"']],
+  bomb: [3, ['"Bomb! Get away!"', '"Down! Bomb!"']],
   lost: [9, ['"Where did they go?"', '"I lost them! Spread out!"']]
  },
  BUSY = new Set(['off', 'dead', 'rag', 'grab', 'drag', 'board', 'bed', 'sneak', 'siphon', 'surrender', 'flee', 'drive', 'ride']),
@@ -626,6 +627,7 @@ export function hearRaiders(x, z, r) {
   }
  }
 }
+G.heard = hearRaiders;
 function alarm(r, shot) {
  const cs = r.cs;
  if (cs && cs.st !== 'fight') {
@@ -1225,6 +1227,94 @@ function trigger(r, d, ok, warn = RT.warn) {
  r.cd =
   r.burst > 0 ? w.rate : w.rest * (0.8 + rnd() * 0.7) * (r.role === 'hold' ? 0.85 : 1) * (G.t > r.cvA && G.t < r.cvB ? 0.4 : 1) * lerp(1.35, 1, (nP() - 1) / 3);
 }
+// ---- out of the way ----
+const D8 = [0, 0.6, -0.6, 1.2, -1.2];
+/** what is about to hit r: a bomb, a fire, a truck or a car. Sets r.dodge, a short run that changes nothing else about them */
+function danger(r) {
+ let x = 0,
+  z = 0,
+  far_ = 0,
+  wait = 0,
+  t = 0,
+  by = null,
+  kind = null;
+ for (const o of G.thrown || []) {
+  if (o.k !== 'pipebomb' || o.imp !== undefined || o.y - ground(o.x, o.z) > 1.6) continue;
+  const e = hypot(r.x - o.x, r.z - o.z);
+  if (e > 5.4 || !los(r.x, r.z, o.x, o.z)) continue;
+  ((x = r.x - o.x), (z = r.z - o.z), (far_ = 6.2 - e), (kind = 'bomb'));
+  wait = 0.25 + 0.3 * r.nerve;
+  t = min(2.2, o.t + 0.1);
+ }
+ if (!kind && r.rel < 0 && !r.atTruck) {
+  const ride = (c, w, nose) => {
+   const v = hypot(c.v.x, c.v.z);
+   if (kind || v < 4) return;
+   const ux = c.v.x / v,
+    uz = c.v.z / v,
+    dx = r.x - c.p.x,
+    dz = r.z - c.p.z,
+    l = dx * ux + dz * uz - nose,
+    s = dx * -uz + dz * ux;
+   // a fast one is on them before they have moved, that is what ramming is for
+   if (l < -nose || l / v > 0.93 + max(0, 12 - v) * 0.12 || abs(s) > w + 0.5) return;
+   const k = s < 0 ? -1 : 1;
+   ((x = -uz * k), (z = ux * k), (far_ = w + 1.3 - abs(s)), (kind = 'ride'));
+   wait = 0.2 + 0.5 * r.nerve;
+   t = 0.9;
+   by = c;
+  };
+  ride(TR, 1.25, 4.2);
+  for (const c of carsOf()) if (!c.dead) ride(c, 1, 2.4);
+ }
+ if (!kind)
+  for (const f of G.fires) {
+   if (!f.hot && !f.oil) continue;
+   const e = hypot(r.x - f.x, r.z - f.z);
+   if (e > 1.5) continue;
+   ((x += (r.x - f.x) / (e + 0.05)), (z += (r.z - f.z) / (e + 0.05)), (far_ = 2.2), (kind = 'fire'));
+   wait = 0.12;
+   t = 0.7;
+  }
+ if (!kind) return;
+ // straight away from it, or a little to the side when something stands there
+ const a = atan2(x, z);
+ for (const s of D8) {
+  const X = r.x + sin(a + s) * far_,
+   Z = r.z + cos(a + s) * far_;
+  if (!los(r.x, r.z, X, Z)) continue;
+  r.dodge = {x: X, z: Z, wait, t: t + wait, kind, by};
+  if (kind === 'bomb') call(r, 'bomb', x, z);
+  return;
+ }
+}
+/** true while r runs out of the way */
+function stepDodge(r, d) {
+ const D = r.dodge;
+ if (!D) {
+  if ((r.dgT = (r.dgT ?? rnd() * 0.12) - d) < 0) {
+   r.dgT = 0.1;
+   danger(r);
+  }
+  return false;
+ }
+ D.t -= d;
+ if ((D.wait -= d) > 0) return false;
+ const there = go(r, D, RT.run * 1.25, d) < 0.35;
+ // not back in front of it while it is still going by
+ if ((D.t < 0 || there) && !(D.by && D.t > -2.5 && hypot(D.by.v.x, D.by.v.z) > 2.5 && hypot(D.by.p.x - r.x, D.by.p.z - r.z) < 6)) {
+  r.dodge = null;
+  if (r.cov) r.cov.bad = true;
+  return false;
+ }
+ r.low = lerp(r.low, 0.6, ease(8, d));
+ r.kn = lerp(r.kn, 0, ease(12, d));
+ r.cr = lerp(r.cr, 0.3, ease(8, d));
+ r.warm = 0;
+ r.burst = 0;
+ pose(r, d);
+ return true;
+}
 // ---- one raider ----
 let FR = 0;
 const ord = [];
@@ -1364,6 +1454,7 @@ function step1(r, d) {
     }
    }
   }
+ if (!r.car && !r.on && !BUSY.has(r.s) && stepDodge(r, d)) return;
  r.tk -= d;
  if (r.tk <= 0 && r.s !== 'surrender' && r.s !== 'flee') {
   r.tk = 0.16 + rnd() * 0.1;

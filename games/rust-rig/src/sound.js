@@ -839,6 +839,11 @@ const WORDS = {
   [0, 0.2, 0.9, 450, 850],
   [0.26, 0.5, 1.5, 420, 900]
  ],
+ // two short ones, high
+ bomb: [
+  [0, 0.14, 1.2, 780, 1300],
+  [0.2, 0.32, 1.15, 820, 1500]
+ ],
  // a question
  lost: [
   [0, 0.13, 0.95, 560, 1200],
@@ -1035,7 +1040,7 @@ const cues = {
  rear: 'Breath and cloth behind you'
 };
 for (const [id, name] of Object.entries(cues)) sample(id, name, () => S[id]());
-for (const [k, n] of Object.entries({reload: 'reloading', down: 'one is down', round: 'going round', lost: 'lost you'}))
+for (const [k, n] of Object.entries({reload: 'reloading', down: 'one is down', round: 'going round', bomb: 'bomb', lost: 'lost you'}))
  sample('shout-' + k, 'Raider shout, ' + n, () => S.shout(undefined, undefined, k));
 sample('stray-alert', 'Stray alarm', () => S.stray(undefined, undefined, 1));
 sample('stray-snap', 'Stray bite', () => S.stray(undefined, undefined, 2));
