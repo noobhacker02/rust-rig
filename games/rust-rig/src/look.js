@@ -702,7 +702,7 @@ export function mood(s, n, d) {
    const o = PLAN[pl].filter(k => k !== wn);
    wn = o[floor(rnd() * o.length)];
   }
-  if (play && pl === 0 && !stm.done && s > (G.mod.storm ? -370 : G.stormAt) && (G.mod.storm ? s < 30 : s < G.stormAt + 40) && G.t > (G.mod.storm ? 4 : 10)) {
+  if (play && pl === 0 && !stm.done && s > (G.mod.storm ? -370 : G.stormAt) && (G.mod.storm ? s < 30 : s < G.stormAt + 90) && G.t > 4) {
    stm.done = true;
    stormIn();
   }
@@ -728,9 +728,11 @@ export function mood(s, n, d) {
   }
   stm.f += 13 * d;
   // it is over before the two gates come in sight, or it starts behind them
-  const out = G.mod.storm ? s > 325 : (s > -160 && s < 112) || s > 330 || stm.t > 150;
+  const calm = s > -165 && s < 112,
+   out = calm || (G.mod.storm ? s > 325 : s > 330 || stm.t > 150);
   stm.k = clamp(stm.k + (out ? -0.2 : 0.12) * d, 0, 1);
-  if (out && stm.k <= 0) {
+  // on a night of its own it only holds its breath there
+  if (out && stm.k <= 0 && !(calm && G.mod.storm)) {
    stm.on = false;
    wn = 'haze';
   }

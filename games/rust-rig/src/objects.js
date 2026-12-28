@@ -114,6 +114,11 @@ export function readTops() {
    c.top = null;
    continue;
   }
+  // how high it is, when that is known: the sheet metal of the wall leans over the concrete below it
+  if (c.high) {
+   c.top = c.high === INF ? INF : ground(c.x, c.z) + c.high;
+   continue;
+  }
   const k = c.brk && KINDTOP[c.brk.kind];
   if (k) {
    c.top = k === INF ? INF : (c.brk.y ?? ground(c.x, c.z)) + k;

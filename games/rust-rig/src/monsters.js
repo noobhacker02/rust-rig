@@ -826,6 +826,11 @@ function stepM1(m, d, Y) {
   }
   return;
  }
+ // stands in the road and waits for you
+ if (m.s === 'stand') {
+  pose(m, d);
+  return;
+ }
  // ---- choosing what to do ----
  if (m.s === 'hold') {
   if (m.t !== 'digger' && nearP && nd > 19) moveTo(m, nearP, min(3, Y.v), d);
@@ -1035,6 +1040,7 @@ function stepM1(m, d, Y) {
     z = see.z - (see.x - m.x) * k;
    if (inside(x, z) === inside(see.x, see.z)) g = {x, z};
   }
+  if (G.walled(m, g)) g = G.wallWay(m, g);
   if (moveTo(m, g, v, d) < 0.5 && !see) m.gt = min(m.gt, 1);
  }
  pose(m, d);

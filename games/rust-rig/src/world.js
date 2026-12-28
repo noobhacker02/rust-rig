@@ -221,6 +221,10 @@ function reg(c, z0, z1) {
  }
  return c;
 }
+/** in case it was swept away with the plants when the road was cleared */
+export function keepCirc(c) {
+ if (!BK.get(cell(c.z))?.includes(c)) reg(c, c.z - c.r, c.z + c.r);
+}
 /** a round thing that moves: its place, and the drawer it is looked up in */
 export function moveCirc(c, x, z) {
  const a = cell(c.z - c.r),

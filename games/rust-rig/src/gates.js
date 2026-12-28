@@ -1,7 +1,7 @@
 // Two gates side by side on the old motorway: a wall of sheet metal stands on the barrier, whoever drives in stays on that side.
 // A board over each gate says who waits there and what you get. The road number decides which side is which.
-import {V, G, sin, cos, min, max, PI, rng, smooth} from './core.js';
-import {ground, roadX, roadYaw, root, addBreakable, collide} from './world.js';
+import {V, G, sin, cos, hypot, min, max, PI, rng, smooth} from './core.js';
+import {ground, roadX, roadYaw, root, addBreakable, collide, keepCirc} from './world.js';
 import {spawn} from './monsters.js';
 import {CH} from './chase.js';
 import {RA, spawnRaider, dropRaider} from './raiders.js';
@@ -24,6 +24,13 @@ G.walled = (a, b) => {
  const s = -a.z,
   t = -b.z;
  return s > S0 - 2 && s < S1 && t > S0 - 2 && t < S1 && a.x - roadX(s) > 0 !== b.x - roadX(t) > 0;
+};
+/** the way round it: the nearest end, first on this side, then past it */
+G.wallWay = (a, b) => {
+ const s = -a.z,
+  end = s - S0 < S1 - s ? S0 - 3 : S1 + 3,
+  e = a.x > roadX(s) ? 1 : -1;
+ return spot(end, Math.abs(s - end) > 2.5 ? e * 1.6 : 0);
 };
 G.atGates = () => GT.on && -TR.p.z > -140 && -TR.p.z < S1;
 // ---- the boards ----
@@ -231,7 +238,7 @@ function build() {
 }
 build();
 // ---- the barricade: crates and drums across the raiders' side. It breaks when you ram it ----
-const walls = [-1, 1].map(e => {
+export const walls = [-1, 1].map(e => {
  const L = [];
  for (let i = 0; i < 10; i++) {
   const p = spot(45.5 + ((i * 7) % 3) * 0.2, e * (1.25 + i * 1.02));
@@ -266,10 +273,12 @@ const POSTS = [
 const alive = q => q.s !== 'dead' && q.s !== 'off';
 /** put the people of one side there */
 function wakeSide(i) {
+ const n = GT.n[i];
+ GT.n[i] = 0;
  const e = i ? 1 : -1,
   k = kind(e),
-  L = (GT.crew[i] = []);
- for (let j = 0; j < GT.n[i]; j++) {
+  L = GT.crew[i];
+ for (let j = 0; j < n; j++) {
   const [s, q] = (k === 'raiders' ? POSTS : BEDS[i])[j],
    p = spot(s, e * q);
   collide(p, 0.45);
@@ -281,19 +290,24 @@ function wakeSide(i) {
  }
  GT.here[i] = true;
 }
-function sleepSide(i) {
- GT.n[i] = 0;
- for (const q of GT.crew[i])
+/** nobody is on this side any more. Whoever could still be seen, or is after somebody, stays: they go when they are far away */
+function sleepSide(i, party) {
+ const L = GT.crew[i];
+ for (let j = L.length; j--;) {
+  const q = L[j];
   if (alive(q)) {
+   if (!party.every(p => G.walled(p, q) || hypot(p.x - q.x, p.z - q.z) > 95)) continue;
    GT.n[i]++;
-   if (q.t) q.s = 'off';
+   if (q.t !== 'raider') q.s = 'off';
    else {
     dropRaider(q);
-    RA.splice(RA.indexOf(q), 1);
+    const k = RA.indexOf(q);
+    if (k >= 0) RA.splice(k, 1);
    }
   }
- GT.crew[i] = [];
- GT.here[i] = false;
+  L.splice(j, 1);
+ }
+ GT.here[i] = L.length > 0;
 }
 /** k: the area the trip starts in */
 export function resetGates(k) {
@@ -317,6 +331,9 @@ export function resetGates(k) {
   for (const b of walls[e < 0 ? 0 : 1]) {
    const on = kind(e) === 'raiders';
    b.hp = b.hp0;
+   // they were made before the plants were cleared off the motorway, and went with them
+   keepCirc(b.c);
+   b.c.top ??= (b.y ?? ground(b.c.x, b.c.z)) + (b.kind === 'barrel' ? 0.9 : 0.72);
    b.g.visible = on;
    b.c.off = !on;
   }
@@ -359,8 +376,11 @@ const side = (x, z) => {
 };
 export function stepGates(P, d) {
  if (!GT.on) return;
- const s = -TR.p.z;
- if (s < -130 || s > S1 + 120) return;
+ const s = -TR.p.z,
+  // everybody counts, in whatever they sit: a friend in a car of their own meets them too
+  party = [TR.p];
+ for (const p of P) if (p.on && p.mode !== 'dead' && p.mode !== 'seat' && p.mode !== 'move') party.push(p.car?.p || p);
+ if (party.every(p => -p.z < -130 || -p.z > S1 + 160) && !GT.crew[0].length && !GT.crew[1].length) return;
  // from far off the haze eats the paint, so the lamps are turned up there
  for (const m of lit) m.emissiveIntensity = 0.6 + 3.4 * smooth(-12, -85, s);
  // nothing else comes meanwhile, only what the boards say
@@ -379,18 +399,16 @@ export function stepGates(P, d) {
  // who is in which side. In front of the gates both are there, behind them only the side somebody went into
  const inS = [false, false],
   t = side(TR.p.x, TR.p.z);
- if (t >= 0) inS[t] = true;
- for (const p of P) {
-  if (!p.on) continue;
-  const c = p.car?.p || p,
-   i = p.mode === 'seat' || p.mode === 'move' ? -1 : side(c.x, c.z);
+ let ahead = false;
+ for (const p of party) {
+  const i = side(p.x, p.z);
   if (i >= 0) inS[i] = true;
+  if (-p.z > -75 && -p.z < S0 + 2) ahead = true;
  }
- const ahead = s > -75 && s < S0 + 2;
  for (const i of [0, 1]) {
-  const want = inS[i] || ahead;
-  if (want && !GT.here[i]) wakeSide(i);
-  else if (!want && GT.here[i]) sleepSide(i);
+  if (inS[i] || ahead) {
+   if (GT.n[i] > 0) wakeSide(i);
+  } else if (GT.here[i]) sleepSide(i, party);
   if (inS[i]) for (const m of GT.crew[i]) if (m.nap > 1) m.nap = 1;
  }
  if (t >= 0 && !GT.in) {

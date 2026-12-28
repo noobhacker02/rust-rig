@@ -7705,7 +7705,7 @@ function motorway() {
      );
    }
    k.cb(X.plain, s % 2 < 1 ? '#c23a22' : '#c9a13a', 0, 0.86, 0, 0.07, 0.09, 0.05, 0.01);
-   k.col(-0.24, -1.52, 0.24, 1.52, {tall: false});
+   k.col(-0.24, -1.52, 0.24, 1.52, {tall: false, high: 0.79});
   }
   // the start of it is dressed with drums full of sand
   for (const [s, x] of [
@@ -7855,7 +7855,7 @@ function gateway() {
   k.box(X.wood, '#6a563e', 0.07, 1.35, 0, 0.05, 0.12, 3);
   k.box(X.wood, '#6a563e', -0.07, 2.4, 0, 0.05, 0.12, 3);
   wire(k, 0, 1.5, 0, -1.5, 0.16, 3.1);
-  k.col(-0.16, -1.55, 0.16, 1.55);
+  k.col(-0.16, -1.68, 0.16, 1.68, {high: 1e9});
  }
  // the gates themselves stand open: one leaf along the wall, one along the edge, on both sides
  for (const e of [-1, 1])
@@ -7865,7 +7865,7 @@ function gateway() {
    for (const y of [0.35, 1.7, 3.05]) k.box(X.metal, '#45413c', 0, y, 0, 0.08, 0.09, 4.1);
    for (const z of [-2, 2]) k.box(X.metal, '#45413c', 0, 1.7, z, 0.1, 3.3, 0.1);
    for (let i = 0; i < 5; i++) k.bar(X.metal, '#5a3a28', 0, 3, -1.8 + i * 0.9, 0, 3.75, -1.8 + i * 0.9 + (R() - 0.5) * 0.3, 0.025, 5);
-   if (x > 2) k.col(-0.1, -2, 0.1, 2);
+   if (x > 2) k.col(-0.1, -2, 0.1, 2, {high: 1e9});
   }
  // a lamp over what lies at the end of each side
  for (const e of [-1, 1]) {

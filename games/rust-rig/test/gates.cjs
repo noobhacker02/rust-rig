@@ -144,6 +144,92 @@ L.run(async b => {
    }
    out.storm.push(+m.toFixed(2));
   }
+  // the nights with a storm of their own: the boards can be read there too
+  for (const no of [0, 3]) {
+   trip(no);
+   G.mod.storm = 1;
+   at(-410);
+   let m = 0,
+    b4 = 0;
+   for (let s = -410; s < 24; s += 0.25) {
+    TR.p.z = -s;
+    TR.p.x = X(s);
+    G.t += 1 / 60;
+    rig.mood(s, s * 66, 1 / 60);
+    if (s > -75) m = Math.max(m, G.storm);
+    else b4 = Math.max(b4, G.storm);
+   }
+   out.storm.push(+m.toFixed(2));
+   (out.stormBefore ||= []).push(+b4.toFixed(2));
+   G.mod.storm = 0;
+  }
+  // the crates in the way of the raiders' side break
+  trip(0);
+  at(30);
+  const boxes = () => rig.gateWalls[0].filter(b => !b.c.off).length;
+  out.crates = [boxes()];
+  drive(-1, 9, 60, 20);
+  out.crates.push(boxes());
+  // nobody gets over the wall on foot, walking or jumping
+  out.over = [];
+  trip(0, 2);
+  at(-20);
+  for (let s = 17; s < 110; s += 4)
+   for (const e of [-1, 1])
+    for (const jump of [0, 1]) {
+     const x = X(s) + e * 2.2;
+     Object.assign(P[1], {
+      mode: 'foot',
+      seat: -1,
+      car: null,
+      x,
+      z: -s,
+      y: W.ground(x, -s),
+      yaw: (e * Math.PI) / 2,
+      wyaw: (e * Math.PI) / 2,
+      pitch: 0,
+      vx: 0,
+      vz: 0,
+      vy: 0,
+      mv: null,
+      gnd: true,
+      co: 0,
+      carry: null,
+      hp: 100
+     });
+     for (let k = 0; k < 150; k++) {
+      const q = none();
+      q[1].my = 1;
+      if (jump) q[1].jump = k % 40 < 6;
+      P[1].hp = 100;
+      P[1].safe = 9;
+      G.spawnT = G.raidT = 9999;
+      rig.tick(1 / 60, q);
+      if ((P[1].x - X(-P[1].z)) * e < -0.3 && -P[1].z > 16 && -P[1].z < 110) {
+       out.over.push(s + (e < 0 ? 'l' : 'r') + (jump ? 'j' : ''));
+       break;
+      }
+     }
+    }
+  // whoever is after you does not vanish when you leave
+  trip(0);
+  at(60);
+  TR.p.x = W.laneX(60, 1, 0);
+  for (let i = 0; i < 5; i++) rig.tick(1 / 60, none());
+  for (const m of GT.crew[1]) Object.assign(m, {nap: 0, s: 'hunt'});
+  const hunt = [...GT.crew[1]];
+  at(116);
+  for (let i = 0; i < 5; i++) rig.tick(1 / 60, none());
+  out.after = hunt.filter(m => m.s === 'off').length + ' of ' + hunt.length;
+  at(330);
+  for (let i = 0; i < 5; i++) rig.tick(1 / 60, none());
+  out.far = hunt.filter(m => m.s !== 'off' && m.s !== 'dead').length;
+  // a friend on foot in there while the truck is far away
+  trip(0, 2);
+  at(-300);
+  Object.assign(P[1], {mode: 'foot', seat: -1, car: null, x: X(30) + 3, z: -30, y: W.ground(X(30) + 3, -30), hp: 100});
+  for (let i = 0; i < 5; i++) rig.tick(1 / 60, none());
+  out.friend = live();
   return out;
  });
  for (const k in r) console.log(k, JSON.stringify(r[k]));
@@ -159,5 +245,11 @@ L.run(async b => {
  if (r.turn.join(' ') !== 'true,false true,true false,true') L.fail('turning round: ' + r.turn.join(' '));
  if (r.loot.filter(k => k === 'can').length !== 3 || r.loot.filter(k => k === 'gun').length !== 3 || r.loot.some(k => /!/.test(k)))
   L.fail('the loot is not there or out of reach');
+ if (r.stormBefore.some(k => k < 0.5)) L.fail('a night with a storm has none before the gates');
+ if (r.crates[0] < 10 || r.crates[1] > r.crates[0] - 2) L.fail('the crates do not break: ' + r.crates);
+ if (r.over.length) L.fail('over the wall on foot at ' + r.over);
+ if (!/^0 of [2-9]/.test(r.after)) L.fail('hunters vanish in sight: ' + r.after);
+ if (r.far) L.fail('they never go away');
+ if (!r.friend[1]) L.fail('a friend on foot meets nobody');
  if (r.storm.some(k => k > 0.05)) L.fail('a storm hides the boards');
 });
