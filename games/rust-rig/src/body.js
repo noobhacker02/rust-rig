@@ -854,8 +854,17 @@ function bodyShape(K, kind) {
    [a0, a1, a2, a3] = K.arm,
    [l0, l1, l2, l3] = K.leg;
   cap([s * nk * 0.5, shy + 0.075, nb[2] - 0.015], [S[0] * 0.86, S[1] + 0.012, S[2] - 0.012], nk * 0.62, a0 * 0.62, {b: CHE, k: 0.045, mat: CLOTH});
-  ell(S, [a0 * 1.12, a0 * 1.18, a0 * 1.12], {b: ua, b2: CHE, m: 0.4, k: 0.04, mat: CLOTH});
-  cap(S, E, a0, a1, {b: ua, k: 0.035, mat: AM});
+  // the thin ones have shoulders that slope down from the neck, with the arm hanging below
+  const thin = !hum && !HULK(kind) && kind !== 'crawler' && kind !== 'roofer';
+  if (thin) cap([s * nk * 0.7, shy + 0.05, nb[2] - 0.012], [S[0] * 0.8, S[1] + 0.004, S[2] - 0.006], nk * 0.75, a0 * 0.85, {b: CHE, k: 0.05, mat: CLOTH});
+  ell(thin ? [S[0] * 0.965, S[1] - 0.014, S[2]] : S, thin ? [a0, a0, a0 * 1.08] : [a0 * 1.12, a0 * 1.18, a0 * 1.12], {
+   b: ua,
+   b2: CHE,
+   m: 0.4,
+   k: 0.04,
+   mat: CLOTH
+  });
+  cap(thin ? [S[0] * 0.965, S[1] - 0.016, S[2]] : S, E, thin ? a0 * 0.92 : a0, a1, {b: ua, k: 0.035, mat: AM});
   ell(mixP(S, E, 0.52, [0, 0, a0 * 0.28]), [a0 * 0.86, K.ua * 0.3, a0 * 0.86], {b: ua, k: 0.03, mat: AM});
   ell(E, [a1 * 0.95, a1 * 1.05, a1 * 1.02], {b: ua, b2: fa, m: 0.5, k: 0.015, mat: AM});
   cap(mixP(E, W, 0.08), W, a2, a3, {b: fa, k: 0.02, mat: AM});
@@ -960,7 +969,13 @@ function sickLimb(K, kind, s, {S, E, W, H, N, A, ua, fa, tb, rz}) {
    k: 0.016,
    mat: CLOTH
   });
-  cap([S[0] * 0.96, S[1] + 0.03, S[2] - 0.02], [S[0] * 1.06, S[1] + 0.022, S[2] + 0.012], 0.017, 0.013, {b: ua, b2: CHE, m: 0.5, k: 0.014, mat: SKIN});
+  cap([S[0] * 0.92, S[1] + (HULK(kind) ? 0.03 : 0.012), S[2] - 0.02], [S[0] * 1.02, S[1] + (HULK(kind) ? 0.022 : 0.004), S[2] + 0.012], 0.015, 0.012, {
+   b: ua,
+   b2: CHE,
+   m: 0.5,
+   k: 0.014,
+   mat: SKIN
+  });
   ell(E, [K.arm[1] * 1.12, 0.024, K.arm[1] * 1.1], {b: ua, b2: fa, m: 0.5, k: 0.012, mat: SKIN});
   ell([N[0], N[1] + 0.01, N[2] + K.leg[1] * 0.55], [K.leg[1] * 0.62, 0.034, K.leg[1] * 0.55], {b: tb, b2: tb + 1, m: 0.5, k: 0.012, mat: CLOTH});
  }
@@ -1751,7 +1766,7 @@ function rags(K, kind, p, low, R, out, armD) {
   }
   for (let j = 0; j < M; j++) {
    const a = s0 + j * 2;
-   out.i.push(a, a + 2, a + 3, a, a + 3, a + 1);
+   out.i.push(a, a + 3, a + 2, a, a + 1, a + 3);
   }
  };
  // find the skin along a ray from the middle of the limb
@@ -2060,6 +2075,22 @@ function buildKind(kind, low = 0) {
    f = (-z - hf) / hs;
   return abs(X) < 10.5 && f > -12.5 && f < 13.6 && Y > max(hum ? -17 : -99, -12.5 + max(0, -f - 1) * 0.8 - max(0, f + 0.5) * 1.3);
  };
+ // a shirt hangs from the chest, it does not follow the belly: how far outside its hanging shape a point is
+ const drape = (x, y, z) => {
+  const t = clamp((p[1].y - y) / (p[1].y - K.hem), 0, 1),
+   u = smooth(0, 0.35, t),
+   cz = lerp(p[1].z, p[0].z, t),
+   n = n3(x * 6 + 2, y * 5, z * 6),
+   A = lerp(K.rib[0] * 0.97, max(K.rib[0] * 0.93, K.hipR[0] + 0.006), u) + 0.01 * u,
+   B = lerp(K.rib[2] * 0.97, max(K.rib[2] * 0.98, K.hipR[2] + 0.008), u) + 0.014 * u,
+   X = x / A,
+   Z = (z - cz) / B,
+   e = hypot(X, Z) || 1e-4;
+  // long folds that open towards the hem, and the slack where it bunches on the hip
+  return (
+   ((e - 1) * e) / (hypot(X / A, Z / B) || 1e-4) - u * (0.0075 * sin(atan2(X, Z) * 9 + n * 9 + y * 3) + 0.006 * sin(y * 34 + n * 12) * smooth(0.55, 1, t))
+  );
+ };
  DISP = (x, y, z, d) => {
   if (d > 0.05 || d < -0.05) return d;
   const X = x / hs,
@@ -2100,7 +2131,12 @@ function buildKind(kind, low = 0) {
     w = n3(x * 9 + 5, y * (legs || ha ? 15 : 10) + x * 7, z * 9);
    q -= k * (K.thick + fo * (hum ? 0.009 : 0.019) * (abs(w - 0.5) * 2 - 0.35));
   } else if (!hum) q -= (n3(x * 30, y * 30, z * 30) - 0.5) * 0.006;
-  if (!hum && armD(x, y, z) > K.arm[0] * 1.25) q -= ribs(K, kind, x, y, z) * (m > 0.0 ? 0.45 : 1);
+  if (!hum && armD(x, y, z) > K.arm[0] * 1.25) q -= ribs(K, kind, x, y, z) * lerp(1, 0.12, smooth(-0.004, 0.02, m));
+  if (!hum && !SI.bare && m > -0.004 && y > K.hem - 0.02 && y < p[1].y + 0.05) {
+   const g = drape(x, y, z),
+    w = smooth(-0.004, 0.008, m) * smooth(p[1].y + 0.05, p[1].y - 0.04, y) * smooth(K.arm[0] * 1.15, K.arm[0] * 1.7, armD(x, y, z));
+   if (g < q) q = lerp(q, g, w);
+  }
   return y < 0.13 ? max(q, 0.004 - y) : q;
  };
  const skinN = (x, y, z) => {

@@ -12,6 +12,10 @@ Newest on top, in plain words. Pictures are in `pictures/`.
 
 ![Before (top) and now](pictures/2026-12-28-van.jpg)
 
+**The infected wear real clothes.** Their shirts looked painted on: you could see every rib through the cloth, and the torn strips at the hem were lit from the wrong side, so they glowed. Now a shirt hangs from the chest, folds, and stands off the skin where it is torn. Their shoulders slope like those of a thin person instead of sticking up.
+
+![The clothes of the infected](pictures/2026-12-28-clothes.jpg)
+
 **The way into the city.** Where the snow ends there was only an empty field. Now a railway bridge crosses the road, broken off on one side. The last train went over the edge: its first carriage hangs down with the nose in the ground, light still on, and some passengers never got up. You drive through underneath.
 
 ![The way into the city](pictures/2026-12-28-railway.jpg)
