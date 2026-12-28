@@ -73,7 +73,8 @@ export function raise(out, nt, o) {
  const cut = (a, b, c, n) => {
   const [x, y, z] = [vs[a].d, vs[b].d, vs[c].d],
    hi = max(x, y, z);
-  if (n > 0 && hi > -0.02) {
+  // far inside there is nothing to be exact about
+  if (n > 0 && hi > -0.02 && (under || k || min(x, y, z) < r + 0.012)) {
    const p = between(a, b, 0.5),
     q = between(b, c, 0.5),
     s = between(c, a, 0.5);
@@ -290,5 +291,104 @@ export function jacket(out, S) {
   box: [0.02, 0.21, 0.38, 0.62]
  });
  n += put({f: (x, y) => min(y - 0.158, 0.206 - y), t: 0.008, r: 0.007, paint: shade(0.85), box: [0, 0.3, 0.12, 0.25]});
+ return n;
+}
+/** what raiders wear: v 0 coat with a harness, 1 jacket with the tyre, 2 bare arms and a road sign, 3 hunter's jacket */
+export function scav(out, S) {
+ const nt = out.i.length / 3,
+  {v, bare, boot} = S,
+  body = (x, y, z) => S.off(x, y, z) - S.r * 1.3,
+  put = o => raise(out, nt, o),
+  shade = q => c => {
+   for (let i = 0; i < 3; i++) c[i] *= q;
+  },
+  // cl 0.4: the colour of the gang does not go over it
+  mat = (r, g, b, m, h) => (c, mt) => {
+   ((c[0] = r), (c[1] = g), (c[2] = b));
+   ((mt[0] = m), (mt[1] = h), (mt[3] = 0));
+  },
+  lea = mat(0.04, 0.026, 0.018, 0.45, 0.62),
+  iron = mat(0.12, 0.11, 0.1, -1, 0.5),
+  rubber = mat(0.022, 0.021, 0.02, 0.2, 0.8),
+  // torn and mended: no straight line at the bottom
+  torn = (x, z) => 0.009 * Math.sin(x * 47 + z * 31) + 0.006 * Math.sin(x * 121 - z * 83 + v),
+  HEM = S.hem;
+ let n = 0;
+ // the hem hangs over the trousers
+ n += put({
+  f: (x, y, z) => min(y - HEM - torn(x, z), HEM + 0.115 - y, body(x, y, z)),
+  t: 0.013,
+  r: 0.01,
+  fine: 2,
+  k: (x, y) => smooth(HEM + 0.115, HEM + 0.04, y),
+  paint: v ? null : shade(0.9),
+  box: [0, 0.27, HEM - 0.06, HEM + 0.15]
+ });
+ if (!bare) {
+  // yoke, collar side, cuffs held by a strap
+  n += put({f: (x, y) => min(y - 1.372 - abs(x) * 0.1, 0.17 - abs(x)), t: 0.005, paint: shade(0.8), box: [0, 0.3, 1.33, 1.6]});
+  const L = S.ua + S.fa,
+   cu = (x, y, z) => (body(x, y, z) > 0.02 ? -1 : min(S.at(x, y, z) - L + 0.066, L - 0.004 - S.at(x, y, z)));
+  n += put({f: cu, t: 0.008, paint: shade(0.78), box: [0.2, 0.9, 0.7, 1.3]});
+  n += put({
+   f: (x, y, z) => (body(x, y, z) > 0.02 ? -1 : 0.0105 - abs(S.at(x, y, z) - L + 0.036)),
+   t: 0.005,
+   r: 0.004,
+   fine: 2,
+   under: () => 0.008,
+   paint: lea,
+   box: [0.2, 0.9, 0.7, 1.3]
+  });
+  for (const E of S.el)
+   n += put({
+    f: (x, y, z) => 0.064 - hypot((x - E.x) * 1.1, (y - E.y) * 0.9, z - E.z - 0.05),
+    t: v === 1 ? 0.011 : 0.0055,
+    fine: 2,
+    paint: v === 1 ? rubber : lea,
+    box: [abs(E.x) - 0.12, abs(E.x) + 0.12, E.y - 0.12, E.y + 0.12]
+   });
+ }
+ // a bag on the thigh, only on the side without the knife
+ if (v) {
+  const th = (x, y, z) => (y > HEM - 0.01 || x > 0 ? -1 : min(rbox(z, y - 0.685, 0.06, 0.07, 0.012), abs(x) - 0.12));
+  n += put({f: th, t: 0.022, r: 0.014, fine: 2, paint: shade(0.85), box: [0.08, 0.3, 0.55, 0.82]});
+  n += put({
+   f: (x, y, z) => (x > 0 ? -1 : min(rbox(z, y - 0.738, 0.065, 0.024, 0.006), abs(x) - 0.116)),
+   t: 0.007,
+   r: 0.006,
+   fine: 2,
+   under: (x, y, z) => 0.022 * Math.sqrt(1 - (1 - clamp(th(x, y, z) / 0.014, 0, 1)) ** 2),
+   paint: lea,
+   box: [0.08, 0.3, 0.66, 0.82]
+  });
+ }
+ // knees: a plate on a rubber pad with two straps round the leg, or leather that was sewn on
+ const front = c => (-c - 0.1) * 0.05,
+  knee = (x, y, c, a, b, r) => min(rbox(abs(x) - 0.112, y - 0.5, a, b, r), front(c)),
+  kb = [0.0, 0.22, 0.36, 0.64];
+ if (v === 1 || v === 3) {
+  for (const y0 of [0.548, 0.452]) n += put({f: (x, y) => 0.011 - abs(y - y0), t: 0.0045, r: 0.004, fine: 2, paint: lea, box: [0, 0.25, y0 - 0.05, y0 + 0.05]});
+  n += put({f: (x, y, z, a, b, c) => knee(x, y, c, 0.053, 0.08, 0.03), t: 0.013, r: 0.01, fine: 2, paint: rubber, box: kb});
+  n += put({
+   f: (x, y, z, a, b, c) => knee(x, y, c, 0.041, 0.064, 0.024),
+   t: 0.006,
+   r: 0.004,
+   fine: 2,
+   under: () => 0.013,
+   paint: v === 1 ? iron : lea,
+   box: kb
+  });
+ } else n += put({f: (x, y, z, a, b, c) => knee(x, y, c, 0.05, 0.085, 0.016), t: 0.007, r: 0.006, fine: 2, paint: lea, box: kb});
+ // trousers bunched over the boot, two straps round the shaft
+ n += put({
+  f: (x, y) => min(y - boot - 0.045 - 0.006 * Math.sin(x * 60), boot + 0.1 - y),
+  t: 0.009,
+  r: 0.008,
+  paint: shade(0.82),
+  box: [0, 0.3, boot, boot + 0.14]
+ });
+ for (const y0 of [boot - 0.005, boot - 0.075])
+  if (y0 > 0.12)
+   n += put({f: (x, y) => 0.01 - abs(y - y0), t: 0.005, r: 0.004, fine: 2, paint: mat(0.05, 0.034, 0.022, 0.45, 0.55), box: [0, 0.3, y0 - 0.05, y0 + 0.05]});
  return n;
 }

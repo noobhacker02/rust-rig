@@ -1,7 +1,7 @@
 // People and infected: one organic skin per kind, 17 points that both the animation and the ragdoll drive.
 // Shapes are smooth-blended capsules meshed once per kind (surface nets), then shared by every instance.
 import {lay} from './blow.js';
-import {jacket} from './layers.js';
+import {jacket, scav} from './layers.js';
 import {V, G, sin, cos, atan2, hypot, min, max, abs, PI, sqrt, floor, exp, clamp, lerp, smooth, ease, wrap, vn, rng} from './core.js';
 import {scene, U} from './look.js';
 import {ground, near, segHit} from './world.js';
@@ -1998,6 +1998,8 @@ function haulKit(K, p, low, out) {
  }
 }
 const GEO = {};
+// down to where a coat has its colour. The hem itself (layers.js) hangs a little lower
+const hemOf = K => (K.man ? (K.v ? 0.85 : 0.76) : K.v ? K.hem : 0.615);
 function buildKind(kind, low = 0) {
  const key = kind + (low ? '~' : '');
  if (GEO[key]) return GEO[key];
@@ -2279,7 +2281,7 @@ function buildKind(kind, low = 0) {
    } else if (mat === CLOTH) {
     cl = 1;
     rough = K.v === 1 ? 0.62 : 0.86;
-    if (y > (hum && !man && !K.v ? 0.615 : K.hem) || at > 0.05) {
+    if (y > hemOf(K) || at > 0.05) {
      if (man) c = [...col.top];
      else {
       tint = 0.27;
@@ -2374,7 +2376,8 @@ function buildKind(kind, low = 0) {
  const out = {n: 0, p: [], nr: [], c: [], c2: [], mt: [], uv: [], w: [], b: [], i: []},
   big = HULK(kind) ? 1.5 : 1,
   X1 = p[8].x + 0.06 * big + 0.03,
-  Z0 = -(max(K.toe[2] + 0.09, rz_(K) + 0.06) + (kind === 'caller' ? 0.09 : 0)),
+  // one whole cell in front of the toes, or the boot is left open there
+  Z0 = -(max(K.toe[2] + max(0.09, 0.08 + 0.03 * big * gk), rz_(K) + 0.06) + (kind === 'caller' ? 0.09 : 0)),
   Z1 = hum ? 0.36 : rz_(K) + 0.1,
   wr = [p[5], p[8]],
   ad = [p[5].clone().sub(p[4]).normalize(), p[8].clone().sub(p[7]).normalize()],
@@ -2663,8 +2666,20 @@ function buildKind(kind, low = 0) {
   rags(K, kind, p, low, R, out, armD);
   if (kind === 'hauler') haulKit(K, p, low, out);
  }
+ if (hum && !low)
+  (man ? scav : jacket)(out, {
+   at: armT,
+   off: armD,
+   ua: K.ua,
+   fa: K.fa,
+   r: K.arm[0],
+   el: [p[4], p[7]],
+   hem: man ? (K.v ? 0.835 : 0.745) : K.v ? 0.838 : 0.6,
+   v: K.v,
+   bare: K.bare,
+   boot: K.cuff
+  });
  if (man) manParts(K, p, hs, hy, hf, low, out, add, ball, hp);
- else if (hum && !low) jacket(out, {at: armT, off: armD, ua: K.ua, fa: K.fa, r: K.arm[0], el: [p[4], p[7]], hem: K.v ? 0.838 : 0.6});
  const g = new V.BufferGeometry(),
   fa = (k, n, T = Float32Array) => g.setAttribute(k[0], new V.BufferAttribute(new T(out[k[1]]), n));
  fa(['position', 'p'], 3);
@@ -2718,7 +2733,7 @@ function gangGeo(v, gang, rank, low) {
    cl = MT[i * 4];
   if (cl > 0.5) {
    const lum = clamp((C[j] + C[j + 1] + C[j + 2]) / (ot[0] + ot[1] + ot[2]), 0.25, 1.5),
-    q = y > K.hem ? top : leg;
+    q = y > hemOf(K) ? top : leg;
    for (let a = 0; a < 3; a++) {
     C[j + a] = lerp(C[j + a], q[a] * lum, 0.85);
     C2[i * 4 + a] = lerp(C2[i * 4 + a], q[a] * lum, 0.6);
@@ -2888,7 +2903,23 @@ function gangGeo(v, gang, rank, low) {
   put_(box(0.11, 0.03, 0.008), WHITE, 1, 1, [-0.075, shy - 0.15, rz + 0.004]);
   plate(0.26, 0.11, shy - 0.34, rz - 0.012, YEL);
   for (let i = -1; i < 2; i++) put_(box(0.026, 0.115, 0.006), DARK, 1, 1, [i * 0.075, shy - 0.34, rz - 0.002], 0, 0, 0.6);
-  plate(0.3, 0.34, shy - 0.2, -rz - 0.004, [0.04, 0.12, 0.35]);
+  // a motorway sign on the back: white edge, an arrow, the name of a town worn off
+  {
+   const y = shy - 0.2,
+    f = -rz - 0.012,
+    W = [0.5, 0.5, 0.47];
+   plate(0.3, 0.34, y, -rz - 0.004, [0.018, 0.05, 0.14]);
+   if (!low) {
+    for (const s of [-1, 1]) {
+     put_(box(0.006, 0.316, 0.004), W, 1, 1, [s * 0.137, y, f]);
+     put_(box(0.28, 0.006, 0.004), W, 1, 1, [0, y + s * 0.157, f]);
+     put_(box(0.075, 0.02, 0.004), W, 1, 1, [0.06 + s * 0.022, y - 0.045, f], 0, 0, -s * 0.8);
+    }
+    put_(box(0.02, 0.15, 0.004), W, 1, 1, [0.06, y - 0.07, f]);
+    [0.03, 0.022, 0.034, 0.012, 0.026].forEach((w, i) => put_(box(w * 0.8, i % 2 ? 0.036 : 0.044, 0.004), W, 1, 1, [-0.105 + i * 0.042, y + 0.1, f]));
+    for (const i of [0, 1]) put_(box(0.075 - i * 0.03, 0.013, 0.004), W, 1, 1, [-0.07 - i * 0.015, y + 0.035 - i * 0.03, f]);
+   }
+  }
   for (const s of [-1, 1])
    if (s < 0 || heavy || boss) {
     put_(cyl(0.11, 0.11, 0.012, 3), s < 0 ? YEL : RED, 1, 1, [s * (sx + 0.015), shy + 0.045, -0.01], 0.0, 0, -s * 0.45);

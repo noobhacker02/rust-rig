@@ -1,4 +1,4 @@
-// What the four players wear: no hole in coat or trousers, the layers really stand off the body, and every corner of them moves with it.
+// What the four players and the raiders wear: no hole in coat or trousers, the layers really stand off the body, and every corner of them moves with it.
 const L = require('./lib.cjs');
 L.run(async b => {
  L.build();
@@ -7,7 +7,24 @@ L.run(async b => {
   rig.OPT.intro = 0;
   rig.join(['p0', 'p1', 'p2', 'p3']);
   rig.start(0);
-  return rig.P.map(q => {
+  // close by, or a raider gets no body
+  rig.resetTruck(-190, {keep: true});
+  const all = rig.P.map((q, i) => ['player ' + i, q.body, 0]),
+   seen = new Set();
+  for (const gang of ['salt', 'toll', 'timber'])
+   for (const rank of ['normal', 'normal', 'normal', 'heavy', 'boss']) {
+    const r = rig.spawnRaider(rig.roadX(-172), 172, {gang, rank, gun: 'rifle'});
+    for (let k = 0; k < 3 && !r?.b; k++)
+     rig.tick(
+      1 / 60,
+      rig.P.map(() => rig.none())
+     );
+    r?.b?.far(false);
+    if (r?.b && !seen.has(r.b.look)) all.push(['raider ' + r.b.look, r.b, 1]);
+    seen.add(r?.b?.look);
+    rig.clearRaiders();
+   }
+  return all.map(([name, body, man]) => {
    // the biggest skinned body somewhere in what makeBody gave back
    let g = null;
    const see = (o, d) => {
@@ -15,7 +32,7 @@ L.run(async b => {
     if (o.traverse) o.traverse(m => m.geometry?.attributes?.aMt && (g = !g || m.geometry.index.count > g.index.count ? m.geometry : g));
     else for (const k in o) see(o[k], d + 1);
    };
-   see(q.body, 0);
+   see(body, 0);
    const A = g.attributes,
     P = A.position.array,
     W = A.skinWeight.array,
@@ -59,13 +76,28 @@ L.run(async b => {
       }
       if (!hit) holes++;
      }
-   return {tris: I.length / 3, bad, holes};
+   // the tip of both boots: straight on from the ball of the foot
+   let toe = 0;
+   for (const s of [-1, 1])
+    for (const x of [-0.02, 0, 0.02]) {
+     let hit = false;
+     for (let i = 0; i < I.length && !hit; i += 3) {
+      const t = [I[i] * 3, I[i + 1] * 3, I[i + 2] * 3],
+       e = (a, b) => (P[b] - P[a]) * (0.03 - P[a + 1]) - (P[b + 1] - P[a + 1]) * (s * 0.14 + x - P[a]),
+       [a, b, c] = [e(t[0], t[1]), e(t[1], t[2]), e(t[2], t[0])];
+      hit = Math.min(P[t[0] + 2], P[t[1] + 2], P[t[2] + 2]) < -0.15 && ((a >= 0 && b >= 0 && c >= 0) || (a <= 0 && b <= 0 && c <= 0));
+     }
+     if (!hit) toe++;
+    }
+   return {name, man, tris: Math.round(I.length / 3), bad, holes, toe};
   });
  });
- console.log(JSON.stringify(r));
- r.forEach((q, i) => {
-  if (q.bad) L.fail(`player ${i}: ${q.bad} corners that belong to no bone`);
-  if (q.holes) L.fail(`player ${i}: ${q.holes} holes in coat or trousers`);
-  if (q.tris < 45000 || q.tris > 75000) L.fail(`player ${i}: ${q.tris} triangles, the layers are missing or far too heavy`);
- });
+ for (const q of r) console.log(Object.values(q).join(' '));
+ if (r.length < 12) L.fail(`only ${r.length} bodies looked at`);
+ for (const q of r) {
+  if (q.bad) L.fail(`${q.name}: ${q.bad} corners that belong to no bone`);
+  if (q.holes) L.fail(`${q.name}: ${q.holes} holes in coat or trousers`);
+  if (q.toe) L.fail(`${q.name}: the boots are open in front`);
+  if (q.tris < (q.man ? 25000 : 45000) || q.tris > 75000) L.fail(`${q.name}: ${q.tris} triangles, the layers are missing or far too heavy`);
+ }
 });
