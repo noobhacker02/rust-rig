@@ -3881,7 +3881,7 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
    spd = abs(a.spd || 0),
    yaw = a.yaw || 0,
    // with a tool in both hands the weight goes down into the knees
-   cr = max(a.crouch || 0, a.tool?.sink || 0),
+   cr = max(a.crouch || 0, a.tool?.sink || 0, (a.kick || 0) * 0.2),
    crawl = a.crawl ?? false,
    sit = !!a.sit,
    reach = a.reach || 0,
@@ -4028,6 +4028,12 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
    hr += long ? -0.16 * (1 - low) : 0;
    lean -= (a.rec || 0) * 0.05;
   }
+  // a kick: away from it with the chest, the hip goes with the boot, the other knee gives
+  if (a.kick && !crawl) {
+   lean -= a.kick * 0.42;
+   tw += a.kick * 0.3;
+   hp += a.kick * 0.12;
+  }
   if (a.tool && !crawl) {
    tw += a.tool.tw * 1.25;
    lean += a.tool.lean * 1.3;
@@ -4071,7 +4077,7 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
    const S2 = hypot(Sf, Sr);
    py = L0 - 0.012 * k0 - (LEG - sqrt(max(0.1, LEG * LEG - S2 * S2 * 0.13))) * 0.9;
    py -= cr * LEG * 0.42;
-   pz = cr * 0.1 - min(0.1, lean * 0.12);
+   pz = -0.09 * (a.kick || 0) + cr * 0.1 - min(0.1, lean * 0.12);
    if (kn > 0) py = lerp(py, LEG * 0.545, kn);
    if (legH > 0) {
     py -= 0.13 * legH * sin(min(1, legH * 1.4) * PI * 0.5);

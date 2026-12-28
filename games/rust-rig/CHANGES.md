@@ -12,7 +12,7 @@ Newest on top, in plain words. Pictures are in `pictures/`.
 
 ![Before (top) and now](pictures/2026-12-28-van.jpg)
 
-**Blows look like blows.** The bat, the wrench and the machete used to turn like a door on a hinge, and the others only ever saw them point straight ahead. Now you wind up over the shoulder, hips and shoulders go first and the wrists last, with a step forward and both hands on the bat. Press again for the way back, and a third time to bring it down from above. It hurts when it arrives, not when you press the button. What you hit stops it for a moment, a wall throws it back.
+**Blows look like blows.** The bat, the wrench and the machete used to turn like a door on a hinge, and the others only ever saw them point straight ahead. Now you wind up over the shoulder, hips and shoulders go first and the wrists last, with a step forward and both hands on the bat. Press again for the way back, and a third time to bring it down from above. It hurts when it arrives, not when you press the button. What you hit stops it for a moment, a wall throws it back. The kick is new as well: knee up, the boot goes out from the hip, the chest leans away from it.
 
 ![The bat](pictures/2026-12-28-bat.jpg)
 

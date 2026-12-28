@@ -44,7 +44,7 @@ import {hurtM, freeM, noise, knockM} from './monsters.js';
 import {smash} from './breaks.js';
 import {yardHere} from './yard.js';
 import {boardStart, boardPose} from './board.js';
-import {startBlow, stepBlow, blowOff, blowPose, met, lay, bend, GRIP2} from './blow.js';
+import {startBlow, stepBlow, blowOff, blowPose, kickPose, track, met, lay, bend, GRIP2} from './blow.js';
 import {lendHands, working, reaching, bendFor, poseHands, grabHands, thrust, upFrom, flowHands, handsReset, restHands, atHand, seatHands} from './hands.js';
 import {stepInside} from './inside.js';
 import {
@@ -4174,14 +4174,38 @@ function actPose(p, c, gy, d) {
   legAt(p, 1, aH, aF, aK, aT);
  } else if (p.kc > 0) {
   const u = 1 - p.kc / 0.42,
-   k = u < 0.32 ? smooth(0, 0.32, u) : 1 - smooth(0.42, 1, u),
-   tl = clamp(p.pitch, -0.7, 0.5) * 0.7;
+   tl = clamp(p.pitch, -0.7, 0.5) * 0.7,
+   far = clamp(p.kr ?? 1, 0.5, 1) - 0.12,
+   out = track(
+    [
+     [0, 0.14],
+     [0.19, 0.27],
+     [0.36, far],
+     [0.45, far - 0.02],
+     [0.64, 0.3],
+     [1, 0.14]
+    ],
+    u
+   ),
+   hi = track(
+    [
+     [0, -1.08],
+     [0.19, -0.62],
+     [0.36, -0.2 + tl],
+     [0.45, -0.22 + tl],
+     [0.64, -0.6],
+     [1, -1.08]
+    ],
+    u
+   ),
+   k = smooth(0.2, 0.36, u) * (1 - smooth(0.45, 0.64, u));
   // beside the gun and the left arm, not through them
   at(aH, -0.06, 0.2, -0.78);
-  at(aF, 0.2 + (clamp(p.kr ?? 1, 0.5, 1) - 0.34) * k, 0.13 - 0.09 * k, -1.02 + (0.82 + tl) * k);
+  at(aF, out, 0.13 - 0.09 * k, hi);
   aK.copy(aU).addScaledVector(fw, 0.7);
-  aT.copy(aU).addScaledVector(fw, 1.1 - k * 0.6);
-  if (k > 0.12) legAt(p, 1, aH, aF, aK, aT);
+  // the toes up only when the sole goes forward
+  aT.copy(fw).addScaledVector(aU, 0.1 + 1.5 * k);
+  if (hi > -0.98) legAt(p, 1, aH, aF, aK, aT);
  }
  if (ob) {
   hid = 1;
@@ -4274,8 +4298,8 @@ function bodyLegs(p, b) {
   leg(1, 0.8, 0.55, 0.6, -0.95, min(low * low, p.slk));
  } else {
   const u = 1 - p.kc / 0.42,
-   k = u < 0.32 ? smooth(0, 0.32, u) : 1 - smooth(0.42, 1, u);
-  if (k > 0.05) leg(1, lerp(0.1, 1, k), lerp(-1, 0.12, k), lerp(-0.2, 1, k), lerp(-1, 0.05, k), smooth(0.05, 0.4, k));
+   [th, sh] = kickPose(u);
+  leg(1, sin(th), -cos(th), sin(sh), -cos(sh), smooth(0, 0.1, u) * (1 - smooth(0.86, 1, u)));
  }
  b.flush();
 }
@@ -4844,6 +4868,7 @@ export function posePlayer(p, n, d) {
    a.crouch = a.sit ? 0 : 1;
    if (!a.sit) a.y = gy;
   }
+  if (p.kc > 0 && !p.gr && !mv) a.kick = kickPose(1 - p.kc / 0.42)[2];
   const busy = p.gr ? 0 : p.H?.busy || 0;
   // held by a stare: the arms hang down
   if (p.gr?.k === 'still') {

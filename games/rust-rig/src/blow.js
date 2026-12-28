@@ -80,6 +80,54 @@ function curve(ks, from, t) {
  }
  return out;
 }
+/** one value along keys [time, value], round through all of them */
+export function track(ks, u) {
+ const L = ks.length;
+ let i = 1;
+ while (i < L - 1 && u > ks[i][0]) i++;
+ const [t0, p] = ks[i - 1],
+  [t1, q] = ks[i],
+  h = t1 - t0,
+  x = clamp((u - t0) / h, 0, 1),
+  // where a value turns round it is flat, so that it never shoots over
+  g = j => {
+   if (j < 1 || j > L - 2) return 0;
+   const a = (ks[j][1] - ks[j - 1][1]) / (ks[j][0] - ks[j - 1][0]),
+    b = (ks[j + 1][1] - ks[j][1]) / (ks[j + 1][0] - ks[j][0]);
+   return a * b <= 0 ? 0 : (2 * a * b) / (a + b);
+  },
+  x2 = x * x,
+  x3 = x2 * x;
+ return (2 * x3 - 3 * x2 + 1) * p + (x3 - 2 * x2 + x) * h * g(i - 1) + (3 * x2 - 2 * x3) * q + (x3 - x2) * h * g(i);
+}
+// a kick: the knee comes up to the belly, the hip pushes the boot out, knee back, down. Turns from hanging down, in radians
+const THIGH = [
+  [0, 0],
+  [0.2, 1.72],
+  [0.36, 1.5],
+  [0.46, 1.44],
+  [0.66, 1.4],
+  [1, 0]
+ ],
+ SHIN = [
+  [0, 0],
+  [0.1, -0.7],
+  [0.22, -0.12],
+  [0.36, 1.52],
+  [0.45, 1.46],
+  [0.64, 0.05],
+  [0.8, -0.35],
+  [1, 0]
+ ],
+ BACK = [
+  [0, 0],
+  [0.16, 0.3],
+  [0.36, 1],
+  [0.5, 0.86],
+  [1, 0]
+ ];
+/** u: 0 to 1. thigh, shin, how far the trunk leans away */
+export const kickPose = u => [track(THIGH, u), track(SHIN, u), track(BACK, u)];
 const state = p => (p.bl ??= {v: LOW.slice(), from: LOW.slice(), k: -1, t: 9, n: 0, last: -9, up: 0, hold: 0, back: false, two: 0});
 /** a new blow, out of whatever the arms are doing now */
 export function startBlow(p, id, now) {

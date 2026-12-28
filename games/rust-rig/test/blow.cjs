@@ -78,6 +78,20 @@ L.run(async b => {
    back ||= p.bl.back;
   }
   out.back = back;
+  // a kick: first the knee, then the boot
+  place(X, 172, Math.PI);
+  p.guns = [{id: 'sawn', n: 2, lv: 0}];
+  for (let i = 0; i < 90; i++) step();
+  Object.assign(p, {kc: 0.42, kr: 1, kh: false});
+  const reach = [],
+   bent = [];
+  for (let i = 0; i < 24; i++) {
+   step();
+   const b = p.body.p;
+   reach.push(b[14].z - b[12].z);
+   bent.push(b[13].clone().sub(b[12]).angleTo(b[14].clone().sub(b[13])));
+  }
+  out.kick = [Math.max(...bent.slice(0, 8)), Math.max(...reach), bent[reach.indexOf(Math.max(...reach))]].map(v => +v.toFixed(2));
   return out;
  });
  console.log(JSON.stringify(r));
@@ -90,5 +104,6 @@ L.run(async b => {
   if (o.foot > 0.12) L.fail(id + ': a foot is off the ground by ' + o.foot);
  }
  if (r.bat.hand > 0.2) L.fail('the left hand lets go of the bat: ' + r.bat.hand);
+ if (r.kick[0] < 1 || r.kick[1] < 0.6 || r.kick[2] > 0.5) L.fail('the kick is a stiff leg: ' + r.kick);
  if (!r.back) L.fail('a wall does not stop the bat');
 });
