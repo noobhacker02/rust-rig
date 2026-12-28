@@ -12,6 +12,10 @@ Newest on top, in plain words. Pictures are in `pictures/`.
 
 **Raiders far away move.** Between 26 and 42 m half of them stood like statues, without a gun in their hands. That was an old mistake in counting.
 
+**You can see what friends do.** Healing has hands now: a bandage wound round the arm, a first aid box, a tin with a spoon, a syringe for a bite. Whoever helps somebody up takes them by the shoulder. Going over a wall or into the truck bed has a hand on the edge, a knee up and the other boot after it. Nobody puts a hand on a burning drum any more.
+
+![Healing, helping, climbing](pictures/2026-12-28-moves.jpg)
+
 **Small things:** no second fuel can hanging in the air, a slide is on the road and not above it, no red sleeve beside the menus, a road map with big letters when three or four play.
 
 **Every trip is different now.** Cans, ammo and scrap lie in other places, infected wait somewhere else, dead cars stand elsewhere, the storm comes earlier, later or not at all. In most areas the radio tells you one thing that is special tonight: nobody answers at the roadblock, the street lamps are out, a pack came down to the mountain road. "Try again" gives you the same road again, so you can learn it.

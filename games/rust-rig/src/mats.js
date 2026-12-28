@@ -301,6 +301,7 @@ export const M = {
   soft: 0.12,
   c3: '#3a3128'
  }),
+ gauze: surface('#a39c8b', '#8d8473', {photo: 'leather', keep: 0, n1: 9, h: 0.03, r: 0.9, rough: 0.96, bump: 0.5, grime: 0.25}),
  canvas: surface('#544f3b', '#6a644b', {photo: 'leather', keep: 0, n1: 2, h: 0.05, r: 1.2, rough: 0.95, bump: 0.7, grime: 0.5}),
  leather: surface('#3a2618', '#4c3322', {photo: 'leather', keep: 0.6, n1: 2, h: 0.06, r: 1.2, rough: 0.62, grime: 0.4}),
  red: metal('#7d221a', '#942c21', {cut: 0.6, metal: 0.15}),

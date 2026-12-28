@@ -48,7 +48,8 @@ const HOW = {
  cp: 'pour',
  fu2: 'lever',
  bd: 'none',
- dg: 'stroke'
+ dg: 'stroke',
+ rev: 'lift'
 };
 const howOf = (k, p) => {
  if (HOW[k]) return p.carry && k !== 'fw' ? (HOW[k] === 'pour' ? 'pour' : 'none') : HOW[k];
@@ -75,6 +76,52 @@ const TOOL = {
  },
  wrench(g) {
   g.add(gunCopy('wrench'));
+ },
+ // for healing. The long axis of each lies along the grip (y), except the box
+ roll(g) {
+  const k = new Kit();
+  k.cyl(M.gauze, 0, 0, 0, 0.026, 0.026, 0.055, 0, 0, 0, 16);
+  k.cyl(M.wood, 0, 0, 0, 0.008, 0.008, 0.057, 0, 0, 0, 8);
+  k.done(g);
+ },
+ wrap(g) {
+  const k = new Kit();
+  // turns that lie over each other at a slant, each with an edge
+  for (let i = 0; i < 6; i++) {
+   k.cyl(M.gauze, 0, (i - 2.5) * 0.022, 0, 0.0475, 0.0425, 0.028, 0.16, 0, 0.1, 18);
+   k.cyl(M.canvas, 0, (i - 2.5) * 0.022 + 0.0135, 0, 0.0478, 0.0478, 0.0022, 0.16, 0, 0.1, 18);
+  }
+  k.done(g);
+ },
+ box(g) {
+  const k = new Kit();
+  k.rb(M.steel, 0, 0, 0, 0.2, 0.075, 0.14, 0.012);
+  k.rb(M.gauze, 0, 0.002, 0, 0.203, 0.02, 0.143, 0.004);
+  k.rb(M.steel, 0, 0.075, 0.1, 0.2, 0.02, 0.14, 0.008, -1.9);
+  for (let i = 0; i < 3; i++) k.cyl(M.gauze, -0.06 + i * 0.055, 0.04, 0.01, 0.022, 0.022, 0.05, PI / 2, 0, 0, 12);
+  k.done(g);
+ },
+ tin(g) {
+  const k = new Kit();
+  k.cyl(M.steel, 0, 0, 0, 0.037, 0.037, 0.105, 0, 0, 0, 20);
+  k.cyl(M.red, 0, 0, 0, 0.0378, 0.0378, 0.078, 0, 0, 0, 20);
+  k.cyl(M.rubber, 0, 0.0505, 0, 0.033, 0.033, 0.004, 0, 0, 0, 18);
+  k.cyl(M.steel, 0, 0.075, -0.045, 0.034, 0.034, 0.002, PI / 2 - 0.35, 0, 0, 18);
+  k.done(g);
+ },
+ spoon(g) {
+  const k = new Kit();
+  k.box(M.steel, 0, 0.045, 0, 0.007, 0.11, 0.0025);
+  k.cyl(M.steel, 0, 0.112, 0.002, 0.019, 0.013, 0.007, PI / 2, 0, 0, 16);
+  k.done(g);
+ },
+ needle(g) {
+  const k = new Kit();
+  k.cyl(M.glass || M.steel, 0, 0.055, 0, 0.0125, 0.0125, 0.09, 0, 0, 0, 12);
+  k.cyl(M.steel, 0, 0.125, 0, 0.0016, 0.0016, 0.06, 0, 0, 0, 6);
+  k.cyl(M.steel, 0, -0.01, 0, 0.004, 0.004, 0.09, 0, 0, 0, 6);
+  k.cyl(M.steel, 0, -0.055, 0, 0.013, 0.013, 0.004, 0, 0, 0, 12);
+  k.done(g);
  }
 };
 const layer = g =>
@@ -296,7 +343,7 @@ export function bendFor(p, d) {
    z = s.z - p.z,
    l = hypot(x, z) || 1;
   // a wheel sits under its mudguard: down on a knee for it
-  dip = clamp(e - s.y - (W && s === W.s && (W.wheel || W.how === 'stroke') ? 0.42 : 0.78), 0, max(0, (p.eh || 1.64) - 0.92)) * w;
+  dip = clamp(e - s.y - (W && s === W.s && (W.wheel || W.how === 'stroke' || W.how === 'lift') ? 0.42 : 0.78), 0, max(0, (p.eh || 1.64) - 0.92)) * w;
   lean = clamp(l - 0.58, 0, 0.62) * w;
   A.set(x / l, 0, z / l);
   B.set(p.x + A.x * lean, 0, p.z + A.z * lean);
@@ -504,6 +551,20 @@ const WORK = {
    .addScaledVector(UP, -0.09 + 0.012 * sin(t * 15));
   hand(p, 0, h1, elbow(E, -0.3, -0.7, -0.2).add(h1), A.copy(UP).addScaledVector(R, -0.5), 0.6);
  },
+ /** somebody on the ground: one hand on the shoulder, one under the arm, and up */
+ lift(p, t) {
+  const up = 0.16 * smooth(0.45, 1, p.H.work.done || 0),
+   sh = 0.012 * sin(t * 7) * (1 - smooth(0.4, 0.6, p.H.work.done || 0));
+  for (let i = 0; i < 2; i++) {
+   const s = i ? 1 : -1;
+   h0
+    .copy(S)
+    .addScaledVector(R, s * 0.15)
+    .addScaledVector(F, (i ? 0.03 : -0.05) + s * sh)
+    .addScaledVector(UP, (i ? -0.02 : 0.06) + up);
+   hand(p, i, h0, elbow(E, s * 0.28, -0.62, 0.32).add(h0), A.copy(F).addScaledVector(R, -s * 0.55), 0.6);
+  }
+ },
  /** a pull cord: a quick pull, and let it run back */
  cord(p, t) {
   const u = (t / 0.68) % 1,
@@ -569,6 +630,103 @@ const WORK = {
     .addScaledVector(UP, 0.05 + 0.07 * (1 - k) + 0.02 * vn(t * 3, i * 7));
    hand(p, i, h0, elbow(E, s * 0.35, -0.7, 0.25).add(h0), A.copy(UP).addScaledVector(R, -s * 0.7), k > 0.6 ? 0.5 : cos(f) > 0 ? 1 : 0);
   }
+ }
+};
+// ---- healing: everybody sees what somebody does to get well ----
+/** a thing at a place, its y along `y`, its z as near to `z` as it can be */
+const lay = (g, at, y, z) => {
+ const Y = N.copy(y).normalize();
+ T.copy(z).addScaledVector(Y, -z.dot(Y)).normalize();
+ g.matrix.makeBasis(B.crossVectors(Y, T), Y, T);
+ g.matrix.setPosition(at.x, at.y, at.z);
+ g.matrixWorldNeedsUpdate = true;
+};
+const arm0 = v3(),
+ arm1 = v3(),
+ armD = v3(),
+ mid = v3();
+/** the left forearm across the chest. arm0 the hand, arm1 the elbow */
+function foreArm(p, turn = 0) {
+ const e = p.cam.position;
+ arm0.copy(e).addScaledVector(F, 0.45).addScaledVector(R, 0.09).addScaledVector(UP, -0.2);
+ arm1.copy(e).addScaledVector(F, 0.31).addScaledVector(R, -0.24).addScaledVector(UP, -0.33);
+ hand(p, 0, arm0, E.copy(arm1), A.copy(UP).addScaledVector(F, 0.5 + turn), 0);
+ armD.copy(arm1).sub(arm0).normalize();
+}
+const HEALS = {
+ bandage(p, t, u) {
+  foreArm(p);
+  // round and round, from the wrist to the elbow
+  const a = t * 11,
+   w = smooth(0.08, 0.86, u);
+  mid.copy(arm0).addScaledVector(armD, 0.1 + 0.11 * w);
+  T.copy(UP).addScaledVector(armD, -UP.dot(armD)).normalize();
+  B.crossVectors(armD, T);
+  h0
+   .copy(mid)
+   .addScaledVector(T, 0.1 * cos(a))
+   .addScaledVector(B, -0.1 * sin(a));
+  h1.copy(h0);
+  const g = tool(p, 'wrap'),
+   n = max(0.05, w);
+  lay(g, h0.copy(arm0).addScaledVector(armD, 0.1 + 0.055 * n), armD, UP);
+  g.matrix.scale(A.set(1, n, 1));
+  lay(tool(p, 'roll'), h1, armD, UP);
+  line(p, A.copy(mid).addScaledVector(T, 0.044), B.copy(h1), 6);
+  h0.copy(h1).addScaledVector(F, -0.035).addScaledVector(R, 0.02);
+  hand(p, 1, h0, elbow(E, 0.36, -0.42, -0.42).add(h0), A.copy(armD).negate(), 0.35);
+ },
+ medkit(p, t, u) {
+  const e = p.cam.position;
+  h1.copy(e).addScaledVector(F, 0.42).addScaledVector(R, -0.1).addScaledVector(UP, -0.36);
+  lay(tool(p, 'box'), A.copy(h1).addScaledVector(R, 0.03).addScaledVector(UP, 0.05), UP, F);
+  hand(p, 0, h0.copy(h1).addScaledVector(R, -0.02), elbow(E, -0.32, -0.6, -0.36).add(h0), A.copy(R).addScaledVector(F, 0.4), 0.8);
+  // out of the box, onto the ribs, and again
+  const k = 0.5 - 0.5 * cos(t * 5.2),
+   s = smooth(0.1, 0.9, k);
+  h0
+   .copy(h1)
+   .addScaledVector(R, 0.06)
+   .addScaledVector(UP, 0.12 + 0.07 * sin(PI * s));
+  A.copy(e).addScaledVector(F, 0.24).addScaledVector(R, 0.17).addScaledVector(UP, -0.42);
+  h0.lerp(A, s);
+  hand(p, 1, h0, elbow(E, 0.4, -0.45, -0.32).add(h0), A.copy(R).negate().addScaledVector(UP, 0.4), s > 0.8 ? 1 : 0.35);
+  if (s > 0.12 && s < 0.85) lay(tool(p, 'roll'), A.copy(h0).addScaledVector(F, 0.05), R, UP);
+ },
+ food(p, t, u) {
+  const e = p.cam.position;
+  h1.copy(e).addScaledVector(F, 0.36).addScaledVector(R, -0.07).addScaledVector(UP, -0.3);
+  const tilt = A.copy(UP).addScaledVector(F, -0.25).normalize();
+  lay(tool(p, 'tin'), h1, tilt, F);
+  hand(p, 0, h0.copy(h1).addScaledVector(R, -0.045), elbow(E, -0.3, -0.5, -0.42).add(h0), UP, 0.25);
+  // three spoons
+  const k = 0.5 - 0.5 * cos(u * PI * 6),
+   s = smooth(0.1, 0.95, k);
+  h0.copy(h1).addScaledVector(R, 0.1).addScaledVector(UP, 0.12).addScaledVector(F, -0.02);
+  A.copy(e).addScaledVector(F, 0.2).addScaledVector(R, 0.13).addScaledVector(UP, -0.15);
+  h0.lerp(A, s);
+  A.copy(R)
+   .multiplyScalar(-0.7)
+   .addScaledVector(UP, lerp(-0.75, 0.1, s))
+   .addScaledVector(F, -0.25 * s);
+  mid.copy(A);
+  hand(p, 1, h0, elbow(E, 0.4, -0.4, -0.45).add(h0), A, 0.15);
+  lay(tool(p, 'spoon'), h1.copy(h0), mid, UP);
+ },
+ antidote(p, t, u) {
+  foreArm(p, 0.6);
+  // held up against the light, into the arm, pressed
+  const s = smooth(0.18, 0.42, u) * (1 - smooth(0.86, 1, u));
+  mid.copy(arm0).addScaledVector(armD, 0.15).addScaledVector(UP, 0.035);
+  h0.copy(p.cam.position).addScaledVector(F, 0.38).addScaledVector(R, 0.2).addScaledVector(UP, -0.12);
+  A.copy(UP).multiplyScalar(0.9).addScaledVector(R, -0.35).normalize();
+  h1.copy(armD).multiplyScalar(0.55).addScaledVector(UP, -0.8).normalize();
+  B.copy(mid).addScaledVector(h1, -0.15);
+  h0.lerp(B, s);
+  A.lerp(h1, s).normalize();
+  mid.copy(A);
+  hand(p, 1, h0, elbow(E, 0.4, -0.35, -0.35).add(h0), A, 0.15);
+  lay(tool(p, 'needle'), h1.copy(h0), mid, F);
  }
 };
 /** the held thing goes from where it was to where it is held, and the hands stay on it */
@@ -715,6 +873,11 @@ export function poseHands(p, d) {
    }
   }
   return (H.busy = 0);
+ }
+ if (p.hl && p.hl.t0) {
+  HEALS[p.hl.k]?.(p, p.hl.t0 - p.hl.t, 1 - p.hl.t / p.hl.t0);
+  H.key = 'heal';
+  return (H.busy = 2);
  }
  if (W && WORK[W.how] && W.w > 0 && W.on > 0) {
   WORK[W.how](p, W.t, d);

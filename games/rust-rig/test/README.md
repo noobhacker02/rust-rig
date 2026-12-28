@@ -26,6 +26,7 @@ Then from `games/rust-rig`. Each run takes about a minute.
 | `node test/hands.cjs` | Picking up and every repair seen from the eye: no jump, no arm longer than an arm, no forearm from the front. With a job (`wheel`, `can`, `gen` ...) only that one |
 | `node test/bench.cjs` | "Test this computer" picks the right level for four made up computers and really draws the city |
 | `node test/menu.cjs` | The menu fits seven screens, from a phone to a TV |
+| `node test/acts.cjs` | Healing, helping up, getting up and going over things look like what they are |
 | `node test/raiders.cjs` | Raiders move and hold their guns at every distance |
 | `node test/deal.cjs 40` | 40 road numbers: the truck gets through, nothing stands in anything, the same number is the same road. `ROAD=417 node test/trip.cjs ...` lets the bot drive one |
 | `node test/shot.cjs 2 0 out.png 25` | A picture of the game: players, stage, file name, seconds the bot plays before it. Look at it: is it good, real, physically possible? |

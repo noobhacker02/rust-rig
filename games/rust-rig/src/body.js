@@ -9,6 +9,31 @@ const v3 = (x = 0, y = 0, z = 0) => new V.Vector3(x, y, z),
   const c = new V.Color(h);
   return [c.r, c.g, c.b];
  };
+/** where an ankle is while somebody goes over something. m: v = both legs swing past it on the right, u = how far, top = height of the edge
+ * above the ground of the body, edge = how far it still is ahead. E comes in as the place to stand */
+function over(m, i, E, hip) {
+ const u = m.u,
+  sd = i ? 1 : -1,
+  h = E.y;
+ if (m.v) {
+  const k = smooth(0.02, 0.28, u) * (1 - smooth(0.66, 0.96, u));
+  E.x = lerp(E.x, 0.34 + 0.13 * i, k);
+  E.y = lerp(h, min(hip - 0.1, m.top + 0.13 + 0.09 * i), k);
+  E.z += 0.16 * smooth(0, 0.2, u) * (1 - smooth(0.2, 0.5, u)) - (0.12 + 0.12 * i) * k;
+  return;
+ }
+ // the right knee goes first, the left foot pushes off the wall and follows
+ const a = i ? smooth(0.32, 0.56, u) : smooth(0.56, 0.78, u),
+  b = smooth(0.8, 1, u),
+  // in front of the wall, never in it
+  w = min(0.02, 0.13 - m.edge) + (i ? 0.02 : 0),
+  up = m.top + 0.12;
+ E.x = E.x + sd * 0.05 * (1 - b);
+ E.y = lerp(lerp(h + (i ? 0.05 : 0.3) * smooth(0, 0.2, u), min(hip - 0.08, up), a), h, b);
+ E.z = lerp(lerp(max(w, E.z), i ? -0.22 : 0.2, a), E.z, b);
+ // still on this side of the edge: only above it may a foot be further than that
+ if (E.y < m.top + 0.08) E.z = max(E.z, min(0.45, 0.13 - m.edge));
+}
 const PEL = 0,
  CHE = 1,
  HEA = 2,
@@ -4071,7 +4096,12 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
      T.y = th + gr + 0.0;
      T.z = E.z - fl * 0.72;
     }
-    if (fly) {
+    if (a.mv) {
+     over(a.mv, i, E, py);
+     // the foot: its toes hang while the leg is up
+     const w_ = pp + 0.75 * sin(PI * a.mv.u);
+     T.set(E.x + out, E.y - sin(w_) * fr_, E.z - cos(w_) * fr_);
+    } else if (fly) {
      E.y += 0.12 + (i ? 0.16 : 0);
      T.y += 0.05 + (i ? 0.2 : 0);
      E.z += 0.1 * (i ? -1 : 1);

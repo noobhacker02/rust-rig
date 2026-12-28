@@ -54,12 +54,12 @@ Claude
 
 Codex: C1 warm-up, C4 sounds (fear on a couch is sound), C2 raiders as a team, C3 infected with senses
 
-- [ ] 1k. What the player found on 28 Dec, worst first (each one is ticked off here):
+- [ ] 1l. What the player found on 28 Dec, worst first (each one is ticked off here):
   - [x] a second fuel can hangs in the air when you carry something else
-  - [ ] in a climb or vault friends see you float: no hand on the edge
+  - [x] (hands, knees and boots go over the edge, `test/acts.cjs`) in a climb or vault friends see you float: no hand on the edge
   - [x] sliding happens 20 cm above the road
-  - [ ] helping somebody up without touching them, and just after it the gun lies across the face
-  - [ ] healing yourself cannot be seen, no hand, no bandage
+  - [x] helping somebody up without touching them, and just after it the gun lies across the face
+  - [x] (bandage, first aid box, tin and spoon, syringe) healing yourself cannot be seen, no hand, no bandage
   - [x] with the wrench in the hand a huge sleeve stands beside every menu
   - [x] standing raiders: the picture came from the test itself, but behind it was a real fault: between 26 and 42 m half of all raiders were never moved, statues without guns. Fixed, test `raiders.cjs`
   - [ ] snow lies inside the guard house, under a roof

@@ -920,7 +920,7 @@ export function heal(p, k) {
  if (p.hl) return;
  if (p.hp >= 100 && k !== 'antidote') return note(p, p.bite ? 'You need an antidote for the bite' : 'You are not hurt');
  if (!k || !bag[k]) return note(p, 'No bandages or food left');
- p.hl = {k, t: HEAL[k][1]};
+ p.hl = {k, t: HEAL[k][1], t0: HEAL[k][1]};
  S.noise(0.5, 1800, 0.18, 0, 'bandpass', 700);
 }
 export function stepHeal(p, d) {

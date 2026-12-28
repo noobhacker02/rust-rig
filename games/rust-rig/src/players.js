@@ -1006,7 +1006,9 @@ export function knock(p, vx, vy, vz, t = 1.3) {
   const w = TR.toWorld(v1.set(SEATS[p.seat].out[0], 1.1, SEATS[p.seat].out[1]), v1);
   p.x = w.x;
   p.z = w.z;
-  for (const q of p.body.p) q.add(v2.set(w.x - p.body.p[0].x, 0, w.z - p.body.p[0].z));
+  // measured once: the hip is the first to move
+  v2.set(w.x - p.body.p[0].x, 0, w.z - p.body.p[0].z);
+  for (const q of p.body.p) q.add(v2);
  }
  p.seat = -1;
  p.body.ragStart(vx, vy, vz);
@@ -1813,6 +1815,21 @@ function context(p) {
   }
  };
 }
+/** what of somebody on the ground is closest: chest, shoulders, hips. The hands go there */
+function nearBit(p, o) {
+ const b = o.body?.p;
+ if (!b) return null;
+ let m = 9,
+  at = b[1];
+ for (const i of [1, 3, 6, 0]) {
+  const d = hypot(b[i].x - p.x, b[i].z - p.z) + (i ? 0 : 0.35);
+  if (d < m) {
+   m = d;
+   at = b[i];
+  }
+ }
+ return at;
+}
 function jobs(p) {
  if (RA.deal && !p.carry) return {k: 'deal', t: 'Someone in the truck cab can answer the raiders', soft: 1};
  const o = P.find(q => q !== p && q.on && q.mode === 'down' && near2(p, q.x, q.z, 1.9));
@@ -1820,6 +1837,7 @@ function jobs(p) {
   return {
    k: 'rev',
    t: 'Hold {use}: help them up',
+   at: nearBit(p, o),
    h: T.revive,
    do() {
     o.mode = 'rag';
@@ -2972,6 +2990,7 @@ const JUMP = 5.5,
  mvA = new V.Vector3(),
  mvE = new V.Vector3(),
  mvB = new V.Vector3(),
+ upR = new V.Vector3(),
  pvl = new V.Vector3();
 /** stand on a vehicle: keep the place on it, so it carries you along */
 function ride(p, o) {
@@ -2991,6 +3010,7 @@ function leaveRide(p) {
  p.vy += max(0, p.rd.v.y);
  p.rd = null;
 }
+const burns = (x, z) => G.fires.some(f => hypot(f.x - x, f.z - z) < 0.6);
 function startMove(p, L, dx, dz) {
  const h = L.top - p.y,
   v = hypot(p.vx, p.vz),
@@ -3397,7 +3417,8 @@ function walk(p, q, d, hit) {
    ahead = -sy * mvx - cy * mvz;
   if (ahead > 0.75) {
    const L = ledge(p.x, p.y, p.z, mvx, mvz, (p.jb > 0 ? 1.15 : 0.5) + min(0.5, v0 * 0.065), p.gnd ? 2.25 : 1.95);
-   if (L && (p.jb > 0 || !p.gnd || !L.o || p.bk > 0.14)) {
+   // nobody puts a hand on a drum that burns
+   if (L && (p.jb > 0 || !p.gnd || !L.o || p.bk > 0.14) && !burns(p.x + mvx * L.d, p.z + mvz * L.d)) {
     startMove(p, L, mvx, mvz);
     return;
    }
@@ -4555,13 +4576,26 @@ export function posePlayer(p, n, d) {
     crouch: p.gr?.k === 'wiggle' ? 0.8 : clamp((1.64 - (p.eh || 1.64) - (p.dp || 0) + (p.gr ? 0 : p.H?.dip || 0)) / 0.62, 0, 1),
     fly: !p.gr && (!!mv || !p.gnd),
     lean: mv
-     ? 0.35 * sin(PI * mv.t)
+     ? mv.k === 'vault'
+       ? 0.75 * smooth(0, 0.3, mv.t) * (1 - smooth(0.6, 1, mv.t))
+       : // over the edge with the chest only when the hips are up
+         1.25 * smooth(0.3, 0.55, mv.t) * (1 - smooth(0.62, 0.92, mv.t))
      : p.gr
        ? p.gr.k === 'still'
          ? 0
          : -0.3 * (1 - (p.gr.v ?? 0.3)) + 0.2 * (p.gr.im || 0)
        : (p.H?.lean || 0) * 1.3 + (p.H?.dip || 0) * 0.5
    };
+  if (mv) {
+   // others see it as well: knees up over the edge, or both legs swung past it
+   mvE.copy(mv.e);
+   if (mv.o) mv.o.toWorld(mvE, mvE);
+   const mu = sin(PI * mv.t);
+   a.y = p.y - mu * (mv.k === 'vault' ? 0.78 : 0.22);
+   a.yaw = lerp(p.yaw, p.yaw + wrap(atan2(-mv.dx, -mv.dz) - p.yaw), smooth(0, 0.15, mv.t) * (1 - smooth(0.85, 1, mv.t)));
+   a.crouch = 0;
+   a.mv = {v: mv.k === 'vault', u: min(1, mv.t), top: mvE.y - a.y, edge: (mvE.x - p.x) * mv.dx + (mvE.z - p.z) * mv.dz};
+  }
   if (p.gr?.k === 'wiggle') {
    // down on the ground, propped up on both hands behind the back
    a.sit = true;
@@ -4592,6 +4626,12 @@ export function posePlayer(p, n, d) {
   if (busy === 2 || p.gr || p.up > 0 || (mv && mv.k === 'climb') || (p.carry && !p.carry.hook) || !aimArgs(p, a, p.pull)) {
    a.handL = hL;
    if (!p.scan || p.gr || p.carry || mv) a.handR = hR;
+   // on the way up from the ground the gun stays low at the hip, not in front of the face
+   if (p.up > 0 && !p.gr && !mv && !p.carry && a.handR)
+    a.handR = upR
+     .set(p.x, gy + 0.86 - 0.35 * (p.up / 0.7), p.z)
+     .addScaledVector(fw, 0.34)
+     .addScaledVector(rt, 0.27);
   }
   if (p.scan && !busy && !p.gr && !mv && !p.carry && !(p.up > 0)) {
    // the scanner in front of the chest, the elbow down
@@ -4602,7 +4642,7 @@ export function posePlayer(p, n, d) {
     .addScaledVector(aU, -0.4 + 0.12 * clamp(p.pitch, -0.5, 0.5));
    a.handL = hL;
   }
-  if (busy === 1) {
+  if (busy === 1 || (mv && mv.k === 'vault' && mv.t < 0.7)) {
    a.handL = hL;
    a.one = true;
   }
