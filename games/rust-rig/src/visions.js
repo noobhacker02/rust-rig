@@ -2,12 +2,12 @@
 // behind them, a front door that stands outside on its own. Nothing here can hurt anybody or be shot, and the others never see it.
 import {V, G, sin, cos, atan2, min, max, abs, hypot, PI, wrap, rnd, lerp, smooth} from './core.js';
 import {scene} from './stage.js';
-import {Kit, ground, near, los, inside} from './world.js';
+import {Kit, ground, near, los, inside, openSky, roadX} from './world.js';
+import {carNear} from './cars.js';
 import {M as MAT} from './mats.js';
 import {TR} from './truck.js';
 import {P, live} from './players.js';
 import {S} from './sound.js';
-import {rumble} from './input.js';
 import {mirrorLie} from './mirror.js';
 const noise = `float hh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}
 float nz(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y);}
@@ -147,28 +147,66 @@ const free = (p, x, z) => {
  });
  const g = ground(x, z);
  for (let i = 0; i < 6; i++) if (abs(ground(x + cos(i) * 0.9, z + sin(i) * 0.9) - g) > 0.22) ok = false;
- return ok && hypot(x - TR.p.x, z - TR.p.z) > 4.5 && !live().some(q => hypot(q.x - x, q.z - z) < 4);
+ // not down on the river bed, not inside anything that drives, and not on the road while the truck is about to come through
+ if (abs(g - ground(p.x, p.z)) > 1.1 || TR.near(x, z, 1.6) || carNear(x, z, 1.6)) return false;
+ if (abs(x - roadX(-z)) < 4.5 && abs(TR.spd) > 1) return false;
+ return ok && !live().some(q => hypot(q.x - x, q.z - z) < 4);
 };
-/** what p could be shown now */
+/** a direction where the whole second moon stands in free sky, or null. ways: turns to try, ups: heights to try */
+const RIM = [0, 1, 2, 3, 4].map(i => [sin(i * 1.2566) * 0.085, cos(i * 1.2566) * 0.085]);
+function freeSky(p, yaw, ways, ups, rolling) {
+ const c = p.cam.position,
+  open = (x, y, z, a, h) => openSky(x, y, z, -sin(a), h, -cos(a)) && RIM.filter(([u, w]) => openSky(x, y, z, -sin(a + u), h + w, -cos(a + u))).length > 2;
+ for (const w of ways)
+  for (const h of ups) {
+   const a = yaw + w;
+   if (!open(c.x, c.y, c.z, a, h)) continue;
+   // on the move it has to stay free along the road ahead
+   if (rolling && [40, 85, 130].filter(e => open(roadX(e - c.z), ground(roadX(e - c.z), c.z - e) + 2, c.z - e, a, h)).length < 1) continue;
+   return {x: -sin(a), z: -cos(a), y: h};
+  }
+ return null;
+}
+/** what p could be shown now. Not two big ones soon after each other, and not the same one twice */
 export function visions(p) {
- if (p.vis) return [];
- const a = [],
-  cab = p.mode === 'seat' && p.seat < 2;
- if (cab || (p.mode === 'foot' && !inside(p.x, p.z))) a.push('moon');
- if (cab) a.push('lamps', 'lamps');
- if (p.mode === 'foot' && !inside(p.x, p.z)) a.push('door', 'door');
- return a;
+ if (p.visT > G.t + 200) p.visT = 0;
+ if (p.vis || G.t < (p.visT || 0)) return [];
+ const cab = p.mode === 'seat' && p.seat < 2,
+  out = p.mode === 'foot' && !inside(p.x, p.z),
+  a = cab ? ['lamps', 'moon'] : out ? ['door', 'moon'] : p.mode === 'seat' || p.mode === 'car' ? ['moon'] : [];
+ const b = a.filter(k => k !== p.visK);
+ return a.length > 1 ? [...b, ...b] : a;
 }
 /** start one. False: no room for it here */
 export function startVision(p, k) {
+ const ok = begin(p, k);
+ // no room for this kind: next time the other one
+ p.visK = k;
+ if (ok) p.visT = G.t + TIME[k] + lerp(110, 45, min(1, p.bite || 0)) * (0.8 + rnd() * 0.5);
+ return ok;
+}
+function begin(p, k) {
  const o = V_[p.i],
   yaw = atan2(-p.cam.getWorldDirection(v).x, -v.z);
  if (k === 'moon') {
-  // over the land, a little to the side, never beside the real one (which stands ahead on the right)
-  const y = p.mode === 'seat' ? TR.yaw + 0.26 : yaw + 0.3 * (rnd() < 0.5 ? -1 : 1);
-  p.vis = {k, t: 0, x: -sin(y), z: -cos(y), y: p.mode === 'seat' ? 0.2 : 0.36};
-  if (p.mode === 'seat' && p.seat === 1) p.vis.x = -sin(TR.yaw - 0.1);
- } else if (k === 'lamps') p.vis = {k, t: 0, w: rnd() * 6};
+  // over the land, a little to the side, wherever the sky is free
+  const e = rnd() < 0.5 ? -1 : 1,
+   cab = p.mode === 'seat' && p.seat < 2,
+   car = p.mode === 'car' && p.car,
+   roll = abs(car ? car.spd : p.mode === 'seat' ? TR.spd : 0) > 3,
+   s =
+    cab || car
+     ? freeSky(
+        p,
+        car ? car.yaw : TR.yaw,
+        p.seat === 1 || p.cs === 1 ? [-0.1, 0.1, 0, -0.2, -0.3, 0.28] : [0.26, 0.16, 0.06, 0.38, -0.04, -0.12, -0.3],
+        [0.2, 0.27, 0.33],
+        roll
+       )
+     : freeSky(p, yaw, [0.3 * e, -0.3 * e, 0.12, 0.55 * e, -0.55 * e, 0.8 * e, -0.8 * e], [0.36, 0.5, 0.26, 0.64], roll);
+  if (!s) return false;
+  p.vis = {k, t: 0, ...s};
+ } else if (k === 'lamps') p.vis = {k, t: 0, w: rnd() * 6, dark: rnd() < 0.4 ? 5 + rnd() * 2 : 99};
  else {
   for (let i = 0; i < 24; i++) {
    // just outside the view, so that it was there when p turns round
@@ -213,7 +251,7 @@ export function stepVision(p, d) {
   o.moon.position.set(c.x + q.x * FAR, c.y + q.y * FAR, c.z + q.z * FAR);
   o.moon.lookAt(c);
   o.moon.scale.setScalar(78);
-  o.moon.visible = !inside(p.x, p.z) || cab;
+  o.moon.visible = p.mode !== 'foot' || !inside(p.x, p.z);
   if (!q.w && q.t > 6.9) {
    q.w = 1;
    S.whisper(0);
@@ -224,10 +262,14 @@ export function stepVision(p, d) {
  if (q.k === 'lamps') {
   // far, then very fast, then so close that the glass is white, and then nothing
   const u = smooth(0.5, 9.6, q.t);
-  mirrorLie(p.i, {d: lerp(80, 5, u ** 0.8), x: sin(q.t * 0.9 + q.w) * 1.1 * (1 - u) + 0.2, a: smooth(0, 1.2, q.t), out: q.t > 9.7});
+  mirrorLie(p.i, {d: lerp(80, 5, u ** 0.8), x: sin(q.t * 0.9 + q.w) * 1.1 * (1 - u) + 0.2, a: smooth(0, 1.2, q.t), out: q.t > min(9.7, q.dark)});
+  // sometimes they go out while still far behind, and nobody drives past
+  if (q.t > q.dark + 0.8) return endVision(p);
   return;
  }
  // the door: it opens when you look at it, somebody waves, and close by it shuts and was never there
+ // somebody drives through where it stands: it was never there
+ if (TR.near(q.x, q.z, 0.6) || carNear(q.x, q.z, 0.6)) return endVision(p);
  const e = hypot(q.x - p.x, q.z - p.z),
   y = atan2(-(q.x - p.x), -(q.z - p.z)),
   see = abs(wrap(p.wyaw - y)) < 0.62;
@@ -240,8 +282,6 @@ export function stepVision(p, d) {
    q.bang = q.t;
    S.metal(q.x, q.z, 0.3);
    S.thud(q.x, q.z, 1);
-   rumble(p, 160, 0.4);
-   p.lampF = 0.5;
    p.sc = max(p.sc || 0, 0.5);
   }
   if (q.bang && q.t > q.bang + 0.28) return endVision(p);

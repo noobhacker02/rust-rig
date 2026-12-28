@@ -28,6 +28,10 @@ L.run(async b => {
      }
     };
     step(5);
+    // a full can and an engine in the back, over the line with real driving steps
+    rig.TR.cargo.fill(null);
+    rig.TR.cargo[2] = {k: 'can', L: 17};
+    rig.TR.cargo[5] = {k: 'engine', e: 'v8'};
     rig.resetTruck(s, {keep: true});
     step(20);
     G.over = 1;
@@ -67,6 +71,8 @@ L.run(async b => {
     });
    // paint from before the checkpoint is kept, paint from after it is not
    const r = await p.evaluate(() => [rig.G.mode, rig.P.filter(p => p.on && p.mode !== 'dead').length, rig.TR.look.paint, Math.round(-rig.TR.p.z)]);
+   const back = await p.evaluate(() => [rig.TR.cargo[2]?.k === 'can' && Math.round(rig.TR.cargo[2].L), rig.TR.cargo[5]?.e]);
+   if (s > 345 && back.join() !== '17,v8') throw Error(name + ': what lay in the truck is gone after "Try again": ' + back);
    if (r[0] === 'end' || r[1] !== 2 || r[2] !== (s < 345 ? 0 : 2)) throw Error(name + ': ' + JSON.stringify(r));
    console.log(name, JSON.stringify(r));
   }

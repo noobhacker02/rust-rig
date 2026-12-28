@@ -29,7 +29,8 @@ import {
  roadHW,
  WIDE,
  near,
- tube as bent
+ tube as bent,
+ stand
 } from './world.js';
 let R = rng(77);
 /** something new in an old place: every box asks R for its shade, so R is lent a dice of its own meanwhile and nothing else on the road moves */
@@ -956,6 +957,9 @@ X.bulb.nc = true;
 // small old bulbs on a wire, and boards that catch the light of the place (readable at night, not glowing)
 X.warm = new V.MeshBasicMaterial({vertexColors: false, color: new V.Color(1.5, 0.78, 0.26)});
 X.warm.nc = true;
+/** somebody's window, far away: bright enough to come through the haze */
+X.home = new V.MeshBasicMaterial({color: new V.Color(3.2, 1.45, 0.42)});
+X.home.nc = true;
 /** the light in a carriage, seen through its windows */
 X.cabin = new V.MeshBasicMaterial({
  vertexColors: false,
@@ -1105,7 +1109,7 @@ export const meshes = (m, par) => {
  for (const [mt, b] of m) {
   if (!b.n) continue;
   const q = new V.Mesh(b.geo(mt.nc), mt);
-  q.castShadow = !mt.transparent && ![X.lit, X.bulb, X.warm, X.cabin, X.dusk, X.gloss, X.chrome, X.sign, X.slab, X.tile].includes(mt);
+  q.castShadow = !mt.transparent && ![X.lit, X.bulb, X.warm, X.home, X.cabin, X.dusk, X.gloss, X.chrome, X.sign, X.slab, X.tile].includes(mt);
   q.receiveShadow = true;
   q.matrixAutoUpdate = false;
   par.add(q);
@@ -1128,7 +1132,7 @@ farMat.customProgramCacheKey = () => 'far';
 function outline(c) {
  const P = [];
  for (const [mt, b] of c.m) {
-  if (mt.transparent || mt === X.bulb || mt === X.lit || mt === X.warm || mt === X.cabin || mt === X.dusk) continue;
+  if (mt.transparent || mt === X.bulb || mt === X.lit || mt === X.warm || mt === X.home || mt === X.cabin || mt === X.dusk) continue;
   const p = b.P,
    I = b.I;
   for (let i = 0; i < b.i; i += 3) {
@@ -1156,9 +1160,35 @@ function outline(c) {
  c.far.visible = false;
  root.add(c.far);
 }
+/** everything that stands higher than a man goes into the map of heights */
+function heights(c) {
+ const s = (c.s0 + c.s1) / 2,
+  low = ground(roadX(s), -s) + 3;
+ for (const [mt, b] of c.m) {
+  if (mt === X.pool) continue;
+  const p = b.P,
+   I = b.I;
+  for (let i = 0; i < b.i; i += 3) {
+   const a = I[i] * 3,
+    e = I[i + 1] * 3,
+    g = I[i + 2] * 3;
+   if (max(p[a + 1], p[e + 1], p[g + 1]) < low) continue;
+   const l = max(abs(p[e] - p[a]), abs(p[g] - p[a]), abs(p[g] - p[e]), abs(p[e + 2] - p[a + 2]), abs(p[g + 2] - p[a + 2]), abs(p[g + 2] - p[e + 2])),
+    n = Math.ceil(l / 3.5) || 1;
+   for (let u = 0; u <= n; u++)
+    for (let w = 0; w <= n - u; w++) {
+     const A = u / n,
+      B = w / n,
+      C = 1 - A - B;
+     stand(p[a] * C + p[e] * A + p[g] * B, p[a + 2] * C + p[e + 2] * A + p[g + 2] * B, p[a + 1] * C + p[e + 1] * A + p[g + 1] * B);
+    }
+  }
+ }
+}
 export function bake() {
  for (const c of CK.values()) {
   if (c.s1 > 1040 && c.s0 < 1720) outline(c);
+  heights(c);
   for (const q of meshes(c.m, c.g)) q.updateMatrix();
   for (const b of c.m.values()) b.P = b.N = b.U = b.T = b.G = b.I = null;
   c.m.clear();
@@ -6276,9 +6306,23 @@ function skyline(s, sd, w, h, col) {
  for (let i = 0; i < 3; i++)
   if (R() < 0.5) {
    const y = 4 + floor(R() * max(1, (h - 6) / 3.6)) * 3.6 + 1.8;
-   k.box(X.bulb, pk(['#6a4218', '#573814', '#34464e']), -w / 2 + ((floor(R() * n) + 0.5) * w) / n, y, -0.33, w / n - 0.9, 1.7, 0.05);
+   k.box(X.home, pk(['#6a4218', '#573814', '#34464e']), -w / 2 + ((floor(R() * n) + 0.5) * w) / n, y, -0.33, w / n - 0.9, 1.7, 0.05);
   }
  for (let i = 0; i < 4; i++) k.box(X.metal, '#6a6d6c', u(-0.4, 0.4) * w, h + 0.5, -u(2, d - 2), u(1, 2), 1, u(0.8, 1.6));
+ // somebody still lives here and there: a few warm windows, never whole floors, half of them behind boards.
+ for (let q = 2 + floor(R() * 3); q--;) {
+  const f = 1 + floor(R() * max(1, floor((h - 8) / 3.6))),
+   y = 4 + f * 3.6 + 1.8,
+   b = w / n,
+   m = 1 + (R() < 0.35),
+   x = -w / 2 + (floor(R() * (n - m)) + 0.5) * b;
+  for (let a = 0; a < m; a++) {
+   k.box(X.home, '#ffffff', x + a * b, y, -0.33, b - 0.85, 1.9, 0.05);
+   k.box(X.conc, '#24221e', x + a * b, y, -0.3, 0.09, 1.9, 0.05);
+   k.box(X.conc, '#24221e', x + a * b, y + 0.25, -0.3, b - 0.85, 0.08, 0.05);
+   if (R() < 0.5) for (const g of [-0.5, 0.35]) k.box(X.wood, '#3a2f24', x + a * b, y + g, -0.24, b - 0.5, 0.34, 0.05, 0, 0, u(-0.12, 0.12));
+  }
+ }
  R = r0;
 }
 function city() {

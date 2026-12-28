@@ -1681,9 +1681,15 @@ export function carKit(t) {
   armor: mk(k => {
    const H = HINGE[t],
     cut = H ? [a, ...(H[0] > a + 0.2 ? [H[0]] : []), ...(H[1] < b - 0.2 ? [H[1]] : []), b] : [a, (a + b) / 2, b],
+    // an open doorway stays open, and so does the place where its door stands
+    O = SPEC[t]?.gap;
+   if (O) cut.splice(cut.indexOf(b), 0, ...[O[0] - 0.02, O[1] + 1.07].filter(z => z > a + 0.1 && z < b - 0.1));
+   cut.sort((u, w) => u - w);
+   const shut = i => !O || (cut[i] + cut[i + 1]) / 2 < O[0] || (cut[i] + cut[i + 1]) / 2 > O[1] + 1.05,
     n = cut.length - 1;
    k.mirror(() => {
     for (let i = 0; i < n; i++) {
+     if (!shut(i)) continue;
      const p = cut[i] + 0.02,
       q = cut[i + 1] - 0.02,
       h = y1 - (i % 2) * 0.05,
@@ -1694,7 +1700,7 @@ export function carKit(t) {
      for (const y of [y0 + 0.06, h - 0.06]) k.rivets([x + 0.03, y, p + 0.06], [x + 0.03, y, q - 0.06], 4, [1, 0, 0], 0.013);
     }
     k.use(ST.iron);
-    for (let i = 0; i < n; i++) k.bx(x + 0.03, (y0 + y1) / 2, (cut[i] + cut[i + 1]) / 2, 0.03, 0.05, cut[i + 1] - cut[i] - 0.02, 0.01);
+    for (let i = 0; i < n; i++) if (shut(i)) k.bx(x + 0.03, (y0 + y1) / 2, (cut[i] + cut[i + 1]) / 2, 0.03, 0.05, cut[i + 1] - cut[i] - 0.02, 0.01);
     k.use(ST.frame);
     for (const z of [a + 0.12, b - 0.12]) k.bx(x - 0.06, y0 + 0.1, z, 0.14, 0.05, 0.05, 0.006);
    });

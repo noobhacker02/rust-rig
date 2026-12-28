@@ -2591,15 +2591,12 @@ function stepCarSeat(p, q, d, hit) {
   }
   if (q.horn && c.up?.pipes) G.blow?.(p);
   if (c.fuel <= 0) p.ms = 'No petrol in the tank';
-  else if (abs(c.spd) < 1) p.ms = '{use}: get out' + (c.up?.pipes ? ', {horn}: hold for fire from the sides' : '');
+  else if (abs(c.spd) < 1) p.ms = '{use}: get out' + (c.up?.pipes ? ', {horn}: side fire' : '');
  } else gunHands(p, q, hit);
  if (c.dr && p.cs < 2) {
   const D = c.dr;
   if (abs(c.spd) < 1 && c.fuel > 0 && D.parts.doorL + D.parts.doorR > 0)
-   p.ms =
-    '{use}: get out, {scan}: ' +
-    (D.lock.some(l => l) ? 'unlock the doors' : 'lock the doors') +
-    (!p.cs && c.up?.pipes ? ', {horn}: hold for fire from the sides' : '');
+   p.ms = '{use}: get out, {scan}: ' + (D.lock.some(l => l) ? 'unlock the doors' : 'lock the doors') + (!p.cs && c.up?.pipes ? ', {horn}: side fire' : '');
   if (hit('scan')) {
    const l = !D.lock.some(l => l);
    for (const i of [0, 1]) D.lock[i] = l && D.parts[i ? 'doorR' : 'doorL'] > 0 && D.doorA[i] < 0.05;
@@ -3033,7 +3030,7 @@ export function stepPlayer(p, d, act) {
     (s < 2 ? ', {scan}: ' + (TR.lock[0] && TR.lock[1] ? 'unlock' : 'lock the doors') : '') +
     (s === 0 && TR.up?.fire ? ', {crouch}: drop fire behind' : '') +
     (s === 0 && TR.up?.boost ? ', {run}: boost' : '') +
-    (s < 2 && TR.up?.pipes ? ', {horn}: hold for fire from the sides' : '');
+    (s < 2 && TR.up?.pipes ? ', {horn}: side fire' : '');
   const dn = s ? 'doorR' : 'doorL',
    ajar_ = s < 2 && TR.parts[dn] > 0 && TR.doorA[s] > 0.12 && TR.door[s] !== 0,
    leap = s < 2 && abs(TR.spd) >= 4.5 && ((p.opT || 0) > G.t || TR.parts[dn] <= 0);

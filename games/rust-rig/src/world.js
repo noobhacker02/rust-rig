@@ -213,6 +213,31 @@ export function surf(x, z) {
 const BK = new Map();
 let stamp = 0;
 const cell = z => floor(z / 12);
+// ---- how high things stand, in squares of 4 m: answers whether a piece of sky is free, without asking every triangle ----
+const HX = 110,
+ HZ = 620,
+ TOP = new Float32Array(HX * HZ).fill(-99);
+export function stand(x, z, y) {
+ const i = floor(x / 4) + HX / 2,
+  j = floor(z / 4) + 460;
+ if (i < 0 || j < 0 || i >= HX || j >= HZ) return;
+ const k = j * HX + i;
+ if (y > TOP[k]) TOP[k] = y;
+}
+/** can the sky be seen from x, y, z in the direction dx, dy, dz */
+export function openSky(x, y, z, dx, dy, dz) {
+ const h = hypot(dx, dz) || 1e-6;
+ for (let t = 5; t < 280; t += t < 60 ? 2.5 : 4) {
+  const px = x + (dx / h) * t,
+   pz = z + (dz / h) * t,
+   i = floor(px / 4) + HX / 2,
+   j = floor(pz / 4) + 460,
+   e = y + (dy / h) * t;
+  if (e > y + 75) return true;
+  if ((i >= 0 && j >= 0 && i < HX && j < HZ && TOP[j * HX + i] > e) || ground(px, pz) > e) return false;
+ }
+ return true;
+}
 function reg(c, z0, z1) {
  for (let k = cell(z0); k <= cell(z1); k++) {
   let a = BK.get(k);
@@ -717,6 +742,16 @@ function inst(geo, mat, list, cast = true, far = 999, near = 0, len = 50) {
   (by.get(k) || by.set(k, []).get(k)).push(o);
  }
  const D = new V.Object3D();
+ geo.computeBoundingBox();
+ const bb = geo.boundingBox,
+  wide = max(bb.max.x, -bb.min.x, bb.max.z, -bb.min.z) * 0.6;
+ for (const o of list) {
+  const h = bb.max.y * o.k * (o.ky || 1);
+  if (h < 3) continue;
+  const r = wide * o.k * (o.kx || 1),
+   y = ground(o.x, -o.s) + h * 0.92;
+  for (let x = -r; x <= r; x += max(1, min(4, r))) for (let z = -r; z <= r; z += max(1, min(4, r))) stand(o.x + x, z - o.s, y);
+ }
  for (const a of by.values()) {
   const m = new V.InstancedMesh(geo, mat, a.length);
   a.forEach((o, i) => {

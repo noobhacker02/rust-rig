@@ -95,7 +95,7 @@ import {torchGlare, hz, RA, stepRaiders, poolRaiders, clearRaiders, spawnRaider,
 import * as World from './world.js';
 import {ledge, support, addLoose} from './objects.js';
 import {scare} from './lies.js';
-import {startVision, visible as visionOf} from './visions.js';
+import {startVision, visions, visible as visionOf} from './visions.js';
 import {dropIn, noRoom} from './join.js';
 import {stepBack} from './back.js';
 import {startYard, endYard, stepYard, goal} from './yard.js';
@@ -1824,6 +1824,7 @@ if (location.hash.startsWith('#debug')) {
   heal,
   scare,
   startVision,
+  visions,
   programs: () => ren.info.programs.length,
   info: () => ren.info,
   visionOf,

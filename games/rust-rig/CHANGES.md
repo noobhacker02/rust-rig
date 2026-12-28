@@ -12,6 +12,12 @@ Newest on top, in plain words. Pictures are in `pictures/`.
 
 ![Before (top) and now](pictures/2026-12-28-van.jpg)
 
+**"Try again" gives you back what you had.** The end screen promised that you start again with what lay in the back of the truck. It was saved, but thrown away in the same moment. Cans and engines are back now, and a new test guards it. It also means every trip starts with the two cans that were always meant to be there.
+
+**Better lies.** A helper tried to break the bigger lies and found real faults. The door no longer stands down on the river bed, inside a truck or inside a car. The second moon only rises where the sky is free, so you see all of it. Never the same big lie twice in a row, and more time between them. The people in the back of the truck and in cars can see the moon too.
+
+**The city has a few lights on.** Some windows in the tall houses are lit, some of them boarded up.
+
 **The infected wear real clothes.** Their shirts looked painted on: you could see every rib through the cloth, and the torn strips at the hem were lit from the wrong side, so they glowed. Now a shirt hangs from the chest, folds, and stands off the skin where it is torn. Their shoulders slope like those of a thin person instead of sticking up.
 
 ![The clothes of the infected](pictures/2026-12-28-clothes.jpg)

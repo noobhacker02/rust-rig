@@ -4,7 +4,7 @@ import {V, G, hypot, abs} from './core.js';
 import {TR, setGhost, parkRig, resetTruck, PNT} from './truck.js';
 import {CARS, addCar, fitGun} from './cars.js';
 import {P, live, enterCar} from './players.js';
-import {slotsFor, cargo} from './cargo.js';
+import {slotsFor, cargo, places} from './cargo.js';
 import {save, keptRide} from './gear.js';
 const NAME = {
  buggy: 'the buggy',
@@ -81,15 +81,19 @@ export function stepRide(d) {
 }
 /** at a new start: put the party back in the car they had */
 export function startRide(k) {
+ // what lies in the back was just read from the save. Changing the ride empties it, so it goes back in afterwards
+ const had = cargo.slice(),
+  load = () => had.forEach((o, i) => i < places() && (cargo[i] = o));
  setRide(null);
  const r = k > 0 ? keptRide() : null;
- if (!r) return;
+ if (!r) return load();
  const c = addCar(r.t, TR.p.x, TR.p.z, TR.yaw, {gang: r.g, fuel: Math.max(r.f || 0, 30)});
- if (!c) return;
+ if (!c) return load();
  for (const u in r.u || {}) if (r.u[u]) c.fit(u);
  if (r.l?.paint) c.paint(r.l.paint, PNT[r.l.paint]);
  if (r.m) fitGun(c, r.m);
  setRide(c);
+ load();
  c.on = true;
  let i = 0;
  for (const p of P)

@@ -31,13 +31,17 @@ L.run(async b => {
    calm = 0,
    left = 0;
   for (const seat of [false, true]) {
+   // in the seats: out in the desert, where the sky is open
+   if (seat) rig.resetTruck(-200, {keep: true});
    place(seat);
-   for (let f = 0; f < 60 * 100; f++) {
+   for (let f = 0; f < 60 * (seat ? 100 : 170); f++) {
     // every 20 s nothing real at all for 9 s, so that only lies are left
     for (const m of M) if (m.s === 'hunt' || m.s === 'idle' || (f % 1200 < 540 && m.s !== 'dead' && !P[0].gr && !P[1].gr)) m.s = 'off';
     P[0].bite = 0.7;
     P[1].bite = 0;
     if (f % 200 === 0) P[0].calm = P[1].calm = 0;
+    // no waiting between the big ones here, so that every kind turns up in the time there is
+    if (f % 1200 === 0) P[0].visT = 0;
     if (!seat) P[1].yaw = P[0].yaw += 0.02;
     else P[1].yaw = P[0].yaw;
     // raiders are real and shoot, their bullets would be mistaken for lies. New ones turn up on the way
@@ -111,9 +115,65 @@ L.run(async b => {
    G.endLies(P[0]);
    big[k] = [ok && on, rig.programs() - n, !P[0].vis && !rig.visionOf(0).length].join();
   }
-  return {big, left, seen, hurt, why: why?.slice(0, 6), meter, calm: calm / 60};
+  // the door: where the player can walk to, never in something that drives. The moon: only in free sky
+  const spot = {n: 0, low: 0, car: 0, moon: 0, blind: 0};
+  for (const [a, b] of [
+   [1578, 1642],
+   [-300, 300],
+   [700, 1000]
+  ])
+   for (let i = 0; i < 30; i++) {
+    const s = a + ((b - a) * i) / 30,
+     q = P[0];
+    if (i % 5 === 0) rig.resetTruck(s + 6, {keep: true});
+    TR.spd = 0;
+    G.endVision(q);
+    q.mode = 'foot';
+    q.seat = -1;
+    q.x = rig.World.roadX(s) + (i % 3) * 2 - 2;
+    q.z = -s;
+    q.wyaw = i;
+    q.cam.position.set(q.x, rig.World.ground(q.x, q.z) + 1.65, q.z);
+    q.cam.rotation.set(0, i, 0, 'YXZ');
+    q.cam.updateMatrixWorld(true);
+    if (rig.startVision(q, 'door')) {
+     spot.n++;
+     if (Math.abs(rig.World.ground(q.vis.x, q.vis.z) - rig.World.ground(q.x, q.z)) > 1.2) spot.low++;
+     if (TR.near(q.vis.x, q.vis.z, 0.7) || rig.CARS.some(c => Math.hypot(c.p.x - q.vis.x, c.p.z - q.vis.z) < 1.5)) spot.car++;
+    }
+    G.endVision(q);
+    if (rig.startVision(q, 'moon')) {
+     spot.moon++;
+     const c = q.cam.position;
+     if (!rig.World.openSky(c.x, c.y, c.z, q.vis.x, q.vis.y, q.vis.z)) spot.blind++;
+    }
+    G.endVision(q);
+   }
+  // inside a street with walls on both sides the map of heights has to say no
+  spot.wall = rig.World.openSky(rig.World.roadX(1200), rig.World.ground(rig.World.roadX(1200), -1200) + 1.7, -1200, 1, 0.2, 0);
+  // ten minutes with a strong bite: how many big ones, and does one kind follow itself
+  const list = [];
+  P[0].mode = 'foot';
+  P[0].visT = 0;
+  P[0].visK = null;
+  const t0 = G.t;
+  for (let t = 0; t < 600; t += 3) {
+   G.t = t0 + t;
+   P[0].bite = 0.9;
+   const c = rig.visions(P[0]);
+   if (c.length && rig.startVision(P[0], c[0])) list.push(P[0].vis.k);
+   if (P[0].vis && t > 0) G.endVision(P[0]);
+  }
+  G.t = t0;
+  spot.many = list.length;
+  spot.twice = list.filter((k, i) => k === list[i - 1]).length;
+  return {spot, big, left, seen, hurt, why: why?.slice(0, 6), meter, calm: calm / 60};
  });
  console.log(JSON.stringify(r));
+ if (r.spot.n < 60 || r.spot.moon < 25) L.fail('hardly any door or moon finds a place: ' + JSON.stringify(r.spot));
+ if (r.spot.low || r.spot.car || r.spot.blind || r.spot.wall)
+  L.fail('a door out of reach or inside a car, or a moon behind something: ' + JSON.stringify(r.spot));
+ if (r.spot.many > 12 || r.spot.many < 4) L.fail('big lies in ten minutes: ' + r.spot.many);
  for (const k in r.big) if (r.big[k] !== 'true,0,true') L.fail(k + ' (starts, things built in the middle of the drive, gone when cured): ' + r.big[k]);
  if (r.left) L.fail('something stays after a lie: ' + r.left);
  for (const k of ['wr', 'wf', 'beh', 'pg', 'moon', 'lamps', 'door']) if (!r.seen.bitten[k]) L.fail('never seen by the bitten player: ' + k);

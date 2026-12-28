@@ -43,6 +43,7 @@ export function slotsFor(c) {
 }
 /** three more places on the rack behind the tailgate, once it is built */
 const room = () => (TR.ghost ? nSlot : TR.up?.rack ? 11 : 8);
+export const places = room;
 export const cargo = (TR.cargo = Array(11).fill(null));
 const HOLD = {truck: true},
  v = new V.Vector3(),
