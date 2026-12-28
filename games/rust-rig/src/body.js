@@ -5334,6 +5334,8 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
   kind: man ? 'raider' : kind,
   mesh,
   pack,
+  /** where something hangs that is fixed to a bone: its place is given as on a body that stands upright at 0, 0 */
+  hang: (i, m) => m.multiplyMatrices(B[i], R.inv[i]),
   p,
   gun,
   far,

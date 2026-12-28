@@ -41,7 +41,7 @@ const cl = (a, b, o = {}) => surface(a, b, {photo: 'leather', keep: 0, n1: 2, h:
  PACKD = cl('#3a3830', '#46433a'),
  ROLL = cl('#6b5a42', '#7d6b50'),
  WOOL = [cl('#6e2018', '#842c20'), cl('#28404c', '#34505e'), cl('#7d5a12', '#97701c'), cl('#2c5230', '#3b6a3e')];
-const LTH = cl('#33241a', '#443021', {n1: 3, h: 0.03, r: 2.4, rough: 0.68, bump: 0.25, grime: 0.4});
+export const LTH = cl('#33241a', '#443021', {n1: 3, h: 0.03, r: 2.4, rough: 0.68, bump: 0.25, grime: 0.4});
 /** a closed shell: f(phi,t) gives a point on the outside, t from the crown (0) to the edge (1), phi 0 at the front */
 function shell(f, nu, nv, th, c = [0, 2, -1]) {
  const P = [],

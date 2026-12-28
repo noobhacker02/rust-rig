@@ -145,7 +145,7 @@ Codex: C8 the deck of lies
   2. Guns: every gun against the nine lines (proportions, parts, round edges, screws, materials, shine, wear, a name engraved, it opens). What fails is made again. **Done 28 Dec for the material (nr 6 and 7: `GMAT` in `guns.js`, only guns).** Left: the big smooth blocks you see in your own hand (pistol from behind, shotgun, rifle cover) need seams, small steps and screws there
   3. Driving: skid marks (were there), smoke from the tyres (**done 28 Dec, `tyreSmoke`**), clouds with depth, motion blur with a switch
   4. The five named Godot projects and what can be found of the others: read, write down in `REFERENCES.md` what we can learn, with licences
-- [ ] 4f. (the owner, 28 Dec, right after 4e 0a) **Bag, inventory, several guns, more guns, better AI. One by one**, each through the whole loop:
+- [ ] 4f. (the owner, 28 Dec, right after 4e 0a) **Bag, inventory, several guns, more guns, better AI. One by one**, each through the whole loop. **The plan for 2 to 4 is in `PLAN_BAG.md`, reviewed by the critic.** Done 28 Dec: guns and tools seen on the body (`racks.js`):
   1. Look first at what is there: what a player can carry today, how guns are swapped, what the truck holds, how the trader and the work bench use it
   2. The bag: worn on the back, seen by the others, a few places in it. Bigger bags can be found
   3. The inventory page: per player in their own part of the screen, controller first, the game goes on meanwhile (no pause in co-op). Move, use, drop, give, put in the truck

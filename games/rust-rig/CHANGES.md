@@ -8,6 +8,10 @@ Newest on top, in plain words. Pictures are in `pictures/`.
 
 ![Before and now, twice in each row](pictures/2026-12-28-hands.jpg)
 
+**You see what your friends carry.** Guns you do not hold used to vanish. Now long guns hang beside the rucksack, short ones sit on the thigh, the tool is strapped across the bag, and the scout carries them flat on the back. They move with you when you run or crouch, and leather straps hold them.
+
+![Everything somebody has](pictures/2026-12-28-carried.jpg)
+
 **A hand on the door, and an arm that throws.** Doors of houses used to open by themselves. Now you step up to the door, your left hand takes the handle, the gun goes up out of the way, and only then does the door move. The hand goes along until the door is out of reach. A can is thrown by the arm: it swings up, lets go in front, and the open hand follows. Friends see the same. There were also two left hands for a moment after every reach: now there is one, and it goes back to the gun.
 
 ![Doors (top) and throwing](pictures/2026-12-28-doors-throw.jpg)

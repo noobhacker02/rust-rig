@@ -45,6 +45,7 @@ import {smash} from './breaks.js';
 import {yardHere} from './yard.js';
 import {boardStart, boardPose} from './board.js';
 import {hold, FIST, HALF} from './fingers.js';
+import {stepRacks} from './racks.js';
 import {startBlow, stepBlow, blowOff, blowPose, kickPose, track, met, lay, bend, GRIP2} from './blow.js';
 import {
  lendHands,
@@ -5026,6 +5027,7 @@ function pose_(p, n, d) {
    (p.mz ??= {})[gid] = u.muzzle?.z ?? -0.5;
   }
  }
+ stepRacks(p, armed && gid);
  if (armed) {
   if (b.gun.on) {
    p.wgun.position.copy(b.gun.p);

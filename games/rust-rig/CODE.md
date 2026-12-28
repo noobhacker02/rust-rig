@@ -43,6 +43,7 @@
 | `photos.js` | Photos of the best moments for the end screen |
 | `hands.js` | What hands do: reach, close, lift, and a movement and a tool for every repair. Only looks, the rules are in `players.js` and `gear.js` |
 | `board.js` | How climbing into the truck and out of it looks |
+| `racks.js` | Guns and tools somebody has but does not hold: where they hang on the body, and the straps |
 | `leaves.js` | Doors of houses: hinges, pushing, kicking, slamming. `doors.js` does the same for the truck and the cars |
 | `inside.js` | What the front passenger can repair without getting out |
 | `back.js` | Whoever died waits at the next place where the friends stop |
