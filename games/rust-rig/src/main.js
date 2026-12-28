@@ -96,7 +96,7 @@ import {
  relK
 } from './gear.js';
 import {CARS, stepCars, drawCars, resetCars, addCar, warmCars, fitGun} from './cars.js';
-import {torchGlare, hz, RA, stepRaiders, poolRaiders, clearRaiders, spawnRaider, raidCars, stageRaiders, hurtRaider, boardTruck} from './raiders.js';
+import {torchGlare, hz, RA, CALLS, stepRaiders, poolRaiders, clearRaiders, spawnRaider, raidCars, stageRaiders, hurtRaider, boardTruck} from './raiders.js';
 import * as World from './world.js';
 import {stepWeeds, stepCactus, resetDesert, DESERT} from './desert.js';
 import {ledge, support, addLoose} from './objects.js';
@@ -1890,6 +1890,7 @@ if (location.hash.startsWith('#debug')) {
   addLoose,
   spawnRaider,
   clearRaiders,
+  CALLS,
   clearM,
   raidCars,
   hurtRaider,

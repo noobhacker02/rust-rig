@@ -690,15 +690,13 @@ export const S = {
   S.clk(900, 1, 0.35);
  },
  // a person yelling: a rough buzz pushed through two mouth shapes
- shout(x, z) {
+ // kind: what is shouted has its own tune, so that you can tell with your back to it
+ shout(x, z, kind) {
   if (!ready()) return;
   const {v, p, top, wait} = S.far(x, z),
    base = 125 + rnd() * 75;
   SEND = 0.35;
-  for (const [t0, dur, up, f1, f2] of [
-   [0, 0.2, 1.3, 640, 1150],
-   [0.25, 0.42, 0.78, 760, 1350]
-  ]) {
+  for (const [t0, dur, up, f1, f2] of WORDS[kind] || WORDS.see) {
    const t = ac.currentTime + wait + t0,
     o = ac.createOscillator(),
     g = S.node(0, p),
@@ -820,6 +818,32 @@ const GUN = {
    [900, 0.12, 0.3],
    [1500, 0.3, 0.2]
   ]
+ ]
+};
+// the syllables of a shout: [when, how long, up or down, first and second mouth shape]
+const WORDS = {
+ see: [
+  [0, 0.2, 1.3, 640, 1150],
+  [0.25, 0.42, 0.78, 760, 1350]
+ ],
+ // three short ones on one height
+ reload: [
+  [0, 0.12, 1.05, 480, 1500],
+  [0.17, 0.12, 1.05, 520, 950],
+  [0.34, 0.24, 1.0, 400, 1900]
+ ],
+ // one long one that falls
+ down: [[0, 0.8, 0.52, 720, 1050]],
+ // low, then high
+ round: [
+  [0, 0.2, 0.9, 450, 850],
+  [0.26, 0.5, 1.5, 420, 900]
+ ],
+ // a question
+ lost: [
+  [0, 0.13, 0.95, 560, 1200],
+  [0.18, 0.13, 0.95, 640, 1000],
+  [0.38, 0.4, 1.7, 500, 1400]
  ]
 };
 // one round after the other: [pitch, when in its turn, loudness], and seconds for each
@@ -1011,6 +1035,8 @@ const cues = {
  rear: 'Breath and cloth behind you'
 };
 for (const [id, name] of Object.entries(cues)) sample(id, name, () => S[id]());
+for (const [k, n] of Object.entries({reload: 'reloading', down: 'one is down', round: 'going round', lost: 'lost you'}))
+ sample('shout-' + k, 'Raider shout, ' + n, () => S.shout(undefined, undefined, k));
 sample('stray-alert', 'Stray alarm', () => S.stray(undefined, undefined, 1));
 sample('stray-snap', 'Stray bite', () => S.stray(undefined, undefined, 2));
 sample('whisper', 'Whisper', () => S.whisper(0));

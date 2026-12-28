@@ -10,17 +10,24 @@ The owner, 28 Dec: "make AI more realistic", one by one. This is the list first.
 1. **They shout things that are not true.** "Reload! Cover me!" comes at random. Nobody reacts to it
 2. **Everybody knows only what they see themselves**, but when a fight starts all of a camp know where the truck is, also those who saw nothing
 3. **Ammunition never ends**
-4. **Jobs are given once.** If the one who keeps shooting dies, nobody takes over
+4. **Jobs are given late.** If the one who keeps shooting dies, it takes 7 to 11 seconds until somebody takes over
 5. **Nobody cares about a friend who falls.** Courage only depends on the own wounds
 6. **A thrown bomb or a can on fire next to them does not move them.** To check first: what they do with a truck coming at them
 7. **Infected find you by eye and ear only**: no smell, blood does nothing, a dead body does not interest them
 8. **Infected lose you in two seconds round a corner**, or walk straight to the place where you were, all to the same point
 
+Step 3 has to change what is there (fewer than three left lowers courage, a camp breaks when one is left), not add a second system. The critic would do 5 and 6 before 4: helping the wounded is the most work and is noticed least.
+
 ## The steps, in this order
-- [ ] 1. **They talk, and it is true** (points 1, 2, 4). One list of calls, each belongs to something that happens: "Contact!", "Reloading!", "He's down!", "Going round!", "Lost them!", "Grenade!", "Last one!". A call is a sound: friends within 25 m who are not deaf from a bang get what it says. Who sees you tells where you are; the others know that place, not your place now. While one reloads, the next shoots more. When a job is free, the nearest takes it. **For players: what they shout tells you what they will do**, so listening pays
-  - Test: one raider sees a player, two behind a wall do not: they know the place only after the call, and when the player moves on they go to the old place. No call without its cause in 60 seconds of fighting. After the one who keeps shooting dies, somebody else has the job within 3 seconds
-- [ ] 2. **They look after their skin** (6). Out of the way of a bomb, fire and a truck, away from it and behind something if they can. Not at once: 0.35 to 0.7 seconds, the brave ones later. Those who are not quick enough are hit
-  - Test: a bomb at 2 m: at least 7 of 10 are more than 4 m away when it goes off, nobody inside a wall. Bombs still hit when thrown late
+- [x] 1. (built 28 Dec after the critic's review, `test/camp.cjs`; the review of the build by somebody else is still to do) **They talk, and it is true** (points 1, 2, 4). `call()` in `raiders.js`: Contact, Reloading, He's down, Going round, Where did they go. Each has its own sound, reaches 25 m, and does something to those who hear it. Camps that talk, wait or have been paid do not react, nor does anybody in a car, on the truck, creeping or giving up. The words on the screen come at most once in four seconds, the sound does the work. Also fixed: raiders back on their post did nothing in a fight that was still going on, and a camp no longer knows where the truck is unless somebody talked to it
+  - Left for later: "Last one!" goes with step 3, "Grenade!" with step 2 (a shout without a movement is a lie again)
+- [ ] 2. **They look after their skin** (6). Out of the way of a bomb, fire and a truck. What the critic found:
+  - Nobody avoids anything today, and raiders do not hear the ticking or the bang (`gear.js` calls only the infected's `noise`)
+  - A pipe bomb kills a normal raider up to 4.8 m, walls do not stop it: run straight away. The fuse is always 2.6 s from the throw
+  - Ordinary fire does not hurt raiders yet. First let it (16 every half second, like burning oil), then let them avoid it
+  - A separate short movement (`r.dodge`) that does not touch `r.s` and never starts a fight, else a truck that leaves after a deal breaks the deal. Not for a truck under 4 m/s, not while reloading, pulling somebody out or knocked down
+  - Ramming stays fun: they react only when the truck is less than 1.2 s away
+  - Test, ten times each: bomb at 2 m with 1.6 s left, at least 7 of 10 more than 4.8 m away and alive; with 0.8 s left, at least 8 of 10 hit; truck at 12 m/s through a group, 4 to 6 of 10 hit; at 6 m/s at most 3
 - [ ] 3. **Ammunition and courage** (3, 5). Three to five magazines each, then: take a gun that lies near, go in with a knife, or leave. Friends who fall lower the courage of those who see it, the boss who falls most of all; more of them raise it. Running away is falling back to the camp first, only then away. What is left in the gun is what you find on it
   - Test: a raider that fires all the time stops after its magazines; four in a camp, three die in sight of the last: gives up or runs in most cases, and hardly ever when they are eight
 - [ ] 4. **They help each other** (5). One who is hurt badly but not dead sits and holds the wound; a friend pulls them behind cover if nobody shoots at them, and stands them up again after some seconds. You can use that or let them go

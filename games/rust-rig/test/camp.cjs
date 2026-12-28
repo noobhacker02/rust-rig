@@ -1,0 +1,194 @@
+// Raiders in a camp: the deal is kept, a refusal is answered, who comes back is shot at, and what they shout is true.
+//   node test/camp.cjs
+const L = require('./lib.cjs');
+L.run(async b => {
+ L.build();
+ const p = await L.page(b, 160, 100, 5);
+ const r = await p.evaluate(() => {
+  const {P, G, M, TR, RA} = rig,
+   bad = [],
+   out = {};
+  rig.OPT.intro = 0;
+  rig.join(['p0', 'p1']);
+  rig.start(0);
+  let cs = null,
+   shots = 0;
+  const step = (n, f) => {
+   for (let i = 0; i < n; i++) {
+    G.spawnT = G.raidT = 9999;
+    G.hunt && (G.hunt.t = 9999);
+    for (const m of M) m.s = 'off';
+    f?.(i);
+    const m0 = RA.map(r => r.mag);
+    rig.tick(
+     1 / 60,
+     P.map(() => rig.none())
+    );
+    RA.forEach((r, j) => r.mag < m0[j] && shots++);
+   }
+  };
+  const seat = () => P.forEach((q, i) => Object.assign(q, {mode: 'seat', seat: i, hp: 100, safe: 9, carry: null, menu: null}));
+  const foot =
+   (x, z, k = 0) =>
+   () => {
+    P.forEach((q, i) =>
+     Object.assign(q, {mode: 'foot', seat: -1, car: null, x: i ? x + k : x, z, y: rig.ground(x, z), hp: 100, safe: 9, vx: 0, vz: 0, menu: null, carry: null})
+    );
+   };
+  const blocks = () => {
+   rig.start(0);
+   return RA.camps.filter(c => c.camp.kind === 'block');
+  };
+  // ---- a deal is a deal
+  for (const answer of ['pay', 'refuse']) {
+   cs = blocks()[0];
+   rig.resetTruck(cs.camp.s - 17, {keep: true});
+   TR.fuel = 60;
+   seat();
+   shots = 0;
+   let t = 0;
+   while (!RA.deal && t++ < 60 * 20) step(1, seat);
+   if (!RA.deal) {
+    bad.push(answer + ': no offer in 20 seconds, they are ' + cs.st);
+    continue;
+   }
+   const before = shots,
+    ok = RA[answer](P[0]);
+   shots = 0;
+   let first = 0;
+   for (let i = 0; i < 60 * (answer === 'pay' ? 25 : 10); i++) {
+    step(1, seat);
+    if (shots && !first) first = i / 60;
+   }
+   out[answer] = {ok, before, shots, first: +first.toFixed(1), st: cs.st};
+   if (!ok || before) bad.push(answer + ': shots before the answer');
+   if (answer === 'pay' ? shots : !shots || first > 5) bad.push(answer + ': ' + JSON.stringify(out[answer]));
+  }
+  // ---- away for a minute and back: they still know how to fight
+  for (const k of [0, 1, 2]) {
+   rig.start(0);
+   cs = RA.camps[k];
+   if (!cs) break;
+   const c = cs.camp;
+   rig.resetTruck(c.s - 40, {keep: true});
+   step(60 * 13, foot(c.x + 9, c.z + 9));
+   step(60 * 60, foot(c.x, c.z + 78));
+   shots = 0;
+   const m0 = new Map(cs.squad.map(r => [r, 0]));
+   for (let i = 0; i < 60 * 15; i++) {
+    const m = cs.squad.map(r => r.mag);
+    step(1, foot(c.x + 9, c.z + 9));
+    cs.squad.forEach((r, j) => r.mag < m[j] && m0.set(r, m0.get(r) + 1));
+   }
+   const idle = cs.squad.filter(r => r.b && r.s === 'idle' && r.tgt && cs.st === 'fight').length;
+   (out.back ??= []).push([c.id, cs.st, shots, idle, cs.squad.map(r => r.s + ':' + m0.get(r)).join(' ')]);
+   if (idle) bad.push(c.id + ': ' + idle + ' look at you in the middle of a fight and do nothing');
+  }
+  // ---- what they shout: every call has its cause, and who hears it knows that place and nothing newer
+  const n = {},
+   sup = {all: 0, told: 0},
+   jobs = [];
+  for (let seed = 0; seed < 4; seed++) {
+   rig.start(0);
+   cs = RA.camps[[2, 0, 2, 0][seed]];
+   const c = cs.camp;
+   rig.resetTruck(c.s - 40, {keep: true});
+   let last = rig.CALLS[rig.CALLS.length - 1],
+    killed = 0,
+    x = c.x + 9,
+    z = c.z + 9;
+   const rel = new Map(),
+    lastRel = {t: -99};
+   for (let i = 0; i < 60 * 45; i++) {
+    // in the open, then behind something far off, then from the other side
+    const a = i / 60;
+    x = c.x + (a < 14 ? 9 : a < 22 ? 9 + (a - 14) * 4 : a < 30 ? -10 : 9);
+    z = c.z + (a < 22 ? 9 : a < 30 ? 14 : 9);
+    if (seed > 1) ((x += 3), (z -= 4 * Math.sin(a * 0.5)));
+    step(1, foot(x, z, 1.5));
+    for (const r of cs.squad) {
+     if (r.rel >= 0 && !(rel.get(r) >= 0) && r.role === 'sup' && r.tgt && r.b && cs.st === 'fight' && G.t - lastRel.t > 6.1) {
+      sup.all++;
+      if (rig.CALLS.some(q => q.kind === 'reload' && q.r === r && G.t - q.t < 0.1)) sup.told++;
+      lastRel.t = G.t;
+     }
+     rel.set(r, r.rel);
+    }
+    const k = rig.CALLS.indexOf(last) + 1;
+    for (const q of rig.CALLS.slice(k)) {
+     n[q.kind] = (n[q.kind] || 0) + 1;
+     const r = q.r,
+      real = {
+       see: () => P.some(p => Math.hypot(p.x - q.x, p.z - q.z) < 1),
+       lost: () => !r.tgt && !RA.some(o => o.b && o.tgt && Math.hypot(o.x - r.x, o.z - r.z) < 24),
+       reload: () => r.rel >= 0,
+       down: () => RA.some(o => o.s === 'dead' && Math.hypot(o.x - q.x, o.z - q.z) < 2.5),
+       round: () => r.role === 'flank'
+      }[q.kind]();
+     if (!real) bad.push('"' + q.kind + '" is not true');
+     if (q.kind === 'see')
+      for (const o of cs.squad) {
+       const e = Math.hypot(o.x - r.x, o.z - r.z);
+       if (o === r || !o.goal || o.tgt || !o.b) continue;
+       const same = Math.hypot(o.goal.x - q.x, o.goal.z - q.z) < 0.01;
+       if (e > 26 && same) bad.push('heard from ' + e.toFixed(0) + ' m');
+       if (same) n.heard = (n.heard || 0) + 1;
+      }
+    }
+    last = rig.CALLS[rig.CALLS.length - 1];
+    // the one who keeps you down dies: somebody else has the job soon
+    if (!killed && a > 9 && cs.st === 'fight') {
+     const s = cs.squad.find(r => r.role === 'sup' && r.b && r.s !== 'dead' && r.s !== 'rag');
+     if (s && cs.squad.some(r => r !== s && r.b && r.s !== 'dead' && (r.gun === 'smg' || r.gun === 'rifle'))) {
+      rig.hurtRaider(s, 999, 0, 0);
+      killed = G.t;
+     }
+    }
+    if (killed > 0 && G.t - killed > 3) {
+     jobs.push(cs.squad.some(r => r.role === 'sup' && r.b && r.s !== 'dead'));
+     killed = -1;
+    }
+   }
+  }
+  out.calls = n;
+  out.sup = sup;
+  out.jobs = jobs;
+  for (const k of ['see', 'lost', 'reload', 'heard']) if (!n[k]) bad.push('nobody ever shouts or hears: ' + k);
+  if (jobs.length && !n.down) bad.push('somebody died and nobody said it');
+  if (sup.told < sup.all * 0.8) bad.push('reloading without a word: ' + JSON.stringify(sup));
+  if (jobs.includes(false)) bad.push('nobody took over: ' + jobs);
+  // ---- hurt badly: some give up or run, not everybody goes on
+  let gave = 0,
+   all = 0;
+  for (let k = 0; k < 3; k++) {
+   rig.start(0);
+   cs = RA.camps[k];
+   if (!cs) break;
+   const c = cs.camp;
+   rig.resetTruck(c.s - 40, {keep: true});
+   step(60 * 8, foot(c.x + 9, c.z + 9));
+   for (const r of cs.squad) if (r.b && r.s !== 'dead') (all++, rig.hurtRaider(r, r.hp - 20, 1, 0));
+   step(30, foot(c.x + 9, c.z + 9));
+   gave += cs.squad.filter(r => r.s === 'flee' || r.s === 'surrender').length;
+  }
+  out.hurt = gave + ' of ' + all;
+  if (!gave || gave === all) bad.push('hurt: ' + out.hurt + ' give up or run');
+  // ---- a car full of them behind a truck that stands still: they get out and fight
+  rig.start(0);
+  rig.clearRaiders();
+  rig.resetTruck(20, {keep: true});
+  shots = 0;
+  rig.raidCars(1, {behind: true});
+  let on = 0;
+  for (let i = 0; i < 60 * 45; i++) {
+   step(1, seat);
+   if (!i) continue;
+   if (RA.some(r => r.b && !r.car && (r.s === 'hunt' || r.s === 'cover' || r.s === 'board' || r.s === 'grab'))) on++;
+  }
+  out.chase = {shots, seconds: Math.round(on / 60)};
+  if (!shots || !on) bad.push('a chase: ' + JSON.stringify(out.chase));
+  return {out, bad};
+ });
+ console.log(JSON.stringify(r.out, null, 1).replace(/\n\s{3,}/g, ' '));
+ for (const x of r.bad.slice(0, 12)) L.fail(x);
+});

@@ -101,9 +101,64 @@ export const gangAt = s => {
     : 'salt';
 };
 const HP = {normal: 100, heavy: 175, boss: 230, thrower: 90};
-const shout = r => {
- (S.shout || ((x, z) => S.growl(x, z, 0.35)))(r.x, r.z);
+const shout = (r, kind) => {
+ (S.shout || ((x, z) => S.growl(x, z, 0.35)))(r.x, r.z, kind);
 };
+// ---- what they shout is true, and those who hear it do something with it ----
+// kind: [how long before the same is shouted again, words]
+const CALL = {
+  see: [5, ['"Contact!"', '"There! Over there!"']],
+  reload: [6, ['"Reloading! Cover me!"', '"I\'m empty! Cover me!"']],
+  down: [2.5, ['"He\'s down!"', '"They got one of us!"']],
+  round: [8, ['"Going round!"', '"Keep them busy, I\'m going round!"']],
+  lost: [9, ['"Where did they go?"', '"I lost them! Spread out!"']]
+ },
+ BUSY = new Set(['off', 'dead', 'rag', 'grab', 'drag', 'board', 'bed', 'sneak', 'siphon', 'surrender', 'flee', 'drive', 'ride']),
+ EAR = 25;
+/** the last calls, for the tests */
+export const CALLS = [];
+/** can hear a call and act on it. Those of a camp that talks, waits or has been paid stay as they are */
+const hears = (r, o) => o !== r && o.b && !o.car && !o.on && !BUSY.has(o.s) && (!o.cs || o.cs.st === 'fight') && hypot(o.x - r.x, o.z - r.z) < EAR;
+/** somebody told r where to look: that place, not where they are now */
+function told(r, x, z) {
+ r.goal = {x, z};
+ r.gt = 9;
+ r.srch = 0;
+ r.gvx = r.gvz = 0;
+ if (r.s === 'idle') r.s = 'hunt';
+}
+function call(r, kind, x, z) {
+ const C = CALL[kind],
+  q = r.cs || RA,
+  T = (q.calls ??= {});
+ if (!r.b || BUSY.has(r.s) || (r.cs && r.cs.st !== 'fight') || T[kind] > G.t) return false;
+ T[kind] = G.t + C[0];
+ shout(r, kind);
+ CALLS.push({kind, r, t: G.t, x, z});
+ if (CALLS.length > 60) CALLS.shift();
+ // the words only now and then, and only near enough: the sound has to do
+ if (G.msgT <= 0 && r.nd < 35 && G.t > (RA.sayT || 0)) {
+  RA.sayT = G.t + 4;
+  say(pick(C[1]), 1.7);
+ }
+ if (kind === 'see') {
+  for (const o of RA) if (!o.tgt && hears(r, o)) told(o, x, z);
+ } else if (kind === 'reload') {
+  // one of them, the nearest who sees somebody, shoots more until the gun is loaded
+  let b = null,
+   e = 1e9;
+  for (const o of RA)
+   if (o.tgt && o.rel < 0 && hears(r, o) && hypot(o.x - r.x, o.z - r.z) < e) {
+    e = hypot(o.x - r.x, o.z - r.z);
+    b = o;
+   }
+  if (b) {
+   b.cvA = G.t + 0.6;
+   b.cvB = G.t + 0.6 + r.w.rel;
+  }
+ }
+ return true;
+}
 // ---- bodies and guns are kept and reused ----
 const bodies = [],
  guns = {};
@@ -304,6 +359,7 @@ export function clearRaiders() {
  RA.length = 0;
  RA.deal = null;
  RA.camps.length = 0;
+ RA.calls = RA.sayT = null;
  RA.chase = null;
  RA.light = null;
  clearHazards();
@@ -422,6 +478,10 @@ function die(r, ix, iz, up, at) {
   z: iz * (0.6 + big * 0.5)
  });
  fallGun(r);
+ // who sees it says it, and soon somebody else has the job
+ const w = RA.find(o => hears(r, o) && !o.tell && los(o.x, o.z, r.x, r.z));
+ if (w) w.tell = {k: 'down', t: 0.4 + rnd() * 0.4, x: r.x, z: r.z};
+ if (r.cs) r.cs.rl = min(r.cs.rl ?? 6, 1.5);
  S.growl(r.x, r.z, 0.45);
  if (r.fuel > 0) {
   r.b.carryFuel = 0;
@@ -570,7 +630,9 @@ function alarm(r, shot) {
  const cs = r.cs;
  if (cs && cs.st !== 'fight') {
   if (cs.st === 'paid' && !shot) return;
-  startFight(cs);
+  // what is known: who is seen, else the place where the shot came from
+  const t = r.tgt || r.goal || r;
+  startFight(cs, t.x, t.z);
  } else if (!cs && r.s === 'idle') {
   r.s = 'hunt';
   r.gt = 9;
@@ -637,11 +699,7 @@ function think(r) {
   r.seen = best ? min(1.2, r.seen + bs * 0.5) : max(0, r.seen - 0.06);
   if (r.seen < 0.45 && !(r.cs && best && inTruck(best))) best = null;
  }
- if (!best && r.tgt && !calm && !r.car && r.voice < 3) {
-  r.voice = 6 + rnd() * 5;
-  shout(r);
-  if (rnd() < 0.6) say(pick(['"Where did they go?"', '"Spread out! Find them!"', '"Check behind the wrecks!"', '"I lost them!"']), 2);
- }
+ if (!best && r.tgt && !calm && !r.car && !RA.some(o => o !== r && o.tgt && o.b && hypot(o.x - r.x, o.z - r.z) < EAR)) call(r, 'lost', r.goal?.x, r.goal?.z);
  if (inf && (!best || id < 7 || r.calmly)) {
   r.foe = inf;
  } else r.foe = null;
@@ -659,6 +717,7 @@ function think(r) {
   r.goal ??= {x: 0, z: 0};
   r.goal.x = best.x;
   r.goal.z = best.z;
+  if (!calm && !r.car && RA.some(o => !o.tgt && hears(r, o))) call(r, 'see', best.x, best.z);
  }
 }
 // ---- cover ----
@@ -1133,6 +1192,8 @@ function trigger(r, d, ok, warn = RT.warn) {
  if (r.mag <= 0) {
   r.rel = 0;
   (S.reload || S.ratchet).call(S, r.gun);
+  // the one who keeps you down says so, the others only when there is nobody like that
+  if (r.tgt && (r.role === 'sup' || !RA.some(o => o !== r && o.role === 'sup' && o.cs === r.cs && downable(o)))) call(r, 'reload', r.x, r.z);
   return;
  }
  const t = r.foe || r.tgt;
@@ -1161,7 +1222,8 @@ function trigger(r, d, ok, warn = RT.warn) {
  r.shotAt = t;
  fire(r, d);
  r.burst--;
- r.cd = r.burst > 0 ? w.rate : w.rest * (0.8 + rnd() * 0.7) * (r.role === 'hold' ? 0.85 : 1) * lerp(1.35, 1, (nP() - 1) / 3);
+ r.cd =
+  r.burst > 0 ? w.rate : w.rest * (0.8 + rnd() * 0.7) * (r.role === 'hold' ? 0.85 : 1) * (G.t > r.cvA && G.t < r.cvB ? 0.4 : 1) * lerp(1.35, 1, (nP() - 1) / 3);
 }
 // ---- one raider ----
 let FR = 0;
@@ -1188,6 +1250,10 @@ function step1(r, d) {
  r.hush -= d;
  r.pt -= d;
  r.sus = max(0, (r.sus || 0) - d);
+ if (r.tell && (r.tell.t -= d) < 0) {
+  call(r, r.tell.k, r.tell.x, r.tell.z);
+  r.tell = null;
+ }
  if (r.s === 'off') return;
  if (!r.b) {
   let e = 1e9;
@@ -1332,8 +1398,15 @@ function step1(r, d) {
    }
   }
  }
- if (r.rank === 'thrower' && (r.thr -= d) < 0 && (r.tgt || (G.t - r.lsT < 4 && r.last)) && r.b && (r.s === 'cover' || r.s === 'hunt' || r.s === 'ride')) {
-  const t = r.tgt || r.last,
+ if (
+  r.rank === 'thrower' &&
+  (r.thr -= d) < 0 &&
+  (r.tgt || (G.t - r.lsT < 4 && r.last && r.goal)) &&
+  r.b &&
+  (r.s === 'cover' || r.s === 'hunt' || r.s === 'ride')
+ ) {
+  // where they were last, not where they are
+  const t = r.tgt || {x: r.goal.x, z: r.goal.z},
    e = hypot(t.x - r.x, t.z - r.z);
   if (e > 5 && e < 24 && !inside(t.x, t.z)) {
    r.thr = (nP() > 1 ? 6 : 9) + rnd() * 4;
@@ -1364,6 +1437,12 @@ const ST = {
    trigger(r, d, true, 0.4);
    r.low = 0;
    pose(r, d);
+   return;
+  }
+  // back on the post, and there they are again
+  if (cs?.st === 'fight' && r.tgt) {
+   r.s = 'hunt';
+   r.gt = 9;
    return;
   }
   if (up && (r.tgt || cs.st === 'deal')) {
@@ -1580,21 +1659,6 @@ function fight(r, d) {
   pose(r, d);
   return;
  }
- if (r.voice < 0) {
-  r.voice = 5 + rnd() * 7;
-  if (t && rnd() < 0.55) {
-   shout(r);
-   if (rnd() < 0.4 && G.msgT <= 0)
-    say(
-     pick(
-      r.role === 'flank'
-       ? ['"Going round!"', '"Keep them busy!"']
-       : ['"Keep them down!"', '"Hit the tyres!"', '"They\'re not stopping!"', '"Reload! Cover me!"']
-     ),
-     1.8
-    );
-  }
- }
  if (f) {
   stop(r, d);
   stand(r, d);
@@ -1671,6 +1735,7 @@ function fight(r, d) {
    r.ct = 2.5;
   } else {
    c.bad = false;
+   if (r.role === 'flank' && hypot(c.x - r.x, c.z - r.z) > 4) call(r, 'round', c.x, c.z);
    r.pk = 0;
    r.pkT = 0.4 + rnd() * 0.7;
   }
@@ -1743,7 +1808,7 @@ function fight(r, d) {
   r.kn = lerp(r.kn, 1, ease(7, d));
   r.cr = lerp(r.cr, 0, ease(7, d));
   trigger(r, d, false);
-  if (r.pkT < 0 && r.rel < 0) {
+  if ((r.pkT < 0 || (G.t > r.cvA && G.t < r.cvB)) && r.rel < 0) {
    r.pk = 1;
    r.pkT = (r.role === 'sup' ? 3.4 : 2.4) + rnd() * 1.2;
    r.warm = r.shotAt === t ? 0.12 : 0;
@@ -2730,7 +2795,8 @@ function director(d) {
  }
 }
 // ---- a camp thinks together ----
-function startFight(cs) {
+/** x, z: the place they know of. After a talk it is the truck */
+function startFight(cs, x = TR.p.x, z = TR.p.z) {
  if (cs.st === 'fight') return;
  cs.st = 'fight';
  cs.t = 0;
@@ -2741,7 +2807,11 @@ function startFight(cs) {
    if (r.s === 'idle') r.s = 'hunt';
    r.gt = 12;
    r.warm = min(r.warm, 0.15);
-   r.goal ??= {x: TR.p.x, z: TR.p.z};
+   if (!r.tgt) {
+    r.goal = {x, z};
+    r.srch = 0;
+    r.gvx = r.gvz = 0;
+   }
    i++;
   }
  roles(cs);
@@ -2824,7 +2894,7 @@ function campStep(cs, d) {
  if (cs.st === 'warn') {
   for (const r of cs.squad) if (r.foe === null && r.b && r.s === 'idle') r.warm = 0;
   if (cs.foot && !(seen && block)) {
-   if (cs.t > (block ? 3.2 : 1.5) && (fe < (block ? 13 : 30) || (c.kind !== 'block' && (seen || foot)))) startFight(cs);
+   if (cs.t > (block ? 3.2 : 1.5) && (fe < (block ? 13 : 30) || (c.kind !== 'block' && (seen || foot)))) startFight(cs, (seen || foot)?.x, (seen || foot)?.z);
    else if (!foot && cs.t > 7) {
     cs.st = 'calm';
     cs.foot = false;
