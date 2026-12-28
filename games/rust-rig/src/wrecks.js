@@ -1,22 +1,24 @@
 // Dead cars that give way. They are drawn as part of the big merged pieces of the world, so moving one means moving just its own
 // points there: nothing new to draw. Each one is a flat body with weight, turning and tyres that no longer roll.
 import {V, G, sin, cos, hypot, abs, min, max, clamp, rnd, sign} from './core.js';
-import {WRK, near, moveCirc, ground, surf} from './world.js';
+import {WRK, BIG, near, moveCirc, ground, surf} from './world.js';
 import {burst, puff} from './look.js';
 import {S} from './sound.js';
 import {smash} from './breaks.js';
 import {M, noise} from './monsters.js';
 import {RA} from './raiders.js';
 import {P, knock, hurt, hit1} from './players.js';
-const KG = {hatch: 950, sedan: 1250, pickup: 1650, van: 1900},
+const KG = {hatch: 950, sedan: 1250, pickup: 1650, van: 1900, lorry: 6800, bus: 8200},
  live = [],
  MU = {ice: 0.12, snow: 0.3, mud: 0.75, sand: 0.7, dirt: 0.62};
 export const WR = {live};
-let ready = false;
+let ready = false,
+ ALL = [];
 const A = new V.Vector3();
 function init() {
  ready = true;
- for (const w of WRK) {
+ ALL = [...WRK, ...BIG];
+ for (const w of ALL) {
   if (!w.c?.length) {
    w.fixed = 1;
    continue;
@@ -326,7 +328,7 @@ export function readyWrecks() {
 export function resetWrecks() {
  if (!ready) init();
  live.length = 0;
- for (const w of WRK) {
+ for (const w of ALL) {
   if (!w.r0) continue;
   w.on = 0;
   w.vx = w.vz = w.w_ = 0;
@@ -340,7 +342,7 @@ export function resetWrecks() {
 }
 /** a bang at x z: throws dead cars about. J: push in newton seconds for one that is right next to it */
 G.wreckBlast = (x, z, R, J) => {
- for (const w of WRK) {
+ for (const w of ALL) {
   if (w.fixed || w.m === undefined) continue;
   const dx = w.x - x,
    dz = w.z - z,
@@ -356,7 +358,7 @@ G.wreckBlast = (x, z, R, J) => {
 };
 /** a heavy shot along ux uz that ends at x z */
 G.wreckShot = (x, z, ux, uz, J) => {
- for (const w of WRK)
+ for (const w of ALL)
   if (!w.fixed && w.m && w.c.some(c => hypot(c.x - x, c.z - z) < c.r + 0.35)) {
    start(w);
    w.vx += (ux * J) / w.m;
@@ -373,7 +375,7 @@ G.wreckNear = p => {
   b = 0.95;
  near(p.z - 3, p.z + 3, c => {
   const w = c.wr;
-  if (!w || w.b === 0) return;
+  if (!w || w.b === 0 || w.heavy) return;
   const dx = c.x - p.x,
    dz = c.z - p.z,
    l = hypot(dx, dz) || 1,

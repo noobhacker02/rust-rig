@@ -2,7 +2,7 @@
 // without that a car that stands on its wheels looks as if it floats. All patches are one drawing call.
 import {V, min, max, cos, sin, clamp} from './core.js';
 import {scene} from './look.js';
-import {ground, WRK, UNDER} from './world.js';
+import {ground, WRK, BIG, UNDER} from './world.js';
 import {CARS} from './cars.js';
 import {TR, PARKED} from './truck.js';
 const MAX = 260,
@@ -68,15 +68,16 @@ let still = 0;
 /** once for every picture, before it is drawn */
 export function drawUnder() {
  if (!still) {
-  for (const w of WRK) if (!w.up) put((w.un = still++), w.x, -w.s, w.yaw, w.w - 0.05, w.L, 1);
+  for (const w of [...WRK, ...BIG]) if (!w.up) put((w.un = still++), w.x, -w.s, w.yaw, w.w - 0.05, w.L, 1);
   for (const u of UNDER) put(still++, u.x, u.z, u.yaw, u.w, u.L, 1);
  }
- for (const w of WRK)
-  if (w.un !== undefined && (w.on || w.gone_ || w.moved)) {
-   w.moved = 0;
-   put(w.un, w.x, w.z ?? -w.s, w.yaw, w.w - 0.05, w.L, 1);
-   w.gone_ = w.on; // once more after it was put back
-  }
+ for (const L of [WRK, BIG])
+  for (const w of L)
+   if (w.un !== undefined && (w.on || w.gone_ || w.moved)) {
+    w.moved = 0;
+    put(w.un, w.x, w.z ?? -w.s, w.yaw, w.w - 0.05, w.L, 1);
+    w.gone_ = w.on; // once more after it was put back
+   }
  let n = still;
  if (TR.g.visible) n += live(n, TR.g, 1.2, -3.5, 5.4);
  for (const c of CARS) if (n < MAX && c.g?.visible) n += live(n, c.g, c.K.x, c.K.z0, c.K.z1);

@@ -4,7 +4,7 @@ import {mergeGeometries, mergeVertices} from 'three/addons/utils/BufferGeometryU
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {M, terrainMat, leafMat, grassMat} from './look.js';
 import {buildPlaces, finale, X, XC, small, car as wreckCar, At} from './places.js';
-export {hold, YARD, TOPS, WRK, UNDER, GARAGES, CAMPS, INTER, cull, setFog, stationSign, tube as stationTube} from './places.js';
+export {hold, YARD, TOPS, WRK, BIG, UNDER, GARAGES, CAMPS, INTER, cull, setFog, stationSign, tube as stationTube} from './places.js';
 const R = rng(11);
 export const START = -420,
  END = 1660,

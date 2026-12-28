@@ -467,7 +467,8 @@ const CUPS = [
  ['ram', 'Front plough', {scrap: 6}, 'Hits harder and takes less when you ram'],
  ['armor', 'Side plates', {scrap: 8}, 'Takes far more before it burns'],
  ['engine', 'Straight pipes and tuning', {part: 2, scrap: 3}, 'More pull, higher top speed'],
- ['tyres', 'Wide tyres', {part: 2, scrap: 2}, 'Grip in sand, mud and snow. Harder to burst']
+ ['tyres', 'Wide tyres', {part: 2, scrap: 2}, 'Grip in sand, mud and snow. Harder to burst'],
+ ['pipes', 'Flame pipes', {part: 2, scrap: 6, chem: 1}, 'Hold the horn: fire out of both sides. Drinks petrol']
 ];
 export const PAGES = {
  car: (p, g) => {

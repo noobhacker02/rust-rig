@@ -1343,8 +1343,7 @@ function rideBoxes() {
  nrb = 0;
  for (const o of rides()) {
   for (const b of boxes(o)) {
-   const r =
-    RB[nrb] || (RB[nrb] = {p: v3(), X: v3(), Y: v3(), Z: v3(), q: null, K: {mu: 0.75, e: 0.05, s: [0, 0, 0], r: 0, h: 0, R: 0}, ride: null, kin: true});
+   const r = RB[nrb] || (RB[nrb] = {p: v3(), X: v3(), Y: v3(), Z: v3(), q: null, K: {mu: 0.3, e: 0.05, s: [0, 0, 0], r: 0, h: 0, R: 0}, ride: null, kin: true});
    nrb++;
    r.ride = o;
    r.K.s[0] = (b[3] - b[0]) / 2;

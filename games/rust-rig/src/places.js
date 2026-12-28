@@ -1827,7 +1827,12 @@ const CAR = {
  },
  CG = {};
 const WB = [1, 1];
-export const WRK = [];
+export const WRK = [],
+ // lorries and buses: heavy, but they give a little as well. Kept apart, the order in WRK decides where bodies lie
+ BIG = [];
+/** m: what marks() said before it was drawn, c: its colliders */
+const heavy = (q, t, L, w, m, us, mv, c) =>
+ BIG.push({x: q.x, s: -q.z, yaw: q.yaw, L, w, t, c, r: marked(m, q), use: INTER.slice(us), mv: MV.slice(mv), heavy: 1});
 /** other big things that keep the sky from the ground below them: {x, z, yaw, w, L} */
 export const UNDER = [];
 /** how a dead car really lies: it comes to rest on three of the things under it (tyres, bare drums, the sills) with its weight between them */
@@ -2780,6 +2785,10 @@ export function bus(k, x, z, yaw, o = {}) {
   col = o.col || '#a07a28';
  q.y = ground(q.x, q.z) + (o.dy || 0);
  q.gy = q.y;
+ const mk = marks(q),
+  us = INTER.length,
+  mv = MV.length,
+  cs = [];
  const kp = q.m;
  q.m = new Map();
  q.cb(X.metal, col, 0, 0.85, 0, W * 2, 1.05, 10.4, 0.1);
@@ -2819,10 +2828,10 @@ export function bus(k, x, z, yaw, o = {}) {
  }
  q.sign('plateB', 0, 0.45, 5.33, 0.5, 0.15, {back: false});
  if (!o.nocol) {
-  for (let i = -3; i <= 3; i++) k.at(x, 0, z, yaw).circ(0, i * 1.32, W);
-  UNDER.push({x: q.x, z: q.z, yaw: q.yaw, w: W, L: 5.2});
+  for (let i = -3; i <= 3; i++) cs.push(k.at(x, 0, z, yaw).circ(0, i * 1.32, W));
  }
  if (o.use) wreckUse(q, {w: W, wb: [0, -3.9]}, o.fuel ?? 20, col);
+ if (cs.length) heavy(q, 'bus', 5.2, W, mk, us, mv, cs);
  return q;
 }
 export function container(k, x, z, yaw, col, o = {}) {
@@ -3009,6 +3018,10 @@ export function lorry(k, x, z, yaw, o = {}) {
  const q = k.at(x, 0, z, yaw);
  q.y = ground(q.x, q.z);
  q.gy = q.y;
+ const mk = marks(q),
+  us = INTER.length,
+  mv = MV.length,
+  cs = [];
  const c = o.col || '#7c2f22',
   kp = q.m;
  q.m = new Map();
@@ -3057,9 +3070,10 @@ export function lorry(k, x, z, yaw, o = {}) {
   }
  if (o.box) container(q, 0, -1.75, 0, o.box, {y: 0.95, L: 7.2, open: o.open, nocol: true});
  if (!o.nocol) {
-  for (let i = -4; i <= 4; i++) q.circ(0, i, 1.25);
+  for (let i = -4; i <= 4; i++) cs.push(q.circ(0, i, 1.25));
  }
  if (o.use) wreckUse(q, {w: 1.05, wb: [0, 1.6]}, o.fuel ?? 30, '#5a5c5e');
+ if (cs.length) heavy(q, 'lorry', 5, 1.25, mk, us, mv, cs);
  return q;
 }
 // ---- street and yard furniture ----

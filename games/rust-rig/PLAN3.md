@@ -110,7 +110,7 @@ Claude
   - Found on the way: on the right half of the motorway the lane for raider cars led through the parked cars (they got stuck there); the trader could stand on the motorway; the trader's stall and raiders of other gangs were made in the middle of a drive, up to 0.16 s each
   - The first scare (somebody on the road, lamps flicker) comes behind the petrol station now
   - Later: POISON and FIRE, the bitten see the boards swapped (each player's own picture), the back street of the city (x 24 to 35, s 1175 to 1290) against the avenue
-- [ ] 2d. The rest of the physics: buses and lorries give a little when rammed, bodies under wheels, things slide off a bonnet or out of an open back. Flame pipes for your own car
+- [x] 2d. (done 28 Dec, `test/weight.cjs`) The rest of the physics: buses and lorries give a little when rammed, bodies under wheels, things slide off a bonnet or out of an open back. Flame pipes for your own car
 - [x] 2e. (done 28 Dec, after the review: signpost where everybody looks first, no tool outlines, no glow round bulbs, real lamps moved) The yard is a workshop at night: roof, tool wall, painted signs, things in the hand held low. Only four lamps burn at once, so the glow is painted
   Plan, 28 Dec. Seen in pictures: a wrench over half of the first picture, a floor like the pavement of a shopping street, the workshop dark, strings of white dots, nothing says where guns, clothes and parts are.
   1. Hand: the wrench and other hand tools are carried low (head of the tool below the middle of the picture, right third), up only for a blow

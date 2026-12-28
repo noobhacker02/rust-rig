@@ -29,7 +29,7 @@ jobs:
           - name: first time player
             run: node test/first.cjs 1,4
           - name: other roads
-            run: node test/deal.cjs 25 && node test/raiders.cjs && node test/acts.cjs && node test/lamps.cjs && node test/hunts.cjs && node test/gates.cjs
+            run: node test/deal.cjs 25 && node test/raiders.cjs && node test/acts.cjs && node test/lamps.cjs && node test/hunts.cjs && node test/gates.cjs && node test/weight.cjs
           - name: desert and forest
             run: node test/trip.cjs '[[2,0,45],[1,1,40]]'
           - name: snow and city

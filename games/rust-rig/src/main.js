@@ -38,7 +38,8 @@ import {stepDog, drawDog, resetDog, dogInit, dogBody, DOG} from './dog.js';
 import {stepTrader, drawTrader, resetTraders, traders} from './trader.js';
 import {NIGHTS, setNight, nightLamps} from './nights.js';
 import {TR, SEATS, ENG, RIG, showRigs, W, stepTruck, drawTruck, stepLog, resetTruck} from './truck.js';
-import {poseCargo, CAN, litres} from './cargo.js';
+import {poseCargo, stepCargo, CAN, litres} from './cargo.js';
+import {stepLumps} from './lumps.js';
 import {
  dress,
  P,
@@ -61,7 +62,7 @@ import {
  goDown,
  seated
 } from './players.js';
-import {M, stepM, poolInit, noise, spawn, hurtM, freeM, TY, poseM, bindM} from './monsters.js';
+import {M, stepM, poolInit, noise, spawn, knockM, hurtM, freeM, TY, poseM, bindM} from './monsters.js';
 import {smash, stepShards, shards, boom} from './breaks.js';
 import {loadStage, stepStory, radio, objective, NAMES, say} from './story.js';
 import {stepRide, startRide, setRide, lead} from './ride.js';
@@ -92,7 +93,7 @@ import {
 import {CARS, stepCars, drawCars, resetCars, addCar, warmCars, fitGun} from './cars.js';
 import {torchGlare, hz, RA, stepRaiders, poolRaiders, clearRaiders, spawnRaider, raidCars, stageRaiders, hurtRaider, boardTruck} from './raiders.js';
 import * as World from './world.js';
-import {ledge, support} from './objects.js';
+import {ledge, support, addLoose} from './objects.js';
 import {scare} from './lies.js';
 import {dropIn, noRoom} from './join.js';
 import {stepBack} from './back.js';
@@ -747,7 +748,9 @@ export function tick(raw, inputs) {
    if (p.on && p.mode === 'seat' && (p.car ? p.car.who?.[0] === p : p.seat === 0)) tally('m', abs(p.car ? p.car.spd || 0 : TR.spd) * d, p);
   }
   G.by = null;
+  stepLumps();
   stepTruck(d);
+  stepCargo(d);
   stepHarpoon(d);
   const calm = stepYard(d);
   stepRide(d);
@@ -1757,6 +1760,7 @@ if (location.hash.startsWith('#debug')) {
  window.rig = {
   WR,
   WRK: World.WRK,
+  BIG: World.BIG,
   level,
   qual: () => qual,
   stepSides,
@@ -1790,6 +1794,7 @@ if (location.hash.startsWith('#debug')) {
   goDown,
   hz,
   hurtM,
+  knockM,
   freeM,
   setNight,
   mood,
@@ -1817,6 +1822,7 @@ if (location.hash.startsWith('#debug')) {
   RA,
   World,
   addCar,
+  addLoose,
   spawnRaider,
   clearRaiders,
   raidCars,

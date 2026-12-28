@@ -2,7 +2,7 @@
 import {V, G, sin, cos, hypot, abs, min, PI} from './core.js';
 import {TR, ENG} from './truck.js';
 import {S} from './sound.js';
-import {KIND, LOOSE, addLoose, pin, lift} from './objects.js';
+import {KIND, LOOSE, addLoose, pin, lift, letGo} from './objects.js';
 import {addItem, items, canMesh, engineMesh} from './players.js';
 export const CAN = 20,
  DECK = 1.02;
@@ -142,6 +142,66 @@ export function restore(a) {
   const c = a[i];
   cargo[i] = c && (c.k === 'can' || (c.k === 'engine' && ENG[c.e]) || KIND[c.o]) ? {...c} : null;
  }
+}
+// ---- a hard crash throws things out ----
+const old = [],
+ was = new V.Vector3();
+let hold = 0;
+/** once per step, after the truck moved. What stands at the very back goes first */
+export function stepCargo(d) {
+ hold -= d;
+ const far = hypot(TR.p.x - was.x, TR.p.z - was.z) > 2.5;
+ was.copy(TR.p);
+ if (far || G.yard) old.length = 0;
+ old.push(TR.v.clone());
+ if (old.length > 8) old.shift();
+ if (hold > 0 || old.length < 3) return;
+ const o = old[0],
+  dv = hypot(TR.v.x - o.x, TR.v.y - o.y, TR.v.z - o.z),
+  tip = TR.q ? v.set(0, 1, 0).applyQuaternion(TR.q).y < 0.25 : false;
+ let n = tip ? 1 : dv > 13 ? 3 : dv > 10 ? 2 : dv > 7.5 ? 1 : 0;
+ if (!n) return;
+ hold = tip ? 0.5 : 1.6;
+ let lost = null,
+  more = 0;
+ const sx = o.x,
+  sz = o.z;
+ for (let i = cargo.length; i-- && n;) {
+  const c = cargo[i];
+  // an engine weighs too much for a small bump
+  if (!c || (c.k === 'engine' && dv < 10 && !tip)) continue;
+  if (lost) more++;
+  lost = lost || nameOf(c);
+  fly(i, sx, sz);
+  n--;
+ }
+ if (lost) {
+  S.metal?.(TR.p.x, TR.p.z, 0.9);
+  G.say?.('It flew out of the back: ' + lost + (more ? ' and ' + more + ' more' : ''), 5);
+ }
+}
+function fly(i, sx, sz) {
+ const c = cargo[i],
+  e = SLOT[i][0] < 0 ? -1 : 1;
+ // over the side it is nearer to, with some of the speed the truck just lost
+ w.set(e, 0, 0.35).applyQuaternion(TR.q);
+ const vx = TR.v.x * 0.6 + sx * 0.25 + w.x * 3.1,
+  vz = TR.v.z * 0.6 + sz * 0.25 + w.z * 3.1;
+ TR.toWorld(v.set(e * 1.05, SLOT[i][2] + 0.75, SLOT[i][1]), v);
+ cargo[i] = null;
+ if (c.k === 'ob') {
+  cargo[i] = c;
+  live(c);
+  cargo[i] = null;
+  c.ob.p.copy(v);
+  letGo(c.ob, null, vx, 3, vz, 0);
+  return;
+ }
+ const it = addItem(c.k, v.x, v.z, {temp: true, e: c.e, y: v.y});
+ if (c.k === 'can') it.L = it.L0 = c.L;
+ it.vx = vx;
+ it.vz = vz;
+ it.vy = 3;
 }
 /** draw: everything rides with the truck */
 export function poseCargo() {

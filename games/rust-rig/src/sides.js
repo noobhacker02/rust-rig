@@ -5,6 +5,7 @@ import {burst, puff} from './look.js';
 import {ground} from './world.js';
 import {TR} from './truck.js';
 import {CARS} from './cars.js';
+import {pipesOf} from './carbody.js';
 import {S} from './sound.js';
 import {rumble} from './input.js';
 import {M, noise} from './monsters.js';
@@ -99,8 +100,7 @@ G.sides = () => {
  pipes.visible = TR.up.pipes > 0;
 };
 let cut = 0,
- fire = 0,
- snd = 0;
+ fire = 0;
 export const FLAME = {
  get on() {
   return fire > 0;
@@ -108,6 +108,13 @@ export const FLAME = {
 };
 /** the horn is held in one of the front seats */
 export const blow = (G.blow = p => {
+ const c = p.car;
+ if (c) {
+  if (!c.up?.pipes || c.fuel < 1 || c.dead) return false;
+  c.blow = 0.12;
+  p.sc = max(p.sc || 0, 0.12);
+  return true;
+ }
  if (!(TR.up.pipes > 0) || TR.fuel < 1) return false;
  fire = 0.12;
  p.sc = max(p.sc || 0, 0.12);
@@ -164,6 +171,13 @@ function spikes(d) {
 export function stepSides(d) {
  cut -= d;
  spikes(d);
+ for (const c of CARS)
+  if (c.blow > 0) {
+   c.blow -= d;
+   c.fuel = max(0, c.fuel - 0.7 * d);
+   const q = (c.pp_ ??= pipesOf(c.type));
+   burn(c, q.x, q.y + 0.06, q.z, d);
+  }
  if (TR.ghost) return;
  if (TR.up.hub > 0 && abs(TR.spd) > 3) {
   for (let i = 0; i < 4; i++) {
@@ -205,24 +219,32 @@ export function stepSides(d) {
    }
   }
  }
- if (fire <= 0) return;
- fire -= d;
- TR.fuel = max(0, TR.fuel - 0.9 * d);
- if ((snd -= d) < 0) {
-  snd = 0.12;
-  S.gun('flamer', TR.p.x, TR.p.z);
-  noise(TR.p.x, TR.p.z, 60);
+ if (fire > 0) {
+  fire -= d;
+  TR.fuel = max(0, TR.fuel - 0.9 * d);
+  burn(TR, 1.42, 1.1, PZ, d);
+ }
+}
+/** o: the truck or a car. Its pipes end at X to the side, Y up and at the two places in Z */
+function burn(o, X, Y, Z, d) {
+ const T = (o.fl_ ??= {snd: 0, hit: 0}),
+  w = X - 0.36,
+  yaw = o.yaw;
+ if ((T.snd -= d) < 0) {
+  T.snd = 0.12;
+  S.gun('flamer', o.p.x, o.p.z);
+  noise(o.p.x, o.p.z, 60);
  }
  for (const s of [-1, 1])
-  for (const z of PZ) {
-   TR.toWorld(v.set(s * 1.42, 1.1, z), v);
-   n0.set(s, 0.04, 0.12).normalize().applyQuaternion(TR.q);
+  for (const z of Z) {
+   o.toWorld(v.set(s * X, Y, z), v);
+   n0.set(s, 0.04, 0.12).normalize().applyQuaternion(o.q);
    for (let i = 0; i < (rnd() < 0.5 ? 2 : 1); i++) {
     const u = 11 + rnd() * 7;
     puff(v.x, v.y, v.z, {
-     vx: n0.x * u + TR.v.x + (rnd() - 0.5) * 2,
+     vx: n0.x * u + o.v.x + (rnd() - 0.5) * 2,
      vy: n0.y * u + 0.6 + rnd(),
-     vz: n0.z * u + TR.v.z + (rnd() - 0.5) * 2,
+     vz: n0.z * u + o.v.z + (rnd() - 0.5) * 2,
      s: 0.06 + rnd() * 0.04,
      g: 1.7 + rnd() * 0.7,
      l: 0.3 + rnd() * 0.24,
@@ -238,9 +260,9 @@ export function stepSides(d) {
    }
    if (rnd() < 0.8)
     puff(v.x, v.y, v.z, {
-     vx: n0.x * 15 + TR.v.x,
+     vx: n0.x * 15 + o.v.x,
      vy: 0.5,
-     vz: n0.z * 15 + TR.v.z,
+     vz: n0.z * 15 + o.v.z,
      s: 0.03,
      g: 0.25,
      l: 0.14,
@@ -252,25 +274,24 @@ export function stepSides(d) {
      st: 0.03
     });
   }
- if ((snd2 -= d) < 0) {
-  snd2 = 0.1;
+ if ((T.hit -= d) < 0) {
+  T.hit = 0.1;
   for (const m of [...M, ...RA]) {
    if (!m.b || m.s === 'dead' || m.s === 'off') continue;
-   TR.toLocal(w1.set(m.x, TR.p.y, m.z), w1);
-   if (abs(w1.x) < 1.1 || abs(w1.x) > 5.2 || w1.z < -1.1 || w1.z > 2.9) continue;
-   hit1(m, 17 * (1.2 - abs(w1.x) / 7), Math.sign(w1.x) * cos(TR.yaw) * 0.8, -Math.sign(w1.x) * sin(TR.yaw) * 0.8, false);
+   o.toLocal(w1.set(m.x, o.p.y, m.z), w1);
+   if (abs(w1.x) < w || abs(w1.x) > X + 3.8 || w1.z < Z[0] - 1.45 || w1.z > Z[1] + 1.55) continue;
+   hit1(m, 17 * (1.2 - abs(w1.x) / 7), Math.sign(w1.x) * cos(yaw) * 0.8, -Math.sign(w1.x) * sin(yaw) * 0.8, false);
    if (rnd() < 0.12 && G.fires.length < 60) G.fires.push({x: m.x, y: ground(m.x, m.z), z: m.z, k: 0.45, l: 4 + rnd() * 3, hot: true});
   }
   for (const c of CARS) {
-   if (c.dead || c.who.some(q => P.includes(q))) continue;
-   TR.toLocal(w1.set(c.p.x, TR.p.y, c.p.z), w1);
-   if (abs(w1.x) < 5 && w1.z > -2.6 && w1.z < 4.2) c.hurt?.(5.5, w1.set(c.p.x, c.p.y, c.p.z));
+   if (c === o || c.dead || c.who.some(q => P.includes(q))) continue;
+   o.toLocal(w1.set(c.p.x, o.p.y, c.p.z), w1);
+   if (abs(w1.x) < X + 3.6 && w1.z > Z[0] - 3 && w1.z < Z[1] + 2.85) c.hurt?.(5.5, w1.set(c.p.x, c.p.y, c.p.z));
   }
   for (const p of P)
    if (p.on && p.mode === 'foot') {
-    TR.toLocal(w1.set(p.x, TR.p.y, p.z), w1);
-    if (abs(w1.x) > 1.1 && abs(w1.x) < 4 && w1.z > -0.6 && w1.z < 2.3) hurt(p, 5, 4);
+    o.toLocal(w1.set(p.x, o.p.y, p.z), w1);
+    if (abs(w1.x) > w && abs(w1.x) < X + 2.6 && w1.z > Z[0] - 0.95 && w1.z < Z[1] + 0.95) hurt(p, 5, 4);
    }
  }
 }
-let snd2 = 0;

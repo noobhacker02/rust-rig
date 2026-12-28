@@ -4,6 +4,12 @@ Newest on top, in plain words. Pictures are in `pictures/`.
 
 ## 28 Dec
 
+**More weight.** Lorries and buses give a little when you ram them. Wheels climb over a body on the road, and everybody in the truck feels it. A hard crash throws cans out of the back: they lie beside the road, pick them up again, no petrol is lost. What stands on a bonnet slides when you brake.
+
+![A wheel on a body, and a crash with cans in the air](pictures/2026-12-28-weight.jpg)
+
+**Flame pipes for your own car.** Every car can have them at a garage now. Hold the horn: fire out of both sides.
+
 **The yard is a workshop now.** A steel roof with lamps over the three trucks, a floor of big concrete slabs with painted numbers, boards that say where the workshop, the guns, the clothes, the gate, wheels, petrol and doors are, warm bulbs on the wires.
 
 ![The first thing you see](pictures/2026-12-28-yard.jpg)

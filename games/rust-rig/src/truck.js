@@ -901,7 +901,7 @@ function sub(h) {
    continue;
   }
   const rough = (sf.n === 'road' || sf.n === 'wood' ? 0.012 : sf.n === 'ice' ? 0.006 : 0.038) * (vn(mx * 1.1 + 200, mz * 1.1 + 4000) - 0.5) * 2,
-   gy = ground(mx, mz) + rough - (mud ? 0.2 * TR.mudded : 0),
+   gy = ground(mx, mz) + rough - (mud ? 0.2 * TR.mudded : 0) + G.lump(mx, mz),
    L = ((my - gy) * nn.y) / un - q.R;
   if (L >= FREE) {
    free();

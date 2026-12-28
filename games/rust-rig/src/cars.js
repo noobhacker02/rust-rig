@@ -1059,7 +1059,7 @@ function sub(c, h) {
    const sf = (q.sf = surf(mx, mz));
    q.s = sf.n;
    const rg = (sf.n === 'road' || sf.n === 'wood' ? 0.01 : sf.n === 'ice' ? 0.005 : 0.034) * (vn(mx * 1.1 + 200, mz * 1.1 + 4000) - 0.5) * 2;
-   L = ((my - ground(mx, mz) - rg) * nn.y) / un - q.R;
+   L = ((my - ground(mx, mz) - rg - G.lump(mx, mz)) * nn.y) / un - q.R;
   }
   if (L >= q.free) {
    q.n = 0;

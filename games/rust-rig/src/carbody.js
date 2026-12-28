@@ -1853,6 +1853,11 @@ const KD = {
  },
  kits = {};
 for (const t in SPEC) KD[t] = kitOf(t);
+/** where the flame pipes of a car end: x to the side, height, and the two places along the sill */
+export const pipesOf = t => {
+ const [, , x, y0, , a, b] = KD[t];
+ return {x: x + 0.22, y: max(0.32, y0 - 0.09), z: [a + (b - a) * 0.3, a + (b - a) * 0.72]};
+};
 export function carKit(t) {
  if (kits[t]) return kits[t];
  const [z0, w, x, y0, y1, a, b, yp] = KD[t],
@@ -1932,6 +1937,54 @@ export function carKit(t) {
    for (const y of [-0.15, 0.15])
     k.rivets([-w * 0.68, (t === 'buggy' ? 0.62 : 0.86) + y, q + 0.02], [w * 0.68, (t === 'buggy' ? 0.62 : 0.86) + y, q + 0.02], 7, [0, 0, 1], 0.013);
   }, 1),
+  // under the sills: a feed along the frame and two cones on each side that point outwards and a little up
+  pipes: mk(k => {
+   const {y, z} = pipesOf(t);
+   k.mirror(() => {
+    k.use(ST.rusty);
+    k.tube(
+     [
+      [x - 0.12, y, z[0] - 0.2],
+      [x - 0.12, y, z[1] + 0.2]
+     ],
+     0.03,
+     8
+    );
+    for (const q of z) {
+     k.use(ST.iron);
+     k.tube(
+      [
+       [x - 0.12, y, q],
+       [x + 0.03, y + 0.01, q],
+       [x + 0.12, y + 0.035, q]
+      ],
+      0.038,
+      9,
+      {sm: 2}
+     );
+     k.use(ST.rusty);
+     k.tube(
+      [
+       [x + 0.1, y + 0.028, q],
+       [x + 0.21, y + 0.06, q]
+      ],
+      0.064,
+      12
+     );
+     k.use(ST.chrome);
+     k.tube(
+      [
+       [x + 0.1, y + 0.115, q + 0.05],
+       [x + 0.23, y + 0.135, q + 0.03]
+      ],
+      0.01,
+      6
+     );
+     k.use(ST.worn);
+     k.bx(x - 0.1, y + 0.05, q, 0.05, 0.1, 0.09, 0.008);
+    }
+   });
+  }),
   engine: mk(k => {
    const e = t === 'buggy' ? 1.1 : 1.0,
     xs = t === 'buggy' ? 0.72 : w + 0.1;
