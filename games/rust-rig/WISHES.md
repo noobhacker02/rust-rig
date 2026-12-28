@@ -243,3 +243,11 @@ Goes first. What it means for the work: characters you can read at a glance (who
 
 "And actions look like door, please fix it, like using a bat"
 - **Actions move like a door on a hinge**: the swing of the bat above all. They must look like a body doing it: wind up, the weight goes forward, wrists last, the hit stops the bat, follow through. First the bat, then every other hit and action checked the same way.
+
+"Please add more guns and bag, and inventory management nicely, and multiple handling guns, and make AI more realistic, but go one by one" (28 Dec, while the hands were being built). PLAN3 4f, in this order:
+- **One by one**: a step is finished, looked at and tested before the next one starts
+- **A bag** you wear and really see, with room that runs out
+- **Inventory** that is nice to use: see what you carry, move it, drop it, give it to a friend, put it in the truck. With a controller, in split screen
+- **Several guns** on you at once, and swapping them properly: the one you do not hold hangs on your back or sits at your hip
+- **More guns**
+- **AI that behaves more like real people and real animals**: raiders and infected
