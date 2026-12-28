@@ -20,7 +20,9 @@ function put3(x, y, z) {
  this.y = y;
  this.z = z;
 }
-let L = null;
+let L = null,
+ // the length of this step
+ DT = 1 / 60;
 /** a wall or a house right behind it: this door goes nowhere */
 const blind = o => {
  let k = false;
@@ -46,6 +48,7 @@ const shut = o => {
  put(o, 0);
  o.av = 0;
  o.wait = 0;
+ o.pull = null;
  o.to = null;
  o.isOpen = false;
  o.c.off = false;
@@ -60,18 +63,48 @@ const at = (o, x, z) => {
   dz = z - o.hz;
  return [dx * cos(o.yaw) - dz * sin(o.yaw), dx * sin(o.yaw) + dz * cos(o.yaw)];
 };
-/** the hand of p: opens away from them, or pulls it shut */
+const side = (o, p) => (at(o, p.x, p.z)[1] >= 0 ? 1 : -1);
+/** the hand of p: opens away from them, or pulls it shut. Until the hand is there the door stays as it is */
 export function useLeaf(o, p) {
- const open = !o.isOpen;
+ if (o.wait > 0) return;
  o.held = 0;
- // first the hand has to get to the handle, with a step to the door if it is far
- onLeaf(o, p.x, p.z, undefined, K0, K1);
- o.wait = clamp((hypot(K0.x - p.x, K0.z - p.z) - NEAR) / STEP, HAND, 0.4);
  o.by = p;
- if (open) {
-  free(o);
-  o.to = (at(o, p.x, p.z)[1] >= 0 ? 1 : -1) * 1.5;
- } else o.to = 0;
+ // which side they stand on, and how far the handle is
+ o.sd = side(o, p);
+ onLeaf(o, p.x, p.z, undefined, K0, K1);
+ o.far = hypot(K0.x - p.x, K0.z - p.z);
+ o.wait = clamp((o.far - NEAR) / STEP, HAND, 0.75);
+}
+/** somebody who moves by themselves is not moved by the door */
+const still = p => !p.q || abs(p.q.mx || 0) + abs(p.q.my || 0) < 0.3;
+/** p goes to x, z as seen from the hinge, no further than a step */
+function stepTo(o, p, x, z, d) {
+ const [u, n] = at(o, p.x, p.z),
+  l = hypot(x - u, z - n),
+  k = min(1, (STEP * d) / (l || 1)),
+  a = (x - u) * k,
+  b = (z - n) * k;
+ // the feet know about it
+ p.stv = hypot(a, b) / DT;
+ p.x += a * cos(o.yaw) + b * sin(o.yaw);
+ p.z += b * cos(o.yaw) - a * sin(o.yaw);
+}
+/** the hand is on its way: a step to the handle. False: they are gone */
+function reach(o, p, d) {
+ if (p.mode !== 'foot' || p.gr || p.mv) return false;
+ onLeaf(o, p.x, p.z, undefined, K0, K1);
+ const l = hypot(K0.x - p.x, K0.z - p.z);
+ // walked away from it, or it was too far for the arm after all
+ if (l > o.far + 0.35 || (o.wait <= d && l > 1.15)) return false;
+ if (l <= NEAR || !still(p)) return true;
+ const [u, n] = at(o, p.x, p.z),
+  [hu, hn] = at(o, K0.x, K0.z);
+ if (hn * o.sd < -0.1) {
+  // it hangs on the other side: into the doorway for it, and only through the middle
+  const m = clamp(hu, min(0.38, o.w / 2), o.w - 0.38);
+  stepTo(o, p, m, (u > 0.3 && u < o.w - 0.23) || n * o.sd < 0.45 ? min(-0.25, hn * o.sd + 0.6) * o.sd : max(0.5, n * o.sd) * o.sd, d);
+ } else stepTo(o, p, hu, o.sd * max(0.45, hn * o.sd), d * min(1, (l - NEAR) / (STEP * d)));
+ return true;
 }
 /** where somebody at x, z touches it, u metres from the hinge (or at the handle), and which way that runs: to their right */
 export function onLeaf(o, x, z, u, out, dir) {
@@ -90,7 +123,7 @@ export function onLeaf(o, x, z, u, out, dir) {
 export function burst(o, x, z, v) {
  if (o.jam) return S.thud(o.x, o.z, 1);
  free(o);
- o.to = null;
+ o.to = o.pull = null;
  o.wait = 0;
  o.av = (at(o, x, z)[1] >= 0 ? 1 : -1) * v;
  S.thud(o.x, o.z, 1.3);
@@ -125,7 +158,8 @@ export function kickLeaves(p, fx, fz, k) {
    // an open one flies the way the foot goes: across the leaf
    const nx = -sin(w),
     nz = -cos(w);
-   o.to = null;
+   o.to = o.pull = null;
+   o.wait = 0;
    o.av += sign(nx * fx + nz * fz) * 9 * k;
    S.thud(o.x, o.z, 0.8);
   }
@@ -134,24 +168,36 @@ export function kickLeaves(p, fx, fz, k) {
  return n;
 }
 export function stepLeaves(d) {
+ DT = d || DT;
  for (const o of all()) {
   if (o.a === undefined) resetLeaf(o);
+  if (o.wait > 0) {
+   const p = o.by;
+   if (!reach(o, p, d)) o.wait = 0;
+   else if ((o.wait -= d) <= 0) {
+    if (o.isOpen) {
+     o.to = 0;
+     o.pull = p;
+    } else {
+     free(o);
+     o.to = side(o, p) * 1.5;
+    }
+    S.open?.('door');
+   }
+  }
   if (!o.isOpen) continue;
   if (o.to === null && abs(o.av) < 0.01 && !P.some(p => p.on && abs(p.z - o.z) < 60)) continue;
-  if (o.wait > 0) {
-   o.wait -= d;
-   const p = o.by;
-   if (p?.mode === 'foot') {
+  // whoever pulls it shut steps back out of its way: out of the doorway, or as far as the leaf is long
+  if (o.pull) {
+   const p = o.pull,
+    [u, n] = at(o, p.x, p.z),
+    e = o.a * o.sd > 0 ? 0.5 : u < o.w + 0.35 ? o.w + 0.37 : 0;
+   if (o.to !== 0 || p.mode !== 'foot' || p.gr || p.mv || !still(p) || hypot(u, n) > 2.5) o.pull = null;
+   else if (n * o.sd < e) {
+    // hardly faster than the handle comes along, it is in their hand
     onLeaf(o, p.x, p.z, undefined, K0, K1);
-    const x = K0.x - p.x,
-     z = K0.z - p.z,
-     l = hypot(x, z),
-     k = min(STEP * d, max(0, l - NEAR)) / (l || 1);
-    p.x += x * k;
-    p.z += z * k;
+    stepTo(o, p, u, e * o.sd, d * clamp((0.72 - hypot(K0.x - p.x, K0.z - p.z)) * 8, 0.35, 1));
    }
-   if (o.wait > 0) continue;
-   S.open?.('door');
   }
   // a hand pulls or pushes, then it swings free and the hinge brakes it
   if (o.to !== null) {
@@ -163,7 +209,7 @@ export function stepLeaves(d) {
     shut(o);
     continue;
    }
-   if (o.held > 1.6) o.to = null;
+   if (o.held > 3) o.to = null;
   } else o.av -= o.av * min(1, 2.2 * d) + sign(o.av) * min(abs(o.av), 0.8 * d);
   let a = o.a + o.av * d;
   if (abs(a) > MAX) {
@@ -183,18 +229,18 @@ export function stepLeaves(d) {
      n = -x * s - z * c,
      r = 0.31;
     if (u < -0.05 || u > o.w + 0.12 || abs(n) >= r) continue;
-    const side = sign(n) || 1;
+    const sd = sign(n) || 1;
     // the edge of the leaf is round: past the end it only touches
-    if (abs(o.av) * u > KNOCK && sign(o.av) === side && !(o.kn > G.t)) {
+    if (abs(o.av) * u > KNOCK && sign(o.av) === sd && q !== o.pull && !(o.kn > G.t)) {
      o.kn = G.t + 0.5;
      const k = abs(o.av) * u,
-      wx = (-s * cos(o.yaw) - c * sin(o.yaw)) * side,
-      wz = (s * sin(o.yaw) - c * cos(o.yaw)) * side;
+      wx = (-s * cos(o.yaw) - c * sin(o.yaw)) * sd,
+      wz = (s * sin(o.yaw) - c * cos(o.yaw)) * sd;
      DOOR.body(q, wx * k, wz * k, k * 1.15);
      o.av *= -0.3;
     }
     const pen = r - abs(n),
-     b = clamp(a - (side * pen) / max(u, 0.3), -MAX, MAX),
+     b = clamp(a - (sd * pen) / max(u, 0.3), -MAX, MAX),
      rest = pen - abs(b - a) * max(u, 0.3);
     // somebody's hand on it is not stronger than a body, it only feels heavier
     if (sign(b - a) !== sign(o.av) || abs(b - a) / d > abs(o.av)) o.av = clamp((b - a) / d, -4.5, 4.5);
@@ -202,8 +248,8 @@ export function stepLeaves(d) {
     if (rest > 0.002) {
      const wx = -s * cos(o.yaw) - c * sin(o.yaw),
       wz = s * sin(o.yaw) - c * cos(o.yaw);
-     q.x += wx * side * rest;
-     q.z += wz * side * rest;
+     q.x += wx * sd * rest;
+     q.z += wz * sd * rest;
     }
    }
   put(o, a);

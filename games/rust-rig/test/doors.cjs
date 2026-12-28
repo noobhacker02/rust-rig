@@ -176,6 +176,69 @@ L.run(async b => {
  if (!r.kicked || !r.after[0] || r.after[2] <= 0) L.fail('a kick does not throw the door into the one behind it');
  if (r.shut[0]) L.fail('it does not shut');
  if (!r.run[0]) L.fail('running against it does not burst it open');
+ // open and shut again from the same spot, on both sides; and nobody goes through a door that is still shut
+ r = await p.evaluate(() => {
+  const q = rig.P[0],
+   out = {n: 0, shut: 0, over: 0, stay: [], run: 9, away: 0};
+  rig.P[1].mode = 'dead';
+  const calm = () => rig.M.forEach(m => m.b && rig.freeM(m, false));
+  for (const o of D.filter(o => !o.jam)) {
+   const nx = Math.sin(o.yaw),
+    nz = Math.cos(o.yaw),
+    cx = o.hx + (Math.cos(o.yaw) * o.w) / 2,
+    cz = o.hz - (Math.sin(o.yaw) * o.w) / 2,
+    aj = o.ajar;
+   o.ajar = false;
+   for (const s of [1, -1]) {
+    rig.G.leaf.reset(o);
+    const x = cx + nx * s,
+     z = cz + nz * s;
+    put(q, x, z, Math.atan2(x - o.x, z - o.z));
+    go(5, {}, calm);
+    if (Math.hypot(q.x - x, q.z - z) > 0.3 || !/the door/.test(q.ms || '')) continue;
+    go(1, {use: true});
+    go(80, {}, calm);
+    if (!o.isOpen || !/close the door/.test(q.ms || '')) continue;
+    out.n++;
+    go(1, {use: true});
+    go(130, {}, calm);
+    if (o.isOpen) out.stay.push([Math.round(o.x), Math.round(o.z), s, +o.a.toFixed(1)]);
+    else out.shut++;
+    if (((q.x - cx) * nx + (q.z - cz) * nz) * s < 0) out.over++;
+   }
+   // at a run, with the button at the last moment
+   if (out.runs === undefined || out.runs < 5) {
+    out.runs = (out.runs || 0) + 1;
+    rig.G.leaf.reset(o);
+    put(q, cx + nx * 3.5, cz + nz * 3.5, o.yaw);
+    let hit = false;
+    for (let i = 0; i < 90; i++) {
+     const l = (q.x - cx) * nx + (q.z - cz) * nz;
+     go(1, {my: 1, run: true, use: !hit && l < 0.9}, calm);
+     hit ||= l < 0.9;
+     if (l < 1.2 && l > -1) out.run = Math.min(out.run, gap(o, q));
+    }
+    // knocked away while the hand is on its way: the door stays shut
+    rig.G.leaf.reset(o);
+    put(q, cx + nx, cz + nz, o.yaw);
+    go(5, {}, calm);
+    rig.G.leaf.use(o, q);
+    go(4, {});
+    rig.knock(q, nx * 5, 3, nz * 5);
+    go(40, {});
+    if (o.isOpen) out.away++;
+   }
+   o.ajar = aj;
+   rig.G.leaf.reset(o);
+  }
+  put(q, q.x, q.z, 0);
+  return out;
+ });
+ console.log(JSON.stringify(r));
+ if (r.n < 20 || r.shut < r.n - 2) L.fail('doors that do not shut from where one opened them: ' + JSON.stringify(r.stay));
+ if (r.over) L.fail(r.over + ' times the door takes somebody to the other side of the wall');
+ if (r.run < 0.24) L.fail('a runner goes through a door that is still shut: ' + r.run);
+ if (r.away) L.fail('a door opens by itself after its hand is gone');
  // the truck door and somebody beside it
  r = await p.evaluate(() => {
   const {P, TR} = rig,

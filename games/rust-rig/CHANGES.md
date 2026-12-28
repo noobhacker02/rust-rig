@@ -12,6 +12,8 @@ Newest on top, in plain words. Pictures are in `pictures/`.
 
 ![Everything somebody has](pictures/2026-12-28-carried.jpg)
 
+**Doors, checked by somebody else and put right.** You step to the handle, hold it and step back with the door until it is shut. Every door can be shut from the spot where you opened it (it was 1 of 45 for a few hours, and never worked from inside the swing). Nobody walks through a shut door while the hand is on its way, a kick or a run still bursts it, and if you get hit first the door stays shut. A can leaves the hand that throws it, also when you crouch.
+
 **A hand on the door, and an arm that throws.** Doors of houses used to open by themselves. Now you step up to the door, your left hand takes the handle, the gun goes up out of the way, and only then does the door move. The hand goes along until the door is out of reach. A can is thrown by the arm: it swings up, lets go in front, and the open hand follows. Friends see the same. There were also two left hands for a moment after every reach: now there is one, and it goes back to the gun.
 
 ![Doors (top) and throwing](pictures/2026-12-28-doors-throw.jpg)

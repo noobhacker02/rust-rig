@@ -1112,6 +1112,7 @@ export function dropCarry(p, thrown) {
  const c = p.carry;
  if (!c) return;
  p.carry = null;
+ p.thr = 0;
  if (c.ob) {
   atHand(p, c.ob);
   letGo(c.ob, p, p.vx * 0.5 || 0, 0, p.vz * 0.5 || 0, 0);
@@ -1130,11 +1131,16 @@ export function dropCarry(p, thrown) {
  } else {
   c.x = x;
   c.z = z;
-  c.y = (p.y ?? ground(x, z)) + (thrown ? 1.25 : 0.5);
+  c.y = (p.y ?? ground(x, z)) + 0.5;
   c.vy = 0;
   c.vx = c.vz = 0;
   c.hit = null;
   if (thrown) {
+   // out of the hand that swung it, wherever that is
+   v2.set(0.12, -0.36, -0.62).applyQuaternion(p.cam.quaternion).add(p.cam.position);
+   c.x = v2.x;
+   c.y = v2.y;
+   c.z = v2.z;
    const f = p.cam.getWorldDirection(v2),
     u = 8.4 - (c.L || 0) * 0.16;
    c.vx = f.x * u + (p.vx || 0) * 0.7;
@@ -3578,8 +3584,10 @@ function walk(p, q, d, hit) {
   S.noise(0.1, 600, 0.16, 0, 'bandpass', 300);
   if (free) p.lock = true;
  }
- const v = hypot(p.vx, p.vz),
+ // a step to a door counts as well: the feet do it
+ const v = hypot(p.vx, p.vz) + (p.stv || 0),
   ob_ = p.bob;
+ p.stv = 0;
  if (p.gnd && !p.sl) {
   p.bob += v * d * (v > 4 ? 1.62 : 1.9);
   p.gait = (p.gait || 0) + v * d * p.body.phRate(v);
@@ -4293,7 +4301,8 @@ function actPose(p, c, gy, d) {
  flowHands(p, d);
  // on its way back to the gun it is not on the gun yet
  p.lhid = lh || !!p.H?.h[0].vis;
- p.hid = hid ? min(1, (p.hid || 0) + d * 14) : max(0, (p.hid || 0) - d * 7);
+ // the gun comes up when the other right hand is gone
+ p.hid = hid || p.H?.h[1].vis ? min(1, (p.hid || 0) + d * 14) : max(0, (p.hid || 0) - d * 7);
 }
 /** the body the others see: a kicking leg, legs stretched out in a slide */
 const aS = new V.Vector3();
@@ -4468,6 +4477,7 @@ function toolArms(p, id, d) {
   tw = p.bp.tw * 0.8,
   two = (GRIP2[id] || 0) && !p.lhid ? p.bp.two : 0;
  tD.set(0, 0, -1).applyQuaternion(p.gun.quaternion);
+ p.toolOn = !!GRIP2[id] && p.bp.two > 0.03 && !!p.toolL;
  for (let i = 1; i >= 0; i--) {
   if (!i && two < 0.03) break;
   const s = i ? 1 : -1;
@@ -4480,6 +4490,7 @@ function toolArms(p, id, d) {
   tS.applyMatrix4(mw);
   handAt(p, i, tH, tE, v1.copy(tD).transformDirection(mw));
   p.dh[i].matrix.setPosition(tH);
+  if (!i) (p.toolL ||= new V.Matrix4()).multiplyMatrices(p.cam.matrixWorldInverse, p.dh[0].matrix);
   v1.copy(sleeveEnd(p, i));
   v2.copy(v1).applyMatrix4(p.cam.matrixWorldInverse);
   if (v2.z < -0.1) upperArm(p, i, tS, v1);
@@ -4500,6 +4511,7 @@ function pose_(p, n, d) {
  for (const l of p.lg) for (const g of l) g.visible = false;
  const b = p.body;
  p.bp = p.on && WPN[p.gid]?.melee ? blowPose(p, d, G.t) : null;
+ if (!p.bp) p.toolOn = false;
  if (!p.on) {
   // what somebody carried who does not play any more
   if (p.hm)
@@ -4870,6 +4882,7 @@ function pose_(p, n, d) {
    flowHands(p, d);
    p.hid = 1;
   }
+  p.stw = lerp(p.stw || 0, p.stv || 0, ease(14, d));
   const mv = p.mv,
    a = {
     x: p.x,
@@ -4877,7 +4890,7 @@ function pose_(p, n, d) {
     z: p.z,
     yaw: p.yaw,
     ph: p.gait || 0,
-    spd: mv || (!p.gnd && foot && !p.gr) ? 0 : v,
+    spd: mv || (!p.gnd && foot && !p.gr) ? 0 : v + p.stw,
     headPitch: p.pitch,
     crouch: p.gr?.k === 'wiggle' ? 0.8 : clamp((1.64 - (p.eh || 1.64) - (p.dp || 0) + (p.gr ? 0 : p.H?.dip || 0)) / 0.62, 0, 1),
     fly: !p.gr && (!!mv || !p.gnd),

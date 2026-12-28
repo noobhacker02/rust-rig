@@ -243,7 +243,8 @@ function onDoor(p, c) {
  const e = p.cam.position,
   far = () => hypot(c.s.x - e.x, c.s.y - e.y, c.s.z - e.z);
  G.leaf.on(c.leaf, p.x, p.z, undefined, c.s, c.dir);
- if (c.flat === undefined) c.flat = hypot(c.s.x - p.x, c.s.z - p.z) > 1.35;
+ // while they still step to it nobody knows how close they get
+ if (c.flat === undefined && !(c.leaf.wait > 0)) c.flat = hypot(c.s.x - p.x, c.s.z - p.z) > 1.35;
  if (c.flat) for (let u = c.leaf.w - 0.12; u > 0.3 && far() > 0.8; u -= 0.05) G.leaf.on(c.leaf, p.x, p.z, u, c.s, c.dir);
  return far() < 1.02 && hypot(c.s.x - p.x, c.s.z - p.z) < (c.flat ? 9 : 0.86);
 }
@@ -335,6 +336,7 @@ export function restHands(p) {
  const H = p.H;
  if (!H || (p.on && !p.gr && (p.mode === 'foot' || (H.work?.cab && p.mode === 'seat' && p.seat === 1)))) return;
  endClip(H);
+ p.thr = 0;
  H.work = H.pick = null;
  for (const k in H.tools) if (H.tools[k]) H.tools[k].visible = false;
  if (H.line) H.line.visible = false;
@@ -370,7 +372,10 @@ export function bendFor(p, d) {
   if (c.o) c.o.toWorld(c.l, k === 'pick' ? c.p : c.s);
   if (c.leaf) {
    // as far as the arm goes along, then the door has to do the rest by itself
-   if (!onDoor(p, c) && c.t > c.w + 0.05 && !c.off) c.off = c.t;
+   const on = onDoor(p, c);
+   if (!on && !(c.leaf.wait > 0) && c.t > c.w + 0.05 && !c.off) c.off = c.t;
+   // pulling it shut the hand stays on it to the end
+   if (on && !c.off && c.t > c.w && c.leaf.pull === p && abs(c.leaf.a) > 0.15) ((c.w = c.t), (c.T = c.t + 0.7));
    if (c.off || c.t > c.T - 0.2) {
     c.off ||= c.t;
     if (c.t > c.off + 0.1) c.t = c.T + 1;
@@ -417,7 +422,11 @@ export function bendFor(p, d) {
  H.nod = lerp(H.nod, nod, k);
  H.turn = lerp(H.turn, turn, k);
  const lf = H.clip?.leaf ? H.clip : null;
- H.over = lerp(H.over, lf && !lf.off ? 0.4 * smooth(lf.w * 0.4, lf.w, lf.t) : 0, ease(lf && !lf.off ? 30 : 8, d));
+ H.over = lerp(
+  H.over,
+  lf && !lf.off ? (lf.leaf.pull === p ? 0.16 : 0.4) * smooth(lf.w * 0.4, lf.w, lf.t) : 0,
+  ease(lf && !lf.off && lf.leaf.pull !== p ? 30 : 8, d)
+ );
  H.off.lerp(A.setY(0), k);
 }
 function endClip(H) {
@@ -1077,9 +1086,10 @@ const REST = [-1, 1].map(s => {
  tq = new V.Quaternion(),
  ts = v3(),
  LONG = 0.2;
-/** where a hand comes from and goes back to: the gun, or down at the side */
+/** where a hand comes from and goes back to: the gun, the bat, or down at the side */
 const home = (p, i, P, Q) => {
  if (!i && p.glOn) p.gunL.decompose(P, Q, ts);
+ else if (!i && p.toolOn) p.toolL.decompose(P, Q, ts);
  else {
   P.copy(REST[i].p);
   Q.copy(REST[i].q);
@@ -1106,7 +1116,7 @@ export function flowHands(p, d) {
    s.oq.copy(s.q).multiply(q1.copy(tq).invert());
   }
   s.t += d;
-  if (!on && (s.t >= LONG || !s.vis)) {
+  if (!on && (s.t >= LONG - 1e-3 || !s.vis)) {
    s.vis = false;
    h.open(0);
    continue;
