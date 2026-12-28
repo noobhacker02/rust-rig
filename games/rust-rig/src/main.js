@@ -1772,6 +1772,7 @@ if (location.hash.startsWith('#debug')) {
  G.dress = dress;
  window.rig = {
   gunCopy,
+  S,
   WR,
   WRK: World.WRK,
   BIG: World.BIG,

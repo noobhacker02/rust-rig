@@ -4,6 +4,8 @@ Newest on top, in plain words. Pictures are in `pictures/`.
 
 ## 28 Dec
 
+**From Codex: no bites through walls, and new sounds.** An infected no longer bites a raider through a wall. Each area has its own air: sand on metal, insects in the forest, blowing snow, a far rumble in the city. Steps sound different on sand, mud, ice and wood, and when something comes up close behind you, you hear breath and cloth. The volume sliders now also turn down thunder, other cars and the ringing in your ears. `test/wall.cjs` checks the wall, `test/sounds.cjs` plays all 107 sounds and measures them.
+
 **Clear characters, nothing in the way.** Straps lie on the shoulder outside the scarf, the end of the scarf hangs between them, the strap across the chest runs below it, and there are no pockets under straps any more. The brown blotches that made every jacket look like camouflage are mostly gone, so you see the shape. Hats, hair, gloves and rucksacks are cloth and leather instead of noise. Fingers are single fingers, not a mitten. Patches that stuck out at the elbow are gone.
 
 ![Before (top) and now](pictures/2026-12-28-clear.jpg)

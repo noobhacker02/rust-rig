@@ -194,6 +194,10 @@ What was decided from it is in `DECISIONS.md`. The owner's words are below the t
 
 ## 28 Dec: more depth, and three lists to work by
 
+> "yes put both in and keep going after the reset bro" (28 Dec, about Codex's bite fix and its new sounds)
+
+Both are in `main` since 28 Dec. This yes was for these two; later work of Codex is asked again.
+
 > "And character clarify and no overlapping of stuff and actually like clear it doesn't look like actually good bro we gotta improve all of it man" (28 Dec, later)
 
 Goes first. What it means for the work: characters you can read at a glance (who, which side, where the hands and the head are), nothing on a body cutting through something else (straps, scarf, pouches, pack, gun, hands), clean surfaces instead of noise. Players, raiders and infected. Where it stands: see `PLAN3.md` 4e, 0b.
