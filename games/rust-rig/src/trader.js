@@ -13,7 +13,7 @@ import {bag, add, giveGun, note, open, cost, can, pay, words, WPN} from './gear.
 import {addItem} from './players.js';
 const AREAS = [
   [-260, -60],
-  [26, 112],
+  [182, 330],
   [372, 436],
   [520, 600],
   [694, 784],
@@ -355,7 +355,9 @@ function offers(ai) {
 }
 export function resetTraders(k) {
  if (!SPOTS.length && !stall) findSpots();
- if (cur) hide();
+ // made while loading, not in the middle of a drive
+ if (!stall) build();
+ hide();
  cur = null;
  for (const s of SPOTS) for (const c of s.c) c.off = true;
  const from = [-400, 345, 668, 1040][k] + 40;
@@ -399,7 +401,6 @@ export function stepTrader(P, d) {
   hide();
   cur = b;
   if (b) {
-   if (!stall) build();
    stall.visible = hat.visible = cape.visible = true;
    stall.position.set(b.x, b.y, b.z);
    stall.rotation.y = b.yaw;

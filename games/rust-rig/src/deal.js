@@ -263,7 +263,8 @@ export function deal(no) {
   h = heads.find(q => q.storm),
   at = r();
  // where the sandstorm starts (1e9: there is none tonight), where the blizzard starts, which trucks stand where
- G.stormAt = !no ? -235 : h ? h.storm : -330 + at * 270;
+ // in front of the two gates or behind them, never where one has to see the boards
+ G.stormAt = !no ? -400 : h ? h.storm : at < 0.5 ? -400 + at * 80 : 113 + (at - 0.5) * 60;
  G.snowAt = heads.find(q => q.snow)?.snow ?? (no ? 800 + r() * 85 : 885);
  G.swapRigs = !!no && r() < 0.5;
 }

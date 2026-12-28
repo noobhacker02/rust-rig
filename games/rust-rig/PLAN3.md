@@ -102,7 +102,14 @@ Claude
   - The sandstorm and the blizzard start somewhere else, the last two rigs you can take change places
   - 16 single dead cars stand elsewhere when there is a good place. The truck always gets through (`way`: a path that shifts at most 0.4 m a metre). Left alone: yard, station, motorway jam, crash scenes, gate, city
   - Not done: loose things from a bigger set, the number on the screen (the owner did not ask for it), trader and crate do not follow the number
-- [ ] 2c. **Two gates side by side:** the driver steers into one while the others shout. Storm, raiders and loot behind it differ, and each way has something you want
+- [x] 2c. (28 Dec, `src/gates.js`, `gateway` in `places.js`, `test/gates.cjs`) **Two gates side by side** on the old motorway, s 16 to 111. A wall of sheet metal stands on the barrier, so whoever drives in stays on that side. A board over each gate says who waits there and what you get, the radio says it as well, the road number decides the sides.
+  - RAIDERS, PETROL: crates across the lane that break when you ram them, two to four raiders, three full cans on pallets under a lamp
+  - INFECTED, GUNS: five asleep beside the lane. Slower than 6 m/s they sleep on, horn, shots and crashes wake them. Two or three guns and ammo at the end
+  - Only the side somebody is in is awake. Nothing else comes meanwhile: no hunt, no chase, and the raiders of the roadblock follow later
+  - The review changed the plan: the sandstorm hid the boards (it ends at s -160 now, or starts behind the motorway), poison does nothing in the cab, there are only 7 runner bodies
+  - Found on the way: on the right half of the motorway the lane for raider cars led through the parked cars (they got stuck there); the trader could stand on the motorway; the trader's stall and raiders of other gangs were made in the middle of a drive, up to 0.16 s each
+  - The first scare (somebody on the road, lamps flicker) comes behind the petrol station now
+  - Later: POISON and FIRE, the bitten see the boards swapped (each player's own picture), the back street of the city (x 24 to 35, s 1175 to 1290) against the avenue
 - [ ] 2d. The rest of the physics: buses and lorries give a little when rammed, bodies under wheels, things slide off a bonnet or out of an open back. Flame pipes for your own car
 - [x] 2e. (done 28 Dec, after the review: signpost where everybody looks first, no tool outlines, no glow round bulbs, real lamps moved) The yard is a workshop at night: roof, tool wall, painted signs, things in the hand held low. Only four lamps burn at once, so the glow is painted
   Plan, 28 Dec. Seen in pictures: a wrench over half of the first picture, a floor like the pavement of a shopping street, the workshop dark, strings of white dots, nothing says where guns, clothes and parts are.

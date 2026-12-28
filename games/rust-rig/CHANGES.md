@@ -28,6 +28,10 @@ Newest on top, in plain words. Pictures are in `pictures/`.
 
 **Getting up** goes over a hand and a knee. **Climbing** is done with two empty hands. The boards in the yard say where wheels, petrol and doors are.
 
+**Two gates.** The old motorway is split by a wall now. Left or right: one side has raiders and petrol, the other has sleeping infected and guns. The boards tell you which, and it changes from trip to trip. Ram the crates on the raiders' side. Roll slowly past the sleepers, and keep off the horn. The driver picks, everybody else shouts.
+
+**The sandstorm** no longer hides the way into the motorway. Some nights it comes after the petrol station instead.
+
 **An attack comes with everybody again.** For an hour on 28 Dec most of the attackers did not turn up in the city, because the ones who play dead kept their bodies. Now one of those gets up and hunts instead.
 
 **Car guns stand on something.** On a buggy the gun hung in the air beside the door. Now its post stands on metal in every kind of car. You also see friends heal in raiders' cars.

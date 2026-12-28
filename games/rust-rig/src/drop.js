@@ -133,6 +133,7 @@ const off = () => {
 };
 /** k: the area the trip starts in. One drop in every area, each time somewhere else */
 export function resetDrop(k) {
+ if (!box) build();
  off();
  Object.assign(D, {
   s: 'no',
@@ -165,7 +166,6 @@ export function stepDrop(P, d) {
    const q = place(s + 95);
    if (!q) return;
    off();
-   if (!box) build();
    Object.assign(D, q, {s: 'fall', t: 0, a: i, got: false, yaw: rnd() * 6, h: 68, cl: 0, heard: 0, w: rnd() * 6});
    box.visible = chute.visible = true;
    S.radio?.();

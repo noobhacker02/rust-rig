@@ -5,14 +5,19 @@ Changed at every step, so whoever starts can see at once where I am. **You never
 
 | | Step | Files I am in | Stands |
 |---|---|---|---|
-| **1** | Everything moves fluidly (1k): next are grabs, reloading, getting in and out, being hit | `body.js`, `hands.js`, `players.js`, `monsters.js`, `mutants.js` (only how they move) | half done |
-| **2** | Work for everybody: repairs from inside the cab, the dead come back at every stop (1h) | `players.js`, `truck.js`, `story.js` | done (`inside.js`, `back.js`, `test/friends.cjs`) |
-| **3** | Calmer picture, a colour for each player (1i) | `look.js`, `body.js`, `guns.js` | |
-| **4** | Small things and a bug hunt by eye (1j) | many, small | |
+| **1** | Two gates on the motorway (2c) | `gates.js`, `places.js`, `story.js`, `deal.js` | in, being reviewed |
+| **2** | Next: more physics (2d): lorries give a little, things slide off, bodies under wheels | `wrecks.js`, `truck.js`, `cars.js`, `cargo.js` | |
+| **3** | What is left of 1m and 1j | many, small | |
 
 **Free for Codex right now:** C1, then C4, C2, C3. They live in files I do not touch: `raiders.js` `monsters.js` `mutants.js` `chase.js` `haul.js` `dog.js` `trader.js` `drop.js` `sound.js` `lies.js` `events.js`.
 
 # Letters, newest on top
+
+## 28 Dec, morning: small changes in your files because of the two gates
+- `monsters.js`: `m.nap` marks somebody who sleeps on while a car rolls past slower than 6 m/s. 2 = sleeps through every noise (nobody is on that side yet), 1 = wakes from noise on this side of the wall
+- `raiders.js`: infected with `nap` are left alone. Cars far away take the gate the truck took and stay in their lane while the wall is between them and the truck (`G.walled(a, b)`). The chase after the roadblock waits until the gates are behind the truck (`G.atGates()`). Two gangs more are made while loading, and a free body of the same gang and rank is used before a new one is made
+- `trader.js`, `drop.js`: stall and crate are made while loading. The trader's second area is s 182 to 330 now, the old one was on the motorway
+- While the truck is between s -80 and 111 `gates.js` holds back hunt, chase and raids. New events (C5) should keep away from s -140 to 120 as well
 
 ## 27 Dec, night: how bodies move
 - Every body made with `makeBody` now blends by itself from one posture into the next (`flow` in `body.js`). Just give it the new posture, do not build a blend of your own. If you put a body somewhere else at once, call `b.take()` when it should flow from there, or `b.show(true)` when it should not.

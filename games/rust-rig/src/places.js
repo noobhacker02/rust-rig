@@ -3288,14 +3288,14 @@ export const cone = (k, x, z) => {
  k.cyl(X.gloss, '#c9c5b8', x, 0.34, z, 0.095, 0.075, 0.12, 0, 0, 0, 10);
  k.box(X.rubber, '#1b1b1b', x, 0.02, z, 0.36, 0.04, 0.36, 0, R());
 };
-export const wire = (k, x0, z0, x1, z1, r = 0.42) => {
+export const wire = (k, x0, z0, x1, z1, r = 0.42, up = 0) => {
  const L = hypot(x1 - x0, z1 - z0),
   n = Math.ceil(L / 0.3) * 10;
  let p = null;
  for (let i = 0; i <= n; i++) {
   const t = i / n,
    a = ((t * L) / 0.3) * PI * 2,
-   w = [lerp(x0, x1, t) + ((cos(a) * r * (z1 - z0)) / L) * 0 + ((x1 - x0) / L) * sin(a * 0.5) * 0.1, r + sin(a) * r, lerp(z0, z1, t) + cos(a) * r];
+   w = [lerp(x0, x1, t) + ((cos(a) * r * (z1 - z0)) / L) * 0 + ((x1 - x0) / L) * sin(a * 0.5) * 0.1, up + r + sin(a) * r, lerp(z0, z1, t) + cos(a) * r];
   if (p) k.bar(X.chrome, '#6f6a66', ...p, ...w, 0.007, 3);
   p = w;
  }
@@ -7801,7 +7801,7 @@ function motorway() {
   q.bar(X.chrome, '#8a8d8e', -0.2, 1.02, -0.52, 0.2, 1.02, -0.52, 0.016, 5);
  }
  for (const [s, x] of [
-  [45, 4.8],
+  [42.5, 9.4],
   [72, -8.9],
   [96.5, 8.8]
  ])
@@ -7812,6 +7812,53 @@ function motorway() {
  ])
   brk('barrel', roadX(s) + x, -s);
  R = r0;
+}
+// ---- two gates side by side: people built a wall of sheet metal on the barrier, so whoever drives in stays on that side ----
+function gateway() {
+ const at = (s, x = 0) => new At(roadX(s) + x, ground(roadX(s) + x, -s), -s, roadYaw(s));
+ const cols = ['#8c9296', '#7a5a44', '#5d6a70', '#98806a', '#6a7a5a', '#80473a'];
+ for (let s = 15.6; s < 110; s += 3) {
+  const k = at(s + 1.5),
+   open = (s + 1.5 > 40 && s + 1.5 < 50) || (s + 1.5 > 68 && s + 1.5 < 78),
+   y0 = open ? 0 : 0.62;
+  for (let u = -1.5; u < 1.45;) {
+   const w = min(1.5 - u, 0.9 + R() * 0.5),
+    h = 2.7 + R() * 0.7;
+   k.box(R() < 0.8 ? X.corr : X.metal, pk(cols), (R() - 0.5) * 0.05, (y0 + h) / 2, u + w / 2, w + 0.1, h - y0, 0.035, 0, PI2, (R() - 0.5) * 0.05);
+   u += w;
+  }
+  k.box(X.metal, '#4d4a45', 0.07, 1.75, 1.45, 0.09, 3.5, 0.09);
+  k.box(X.wood, '#6a563e', 0.07, 1.35, 0, 0.05, 0.12, 3);
+  k.box(X.wood, '#6a563e', -0.07, 2.4, 0, 0.05, 0.12, 3);
+  wire(k, 0, 1.5, 0, -1.5, 0.16, 3.1);
+  k.col(-0.16, -1.55, 0.16, 1.55);
+ }
+ // the gates themselves stand open: one leaf along the wall, one along the edge, on both sides
+ for (const e of [-1, 1])
+  for (const x of [0.75, 10.75]) {
+   const k = at(22.2, e * x);
+   for (let i = 0; i < 4; i++) k.box(X.corr, pk(cols), 0, 1.7, -1.5 + i, 1.06, 2.9 + R() * 0.3, 0.035, 0, PI2, 0);
+   for (const y of [0.35, 1.7, 3.05]) k.box(X.metal, '#45413c', 0, y, 0, 0.08, 0.09, 4.1);
+   for (const z of [-2, 2]) k.box(X.metal, '#45413c', 0, 1.7, z, 0.1, 3.3, 0.1);
+   for (let i = 0; i < 5; i++) k.bar(X.metal, '#5a3a28', 0, 3, -1.8 + i * 0.9, 0, 3.75, -1.8 + i * 0.9 + (R() - 0.5) * 0.3, 0.025, 5);
+   if (x > 2) k.col(-0.1, -2, 0.1, 2);
+  }
+ // a lamp over what lies at the end of each side
+ for (const e of [-1, 1]) {
+  const c = at(e < 0 ? 97.4 : 92.2),
+   q = e < 0 ? -7.6 : 8.4,
+   k = c.at(q, ground(c.wx(q, 0), c.wz(q, 0)) - c.y, 0);
+  // a scaffold pole in a drum full of sand, a shade on its arm
+  k.cyl(X.plain, '#c9771f', e * 1.5, 0.46, -0.5, 0.3, 0.31, 0.9, 0, 0, 0, 16);
+  k.bar(X.metal, '#5b5f61', e * 1.5, 0.5, -0.5, e * 1.5, 3.7, -0.5, 0.035, 8);
+  k.bar(X.metal, '#5b5f61', e * 1.55, 3.62, -0.52, 0, 3.62, 0, 0.03, 8);
+  k.circ(e * 1.5, -0.5, 0.33, {tall: false});
+  k.cyl(X.metal, '#c23a22', 0, 3.46, 0, 0.09, 0.36, 0.22, 0, 0, 0, 14);
+  k.cyl(X.bulb, '#ffffff', 0, 3.34, 0, 0.1, 0.1, 0.08, 0, 0, 0, 10);
+  k.lamp(0, 3.1, 0, '#ffd9a0', 24, 14);
+  pallet(k, 0, 0, 0, 0.1);
+  pallet(k, 1.25, 0, 0.2, -0.05);
+ }
 }
 // ---- the avenue: the last cars of the city, all pointing at the bridge. One lane in the middle was pushed free ----
 function avenue() {
@@ -7958,6 +8005,7 @@ export function buildPlaces() {
  bridge();
  yard();
  motorway();
+ apart(5210, gateway);
  avenue();
  stranded();
  bake();

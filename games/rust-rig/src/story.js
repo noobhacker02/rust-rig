@@ -122,12 +122,14 @@ export function loadStage(k, fresh) {
  for (const l of LAMPS) if (l.trail !== undefined) l.on = true;
  restore(s);
  regrow();
- for (const i of items) {
-  if (i.temp) {
-   i.gone = true;
-   i.g.visible = false;
-   continue;
+ // what was only there for one trip
+ for (let j = items.length; j--;)
+  if (items[j].temp) {
+   items[j].gone = true;
+   items[j].g.removeFromParent();
+   items.splice(j, 1);
   }
+ for (const i of items) {
   if (i.s > s - 40) {
    i.gone = false;
    i.by = null;
@@ -525,7 +527,7 @@ export function stepStory(d) {
   say('A petrol station. There may be fuel left in the pumps', 6);
  }
  // first fright: the headlights drop out and there is someone on the road
- if (G.stage === 0 && !G.cue.man && s > 34 && s < 120) {
+ if (G.stage === 0 && !G.cue.man && s > 176 && s < 262) {
   G.cue.man = G.t;
   const x = World.laneX(s + 34, Math.sign(TR.p.x - roadX(s)) || 1, 0);
   G.man = spawn('runner', x, -(s + 34), PI, 'stand');

@@ -163,6 +163,8 @@ export function poolRaiders(n = 8) {
   b.far(true);
   b.far(false);
  }
+ // the other two gangs drive about as well. Made here, one of them costs a stutter in the middle of a drive
+ for (const g of ['toll', 'timber']) for (const i of [0, 1, 3]) newBody(i, g).far(false);
  for (const id in RW) {
   const g = gunOf(id);
   g.visible = false;
@@ -259,7 +261,8 @@ export function spawnRaider(x, z, o = {}) {
 }
 function bind(r) {
  const key = r.gang + r.rank + r.look;
- let b = bodies.find(q => !q.by && q.look === key);
+ // another face of the same gang and rank before a new one is made
+ let b = bodies.find(q => !q.by && q.look === key) || bodies.find(q => !q.by && q.look.startsWith(r.gang + r.rank));
  if (!b) {
   if (bodies.length >= RT.awake + 6) {
    const i = bodies.findIndex(q => !q.by);
@@ -618,7 +621,7 @@ function think(r) {
  let inf = null,
   id = 13;
  for (const m of M) {
-  if (!m.b || m.s === 'dead' || m.s === 'off' || (m.s === 'idle' && m.t !== 'runner')) continue;
+  if (!m.b || m.s === 'dead' || m.s === 'off' || (m.s === 'idle' && (m.t !== 'runner' || m.nap))) continue;
   const e = hypot(m.x - r.x, m.z - r.z);
   if (e < id && los(r.x, r.z, m.x, m.z)) {
    id = e;
@@ -2315,9 +2318,10 @@ function driveCar(c, d) {
   const lead = clamp(dist * 0.045, 0.12, 1.1);
   gx = v2.x + TR.v.x * lead;
   gz = v2.z + TR.v.z * lead;
-  if (dist > 26) {
+  if (dist > 26 || G.walled(c.p, TR.p)) {
    /* far off: use the road */ const g = s + (front && lz < -7 ? 1 : clamp(-TR.p.z - s, -1, 1)) * (14 + v * 0.6);
-   const sd = World.WIDE(g) > 0.3 ? Math.sign(c.p.x - roadX(s)) || 1 : k.side;
+   // in front of the two gates: into the one the truck took
+   const sd = World.WIDE(g) > 0.3 ? Math.sign(s < 13 ? TR.p.x - roadX(-TR.p.z) : c.p.x - roadX(s)) || 1 : k.side;
    gx = World.laneX(g, sd, 1.2);
    gz = -g;
   } else {
@@ -2903,7 +2907,9 @@ function campStep(cs, d) {
   if (!cs.sent && to < -18 && v > 5 && Cars.addCar && !RA.chase && up > 1) {
    cs.sent = true;
    const a = c.cars?.length ? 1 + (nP() > 2 && c.cars.length > 1) : 0;
-   if (a) raidCars(a, {behind: true});
+   // right in front of the two gates they wait until those are behind you
+   if (a && G.atGates()) G.raidT = min(G.raidT, 20);
+   else if (a) raidCars(a, {behind: true});
   }
   if (cs.lost > 25 && dist > 60) {
    cs.st = 'calm';

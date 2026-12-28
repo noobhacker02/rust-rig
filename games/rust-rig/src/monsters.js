@@ -244,7 +244,7 @@ export function noise(x, z, r) {
   }
   if (m.s !== 'idle' && m.s !== 'hunt') continue;
   if (m.s === 'idle') {
-   if (!m.b) continue;
+   if ((!m.b && !(m.nap && r > 50)) || m.nap > 1 || (m.nap && G.walled({x, z}, m))) continue;
    wake(m, false);
   }
   m.goal = {x, z};
@@ -849,6 +849,8 @@ function stepM1(m, d, Y) {
   if (e > r || e >= sd || (p.safe > 1.2 && e < 3)) continue;
   if (!los(p.x, p.z, m.x, m.z)) continue;
   if (m.s === 'idle') {
+   // the ones behind the second gate sleep on when a car rolls past slowly
+   if (m.nap && tr && abs(p.car ? p.car.spd || 0 : TR.spd) < 6) continue;
    const lit = !tr && p.lamp && e < 16 && abs(wrap(atan2(-(m.x - p.x), -(m.z - p.z)) - p.wyaw)) < 0.3;
    if (lit) m.lit += d;
    if (!(lit && m.lit > 1) && e > (m.t === 'crawler' ? 4.2 : 2.7) && !(tr && e < 16)) continue;
