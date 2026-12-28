@@ -1,5 +1,4 @@
 // What happens when: objectives, checkpoints, lightning, scares and things that are not there.
-import {have} from './bag.js';
 import {resetChase} from './chase.js';
 import {yardGoal} from './yard.js';
 import {V, G, sin, cos, atan2, hypot, min, max, abs, PI, floor, sign, clamp, lerp, smooth, wrap, rnd, pick} from './core.js';
@@ -13,7 +12,7 @@ import {supply, save as saveKit, resetUse} from './gear.js';
 import {CARS, resetCars} from './cars.js';
 import {RA, clearRaiders, stageRaiders, raidCars, hurtRaider} from './raiders.js';
 import {litres} from './cargo.js';
-import {P, live, items, resetPlayer, seatFree, startGrab, hurt} from './players.js';
+import {P, live, items, resetPlayer, seatFree, startGrab, hurt, aid} from './players.js';
 import {regrow} from './breaks.js';
 import {scare, stepLies} from './lies.js';
 import {M, spawn, hurtM, stageM, clearM, noise} from './monsters.js';
@@ -344,7 +343,7 @@ function check() {
   for (const m of M) if (m.s === 'hunt') m.wait = 5;
   return;
  }
- if (!G.over && !P.some(p => p.on && p.mode !== 'down' && p.mode !== 'dead') && !P.some(p => p.on && p.mode === 'down' && have(p, 'bandage') > 0)) {
+ if (!G.over && !P.some(p => p.on && p.mode !== 'down' && p.mode !== 'dead') && !P.some(p => p.on && p.mode === 'down' && aid(p))) {
   G.over = 1;
   G.overT = 2.6;
   S.sting();

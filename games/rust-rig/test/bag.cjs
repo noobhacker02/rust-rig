@@ -149,6 +149,7 @@ L.run(async b => {
   // the pages say what is true: as many places as there are things
   for (const b of [BOX, ...P.map(q => q.bag)]) if (rig.layout(b).length !== rig.used(b)) out.bad.push('places ' + rig.layout(b).length + ' and ' + rig.used(b));
   // a full bag: what does not fit lies on the ground, and comes along later
+  for (const i of rig.items) if (i.temp) i.gone = true;
   const far = P[2];
   for (const k of K) rig.give(null, k, 0);
   for (const i of rig.items) if (i.k === 'sack') i.gone = true;
@@ -203,4 +204,138 @@ L.run(async b => {
  if (t.old !== '{"scrap":50,"shells":200}') L.fail('an old save: ' + t.old);
  if (t.supply[0] !== '100/1/18' || new Set(t.supply.slice(1)).size !== 1) L.fail('supplies: ' + t.supply);
  if (t.dead[0] !== 'dead' || t.dead[1] !== '{}' || !/"shells":7/.test(t.dead[2])) L.fail('the things of somebody who is dead: ' + t.dead);
+ // what the breaker found (28 Dec)
+ const u = await p.evaluate(() => {
+  rig.join(['p0', 'p1', 'p2', 'p3']);
+  rig.start(0);
+  const {P, G, M, TR, BOX} = rig,
+   bad = [];
+  let T = 5000;
+  const tick = (f, n = 1) => {
+   while (n--) {
+    G.spawnT = G.raidT = 9999;
+    for (const m of M) m.s = 'off';
+    rig.clearRaiders();
+    rig.tick(
+     1 / 60,
+     P.map((q, i) => Object.assign(rig.none(), f?.(i)))
+    );
+    if ((T += 16.7) % 5 < 1) rig.pose(T, 1 / 60);
+   }
+  };
+  const put = (q, x, z, yaw = 0) => Object.assign(q, {mode: 'foot', seat: -1, x, z, yaw, hp: 100, safe: 9, menu: null, carry: null, y: undefined});
+  const empty = () => {
+   P.forEach(q => (q.bag = {}));
+   for (const k in BOX) delete BOX[k];
+   for (const i of rig.items) if (i.k === 'sack') i.gone = true;
+  };
+  const sacks = () => rig.items.filter(i => i.k === 'sack' && !i.gone);
+  rig.resetTruck(-150, {keep: true});
+  const x0 = rig.roadX(-150);
+  P.forEach((q, i) => put(q, x0 + 9 + i * 2, 150));
+  tick(null, 10);
+  // a car as the main ride has a locker as well
+  empty();
+  const car = rig.CARS.find(c => !c.dead && !c.who.some(Boolean));
+  if (!car) bad.push('no car to try it with');
+  else {
+   BOX.scrap = 5;
+   rig.setRide(car);
+   put(P[0], car.p.x + 2.2, car.p.z);
+   put(P[1], car.p.x + 25, car.p.z);
+   if (rig.have(P[0], 'scrap') !== 5 || rig.have(P[1], 'scrap') !== 0)
+    bad.push('the locker of a car: ' + rig.have(P[0], 'scrap') + ' near, ' + rig.have(P[1], 'scrap') + ' far');
+   put(P[0], car.p.x + 25, car.p.z);
+   rig.enterCar(P[0], car, 0);
+   if (rig.have(P[0], 'scrap') !== 5) bad.push('no locker for the one who sits in the car');
+   put(P[0], x0 + 9, 150);
+   P[0].car = null;
+   car.who[0] = null;
+   rig.setRide(null);
+  }
+  // a bundle beside every kind of furniture, never in it
+  let where = '',
+   inIt = 0,
+   n = 0;
+  for (const o of rig.INTER) {
+   if (!['locker', 'drawer', 'fridge', 'crate', 'medbox', 'toolbox', 'gunsafe', 'vending'].includes(o.k) || o.y === undefined || n >= 120) continue;
+   empty();
+   put(P[0], o.x, o.z);
+   rig.collide(P[0], 0.33);
+   P[0].yaw = Math.atan2(P[0].x - o.x, P[0].z - o.z);
+   P[0].y = rig.ground(P[0].x, P[0].z) + 0.05;
+   P[0].bag = {shells: 24 * 8};
+   rig.gain(P[0], 'scrap', 3);
+   const b = sacks()[0];
+   // beside the truck it goes into the locker
+   if (!b) continue;
+   const q = {x: b.x, z: b.z};
+   n++;
+   // on top of it is fine
+   if (b.y - rig.ground(b.x, b.z) < 0.25 && rig.collide(q, 0.15) && Math.hypot(b.x - P[0].x, b.z - P[0].z) > 0.05)
+    (inIt++, (where = [o.k, o.x, o.z, b.x - P[0].x, b.z - P[0].z, b.y - rig.ground(b.x, b.z), q.x - b.x, q.z - b.z].join(' ')));
+  }
+  // from a jump or the roof of a car it does not stay in the air
+  empty();
+  put(P[0], x0 + 9, 120);
+  P[0].y = rig.ground(P[0].x, P[0].z) + 1;
+  P[0].bag = {};
+  P[0].bag.shells = 24 * 8;
+  rig.gain(P[0], 'scrap', 3);
+  const up = sacks()[0].y - rig.ground(sacks()[0].x, sacks()[0].z);
+  if (up > 0.2) bad.push('the bundle hangs ' + up.toFixed(2) + ' m up');
+  // what lies about is kept when somebody saves
+  rig.saveKit();
+  P.forEach(q => (q.bag = {}));
+  rig.loadKit();
+  if (BOX.scrap !== 3) bad.push('a bundle is lost with the save: ' + JSON.stringify(BOX));
+  // two down, the bandage lies beside one of them
+  empty();
+  P.slice(2).forEach(q => (q.on = false));
+  put(P[0], x0 + 9, 120);
+  put(P[1], x0 + 60, 120);
+  tick(null, 5);
+  P[0].bag = {shells: 24 * 8};
+  rig.gain(P[0], 'bandage', 1);
+  P[0].bag = {};
+  for (const q of P.slice(0, 2)) {
+   Object.assign(q, {mode: 'down', bleed: 40});
+   q.body.ragStart(0, 0, 0);
+  }
+  tick(null, 20);
+  G.onDead(P[1]);
+  if (G.over) bad.push('game over with a bandage beside them');
+  if (rig.have(P[0], 'bandage') !== 1) bad.push('whoever is down does not get the bandage beside them');
+  // the page closes when something grabs you, and the driver has to stop first
+  P.slice(2).forEach(q => (q.on = true));
+  G.over = 0;
+  P.forEach((q, i) => put(q, x0 + 9 + i * 2, 150));
+  tick(null, 5);
+  Object.assign(P[0], {mode: 'seat', seat: 0});
+  tick(null, 3);
+  TR.v.set(0, 0, -8);
+  tick(i => (i ? null : {gas: 1}), 3);
+  tick(i => (i ? null : {bag: true, gas: 1}));
+  tick();
+  const at8 = [P[0].menu, +TR.spd.toFixed(1)];
+  if (P[0].menu) bad.push('the driver opens the page at ' + at8[1] + ' m/s');
+  // packing: the locker is shared out
+  empty();
+  rig.resetTruck(-150, {keep: true});
+  P.forEach((q, i) => put(q, TR.p.x + 2.6, TR.p.z - 1 + i));
+  tick(null, 3);
+  Object.assign(BOX, {shells: 24, bandage: 4});
+  P[0].guns = [{id: 'sawn', n: 2, lv: 0}];
+  P[0].gi = 0;
+  tick(i => (i ? null : {bag: true}));
+  tick();
+  tick(i => (i ? null : {heal: true}));
+  tick();
+  const got = [P[0].bag.shells, P[0].bag.bandage].join();
+  if (got !== '6,1') bad.push('one of four packs ' + got);
+  return {bad, inIt, n, where};
+ });
+ console.log(JSON.stringify(u).slice(0, 900));
+ for (const x of u.bad) L.fail(x);
+ if (u.n < 60 || u.inIt > 0) L.fail('bundles in the furniture: ' + u.inIt + ' of ' + u.n);
 });

@@ -1,5 +1,5 @@
 // Guns, the shared bag, searching, making things, garages, throwing, and what is kept between trips.
-import {REACH, BOX, BOXN, have, use, gain, shift, roomOf, mine, can, pay, cost, words, unpack, packed, least, leastAll} from './bag.js';
+import {REACH, BOX, BOXN, have, use, gain, shift, roomOf, used, mine, can, pay, cost, words, unpack, packed, least, leastAll} from './bag.js';
 import {TABS, stepInv, turnPage} from './inv.js';
 import {CAN, litres, drain, kept as cargoKept, restore as cargoRestore} from './cargo.js';
 import {V, G, T, sin, cos, atan2, hypot, min, max, abs, PI, floor, clamp, wrap, rnd, pick} from './core.js';
@@ -14,7 +14,7 @@ import {NOTES, readNote, readCount} from './notes.js';
 import {S} from './sound.js';
 import {boom} from './breaks.js';
 import {noise} from './monsters.js';
-import {P, addItem, live} from './players.js';
+import {P, addItem, live, items, layAt} from './players.js';
 const {ground, collide, inside, LAMPS, lamp} = World,
  INTER = World.INTER || [],
  GARAGES = World.GARAGES || [];
@@ -89,6 +89,37 @@ export const WPN = {
   use: 0.16,
   d: 'Burns petrol. Fill it next to the cans in the truck'
  },
+ nailer: {
+  n: 'Nailer',
+  a: 'scrap',
+  per: 6,
+  mag: 24,
+  dmg: 13,
+  cone: 0.07,
+  rng: 17,
+  rate: 0.13,
+  rel: 2,
+  kick: 0.2,
+  loud: 13,
+  auto: 1,
+  nail: 1,
+  d: 'Quiet. Nails slow them down, and enough of them hold them to the ground. Eats scrap'
+ },
+ turner: {
+  n: 'Drum rifle',
+  a: 'bullets',
+  mag: 8,
+  dmg: 88,
+  cone: 0.05,
+  rng: 52,
+  rate: 0.48,
+  rel: 1.2,
+  one: 0.52,
+  kick: 0.6,
+  loud: 58,
+  two: 1,
+  d: 'Filled one round at a time. Fire breaks it off'
+ },
  wrench: {n: 'Wrench', melee: 1, dmg: 55, rng: 2, rate: 0.5},
  bat: {n: 'Bat', melee: 1, dmg: 66, rng: 2.2, rate: 0.58},
  machete: {n: 'Machete', melee: 1, dmg: 92, rng: 2.1, rate: 0.52}
@@ -147,7 +178,8 @@ export function giveGun(p, id, n, lv = 0) {
   same_ = p.guns.find(g => g.id === id);
  if (same_ && !w.melee) {
   const k = n ?? floor(w.mag / 2);
-  gain(p, w.a, k);
+  if (w.a === 'gas') same_.n = min(magOf(same_), same_.n + k);
+  else gain(p, w.a, k);
   same_.lv = max(same_.lv, lv);
   note(p, w.n + ': took the ammo');
   return;
@@ -197,28 +229,46 @@ export function laySack(b) {
 /** one press at the truck: what makes things goes into the locker, and out of it comes what one needs on the road */
 export function pack(p) {
  const b = (p.bag ??= {}),
-  z = roomOf(p);
- for (const k of ['scrap', 'cloth', 'wire', 'powder', 'chem', 'part']) shift(b, BOX, BOXN, k, 999);
+  z = roomOf(p),
+  // the others want some too
+  near = P.filter(q => q.on && (q === p || atRide(q, 12))).length;
+ let n = 0;
+ for (const k of ['scrap', 'cloth', 'wire', 'powder', 'chem', 'part']) n += shift(b, BOX, BOXN, k, 999);
  for (const g of p.guns) {
   const a = WPN[g.id].a;
-  if (a && a !== 'gas') shift(BOX, b, z, a, max(0, AMMO[a] - mine(p, a)));
+  if (a && a !== 'gas') n += shift(BOX, b, z, a, min(Math.ceil((BOX[a] || 0) / near), max(0, AMMO[a] - mine(p, a))));
  }
- for (const [k, n] of [
+ for (const [k, m] of [
   ['bandage', 2],
   ['food', 1],
   ['medkit', 1]
  ])
-  shift(BOX, b, z, k, max(0, n - mine(p, k)));
- note(p, 'Packed: ammo and bandages with you, parts in the ' + (TR.ghost ? 'back' : 'locker'));
+  n += shift(BOX, b, z, k, min(Math.ceil((BOX[k] || 0) / near), max(0, m - mine(p, k))));
+ note(
+  p,
+  n
+   ? 'Packed: ammo and bandages with you, parts in the ' + (TR.ghost ? 'back' : 'locker')
+   : used(b) >= z
+     ? 'Your bag is full'
+     : 'Nothing to pack. You have what you need'
+ );
 }
 const AMMO = {shells: 24, bullets: 60, rifle: 36, bolts: 12, flares: 6};
 function dropGun(p, g) {
- addItem('gun', p.x - sin(p.yaw) * 0.8, p.z - cos(p.yaw) * 0.8, {temp: true, gid: g.id, gn: g.n, glv: g.lv});
+ const o = layAt(p);
+ addItem('gun', o.x, o.z, {temp: true, y: o.y + 0.06, gid: g.id, gn: g.n, glv: g.lv});
 }
 REACH.gas = p => (p.on && p.guns?.[p.gi]?.id === 'flamer' && ((p.mode === 'seat' && p.seat > 1) || TR.near(p.x, p.z, 2)) ? floor(litres()) : 0);
 REACH.burn = n => drain(n);
 // in the truck, beside it, or at a workbench whose bay it stands in
-REACH.near = p => (p.seat >= 0 && p.mode !== 'car') || TR.near(p.x, p.z, 4) || !!(p.menu?.g?.bay && inBay(p.menu.g));
+/** p is in the main ride or within r of it. That can also be a car */
+export const atRide = (p, r) => {
+ const c = TR.ghost;
+ return c ? p.car === c || (p.x - c.p.x) ** 2 + (p.z - c.p.z) ** 2 < (r + 1.4) ** 2 : (p.seat >= 0 && p.mode !== 'car') || TR.near(p.x, p.z, r);
+};
+// what lies about tied up in a cloth is not lost when somebody saves
+REACH.lying = () => items.filter(i => i.k === 'sack' && !i.gone).map(i => i.has);
+REACH.near = p => atRide(p, 4) || !!(p.menu?.g?.bay && inBay(p.menu.g));
 const FULL = 'Your bag is full, the rest lies on the ground';
 export function note(p, t, s = 2.6) {
  p.nt = t;
@@ -874,6 +924,7 @@ export function heal(p, k) {
            ? 'medkit'
            : null;
  if (p.hl) return;
+ if (p.carry) return note(p, 'Put down what you carry first');
  if (p.hp >= 100 && k !== 'antidote') return note(p, p.bite ? 'You need an antidote for the bite' : 'You are not hurt');
  if (!k || !have(p, k)) return note(p, 'No bandages or food left');
  p.hl = {k, t: HEAL[k][1], t0: HEAL[k][1]};

@@ -11,7 +11,7 @@ import {S} from './sound.js';
 import {TR} from './truck.js';
 import {M} from './monsters.js';
 import {giveGun, note, open, WPN} from './gear.js';
-import {addItem} from './players.js';
+import {roomFor, addItem} from './players.js';
 const AREAS = [
   [-260, -60],
   [182, 330],
@@ -277,6 +277,7 @@ function offers(ai) {
     t,
     c,
     n: q,
+    give,
     go(p) {
      gain(p, give, n);
      S.ui(1.4);
@@ -470,8 +471,8 @@ G.tradePage = (p, b) => ({
  r: [
   ...b.o.map(o => ({
    t: o.t,
-   s: o.say || (o.n > 0 ? cost(o.c) + (o.d ? '. ' + o.d : '') : 'Sold out'),
-   ok: o.n > 0 && can(p, o.c) && !b.shut,
+   s: o.say || (o.give && o.n > 0 && !roomFor(p, o.give) ? 'Your bag is full' : o.n > 0 ? cost(o.c) + (o.d ? '. ' + o.d : '') : 'Sold out'),
+   ok: o.n > 0 && can(p, o.c) && !b.shut && (!o.give || roomFor(p, o.give)),
    do() {
     pay(p, o.c);
     o.n--;

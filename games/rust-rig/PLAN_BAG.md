@@ -39,3 +39,6 @@ One list `bag` in `gear.js` for everybody together, without a limit. The page "B
 - What does not fit in a bag lies on the ground tied up in a cloth. So containers need no rest of their own, and laying something down is the same thing
 - Dead: your things lie where you lie, or in the locker when the truck is within 8 m. At the next checkpoint everybody gets the usual supplies
 - Steps 2 and 3 are one push
+
+## Review of the build (28 Dec, the breaker), all worked in, `test/bag.cjs`
+Locker of a car, bundles kept when saving, bundles beside furniture and on the floor, laying guns down only on foot, the bandage beside somebody who is down, page in the cab and while driving, more than 16 places, page closes when grabbed or knocked over, packing shares the locker out, the trader sells nothing you have no room for.

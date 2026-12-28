@@ -8,6 +8,8 @@ Newest on top, in plain words. Pictures are in `pictures/`.
 
 ![Before and now, twice in each row](pictures/2026-12-28-hands.jpg)
 
+**The inventory after somebody tried to break it.** A car as main ride has a locker too, bundles lie beside the furniture and not in it, "Try again" loses nothing any more, the bandage beside you counts when everybody is down, the driver has to stop to look in the bag and the passenger's page leaves the road free.
+
 **Several guns, and you see the hand take them.** Two long guns, two short ones and a tool. LB brings back the gun you had before, pressing it again quickly goes further back (Q and 1 to 5 on the keyboard), and a small row of pictures shows where you are. The rifle goes to the back, the pistol comes out of the holster, for you and for your friends.
 
 ![Rifle to the back, pistol out of the holster](pictures/2026-12-28-swap.jpg)

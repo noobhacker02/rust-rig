@@ -1,5 +1,5 @@
 // The inventory page: your bag, your guns, and beside it the locker of the truck or what lies on the ground here. Pictures instead of lines.
-import {G, abs, hypot, max, floor} from './core.js';
+import {G, abs, hypot, max, min, floor} from './core.js';
 import {TR} from './truck.js';
 import {P, sackBy} from './players.js';
 import {WPN, magOf, heal, note, open, laySack, layGun, pack, takeGun} from './gear.js';
@@ -54,7 +54,7 @@ const at = (p, L) => {
 /** what the two buttons do with it */
 function acts(p, c, v) {
  if (!c) return {};
- if (c.b === 'gun') return {use: c.i === p.gi ? '' : 'Take in hand', alt: p.guns.length > 1 ? 'Lay it down' : ''};
+ if (c.b === 'gun') return {use: c.i === p.gi ? '' : 'Take in hand', alt: p.guns.length > 1 && p.mode === 'foot' ? 'Lay it down' : ''};
  if (!c.has) return {};
  const k = Object.keys(c.has)[0],
   a = {alt: c.b === 'bag' ? (v.near ? 'Into the truck' : 'Lay it down') : 'Into your bag'};
@@ -81,7 +81,8 @@ export function stepInv(p, q, hit, d) {
     f = my ? y * my : x * mx,
     s = my ? abs(x) : abs(y);
    if (f <= 0) continue;
-   const e = f + s * 3;
+   // up and down stay on their own side
+   const e = f + s * 3 + (my && o.x >= W !== m.x >= W ? 99 : 0);
    if (e < bd) ((bd = e), (b = o));
   }
   if (b) ((m.x = b.x), (m.y = b.y), S.ui(0.6));
@@ -144,11 +145,15 @@ export function invHtml(p, esc, kc) {
      : `<div class="mix n${ks.length > 4 ? 6 : 4}">${ks.map(k => `<span>${pic(k, ks.length > 4 ? 15 : 19)}${c.has[k]}</span>`).join('')}</div>`
    }</div>`;
   },
-  part = b =>
-   v.L.filter(c => c.b === b)
+  // more than four rows: the ones round the mark
+  part = (b, w = W2) => {
+   const L = v.L.filter(c => c.b === b),
+    top = max(0, min((s.b === b ? s.y : 0) - 1, Math.ceil(L.length / w) - 4));
+   return L.slice(top * w, (top + 4) * w)
     .map(cell)
-    .join(''),
-  own = `<div class="half"><h4>Your bag<u>${used(p.bag || {})} of ${roomOf(p)}</u></h4><div class="gr w5">${part('bag')}</div><div class="gr w5 guns">${part('gun')}</div></div>`,
+    .join('');
+  },
+  own = `<div class="half"><h4>Your bag<u>${used(p.bag || {})} of ${roomOf(p)}</u></h4><div class="gr w5">${part('bag', W)}</div><div class="gr w5 guns">${part('gun', W)}</div></div>`,
   other = v.near
    ? `<div class="half"><h4>${TR.ghost ? 'In the back' : 'Truck locker'}<u>${used(BOX)} of ${BOXN}</u></h4><div class="gr w4">${part('box')}</div></div>`
    : v.sack
@@ -165,7 +170,7 @@ export function invHtml(p, esc, kc) {
     .join(', ')
   )}</b>`;
  const nt = p.ntT > 0 ? `<em>${esc(p.nt)}</em>` : '';
- return `${tabs(p, kc)}<div class="two">${own}${other}</div><div class="what">${nt || t || 'Empty'}</div><div class="keys">${a.use ? kc(p, 'use') + a.use : ''}${a.alt ? kc(p, 'alt') + a.alt : ''}${v.near ? kc(p, 'heal') + 'Pack' : ''}${kc(p, 'light')}Close</div>`;
+ return `${tabs(p, kc)}<div class="two">${pair(p) ? (s.x < W ? own : other) : own + other}</div><div class="what">${nt || t || 'Empty'}</div><div class="keys">${a.use ? kc(p, 'use') + a.use : ''}${a.alt ? kc(p, 'alt') + a.alt : ''}${v.near ? kc(p, 'heal') + 'Pack' : ''}${kc(p, 'light')}Close</div>`;
 }
 /** the names of the pages on top, with the buttons that turn them */
 export const tabs = (p, kc) =>
@@ -178,5 +183,7 @@ export function turnPage(p, hit) {
  open(p, TABS[(i + n + TABS.length) % TABS.length][0]);
  return true;
 }
-/** somebody in the same picture has a page open already */
-export const taken = p => p.mode === 'seat' && p.seat < 2 && P.some(q => q !== p && q.on && q.menu && q.mode === 'seat' && q.seat < 2);
+/** the other one in the front of the truck, in the same picture. Whoever is bitten has their own */
+export const pair = p => (p.mode === 'seat' && p.seat < 2 && !p.bite ? P.find(q => q !== p && q.on && q.mode === 'seat' && q.seat < 2 && !q.bite) : null);
+/** the friend beside p has a page open already */
+export const taken = p => pair(p)?.menu;

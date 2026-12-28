@@ -33,8 +33,8 @@ export const KINDS = [...Object.keys(SIZE), ...MIX.flatMap(m => m[2])];
 /** the locker of the truck, for everybody */
 export const BOX = {};
 export const BOXN = 16;
-/** set by gear.js. near: is the locker in reach of p. gas, burn: the flamethrower drinks from the cans in the back. spill: puts things on the ground beside p */
-export const REACH = {near: p => false, gas: p => 0, burn(n) {}, spill(p, has) {}};
+/** set by gear.js. lying: what lies on the ground tied up. near: is the locker in reach of p. gas, burn: the flamethrower drinks from the cans in the back. spill: puts things on the ground beside p */
+export const REACH = {near: p => false, gas: p => 0, burn(n) {}, spill(p, has) {}, lying: () => []};
 const own = p => (p.bag ??= {}),
  grp = k => MIX.find(m => m[2].includes(k)),
  num = (b, g) => g[2].reduce((n, k) => n + (b[k] || 0), 0);
@@ -143,7 +143,12 @@ export function unpack(kept) {
   else if (kept) for (const k in b) BOX[k] = (BOX[k] || 0) + b[k];
  }
 }
-export const packed = () => ({box: clean(BOX), bags: [0, 1, 2, 3].map(i => clean(G.P[i]?.bag))});
+/** what is kept. Bundles on the ground count as being in the locker, else they would be lost */
+export const packed = () => {
+ const box = clean(BOX);
+ for (const has of REACH.lying()) for (const k in clean(has)) box[k] = (box[k] || 0) + has[k];
+ return {box, bags: [0, 1, 2, 3].map(i => clean(G.P[i]?.bag))};
+};
 /** p has at least n of it, out of the locker first, else new. True: something was missing. Never takes anything away */
 export function least(p, k, n) {
  const d = floor(n) - mine(p, k);

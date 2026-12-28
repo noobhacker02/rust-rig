@@ -1,4 +1,4 @@
-import {TABS, tabs, invHtml, pic, css as invCss} from './inv.js';
+import {TABS, tabs, invHtml, pair, pic, css as invCss} from './inv.js';
 import {BOX, all, have, mine, words, hand, layout as bagLayout, used, fits, put, use, gain, unpack, roomOf} from './bag.js';
 import {stepChase, CH, resetChase} from './chase.js';
 import {V, G, T, smooth, sin, cos, hypot, min, max, abs, floor, clamp, lerp, ease, PI} from './core.js';
@@ -1018,8 +1018,9 @@ function hud() {
    c[5].innerHTML = mh;
   }
   c[5].hidden = !p.menu;
-  c[5].classList.toggle('side', p.menu?.k === 'wear');
+  c[5].classList.toggle('side', p.menu?.k === 'wear' || (!!p.menu && !!pair(p)));
   c[5].classList.toggle('inv', p.menu?.k === 'bag');
+  c[5].classList.toggle('slim', p.menu?.k === 'bag' && !!pair(p));
   const who = ps.find(q => q.ntT > 0);
   set(c[6], who && !p.menu ? keyed(who, who.nt) : '');
   // everybody in this picture has a bar in their own colour

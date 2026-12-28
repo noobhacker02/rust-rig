@@ -23,6 +23,8 @@ import {
  sort,
  SWAP,
  giveGun,
+ atRide,
+ laySack,
  note,
  take,
  open,
@@ -406,20 +408,51 @@ itemMesh.flares = () => {
 // one special gun waits at each garage
 const FINDS = ['flaregun', 'crossbow', 'flamer', 'lmg'];
 /** what lies on the ground tied up in a cloth: it.has. At most one in reach of p */
-export const sackBy = (p, r = 1.9) => items.find(i => i.k === 'sack' && !i.gone && hypot(i.x - p.x, i.z - p.z) < r && abs(i.y - (p.y ?? ground(p.x, p.z))) < 1);
+export const sackBy = (p, r = 1.9) => items.find(i => i.k === 'sack' && !i.gone && hypot(i.x - p.x, i.z - p.z) < r && abs(i.y - feetY(p)) < 1);
+/** where somebody's feet are, also when they lie down */
+const feetY = p => (p.mode === 'foot' ? p.y : p.mode === 'down' || p.mode === 'dead' || p.mode === 'rag' ? p.body?.p[0].y - 0.2 : 0) || floorY(p.x, p.z);
+/** a place near p to lay something down: on the floor p stands on, not in furniture, not behind a wall, not on something that drives away */
+export function layAt(p) {
+ const y = feetY(p) + 0.4,
+  o = {};
+ for (const r of [0.75, 1.3, 2, 2.8])
+  for (const a of [0, 0.8, -0.8, 1.6, -1.6, 2.4, -2.4, PI]) {
+   o.x = p.x - sin(p.yaw + a) * r;
+   o.z = p.z - cos(p.yaw + a) * r;
+   if (!los(p.x, p.z, o.x, o.z)) continue;
+   // nor under a car
+   if (support(o.x, o.z, 50).o) continue;
+   const s = support(o.x, o.z, y);
+   o.y = s.y;
+   // up on something it lies on top, down on the floor it lies beside
+   if (s.n) return o;
+   const x = o.x,
+    z = o.z;
+   collide(o, 0.24);
+   if (abs(o.x - x) + abs(o.z - z) < 0.01) return o;
+  }
+ return {x: p.x, z: p.z, y: floorY(p.x, p.z)};
+}
+/** nobody is left to help: what lies beside somebody who is down counts as theirs. Is there a bandage? */
+export function aid(p) {
+ const b = have(p, 'bandage') < 1 && sackBy(p, 2.4);
+ if (b && b.has.bandage > 0) {
+  b.has.bandage--;
+  p.bag.bandage = mine(p, 'bandage') + 1;
+  laySack(b);
+ }
+ return have(p, 'bandage') > 0;
+}
 REACH.spill = (p, has) => {
  // in the truck it goes into the locker, however full that is
- if (p.mode !== 'foot' && p.mode !== 'down' && p.seat >= 0 && REACH.near(p)) {
+ if ((p.seat >= 0 || p.car) && p.mode !== 'foot' && atRide(p, 1)) {
   for (const k in has) BOX[k] = (BOX[k] || 0) + has[k];
   return;
  }
  let b = sackBy(p);
  if (!b) {
-  // in front of the feet, unless there is a wall
-  const x = p.x - sin(p.yaw) * 0.75,
-   z = p.z - cos(p.yaw) * 0.75,
-   f = los(p.x, p.z, x, z);
-  b = addItem('sack', f ? x : p.x, f ? z : p.z, {temp: true, y: (p.y ?? ground(p.x, p.z)) + 0.01});
+  const o = layAt(p);
+  b = addItem('sack', o.x, o.z, {temp: true, y: o.y + 0.01});
   b.has = {};
  }
  for (const k in has) b.has[k] = (b.has[k] || 0) + has[k];
@@ -428,6 +461,8 @@ const listOf = has => {
  const L = KINDS.filter(k => has[k] > 0).map(k => words(k, has[k]));
  return L.length > 3 ? L.slice(0, 3).join(', ') + ' and more' : L.join(', ');
 };
+/** at the wheel of something that rolls */
+const drives = p => (p.mode === 'seat' && p.seat === 0 && abs(TR.spd) > 1) || (p.mode === 'car' && p.cs === 0 && hypot(p.car.v.x, p.car.v.z) > 1);
 /** as much out of the cloth as goes in the bag */
 function takeSack(p, b) {
  const got = {};
@@ -443,10 +478,10 @@ function takeSack(p, b) {
  S.ui(1.4);
  note(p, Object.keys(got).length ? 'Took ' + listOf(got) + (left ? '. The bag is full' : '') : 'Your bag is full');
 }
-const roomFor = (p, k) => fits(p.bag || {}, roomOf(p), k) > 0 || (REACH.near(p) && fits(BOX, BOXN, k) > 0);
+export const roomFor = (p, k) => fits(p.bag || {}, roomOf(p), k) > 0 || (REACH.near(p) && fits(BOX, BOXN, k) > 0);
 /** everything of somebody who is dead lies where they lie, or in the locker when that is near */
 function leaveAll(p) {
- if (TR.near(p.x, p.z, 8) || p.seat >= 0) return hand(p);
+ if (atRide(p, 8)) return hand(p);
  const has = p.bag || {};
  p.bag = {};
  if (KINDS.some(k => has[k] > 0)) REACH.spill(p, has);
@@ -1148,6 +1183,7 @@ export function goDown(p) {
 }
 export function knock(p, vx, vy, vz, t = 1.3) {
  if (p.mode === 'dead') return;
+ p.menu = null;
  p.hl = null;
  leaveCar(p);
  dropCarry(p);
@@ -1713,6 +1749,7 @@ export function startGrab(p, m, k) {
  if (!p.on || p.gr || !m.b || !(p.mode === 'foot' || p.mode === 'seat') || (p.mode === 'foot' && (p.mv || p.y - ground(p.x, p.z) > 1.35))) return false;
  p.gr = {m, k, t: 0, n: k === 'match' ? 0 : k === 'mash' || k === 'seat' ? 0.4 : 0.35, key: '', kt: 0, side: 0, step: 0, back: p.mode};
  p.mode = 'grab';
+ p.menu = null;
  p.hl = null;
  p.sc = 1;
  p.calm = 26 + rnd() * 16;
@@ -2943,7 +2980,7 @@ export function stepPlayer(p, d, act) {
   p.ms = 'Down. ' + Math.ceil(max(0, p.bleed)) + ' seconds left';
   if (p.selfUp === undefined) {
    /* nobody left standing: a bandage gets you up again */ const lone = !P.some(o => o.on && o.mode !== 'down' && o.mode !== 'dead');
-   if (lone && have(p, 'bandage') > 0) {
+   if (lone && aid(p)) {
     p.sb = q.use ? (p.sb || 0) + d : 0;
     p.ms =
      p.sb > 0 ? 'Bandaging yourself, ' + Math.round(min(1, p.sb / 2.4) * 100) + '%' : p.ms + '. Hold {use}: bandage yourself, ' + have(p, 'bandage') + ' left';
@@ -3042,6 +3079,7 @@ export function stepPlayer(p, d, act) {
   for (const k in q) q[k] = k in {mx: 1, my: 1, gas: 1, lx: 1, ly: 1} ? 0 : false;
  }
  if (hit('bag') && !p.gr && taken(p)) note(p, 'Your friend has the bag open');
+ else if (hit('bag') && drives(p)) note(p, 'Stop first, then look in the bag');
  else if (hit('bag') && !p.gr) {
   open(p, 'bag');
   fin(p);
