@@ -1372,7 +1372,11 @@ function carGlare(c) {
 }
 export function drawCars(n, d) {
  for (const c of CARS) {
-  if (c.gm) c.gm.visible = !!c.gun && !c.who[c.gunSeat]?.src;
+  if (c.gm) {
+   c.gm.visible = !!c.gun;
+   // whoever shoots with it holds it, the post stays
+   c.gm.only.visible = !c.who[c.gunSeat]?.src;
+  }
   const K = c.K,
    E = c.mt.u.uEm.value;
   for (const w of c.wh) {
@@ -1454,6 +1458,23 @@ export const DRIVES = {
  timber: ['pickup', 'jeep', 'crew', 'estate'],
  toll: ['jeep', 'crew', 'muscle', 'box', 'sedan', 'van']
 };
+/** the post of a car gun stands on metal, not on air: the first place from the window sill inwards with something below. [x, length] */
+const footing = {},
+ down = new V.Raycaster();
+function foothold(c, s, p) {
+ return (footing[c.type + c.gunSeat + (s.x > 0)] ??= (() => {
+  c.g.updateMatrixWorld(true);
+  const d = t1.set(0, -1, 0).transformDirection(c.g.matrixWorld).clone();
+  for (let k = 0; k < 9; k++) {
+   const x = p.x - (s.stand ? 0 : s.side * k * 0.07);
+   down.set(c.g.localToWorld(new V.Vector3(x, p.y, p.z)), d);
+   down.far = 0.75;
+   const h = down.intersectObject(c.g, true).find(q => q.object.visible);
+   if (h && h.distance > 0.04) return [x, h.distance + 0.03];
+  }
+  return [p.x, s.stand ? 0.62 : 0.3];
+ })());
+}
 // gang cars carry a machine gun on a post: at the standing place in the back, or on the passenger's window sill. Whoever sits there uses it
 export function fitGun(c, on) {
  const id = typeof on === 'string' ? on : 'mounted';
@@ -1472,10 +1493,13 @@ export function fitGun(c, on) {
   b.position.set(0, 0.06, 0);
   g.add(b);
   const post = new V.Mesh(postG, postM);
-  post.scale.set(1, up ? 0.62 : 0.3, 1);
-  post.position.y = up ? -0.31 : -0.15;
-  g.add(post);
   g.position.set(up ? s.x : s.x + s.side * 0.42, s.y + (up ? 0.18 : 0.42), s.z - 0.62);
+  const [x, l] = foothold(c, s, g.position);
+  g.position.x = x;
+  post.scale.set(1, l, 1);
+  post.position.y = -l / 2;
+  g.add(post);
+  g.only = b;
   g.traverse(m => {
    if (m.isMesh) {
     m.castShadow = false;

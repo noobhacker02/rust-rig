@@ -78,13 +78,15 @@ Codex: C1 warm-up, C4 sounds (fear on a couch is sound), C2 raiders as a team, C
   - [x] the start of a slide was sitting in the air
   - [x] the mast of the hoist stood on nothing; the gun stayed in the hand while climbing; the roof lamp lit the roof more than the floor; no board said where wheels, petrol and doors are
   - [x] (found by `jumps.cjs`) infected who play dead stood upright for a moment; the test had an exception that hid it, the exception is gone
-  - [ ] a bright patch on the workshop wall without a lamp
-  - [ ] two dark knobs beside the hinge of the cab door
-  - [ ] broken window glass is a few clean triangles; KEEP OUT hangs inside the gate; food is eaten through the scarf
-  - [ ] the rear hand of a raider with a rifle seems to be in front of his face
+  - [x] a bright patch on the workshop wall without a lamp (two lamps on arms)
+  - [x] two dark knobs beside the hinge of the cab door (hinge pins, now with straps)
+  - [ ] broken window glass is a few clean triangles; food is eaten through the scarf
+  - [x] KEEP OUT hung inside the gate
+  - [x] the rear hand of a raider with a rifle seems to be in front of his face (looked at: it is on the grip, close to the cheek, as it should be)
   - [ ] the line of missing parts crosses the middle with four players
-  - [ ] healing in a raider's car cannot be seen
-  - [ ] the wheel fills the whole view while it is fitted
+  - [x] healing in a raider's car cannot be seen
+  - [x] (seen in those pictures) the gun of a raider's car hung in the air beside a buggy; its post now finds metal to stand on in all ten kinds of car
+  - [x] the wheel fills the whole view while it is fitted
 
 ## Round 2: no trip is like the last one
 Claude

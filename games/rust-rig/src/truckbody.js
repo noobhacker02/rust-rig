@@ -1125,7 +1125,11 @@ export function truckBody() {
    );
   });
   b.use(ST.iron);
-  for (const y of [1.05, 1.44]) b.cyl(X1(y) + 0.012, y, -1.08, 0.02, 0.02, 0.12, 0, 0, 0, 10); // hinge pins
+  // hinge pins, and the strap that holds each to the door
+  for (const y of [1.05, 1.44]) {
+   b.cyl(X1(y) + 0.012, y, -1.08, 0.02, 0.02, 0.12, 0, 0, 0, 10);
+   b.bx(X1(y) + 0.014, y, -0.985, 0.012, 0.055, 0.19, 0.004);
+  }
   // stacks with their heat shields
   b.dn = 0;
   b.use(ST.rusty);

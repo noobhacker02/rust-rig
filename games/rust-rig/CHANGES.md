@@ -28,6 +28,8 @@ Newest on top, in plain words. Pictures are in `pictures/`.
 
 **Getting up** goes over a hand and a knee. **Climbing** is done with two empty hands. The boards in the yard say where wheels, petrol and doors are.
 
+**Car guns stand on something.** On a buggy the gun hung in the air beside the door. Now its post stands on metal in every kind of car. You also see friends heal in raiders' cars.
+
 **The dead stay down.** Infected who play dead among the bodies sometimes stood upright for a moment, 7 to 16 m away, and lay there again. Their body had been lent to somebody else.
 
 **The big lamp stays on.** With four players it went out as soon as the others walked into the workshop or the gun shop.

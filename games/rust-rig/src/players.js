@@ -4571,10 +4571,24 @@ export function posePlayer(p, n, d) {
      ry = x * sin(tn) + y * cos(tn);
     o.set(w.x + rx, w.y + ry * cos(tl) + 0.012, w.z + ry * sin(tl) + 0.035);
    }
+   if (p.hl?.t0) {
+    // one hand stays on the wheel, the other one sees to the wound or the mouth
+    const t = p.hl.t0 - p.hl.t,
+     k = smooth(0, 0.25, t) * smooth(0, 0.2, p.hl.t);
+    hR.lerp(v1.set(s.eye[0] + 0.1 + 0.03 * cos(t * 8), s.eye[1] - (p.hl.k === 'food' ? 0.14 : 0.36) + 0.04 * sin(t * 8), s.eye[2] - 0.26), k);
+   }
    a.handL = hL;
    a.handR = hR;
    driverHands(p, C.mat, hL, hR, w.x, w.y, w.z);
-  } else if (!aimArgs(p, a, 0)) a.knees = true;
+  } else {
+   if (!aimArgs(p, a, 0)) a.knees = true;
+   const w = seatHands(p, d);
+   if (w > 0.02) {
+    delete a.aim;
+    a.handL = C.toLocal(hL, hL);
+    a.handR = C.toLocal(hR, hR);
+   }
+  }
   b.anim(a);
   if (!s.stand) sitBody(p, !p.cs);
  } else if (p.mode === 'dead') {
@@ -4780,7 +4794,7 @@ export function posePlayer(p, n, d) {
  p.wyaw = atan2(-fw.x, -fw.z);
  p.head.copy(c.position);
  const free = p.mode === 'foot' || (p.mode === 'seat' && p.seat > 1) || (p.mode === 'car' && p.cs > 0),
-  armed = free && !p.carry && !p.menu && !(p.hl && p.mode === 'seat') && !p.scan && p.mv?.k !== 'climb' && !(p.mode === 'foot' && p.H?.busy === 2);
+  armed = free && !p.carry && !p.menu && !(p.hl && p.mode !== 'foot') && !p.scan && p.mv?.k !== 'climb' && !(p.mode === 'foot' && p.H?.busy === 2);
  p.sv = clamp((p.sv || 0) + (p.scan ? d : -d) / 0.32, 0, 1);
  const sg = p.sv < 0.5,
   sq = sg ? p.sv * 2 : (1 - p.sv) * 2;

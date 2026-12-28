@@ -7234,7 +7234,7 @@ function yard() {
    const x = -3.9 + i * 0.6;
    a.cyl(X.metal, '#6a6e70', x, 3.55, 0, 0.02, 0.002, 0.4, 0, 0, (R() - 0.5) * 0.3, 5);
   }
-  a.sign('keep', -1.6, 1.9, 0.1, 1, null, {back: false});
+  a.sign('keep', -1.6, 1.9, -0.11, 1, null, {back: false, ry: PI});
   meshes(m, g).forEach(q => q.updateMatrix());
   g.position.set(0, 0, YZ + 0.46);
   root.add(g);
@@ -7314,7 +7314,16 @@ function yard() {
   q.sign('yW', -2.3, 4.02, 0.12, 4.3, null, {lit: X.dusk});
   glow(q, -2.3, 0.075, 3.4, 9.5, 8);
   glow(q, -1, 0.075, -4.5, 13, 9);
-  glow(q, 0, 2.2, -D + 0.27, 14, 5, 1);
+  // two lamps on arms over the bench and the shelves: the light on the wall comes from them
+  for (const x of [-5, 3.2]) {
+   const z = -D + 0.24;
+   q.cb(X.metal, '#39443c', x, 3.5, z, 0.16, 0.22, 0.04, 0.006);
+   q.bar(X.metal, '#39443c', x, 3.55, z, x, 3.78, z + 0.42, 0.016, 6);
+   q.bar(X.metal, '#39443c', x, 3.78, z + 0.42, x, 3.66, z + 0.62, 0.016, 6);
+   q.cyl(X.metal, '#39443c', x, 3.58, z + 0.62, 0.24, 0.05, 0.16, 0, 0, 0, 16, false);
+   q.geo(X.bulb, '#ffffff', new V.SphereGeometry(0.06, 10, 8), x, 3.52, z + 0.62);
+   glow(q, x, 2.35, z + 0.03, 5.4, 3.6, 1);
+  }
  }
  // the gun house: a counter across the back, clothes on a rail
  {

@@ -354,7 +354,8 @@ export function bendFor(p, d) {
   dip =
    clamp(e - s.y - (W && s === W.s && (W.wheel || W.how === 'stroke' || W.how === 'lift') ? 0.42 : 0.78), 0, max(0, (p.eh || 1.64) - 0.92)) *
    (W && s === W.s && W.how === 'sink' ? 0 : w);
-  lean = clamp(l - 0.58, 0, 0.62) * w;
+  // a wheel in the hands needs room in front of the face
+  lean = clamp(l - (W && s === W.s && W.how === 'fit' ? 1 : 0.58), 0, 0.62) * w;
   A.set(x / l, 0, z / l);
   B.set(p.x + A.x * lean, 0, p.z + A.z * lean);
   // not with the head into a wall or the truck
