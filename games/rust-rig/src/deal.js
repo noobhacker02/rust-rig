@@ -1,7 +1,7 @@
 // Every trip has a road number: the same road with other things on it. The same number always gives the same cars,
 // loot, infected and events. Number 0 is the road as it was built: the tests, the menu and the computer test use it.
 import {G, abs, max, sin, cos, hypot, floor, rng, rnd} from './core.js';
-import {CHECK, BLD, HOT, ITEMS, LAMPS, CAMPS, WRK, ground, near, collide, roadX, roadYaw, roadHW, inside} from './world.js';
+import {CHECK, BLD, HOT, ITEMS, LAMPS, CAMPS, WRK, ground, near, collide, roadX, roadYaw, roadHW, inside, restore} from './world.js';
 import {readyWrecks, settle} from './wrecks.js';
 import {items, live} from './players.js';
 import {TR} from './truck.js';
@@ -84,6 +84,9 @@ const single = () => {
 };
 let W = null;
 function cars(no) {
+ // on the road as it is before anybody drove on it
+ G.resetWrecks?.();
+ restore(-1e9);
  W ??= single();
  // back to where they were built, all of them, before the next number
  for (const w of W) if (w.b0 && (w.x0 !== w.b0[0] || w.z0 !== w.b0[1] || w.yaw0 !== w.b0[2])) settle(w, ...w.b0);
@@ -158,7 +161,7 @@ const HEADS = [
  ],
  [
   {t: 'Something very big walks on the forest road', who: [['brute', 1, [590, 600], 1]], at: 390},
-  {t: 'They sit on the roofs in the forest. Look up', who: [['roofer', 3, [500, 560], 11]], at: 390},
+  {t: 'Something jumps from tree to tree in the forest. Keep moving', who: [['roofer', 3, [500, 560], 11]], at: 390},
   {t: 'The forest is quiet tonight. Too quiet', few: [360, 668], at: 380}
  ],
  [
@@ -174,25 +177,31 @@ const HEADS = [
 ];
 let heads = [];
 function events(no) {
- for (const l of LAMPS)
-  if (l.dOff) {
-   l.on = true;
-   l.dOff = false;
-  }
  heads = [];
  if (!no) return;
  HEADS.forEach((L, i) => {
   const r = rng(no * 15485863 + i * 29 + 3);
   if (r() < 0.16) return;
   const h = L[floor(r() * L.length)];
+  // in the nights with a storm of their own nobody promises another sky
+  if (G.mod?.storm && (h.storm || h.snow)) return;
   heads.push({...h, i});
+ });
+}
+/** street lamps that are out on this road. After the dark nights have had their turn */
+export function dealLamps() {
+ for (const l of LAMPS)
+  if (l.dOff) {
+   l.on = true;
+   l.dOff = false;
+  }
+ for (const h of heads)
   if (h.dark)
    for (const l of LAMPS)
     if (l.mesh && l.on !== false && -l.z > h.dark[0] && -l.z < h.dark[1]) {
      l.on = false;
      l.dOff = true;
     }
- });
 }
 // the ones on all fours are long
 const room = t => ({brute: 1, crawler: 1.15, stray: 1.15})[t] || 0.7;
@@ -224,6 +233,8 @@ G.dealWho = L => {
   }
  return out;
 };
+/** nobody new right where a trip starts */
+const first = s => CHECK.some(c => s > c - 25 && s < c + 45);
 /** a free place within so many metres, on the same side of a door as before and never right on somebody's way */
 function spot(r, x, z, far, w) {
  const b = inside(x, z);
@@ -231,7 +242,7 @@ function spot(r, x, z, far, w) {
   const a = r() * 6.283,
    e = far * (0.25 + 0.75 * r()),
    o = {x: x + sin(a) * e, z: z + cos(a) * e};
-  if (inside(o.x, o.z) !== b || collide({...o}, w) || abs(ground(o.x, o.z) - ground(x, z)) > 1.2) continue;
+  if (first(-o.z) || inside(o.x, o.z) !== b || collide({...o}, w) || abs(ground(o.x, o.z) - ground(x, z)) > 1.2) continue;
   return {...o, yaw: r() * 6.283};
  }
  return {x, z, yaw: r() * 6.283};
@@ -268,7 +279,10 @@ export function stepDeal() {
  const s = -TR.p.z;
  for (const h of heads)
   if (!h.told && s > h.at) {
-   h.told = 1;
-   if (s < h.at + 160 && TR.batt > 3 && live().length) return say('Radio: "' + h.t + '"', 6);
+   if (s > h.at + 160) h.told = 1;
+   else if (TR.batt > 3 && live().length) {
+    h.told = 1;
+    return say('Radio: "' + h.t + '"', 6);
+   }
   }
 }

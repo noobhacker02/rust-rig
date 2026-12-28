@@ -68,7 +68,7 @@ TR.onGhostEnd = () => setRide(null);
 import {stepSides} from './sides.js';
 import {stepWrecks, WR} from './wrecks.js';
 import {drawUnder} from './under.js';
-import {deal, draw, way, stepDeal} from './deal.js';
+import {deal, draw, way, stepDeal, dealLamps} from './deal.js';
 import {
  heal,
  bag,
@@ -384,6 +384,7 @@ function start(k, again, watch) {
  startRide(again ? max(1, k) : k);
  supply(k, P.filter(p => p.on).length);
  nightLamps(LAMPS);
+ dealLamps();
  resetTraders(k);
  resetDog(k);
  resetDrop(k);

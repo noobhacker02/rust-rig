@@ -1,6 +1,6 @@
 // Buildings, garages, raider camps, the city and everything you can use. Built once, baked per 40 m of road and per material.
 // A place is drawn with At: local x along the front, +z out of the front, y up. All sizes in metres.
-import {V, G, sin, cos, hypot, min, max, abs, PI, floor, clamp, lerp, smooth, rng, sqrt} from './core.js';
+import {V, G, sin, cos, atan2, sign, hypot, min, max, abs, PI, floor, clamp, lerp, smooth, rng, sqrt} from './core.js';
 import {M, U} from './look.js';
 import {photo} from './mats.js';
 import {
@@ -899,6 +899,36 @@ function sheet() {
   const r0 = R;
   R = rng(311);
   board('yard', 384, 64, '#2a2621', '#d8b25a', ['LAST SAFE YARD'], 44, {edge: 4, font: 'Impact,sans-serif'});
+  // the yard's own boards. An arrow at one end: l, r, or d for "behind you"
+  const arrow = (n, t, d) =>
+   art(n, 384, 60, (x, w, h) => {
+    x.fillStyle = '#2a2621';
+    x.fillRect(0, 0, w, h);
+    x.strokeStyle = '#d8b25a';
+    x.lineWidth = 3;
+    x.strokeRect(4, 4, w - 8, h - 8);
+    txt(x, t, w / 2 + (d === 'r' ? -24 : 24), h / 2 + 14, 40, '#d8b25a', 'Impact,sans-serif', 400, w - 100);
+    x.save();
+    x.translate(d === 'r' ? w - 36 : 36, h / 2);
+    x.rotate(d === 'l' ? PI : d === 'd' ? PI2 : 0);
+    x.beginPath();
+    x.moveTo(20, 0);
+    x.lineTo(-2, -16);
+    x.lineTo(-2, -6);
+    x.lineTo(-20, -6);
+    x.lineTo(-20, 6);
+    x.lineTo(-2, 6);
+    x.lineTo(-2, 16);
+    x.fill();
+    x.restore();
+    wear(x, w, h, 0.6);
+   });
+  arrow('yA', 'WORKSHOP', 'l');
+  arrow('yB', 'GUNS, CLOTHES', 'r');
+  arrow('yC', 'GATE', 'd');
+  board('yW', 256, 48, '#2a2621', '#d8b25a', ['WORKSHOP'], 38, {edge: 3, font: 'Impact,sans-serif'});
+  board('yG', 256, 48, '#2a2621', '#d8b25a', ['GUNS + CLOTHES'], 34, {edge: 3, font: 'Impact,sans-serif'});
+  for (const t of ['WHEELS', 'PETROL', 'DOORS']) board('y' + t, 128, 44, '#8f2a1c', '#eadfc4', [t], 30, {edge: 3, font: 'Impact,sans-serif', wear: 0.6});
   board('hwA', 256, 112, '#1c4a34', '#e4e8dc', ['BORDER   2 KM', 'REDFIELD   1/4 KM'], 25, {edge: 4});
   board('hwB', 256, 112, '#1d4d8f', '#e8ecf2', ['EVACUATION ROUTE', 'ALL LANES OUT'], 27, {edge: 4});
   board('hwC', 256, 112, '#17140f', '#ffb43a', ['BORDER CLOSED', 'STAY IN YOUR CAR'], 27, {edge: 4});
@@ -915,6 +945,36 @@ X.lit = new V.MeshBasicMaterial({map: ATEX, color: new V.Color(1.7, 1.6, 1.5)});
 X.lit.nc = true;
 X.bulb = new V.MeshBasicMaterial({vertexColors: false, color: new V.Color(1.5, 1.25, 0.9)});
 X.bulb.nc = true;
+// small old bulbs on a wire, and boards that catch the light of the place (readable at night, not glowing)
+X.warm = new V.MeshBasicMaterial({vertexColors: false, color: new V.Color(1.5, 0.78, 0.26)});
+X.warm.nc = true;
+X.dusk = new V.MeshBasicMaterial({map: ATEX, color: new V.Color(0.5, 0.46, 0.4)});
+X.dusk.nc = true;
+// light painted on floors and walls, where a real lamp would cost too much
+X.pool = new V.MeshBasicMaterial({
+ map: (() => {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const x = c.getContext('2d'),
+   g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+  for (let i = 0; i <= 8; i++) {
+   const v = Math.round(255 * (0.5 + 0.5 * cos((i / 8) * PI)) ** 1.6);
+   g.addColorStop(i / 8, `rgb(${v},${v},${v})`);
+  }
+  x.fillStyle = g;
+  x.fillRect(0, 0, 128, 128);
+  return new V.CanvasTexture(c);
+ })(),
+ color: new V.Color(0.3, 0.17, 0.07),
+ transparent: true,
+ depthWrite: false,
+ blending: V.CustomBlending,
+ blendSrc: V.OneFactor,
+ blendDst: V.OneFactor,
+ blendSrcAlpha: V.ZeroFactor,
+ blendDstAlpha: V.OneFactor
+});
+X.pool.nc = true;
 // ---- mesh buffers ----
 const TC = new Map(),
  tcol = h => {
@@ -980,7 +1040,7 @@ export const meshes = (m, par) => {
  for (const [mt, b] of m) {
   if (!b.n) continue;
   const q = new V.Mesh(b.geo(mt.nc), mt);
-  q.castShadow = !mt.transparent && ![X.lit, X.bulb, X.gloss, X.chrome, X.sign, X.slab, X.tile].includes(mt);
+  q.castShadow = !mt.transparent && ![X.lit, X.bulb, X.warm, X.dusk, X.gloss, X.chrome, X.sign, X.slab, X.tile].includes(mt);
   q.receiveShadow = true;
   q.matrixAutoUpdate = false;
   par.add(q);
@@ -1003,7 +1063,7 @@ farMat.customProgramCacheKey = () => 'far';
 function outline(c) {
  const P = [];
  for (const [mt, b] of c.m) {
-  if (mt.transparent || mt === X.bulb || mt === X.lit) continue;
+  if (mt.transparent || mt === X.bulb || mt === X.lit || mt === X.warm || mt === X.dusk) continue;
   const p = b.P,
    I = b.I;
   for (let i = 0; i < b.i; i += 3) {
@@ -1474,7 +1534,7 @@ export class At {
     return [x + a * c, y + b, z - a * s];
    };
   this.quad(
-   o.lit ? X.lit : X.sign,
+   o.lit === true || o.lit === 1 ? X.lit : o.lit || X.sign,
    o.col || '#ffffff',
    [P(-W, -H), P(W, -H), P(W, H), P(-W, H)],
    [
@@ -6804,6 +6864,141 @@ export const YARD = {
  eng: null,
  gate: {x: 0, z: 444, k: 0, g: null, c: null, lamp: null, bulb: null}
 };
+/** light on a floor, or on a wall that looks to +z */
+const glow = (k, x, y, z, w, l, up) =>
+ k.quad(
+  X.pool,
+  '#ffffff',
+  up
+   ? [
+      [x - w / 2, y - l / 2, z],
+      [x + w / 2, y - l / 2, z],
+      [x + w / 2, y + l / 2, z],
+      [x - w / 2, y + l / 2, z]
+     ]
+   : [
+      [x - w / 2, y, z + l / 2],
+      [x + w / 2, y, z + l / 2],
+      [x + w / 2, y, z - l / 2],
+      [x - w / 2, y, z - l / 2]
+     ],
+  [
+   [0, 0],
+   [1, 0],
+   [1, 1],
+   [0, 1]
+  ]
+ );
+/** the yard's work roof over the three bays: steel posts at the outside and behind, trusses, sheets with holes in them. And the boards that say where things are */
+function shed(k) {
+ const r0 = R;
+ R = rng(5150);
+ const W = 13.8,
+  F = 27.9,
+  B = 41.6,
+  ST = '#4f4a42',
+  top = z => 7.3 - ((z - F) / (B - F)) * 0.9;
+ for (const x of [-W, W])
+  for (const z of [F + 0.5, 34.8, B - 0.4]) {
+   k.cb(X.metal, ST, x, top(z) / 2 - 0.1, z, 0.24, top(z) - 0.2, 0.24, 0.03);
+   k.cb(X.conc, '#8f897c', x, 0.18, z, 0.6, 0.4, 0.6, 0.05);
+   k.bar(X.metal, ST, x, top(z) - 1.5, z, x - sign(x) * 1.5, top(z) - 0.9, z, 0.05, 6);
+   k.circ(x, z, 0.3);
+  }
+ for (const x of [-4.2, 4.2]) {
+  k.cb(X.metal, ST, x, top(B - 0.4) / 2 - 0.1, B - 0.4, 0.24, top(B) - 0.2, 0.24, 0.03);
+  k.cb(X.conc, '#8f897c', x, 0.18, B - 0.4, 0.6, 0.4, 0.6, 0.05);
+  k.circ(x, B - 0.4, 0.3);
+ }
+ // trusses across, beams along
+ for (const z of [F + 0.5, 34.8, B - 0.4]) {
+  const y = top(z) - 0.12,
+   n = 14;
+  k.box(X.metal, ST, 0, y, z, W * 2 + 0.3, 0.13, 0.13);
+  k.box(X.metal, ST, 0, y - 0.85, z, W * 2, 0.1, 0.1);
+  for (let i = 0; i < n; i++) {
+   const a = -W + (i * W * 2) / n,
+    b = a + (W * 2) / n,
+    e = i % 2;
+   k.bar(X.metal, ST, a, y - (e ? 0 : 0.85), z, b, y - (e ? 0.85 : 0), z, 0.032, 5);
+  }
+ }
+ const tilt = atan2(0.9, B - F);
+ for (let i = 0; i < 7; i++) {
+  const x = -W + 0.2 + (i * (W * 2 - 0.4)) / 6;
+  k.cb(X.metal, '#5a4a3c', x, top((F + B) / 2) - 0.03, (F + B) / 2, 0.1, 0.09, B - F + 0.5, 0.01, tilt);
+ }
+ // sheets, rusty and patched. Three are gone
+ const cs = ['#6f5a48', '#7a5a3c', '#5d6664', '#8a6a48', '#55605c', '#6a4a38'],
+  N = 15,
+  w = (W * 2 + 0.6) / N,
+  l = (B - F + 0.8) / 3;
+ for (let i = 0; i < N; i++)
+  for (let j = 0; j < 3; j++) {
+   if ((i === 4 && j === 1) || (i === 10 && j === 0) || (i === 11 && j === 2)) continue;
+   const z = F - 0.4 + (j + 0.5) * l;
+   k.cb(
+    X.corr,
+    cs[(R() * 6) | 0],
+    -W - 0.3 + (i + 0.5) * w,
+    top(z) + 0.06 + (i % 2) * 0.012 + (2 - j) * 0.012,
+    z,
+    w + 0.08,
+    0.025,
+    l + 0.16,
+    0.004,
+    tilt + (R() - 0.5) * 0.008,
+    0,
+    (R() - 0.5) * 0.012
+   );
+  }
+ // three lamps with shades. One real light in the middle does it for all of them
+ for (const x of [-8.4, 0, 8.4]) {
+  const z = 32.4,
+   y = 5.5;
+  k.bar(X.rubber, '#15130f', x, top(z), z, x, y + 0.2, z, 0.012, 4);
+  k.cyl(X.metal, '#39443c', x, y + 0.08, z, 0.42, 0.07, 0.26, 0, 0, 0, 16, false);
+  k.geo(X.bulb, '#ffffff', new V.SphereGeometry(0.1, 10, 8), x, y - 0.04, z);
+  glow(k, x, 0.082, z, 9.5, 11);
+ }
+ k.lamp(0, 5.2, 31.6, '#ffce94', 62, 27);
+ // the numbers of the bays, sprayed on the floor so that you read them from the gate side
+ const seg = {1: 'bc', 2: 'abged', 3: 'abgcd'},
+  at = {a: [0, 1, 1], b: [1, 0.5, 0], c: [1, -0.5, 0], d: [0, -1, 1], e: [-1, -0.5, 0], g: [0, 0, 1]};
+ [8.4, 0, -8.4].forEach((x, n) => {
+  for (const q of seg[n + 1]) {
+   const [u, v, flat] = at[q];
+   k.box(X.plain, '#b08c34', x - u * 0.42, 0.034, 25.4 + v * 1.05, flat ? 0.78 : 0.2, 0.006, flat ? 0.24 : 0.92);
+  }
+ });
+ // a post with boards where everybody looks first
+ {
+  const x = 3.9,
+   z = 26.2;
+  k.cyl(X.wood, '#5c4a38', x, 1.5, z, 0.08, 0.065, 3, 0, 0, 0.02, 8);
+  k.circ(x, z, 0.12);
+  ['yA', 'yB', 'yC'].forEach((n, i) => {
+   const y = 2.62 - i * 0.46,
+    dx = [0.35, -0.35, 0][i];
+   k.cb(X.wood, '#4a3a2a', x + dx, y, z - 0.09, 2.36, 0.4, 0.04, 0.01, 0, 0, (i - 1) * 0.02);
+   k.sign(n, x + dx, y, z - 0.115, 2.3, null, {lit: X.dusk, ry: PI, rz: (1 - i) * 0.02});
+  });
+ }
+ // and a small one where the parts lie
+ for (const [n, x, z, a] of [
+  ['yWHEELS', 16.2, 39.4, PI + 0.5],
+  ['yPETROL', -17.6, 38.2, PI - 0.5],
+  ['yDOORS', -8.2, 45.4, PI - 0.2],
+  ['yDOORS', 13.4, 45.4, PI + 0.3]
+ ]) {
+  const q = k.at(x, 0, z, a);
+  q.cyl(X.wood, '#5c4a38', 0, 0.8, 0, 0.045, 0.04, 1.6, 0, 0, 0, 7);
+  q.cb(X.wood, '#4a3a2a', 0, 1.45, 0.05, 1.24, 0.46, 0.035, 0.01);
+  q.sign(n, 0, 1.45, 0.072, 1.18, null, {lit: X.dusk});
+  q.circ(0, 0, 0.08, {tall: false});
+ }
+ R = r0;
+}
 function yard() {
  const r0 = R;
  R = rng(9090);
@@ -6822,7 +7017,7 @@ function yard() {
   for (let j = 0; j < 9; j++) {
    const x = -26 + i * 6.5,
     z = j * 6.3 - 0.4;
-   k.quad(X.slab, pk(['#9a958a', '#a29c90', '#8f8a80', '#969186']), [
+   k.quad(X.conc, pk(['#8f897c', '#979184', '#837e73', '#8b8679']), [
     [x + 0.03, 0.022, z + 6.27],
     [x + 6.47, 0.022, z + 6.27],
     [x + 6.47, 0.022, z + 0.03],
@@ -6961,8 +7156,11 @@ function yard() {
    bay: {x: 0, z: YZ + 33, r: 16},
    bench: {x: f.wx(-W / 2 + 2.2, -D + 1.7), z: f.wz(-W / 2 + 2.2, -D + 1.7), y: 0.1}
   });
-  q.sign('work', -2.3, 4.05, 0.1, 2.2);
-  q.lamp(-2.3, 3.9, 1.6, '#ffd2a0', 18, 13);
+  q.cb(X.wood, '#4a3a2a', -2.3, 4.02, 0.08, 4.5, 0.86, 0.06, 0.01);
+  q.sign('yW', -2.3, 4.02, 0.12, 4.3, null, {lit: X.dusk});
+  glow(q, -2.3, 0.075, 3.4, 9.5, 8);
+  glow(q, -1, 0.075, -4.5, 13, 9);
+  glow(q, 0, 2.2, -D + 0.27, 14, 5, 1);
  }
  // the gun house: a counter across the back, clothes on a rail
  {
@@ -7081,6 +7279,10 @@ function yard() {
     [-0.3, 1]
    ].forEach(([z, n]) => H(rz - 1.1 + z, 1.975, n));
   }
+  q.cb(X.wood, '#4a3a2a', 0, 2.82, 0.1, 3.7, 0.7, 0.06, 0.01);
+  q.sign('yG', 0, 2.82, 0.14, 3.55, null, {lit: X.dusk});
+  glow(q, 0, 0.075, 2.4, 6, 6);
+  glow(q, -1, 1.7, -D + 0.24, 11, 3.6, 1);
   Y.wear = {x: f.wx(rx, rz + 0.9), z: f.wz(rx, rz + 0.9)};
   lampHang(f, -2.4, 2.6, -D + 2.6, 1, {i: 15, d: 12});
   lampHang(f, 3, 2.6, -3.4, 1, {i: 13, d: 11, flick: 0.94});
@@ -7122,8 +7324,7 @@ function yard() {
   [0, 3],
   [1, 2],
   [2, 3],
-  [2, 5],
-  [3, 4],
+  [4, 5],
   [0, 1]
  ]) {
   const [x0, z0] = P[a],
@@ -7137,17 +7338,17 @@ function yard() {
    if (p) k.bar(X.rubber, '#121212', ...p, ...w, 0.009, 3);
    if (i && i < n) {
     k.cyl(X.plain, '#17150f', w[0], w[1] - 0.05, w[2], 0.018, 0.022, 0.07, 0, 0, 0, 6);
-    k.geo(X.bulb, '#ffffff', (CG.bulb ??= new V.SphereGeometry(0.042, 8, 6)), w[0], w[1] - 0.115, w[2]);
+    k.geo(X.warm, '#ffffff', (CG.bulb ??= new V.SphereGeometry(0.042, 8, 6)), w[0], w[1] - 0.115, w[2]);
    }
    p = w;
   }
  }
  for (const [x, z] of [
-  [0, 14.5],
-  [-6, 44],
-  [7, 46.5]
+  [-6, 47],
+  [7, 48]
  ])
-  k.lamp(x, 4.4, z, '#ffbe7a', 15, 17);
+  k.lamp(x, 4.4, z, '#ffbe7a', 15, 15);
+ shed(k);
  // somewhere to sit
  fireBarrel(k, -6.6, 14.6);
  bench(k, -6.6, 12.3, 0);

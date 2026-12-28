@@ -32,7 +32,7 @@ export const MARKS = [
  [1546, 'Raider fort', 'r'],
  [1590, 'Bridge', 'l']
 ];
-const COL = {g: '#2f6b3a', r: '#a3261c', p: '#b0730f', l: '#3b332a', n: '#2b4f8a'};
+const COL = {g: '#2f6b3a', r: '#a3261c', p: '#8a4f00', l: '#3b332a', n: '#2b4f8a'};
 const line = ROWS.map(([, a, b]) => {
  const n = 60,
   xs = [];
@@ -46,7 +46,36 @@ const at = (r, s) => {
   l = line[r];
  return [12 + 376 * clamp((s - a) / (b - a), 0, 1), clamp((roadX(s) - l.m) / l.h, -1.2, 1.2) * 7];
 };
+/** for a quarter of the screen: only the next stretch, in big letters */
+function near() {
+ const s = -TR.p.z,
+  a = max(-440, min(s - 60, 1660 - 400)),
+  b = a + 400,
+  X = q => 16 + (368 * (q - a)) / (b - a),
+  xs = [];
+ for (let i = 0; i <= 50; i++) xs.push(roadX(a + ((b - a) * i) / 50));
+ const m = (min(...xs) + max(...xs)) / 2,
+  h = max(6, (max(...xs) - min(...xs)) / 2),
+  Y = q => 118 + ((roadX(q) - m) / h) * 14;
+ let o = '<svg class="map" viewBox="0 0 400 236" role="img" aria-label="Road map">';
+ o += `<text x="14" y="28" style="font-size:22px" class="t">${ROWS.find(r => s < r[2])?.[0] || 'City'}: the next ${Math.round((b - s) / 10) * 10} m</text>`;
+ o += `<path d="${xs.map((x, i) => (i ? 'L' : 'M') + X(a + ((b - a) * i) / 50).toFixed(1) + ' ' + (118 + ((x - m) / h) * 14).toFixed(1)).join('')}" class="r" style="stroke-width:6"/>`;
+ // four heights for the names, so that long ones beside each other stay readable
+ let k = 0;
+ for (const [q, t, c] of [...MARKS, ...NOTES.filter(n => n.m && G.read?.[n.i]).map(n => [...n.m, 'n'])].sort((p, q) => p[0] - q[0])) {
+  if (q < a || q > b) continue;
+  const x = X(q),
+   y = [-26, 42, -54, 70][k++ % 4],
+   w = t.length * 5.6;
+  o += `<path d="M${x.toFixed(1)} ${Y(q).toFixed(1)}V${(118 + (y > 0 ? y - 20 : y + 6)).toFixed(1)}" stroke="#4a3b28" stroke-width="1.5"/><circle cx="${x.toFixed(1)}" cy="${Y(q).toFixed(1)}" r="8" fill="${COL[c]}"/><text x="${clamp(x, 8 + w, 392 - w).toFixed(1)}" y="${118 + y}" text-anchor="middle" style="font-size:21px" fill="${COL[c]}">${t}</text>`;
+ }
+ const x = X(s),
+  y = Y(s);
+ o += `<path d="M${(x - 11).toFixed(1)} ${(y - 13).toFixed(1)}l24 13l-24 13l7-13z" class="you"/>`;
+ return o + '</svg>';
+}
 export function mapSvg() {
+ if (live().length > 2) return near();
  const s = -TR.p.z,
   row = max(
    0,

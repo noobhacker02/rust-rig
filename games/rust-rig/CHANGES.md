@@ -4,6 +4,16 @@ Newest on top, in plain words. Pictures are in `pictures/`.
 
 ## 28 Dec
 
+**The yard is a workshop now.** A steel roof with lamps over the three trucks, a floor of big concrete slabs with painted numbers, boards that say where the workshop, the guns, the clothes, the gate, wheels, petrol and doors are, warm bulbs on the wires.
+
+![The first thing you see](pictures/2026-12-28-yard.jpg)
+
+**The wrench hangs low** and goes up for the blow. Before, it covered half the picture, and at the end of a blow the arm stuck straight up.
+
+**Raiders far away move.** Between 26 and 42 m half of them stood like statues, without a gun in their hands. That was an old mistake in counting.
+
+**Small things:** no second fuel can hanging in the air, a slide is on the road and not above it, no red sleeve beside the menus, a road map with big letters when three or four play.
+
 **Every trip is different now.** Cans, ammo and scrap lie in other places, infected wait somewhere else, dead cars stand elsewhere, the storm comes earlier, later or not at all. In most areas the radio tells you one thing that is special tonight: nobody answers at the roadblock, the street lamps are out, a pack came down to the mountain road. "Try again" gives you the same road again, so you can learn it.
 
 ![Four trips past the same place](pictures/2026-12-28-four-trips.jpg)

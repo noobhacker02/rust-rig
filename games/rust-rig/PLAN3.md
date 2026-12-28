@@ -54,6 +54,19 @@ Claude
 
 Codex: C1 warm-up, C4 sounds (fear on a couch is sound), C2 raiders as a team, C3 infected with senses
 
+- [ ] 1k. What the player found on 28 Dec, worst first (each one is ticked off here):
+  - [x] a second fuel can hangs in the air when you carry something else
+  - [ ] in a climb or vault friends see you float: no hand on the edge
+  - [x] sliding happens 20 cm above the road
+  - [ ] helping somebody up without touching them, and just after it the gun lies across the face
+  - [ ] healing yourself cannot be seen, no hand, no bandage
+  - [x] with the wrench in the hand a huge sleeve stands beside every menu
+  - [x] standing raiders: the picture came from the test itself, but behind it was a real fault: between 26 and 42 m half of all raiders were never moved, statues without guns. Fixed, test `raiders.cjs`
+  - [ ] snow lies inside the guard house, under a roof
+  - [ ] broken shop windows in the city open onto a black wall
+  - [ ] the mirror at the petrol station shows another room
+  - [x] the road map cannot be read with four players
+
 ## Round 2: no trip is like the last one
 Claude
 - [ ] 2a. **One load** (waits for the owner's word, it is a proposal). First only the church bell: every jolt rings it and calls them, somebody in the back can hold the clapper instead of a gun. A lost load costs pay, never the trip. Second the pig. Dynamite is out: "drive gently" punishes ramming, and ramming is the fun
@@ -65,7 +78,7 @@ Claude
   - Not done: loose things from a bigger set, the number on the screen (the owner did not ask for it), trader and crate do not follow the number
 - [ ] 2c. **Two gates side by side:** the driver steers into one while the others shout. Storm, raiders and loot behind it differ, and each way has something you want
 - [ ] 2d. The rest of the physics: buses and lorries give a little when rammed, bodies under wheels, things slide off a bonnet or out of an open back. Flame pipes for your own car
-- [ ] 2e. The yard is a workshop at night: roof, tool wall, painted signs, things in the hand held low. Only four lamps burn at once, so the glow is painted
+- [x] 2e. (done 28 Dec, after the review: signpost where everybody looks first, no tool outlines, no glow round bulbs, real lamps moved) The yard is a workshop at night: roof, tool wall, painted signs, things in the hand held low. Only four lamps burn at once, so the glow is painted
   Plan, 28 Dec. Seen in pictures: a wrench over half of the first picture, a floor like the pavement of a shopping street, the workshop dark, strings of white dots, nothing says where guns, clothes and parts are.
   1. Hand: the wrench and other hand tools are carried low (head of the tool below the middle of the picture, right third), up only for a blow
   2. Floor: big cast slabs with joints every 6 m, cracks, oil, tyre marks, a drain. Painted bays with the numbers 1, 2, 3 and yellow edges, painted arrows with words: GUNS, CLOTHES, PARTS, GATE

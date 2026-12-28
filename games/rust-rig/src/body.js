@@ -4223,8 +4223,35 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
   }
   gun.two = !one;
  }
+ /** the fore-end comes to where the other hand can take it: the gun turns round the grip */
+ function meet(a, Sp) {
+  const rl = a.reload ?? -1;
+  if (rl > 0.02 && rl < 1) return;
+  // the grip is in the right hand by now
+  t1
+   .copy(l[8])
+   .addScaledVector(o.hY[1], -0.082)
+   .addScaledVector(t4.set(1, 0, 0).applyQuaternion(gQ), -0.014);
+  const far = (UA + FA) * 0.97 + 0.06;
+  for (let k = 0; k < 14; k++) {
+   gL.copy(a.hand2).applyQuaternion(gQ).add(t1);
+   if (gL.distanceTo(Sp) <= far) break;
+   t2.subVectors(gL, t1).normalize();
+   t5.subVectors(Sp, t1).normalize();
+   t4.crossVectors(t2, t5);
+   if (t4.lengthSq() < 1e-5) break;
+   gQ.premultiply(q4.setFromAxisAngle(t4.normalize(), 0.08));
+  }
+  gD.set(0, 0, -1).applyQuaternion(gQ);
+  gU.set(0, 1, 0).applyQuaternion(gQ);
+  o.hY[1].copy(gD).multiplyScalar(-1);
+  o.hZ[1].copy(gU).multiplyScalar(-1);
+  gG.copy(t1);
+ }
  function arms(a, ph, amp, run, reach, mt, t, sit, cr, flF) {
-  for (let i = 0; i < 2; i++) {
+  for (let j = 0; j < 2; j++) {
+   // the hand on the grip first, the other one goes where the gun really is then
+   const i = gun.on && gun.two ? 1 - j : j;
    const sd = i ? 1 : -1,
     si = 3 + i * 3,
     Sp = l[si],
@@ -4336,6 +4363,7 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
      t3.set(a.long === false ? 0.45 : 0.75, -0.7, 0.35);
     } else {
      const lg = a.long !== false && a.hand2;
+     if (lg && gun.two) meet(a, Sp);
      t4.set(-0.45, -1, 0.1);
      if (lg) {
       /* palm under the fore-end */ t2.subVectors(gL, Sp);

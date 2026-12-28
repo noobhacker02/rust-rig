@@ -322,9 +322,12 @@ export function stageRaiders(s0 = -1e9) {
   const cs = {camp: c, st: 'calm', t: 0, squad: [], want: null, told: 0, near: 0, lost: 0};
   RA.camps.push(cs);
   const gang = gangAt(c.s),
-   k = clamp(Math.round(c.posts.length * RT.count[n] * (c.kind === 'fort' ? 1 : 0.9) * (full > 1 ? 1.6 : 1)), 2, c.posts.length);
-  for (let i = 0; i < k; i++) {
-   const p = c.posts[i];
+   k = clamp(Math.round(c.posts.length * RT.count[n] * (c.kind === 'fort' ? 1 : 0.9)), 2, c.posts.length),
+   more = full > 1 ? 3 : 0;
+  for (let i = 0; i < k + more; i++) {
+   const q = c.posts[i % c.posts.length],
+    // more of them than posts: beside somebody else
+    p = i < c.posts.length ? q : {...q, x: q.x + 1.7 * cos(q.yaw || 0), z: q.z - 1.7 * sin(q.yaw || 0), cover: null};
    cs.squad.push(
     spawnRaider(p.x, p.z, {
      yaw: p.yaw || 0,
@@ -3051,7 +3054,9 @@ function pose(r, d, y, lean = 0) {
  r.skip = (r.skip || 0) + 1;
  const far_ = r.nd > 42 ? 3 : r.nd > 26 ? 2 : 1;
  r.ph += sp * d * b.phRate(sp);
- if (far_ > 1 && (r.skip + FR) % far_) return;
+ // far away every second or third picture is enough. By its own count: with the shared one half of them never moved at all
+ r.off ??= floor(rnd() * 6);
+ if (far_ > 1 && r.skip > 2 && (r.skip + r.off) % far_) return;
  const fly = AO.fly;
  Object.assign(AO, BASE);
  AO.fly = fly;

@@ -1074,11 +1074,15 @@ export function biteP(p) {
  }
 }
 // ---- shotgun: wide, loud, forgiving ----
+/** how high the head of a tool is during a blow. u: 0 to 1, a: where it was */
+const swingAt = (u, a) =>
+ u < 0.25 ? lerp(a, 1.2, smooth(0, 0.25, u)) : u < 0.55 ? lerp(1.2, -0.25, smooth(0.25, 0.55, u)) : lerp(-0.25, a, smooth(0.55, 1, u));
 function swing(p, g, w) {
  if (p.st < 0.5) return;
  p.cd = w.rate;
  p.st -= 0.55;
  p.swg = 0.32;
+ p.swT = G.t;
  S.noise(0.15, 1300, 0.28, 0, 'bandpass', 400);
  const y = p.wyaw ?? p.yaw,
   fx = -sin(y),
@@ -3755,6 +3759,7 @@ function holdPose(p, c, at) {
   k = wh ? 'wheel' : c.k === 'can' ? 'can' : c.k === 'battery' ? 'bat' : c.k === 'lamp' ? 'lamp' : c.k === 'door' ? 'd' + TR.rig + c.sd : 'e' + c.e,
   H = (p.hm ??= {});
  p.hk = k;
+ p.hkOn = true;
  let g = H[k];
  if (!g) {
   g = H[k] = wh
@@ -4541,7 +4546,7 @@ export function posePlayer(p, n, d) {
   const mv = p.mv,
    a = {
     x: p.x,
-    y: gy + (p.sl ? 0.3 : 0),
+    y: gy + (p.sl ? 0.12 : 0),
     z: p.z,
     yaw: p.yaw,
     ph: p.gait || 0,
@@ -4692,7 +4697,7 @@ export function posePlayer(p, n, d) {
   },
   tl = ga.rel >= 0 && REL[gid] ? REL[gid].tilt : null,
   rh = tl ? relHold(ga.rel) : 0,
-  r = tl
+  r0 = tl
    ? 0
    : p.rel > 0
      ? sin(clamp(1 - p.rel / (W0.rel || 1), 0, 1) * PI)
@@ -4703,7 +4708,14 @@ export function posePlayer(p, n, d) {
          : p.mode === 'foot'
            ? max((p.hid || 0) * 2, p.lowr || 0, 1.5 * smooth(0.02, 0.35, p.up || 0))
            : 0,
+  // a gun tips forward out of the way, a tool goes down with the whole arm
+  r = W0.melee ? 0 : r0,
+  dn = W0.melee ? min(1, r0) : 0,
   mw = p.swg > 0 ? sin((1 - p.swg / 0.32) * PI) : 0,
+  // a tool in the hand hangs low, goes up for the blow and stays half up while there is a fight
+  mu = p.swg > 0 ? 1 - p.swg / 0.32 : 1,
+  up = W0.melee ? (p.toolUp = lerp(p.toolUp || 0, mu < 1 || G.t - (p.swT ?? -9) < 2.5 ? 1 : 0, ease(mu < 1 ? 14 : 5, d))) : 0,
+  tool = W0.melee ? swingAt(mu, 0.3 + up * 0.35) : 0,
   sh = p.shove > 0 ? sin((1 - p.shove / 0.45) * PI) : 0,
   sw = clamp(p.sx, -3, 3),
   bx = sin(p.bob) * 0.009 * bb,
@@ -4715,14 +4727,32 @@ export function posePlayer(p, n, d) {
  p.gun.visible = !p.carry && sg;
  if (W0.melee) {
   p.hr.position.set(0, 0, 0);
-  p.hr.rotation.set(-PI / 2, 0, 0);
+  // the wrist gives and the fist rolls round the handle, so that the elbow stays at the side of the body
+  p.hr.rotation.set(-PI / 2 + clamp((0.65 - tool) * 0.6, -0.55, 0.55), 0, clamp((0.65 - tool) * -1.5, -1.5, 1.5), 'ZXY');
  } else {
   p.hr.position.set(0, -0.045, 0.02);
-  p.hr.rotation.set(-0.1, 0, 0);
+  p.hr.rotation.set(-0.1, 0, 0, 'XYZ');
  }
  p.gun.position.set(0.165 + sw * 0.012 + bx, -0.15 - r * 0.13 - by + sh * 0.03, -0.33 + k * 0.1 - sh * 0.16);
- p.gun.rotation.set(k * 0.32 - r * 0.8 + sh * 0.3 + (W0.melee ? 0.9 - mw * 1.9 : 0), 0.045 + sw * 0.02 + mw * 0.5, r * 0.5 + (W0.melee ? -0.25 + mw * 0.6 : 0));
- if (mw) p.gun.position.z -= mw * 0.16;
+ p.gun.rotation.set(
+  k * 0.32 - r * 0.8 + sh * 0.3 + tool,
+  0.045 + sw * 0.02 + mw * 0.5 + (W0.melee ? 0.2 * (1 - up) : 0),
+  r * 0.5 + (W0.melee ? -0.25 + mw * 0.6 : 0)
+ );
+ if (W0.melee) {
+  p.gun.position.x += 0.045 * (1 - up) + dn * 0.08;
+  p.gun.position.y -= dn * 0.42;
+  p.gun.position.y -= 0.055 * (1 - up);
+  // out for the blow: over the shoulder, then forward and down
+  if (mu < 1) {
+   const hi = smooth(0, 0.25, mu) * (1 - smooth(0.25, 0.5, mu)),
+    lo = smooth(0.3, 0.55, mu) * (1 - smooth(0.6, 1, mu));
+   p.gun.position.y += hi * 0.06 - lo * 0.02;
+   p.gun.position.z += hi * 0.07 - lo * 0.12;
+   p.gun.position.x -= lo * 0.07;
+  }
+ }
+
  if (tl) {
   p.gun.position.x += tl[3] * rh;
   p.gun.position.y += tl[4] * rh;
@@ -4817,7 +4847,9 @@ export function posePlayer(p, n, d) {
  if (vis && !p.carry) spent(p.vg[gid], ga, d, p.mode === 'seat' ? TR.v : null);
  p.met.needle.rotation.z = 1.02 - clamp(p.geig + (p.geig > 0.4 ? (rnd() - 0.5) * 0.05 : 0), 0, 1) * 2.04;
  p.met.led.material.color.setRGB(p.geig > 0.5 && sin(n * 0.03) > 0 ? 3 : 0.15, 0.02, 0.02);
- if (p.hm) for (const k in p.hm) p.hm[k].visible = k === p.hk && p.mode === 'foot' && !!p.carry && !p.gr;
+ // only what is really carried at this moment, not what was carried before
+ if (p.hm) for (const k in p.hm) p.hm[k].visible = p.hkOn && k === p.hk && p.mode === 'foot' && !!p.carry && !p.gr;
+ p.hkOn = false;
  // torch
  const on =
   p.lamp &&
