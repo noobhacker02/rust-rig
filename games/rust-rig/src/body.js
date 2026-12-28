@@ -354,7 +354,7 @@ const KD = {
   leg: [0.088, 0.068, 0.064, 0.05],
   neck: 0.055,
   hs: 1,
-  hand: [1.2, 0.95, 1.4],
+  hand: [1.2, 0.95, 1.1],
   skin: '#a3806a',
   top: '#8d8f92',
   leg_: '#3b3d38',
@@ -820,7 +820,7 @@ function handShape(K, J, s) {
    const a2 = a + cos(an) * l * ln,
     e2 = e + sin(an) * l * ln,
     c2 = c + spr * l * ln;
-   cap(at(a, c, e), at(a2, c2, e2), r(R[j]), r(R[j + 1]), {b, k: j ? 0.004 : 0.008, mat: glove && j === 0 ? DARK : j === 2 ? NAIL : SKIN});
+   cap(at(a, c, e), at(a2, c2, e2), r(R[j]), r(R[j + 1]), {b, k: glove ? 0.0022 : j ? 0.004 : 0.008, mat: glove && j === 0 ? DARK : j === 2 ? NAIL : SKIN});
    a = a2;
    e = e2;
    c = c2;
@@ -2112,7 +2112,7 @@ function buildKind(kind, low = 0) {
      ((Y > 2.2 && !(Y < 3.6 && -z > hf + 0.055 && abs(X) < 7.5)) || Y < -3.4
       ? Y < -3.4
         ? sin((Y + X * 0.35) * 2.2 + n3(x * 20, y * 20, z * 20) * 3) * 0.0011
-        : (n3(x * 46 + 3, y * 70 + x * 40, z * 46) - 0.5) * 0.005
+        : (n3(x * 46 + 3, y * 70 + x * 40, z * 46) - 0.5) * 0.0018
       : 0)
     );
    if (K.mane && (Y > 4 || z > -hf + 0.02)) return d - (n3(atan2(x, -z - hf + 0.02) * 11, y * 9, z * 7) - 0.5) * 0.011;
@@ -2440,7 +2440,7 @@ function buildKind(kind, low = 0) {
  for (const i of [0, 1]) {
   const L = K.hand[0] * 0.215 + 0.02,
    c = wr[i].clone().addScaledVector(ad[i], L * 0.45),
-   h = 0.0104 * (K.hand[0] * 0.35 + 0.65) * (HULK(kind) ? 1.35 : 1) * (low ? 2 : 1),
+   h = (hum && !low ? (man ? 0.0078 : 0.0064) : 0.0104) * (K.hand[0] * 0.35 + 0.65) * (HULK(kind) ? 1.35 : 1) * (low ? 2 : 1),
    r = L * 0.5 + 0.04;
   net(
    axis(c.x - r * 0.85, c.x + r * 0.85, () => h),
@@ -2673,7 +2673,6 @@ function buildKind(kind, low = 0) {
    ua: K.ua,
    fa: K.fa,
    r: K.arm[0],
-   el: [p[4], p[7]],
    hem: man ? (K.v ? 0.835 : 0.745) : K.v ? 0.838 : 0.6,
    v: K.v,
    bare: K.bare,
@@ -3025,13 +3024,13 @@ if(p.y<=.84){float lx=(ax-.11),k=exp(-pow((p.y-.5)/.075,2.)),c=smoothstep(.34,.1
 return h;}
 float bxl(vec2 p,vec2 c,vec2 h){vec2 q=abs(p-c)-h;return max(q.x,q.y);}float ln(float d,float w){return 1.-smoothstep(w,w+.0016,abs(d));}
 float hS(vec3 p){float ax=abs(p.x),f=step(p.z,0.),h=0.;
-if(p.y>.87&&ax<.2){float z=f*step(p.y,1.47);h-=z*ln(p.x,.0022)*1.4;h+=z*(ln(ax-.011,.004)*.5);h-=ln(p.y-1.375-ax*.1,.0012)*step(ax,.17);h-=ln(p.y-.9,.0012);if(gK>.5&&gK<1.5||gK>2.5){float d=bxl(vec2(ax,p.y),vec2(.09,1.27),vec2(.042,.055));h+=f*(smoothstep(.001,-.002,d)*1.1-ln(p.y-1.297,.0014)*step(d,0.)*1.6);}}
-if(p.y<.84){float d=bxl(p.zy,vec2(.0,.68),vec2(.055,.075));float o=step(.13,ax);h+=o*(smoothstep(.001,-.002,d)*1.3-ln(p.y-.72,.0015)*step(d,0.)*1.6);h-=ln(p.z-.004,.0012)*step(.1,ax)*.8;float kn=bxl(vec2(ax,p.y),vec2(.11,.5),vec2(.05,.075));h+=f*smoothstep(.001,-.002,kn)*.9;}return h;}
+if(p.y>.87&&ax<.2){float z=f*step(p.y,1.47);h-=z*ln(p.x,.0022)*1.4;h+=z*(ln(ax-.011,.004)*.5);h-=ln(p.y-1.375-ax*.1,.0012)*step(ax,.17);h-=ln(p.y-.9,.0012);if(gK>2.5){float d=bxl(vec2(ax,p.y),vec2(.09,1.27),vec2(.042,.055));h+=f*(smoothstep(.001,-.002,d)*1.1-ln(p.y-1.297,.0014)*step(d,0.)*1.6);}}
+if(p.y<.84){float d=bxl(p.zy,vec2(.0,.68),vec2(.055,.075));float o=step(.13,ax)*step(1.5,gK);h+=o*(smoothstep(.001,-.002,d)*1.3-ln(p.y-.72,.0015)*step(d,0.)*1.6);h-=ln(p.z-.004,.0012)*step(.1,ax)*.8;float kn=bxl(vec2(ax,p.y),vec2(.11,.5),vec2(.05,.075));h+=f*step(1.5,gK)*smoothstep(.001,-.002,kn)*.9;}return h;}
 `;
 const DET = `uniform sampler2D tN;uniform vec3 uTint,uGlow;uniform float uSick;varying vec3 vR,vRn;varying vec4 vOv,vMt;varying vec2 vE;vec2 bW;float gH,gR,gO,gK,gM;
 vec4 bT(vec3 p,float s){return texture2D(tN,vec2(p.x,p.y+p.z*.6)*s)*bW.x+texture2D(tN,vec2(p.z,p.y+p.x*.6)*s+.37)*bW.y;}
 ${FOLD}
-float bH(vec3 p,float cl){vec4 a=bT(vec3(p.x+p.y*.45,p.y*.5-p.x*.4,p.z+p.y*.3),2.1),b=bT(p,13.);float skin=(b.a-.5)*.0006+(abs(b.b-.5))*.0006+(a.a-.5)*.0003;float cloth=abs(a.r-.5)*.03+abs(a.g-.5)*.009+(b.a-.5)*.0012;return gK>.5?mix(skin,hF(p)*.0085+hS(p)*.0016+(sin(p.x*1900.+p.y*1500.+p.z*1700.)*.00006+(b.a-.5)*.0004)*(1.-smoothstep(1.2,3.5,length(vViewPosition))),cl):mix(skin,cloth,cl);}`;
+float bH(vec3 p,float cl){vec4 a=bT(vec3(p.x+p.y*.45,p.y*.5-p.x*.4,p.z+p.y*.3),2.1),b=bT(p,13.);float skin=(b.a-.5)*.0006+(abs(b.b-.5))*.0006+(a.a-.5)*.0003;float cloth=(abs(a.r-.5)*.03+abs(a.g-.5)*.009)*mix(1.,.06,step(-.5,vE.x)*step(vMt.z,.9))+(b.a-.5)*.0012;return gK>.5?mix(skin,hF(p)*.0062+hS(p)*.0016+(sin(p.x*1900.+p.y*1500.+p.z*1700.)*.00006+(b.a-.5)*.0004)*(1.-smoothstep(1.2,3.5,length(vViewPosition))),cl):mix(skin,cloth,cl);}`;
 function skinMat(tint) {
  const m = new V.MeshStandardMaterial({vertexColors: true, roughness: 0.7, envMapIntensity: 0.9, side: V.DoubleSide, shadowSide: V.BackSide}),
   uTint = {value: new V.Color(1, 1, 1)};
@@ -3062,11 +3061,11 @@ bW=pow(abs(vRn.zx),vec2(4.))+1e-4;bW/=bW.x+bW.y;vec4 a=bT(vR,2.6),b=bT(vR,13.);
 gK=vMt.z<.9?vE.x:0.;float jk=step(.01,vMt.w)*(1.-uSick);float ed=vOv.a+((a.a-.5)*.022+(b.b-.5)*.016)*(1.-.9*jk),ov=smoothstep(-.0012,.0012,ed);float cl=mix(vMt.x,1.,ov);float met=step(vMt.x,-.5);gM=met;cl=max(cl,0.);vec3 un=vColor+uTint*vMt.w;gR=mix(vMt.y,.9,ov);if(met>.5){float w=smoothstep(.36,.78,a.r*.6+b.g*.4)*.8;un=mix(un,vec3(.09,.04,.02)*(.6+b.a),w*.75);gM=1.-w*.8;gR=mix(.42,.85,w);}
 float sk=(1.-cl)*(1.-step(.05,vMt.z))*(1.-met);{float v=1.-smoothstep(.0,.035,abs(a.r-.5+.12*(b.r-.5)));float bl=smoothstep(.52,.75,a.g*.7+b.r*.3);float hm=step(-.5,vE.x)*step(vMt.z,.9);un=mix(un,un*vec3(.62,.6,.8),v*.42*sk*(1.-.85*hm));un=mix(un,un*vec3(1.05,.5,.42),bl*(.5-.3*uSick)*sk*(1.-.75*hm));un*=mix(1.,.72+.56*b.b,sk);gR=mix(gR,gR*.72,bl*sk);
 if(uSick>.5&&sk>0.){float fd=1.-.75*smoothstep(3.,12.,length(vViewPosition)),c1=abs(a.r-a.b+.05*(b.g-.5)),c2=abs(b.r-b.b),cr=max(1.-smoothstep(.0,.03,c1),.6*(1.-smoothstep(.0,.05,c2))*fd);float gy=dot(un,vec3(.35,.45,.2));un=mix(un,vec3(gy)*vec3(1.12,1.,.8),.42*(1.-.5*hm));un*=1.-.6*cr*sk*(1.-.6*hm);un*=mix(vec3(1.),vec3(1.16,1.1,.96)*(.72+.6*a.b),sk*.8);float pe=smoothstep(.6,.66,b.g*.55+a.b*.45);un=mix(un,un*1.4+.01,pe*.45*sk*fd);gR=mix(gR,.93,(.55+.45*cr)*sk*step(vMt.z,.6));}}
-if(gK>.5){float gr=smoothstep(.38,.72,a.g*.6+b.r*.25+a.a*.2)*.6+smoothstep(.55,.05,vR.y)*.55+smoothstep(.42,.7,a.b)*smoothstep(.12,.0,abs(vR.y-.88))*.4;gr=clamp(gr*(.55+.9*b.g),0.,.85)*cl*(1.-met);un=mix(un,un*vec3(.42,.36,.3)+vec3(.012,.009,.005),gr);float wr=smoothstep(.56,.8,b.a*.6+a.r*.5)*cl*(1.-met);un=mix(un,un*1.35+.012,wr*.45);}
+if(gK>.5){float gr=smoothstep(.38,.72,a.g*.6+b.r*.25+a.a*.2)*.6+smoothstep(.55,.05,vR.y)*.55+smoothstep(.42,.7,a.b)*smoothstep(.12,.0,abs(vR.y-.88))*.4;gr=clamp(gr*(.55+.9*b.g),0.,.85)*cl*(1.-met)*.45;un=mix(un,un*vec3(.42,.36,.3)+vec3(.012,.009,.005),gr);float wr=smoothstep(.56,.8,b.a*.6+a.r*.5)*cl*(1.-met);un=mix(un,un*1.35+.012,wr*.2);}
 un*=mix(1.,.45,smoothstep(-.02,0.,ed)*step(-.05,vOv.a)*smoothstep(.015,.05,distance(un,vOv.rgb)));
 vec3 co=mix(un,vOv.rgb*(1.+.35*smoothstep(.006,0.,ed)*smoothstep(.015,.05,distance(un,vOv.rgb))),ov);
 if(gK>.5){float fo=hF(vR),sm=hS(vR);co*=mix(1.,(.9+.2*b.a)*(.86+.28*a.b)*mix(.74,1.12,clamp(fo*.9+.25,0.,1.))*(1.-.45*clamp(-sm,0.,1.))*(1.+.07*max(sm,0.)),cl);
-float wr=smoothstep(.55,.95,fo)*smoothstep(.45,.7,b.r);co=mix(co,co*1.5+.006,wr*.35*cl);float gm=smoothstep(.52,.72,a.a*.6+a.g*.45);co=mix(co,co*vec3(.55,.5,.44),gm*.55*cl);if(gK>2.5&&gK<3.5){gR=mix(.5,.82,b.a)-wr*.12;}}
+float wr=smoothstep(.55,.95,fo)*smoothstep(.45,.7,b.r);co=mix(co,co*1.5+.006,wr*.18*cl);float gm=smoothstep(.52,.72,a.a*.6+a.g*.45);co=mix(co,co*vec3(.55,.5,.44),gm*.2*cl);if(gK>2.5&&gK<3.5){gR=mix(.5,.82,b.a)-wr*.12;}}
 else co*=mix(1.,(.66+.68*b.a)*(.8+.4*a.b),cl);
 if(vMt.z>1.5){co=vec3(.006,.008,.009)+vec3(.03,.018,.006)*(b.r);gR=.07+.3*smoothstep(.55,.8,a.r);cl=0.;}
 else if(vMt.z>1.1){float r=length(vE),an=atan(vE.y,vE.x);vec3 sc=mix(vec3(.34,.29,.24),vec3(.27,.13,.1),smoothstep(.55,1.,r)*.7);vec3 ir=mix(vec3(.075,.042,.02),vec3(.15,.1,.055),abs(sin(an*19.+b.b*5.))*.6)*(1.-.7*smoothstep(.36,.45,r));co=mix(ir,sc,smoothstep(.4,.45,r));co=mix(vec3(.003),co,smoothstep(.17,.2,r));co*=(1.-.7*smoothstep(.62,1.,r))*mix(1.,.45,smoothstep(.1,.6,vE.y));gR=.1;cl=0.;}

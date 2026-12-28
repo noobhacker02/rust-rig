@@ -36,7 +36,7 @@ class HK extends Kit {
   return super.put(m, g, x * U, y * U, z * U, a, b, c);
  }
 }
-const cl = (a, b, o = {}) => surface(a, b, {photo: 'leather', keep: 0, n1: 2, h: 0.06, r: 1.6, rough: 0.95, bump: 0.5, grime: 0.5, ...o}),
+const cl = (a, b, o = {}) => surface(a, b, {photo: 'leather', keep: 0, n1: 2, h: 0.03, r: 1.6, rough: 0.95, bump: 0.22, grime: 0.3, ...o}),
  PACKC = cl('#4b4a35', '#5d5a42'),
  PACKD = cl('#3a3830', '#46433a'),
  ROLL = cl('#6b5a42', '#7d6b50'),
@@ -629,11 +629,13 @@ export function gearMesh(c, geo, who = c) {
       k.put(wool, mesh_(P, I), 0, 0, 0);
      }
      const E = [],
-      x0 = c % 2 ? -0.045 : 0.05,
+      // in the middle between the straps; short where one strap runs across the chest
+      x0 = c === 2 ? -0.05 : c % 2 ? -0.018 : 0.018,
+      LL = c === 2 ? 0.02 : 0.03,
       s = c % 2 ? -1 : 1;
      for (let i = 0; i <= 9; i++) {
-      const y = 1.5 - i * 0.034;
-      E.push(hit(x0 + s * i * 0.0035, y, 0, 0.04 * s, 0.05, -1, 0.024));
+      const y = 1.5 - i * LL;
+      E.push(hit(x0 + s * i * 0.0008, y, 0, 0.04 * s, 0.05, -1, 0.024));
      }
      E[0][0].z -= 0.012;
      E[1][0].z -= 0.008;
@@ -644,7 +646,7 @@ export function gearMesh(c, geo, who = c) {
       m = 15;
      for (let i = 0; i <= n; i++) {
       const q = a.getPoint(i / n),
-       w = 0.026 + 0.022 * smooth(0, 1, i / n);
+       w = 0.024 + 0.014 * smooth(0, 1, i / n);
       for (let j = 0; j < m * 2; j++) {
        const f = j < m,
         u = (f ? j / (m - 1) : 1 - (j - m) / (m - 1)) * 2 - 1,
@@ -663,7 +665,7 @@ export function gearMesh(c, geo, who = c) {
      const q = a.getPoint(1);
      for (let j = 0; j < 13; j++) {
       const u = j / 6 - 1;
-      k.cyl(wool, q.x + u * 0.045, q.y - 0.016, q.z - 0.006 - 0.006 * sin(u * 8 + 3.6), 0.0016, 0.0022, 0.034, 0, 0, u * 0.06, 5);
+      k.cyl(wool, q.x + u * 0.035, q.y - 0.016, q.z - 0.006 - 0.006 * sin(u * 8 + 3.6), 0.0016, 0.0022, 0.034, 0, 0, u * 0.06, 5);
      }
     }
     k.done(q);
@@ -695,12 +697,12 @@ export function gearMesh(c, geo, who = c) {
      }
      for (const e of [-1, 1]) {
       const L = [
-       [new V.Vector3(e * 0.075, 1.43, z + 0.012), new V.Vector3(0, 0.4, 1).normalize()],
-       hit(e * 0.085, 1.42, 0.0, 0, 1, 0.75, 0.024),
-       hit(e * 0.09, 1.42, 0, 0, 1, 0.0, 0.024),
-       hit(e * 0.092, 1.4, 0, 0, 1, -0.8, 0.024),
-       hit(e * 0.09, 1.38, 0, e * 0.1, 0.2, -1, 0.024),
-       hit(e * 0.09, 1.3, 0, e * 0.12, 0, -1, 0.024),
+       [new V.Vector3(e * 0.105, 1.41, z + 0.012), new V.Vector3(0, 0.4, 1).normalize()],
+       hit(e * 0.122, 1.4, 0.0, 0, 1, 0.75, 0.024),
+       hit(e * 0.126, 1.4, 0, 0, 1, 0.0, 0.024),
+       hit(e * 0.124, 1.39, 0, 0, 1, -0.8, 0.024),
+       hit(e * 0.112, 1.37, 0, e * 0.1, 0.2, -1, 0.024),
+       hit(e * 0.1, 1.3, 0, e * 0.12, 0, -1, 0.024),
        hit(e * 0.09, 1.22, 0, e * 0.35, 0, -1, 0.024),
        hit(e * 0.05, 1.15, 0, e * 1, 0, -0.8, 0.024),
        hit(e * 0.04, 1.1, 0, e, 0, 0, 0.024),
@@ -712,7 +714,7 @@ export function gearMesh(c, geo, who = c) {
       k.rb(M.steel, b.x, b.y, b.z - 0.006, 0.046, 0.024, 0.007, 0.003);
      }
      lay(
-      [-1, -0.5, 0, 0.5, 1].map(u => hit(u * 0.09, 1.33, 0, u * 0.14, 0, -1, 0.024)),
+      [-1, -0.5, 0, 0.5, 1].map(u => hit(u * 0.09, 1.185, 0, u * 0.2, 0, -1, 0.024)),
       0.01,
       0.005,
       LTH

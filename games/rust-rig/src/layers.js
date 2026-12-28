@@ -232,7 +232,8 @@ export function jacket(out, S) {
  );
  // pockets with a flap: on the chest and at the hips
  for (const [px, py, w, h, t] of [
-  [0.092, 1.262, 0.042, 0.052, 0.01],
+  // under the straps of a rucksack a chest pocket is only in the way
+  ...(S.v === 2 ? [[0.092, 1.262, 0.042, 0.052, 0.01]] : []),
   [0.098, 0.968, 0.05, 0.047, 0.012]
  ]) {
   const bag = (x, y, z) => (z > 0 || body(x, y, z) < 0 ? -1 : rbox(abs(x) - px, y - py, w, h, 0.009)),
@@ -258,15 +259,6 @@ export function jacket(out, S) {
    box
   );
  }
- // elbows: leather, sewn on
- for (const E of S.el)
-  n += put({
-   f: (x, y, z) => 0.062 - hypot((x - E.x) * 1.15, (y - E.y) * 0.95, z - E.z - 0.05),
-   t: 0.0045,
-   fine: 2,
-   paint: lea,
-   box: [abs(E.x) - 0.12, abs(E.x) + 0.12, E.y - 0.12, E.y + 0.12]
-  });
  // trousers: a bag on each thigh, patches on the knees, turned up at the bottom
  const th = (x, y, z) => (y > 0.83 ? -1 : min(rbox(z, y - 0.672, 0.058, 0.076, 0.012), abs(x) - 0.122)),
   onT = (x, y, z) => 0.018 * edge(th(x, y, z) / 0.013);
@@ -339,14 +331,6 @@ export function scav(out, S) {
    paint: lea,
    box: [0.2, 0.9, 0.7, 1.3]
   });
-  for (const E of S.el)
-   n += put({
-    f: (x, y, z) => 0.064 - hypot((x - E.x) * 1.1, (y - E.y) * 0.9, z - E.z - 0.05),
-    t: v === 1 ? 0.011 : 0.0055,
-    fine: 2,
-    paint: v === 1 ? rubber : lea,
-    box: [abs(E.x) - 0.12, abs(E.x) + 0.12, E.y - 0.12, E.y + 0.12]
-   });
  }
  // a bag on the thigh, only on the side without the knife
  if (v) {
