@@ -361,6 +361,8 @@ export function clearRaiders() {
  RA.deal = null;
  RA.camps.length = 0;
  RA.calls = RA.sayT = null;
+ // the clock starts again with a new game
+ coverT = RA.flush = 0;
  RA.chase = null;
  RA.light = null;
  clearHazards();
@@ -423,7 +425,8 @@ export function hurtRaider(r, n, ix = 0, iz = 0, heavy = false, up = 1.4, at = -
  r.hp -= n * (at === 2 ? 2.1 : at > 2 ? 0.8 : 1);
  blood(r, heavy ? 6 : 2);
  S.thud(r.x, r.z, 0.6);
- alarm(r, true);
+ // a fire that lies about is nobody's attack: it does not break a deal
+ if (!(r.fireHurt && (r.cs?.st === 'paid' || r.cs?.st === 'deal'))) alarm(r, true);
  const held = r.s === 'grab' || r.s === 'drag';
  if (r.hp <= 0) {
   die(r, ix, iz, up, at);
@@ -490,6 +493,7 @@ function die(r, ix, iz, up, at) {
 }
 /** knocked off their feet; used by the truck, cars and people pushing them off */
 export function knockR(r, vx, vy, vz, t = 1.4) {
+ r.dodge = null;
  if (!r.b || r.s === 'dead' || r.s === 'off') return;
  leaveCar(r);
  r.b.pin(11, null);
@@ -701,7 +705,16 @@ function think(r) {
   r.seen = best ? min(1.2, r.seen + bs * 0.5) : max(0, r.seen - 0.06);
   if (r.seen < 0.45 && !(r.cs && best && inTruck(best))) best = null;
  }
- if (!best && r.tgt && !calm && !r.car && !RA.some(o => o !== r && o.tgt && o.b && hypot(o.x - r.x, o.z - r.z) < EAR)) call(r, 'lost', r.goal?.x, r.goal?.z);
+ // nobody lost who lies there in front of them
+ if (
+  !best &&
+  r.tgt &&
+  !calm &&
+  !r.car &&
+  !['down', 'drag', 'grab', 'dead'].includes(r.tgt.mode) &&
+  !RA.some(o => o !== r && o.tgt && o.b && hypot(o.x - r.x, o.z - r.z) < EAR)
+ )
+  call(r, 'lost', r.goal?.x, r.goal?.z);
  if (inf && (!best || id < 7 || r.calmly)) {
   r.foe = inf;
  } else r.foe = null;
@@ -828,6 +841,17 @@ function go(r, g, v, d, face) {
     dx += ax * k;
     dz += az * k;
    }
+  }
+ // along a fire, not into it
+ if (!r.dodge)
+  for (const f of G.fires) {
+   if (!f.hot && !f.oil) continue;
+   const fx = f.x - r.x,
+    fz = f.z - r.z,
+    l = hypot(fx, fz);
+   if (l > 2.4 || l < 0.01) continue;
+   const k = (dx * fx + dz * fz) / l;
+   if (k > 0) ((dx -= (fx / l) * k), (dz -= (fz / l) * k));
   }
  // round the truck, not through it
  if (TR.near(r.x, r.z, 1.1) && !r.atTruck) {
@@ -1228,7 +1252,8 @@ function trigger(r, d, ok, warn = RT.warn) {
   r.burst > 0 ? w.rate : w.rest * (0.8 + rnd() * 0.7) * (r.role === 'hold' ? 0.85 : 1) * (G.t > r.cvA && G.t < r.cvB ? 0.4 : 1) * lerp(1.35, 1, (nP() - 1) / 3);
 }
 // ---- out of the way ----
-const D8 = [0, 0.6, -0.6, 1.2, -1.2];
+const D8 = [0, 0.6, -0.6, 1.2, -1.2],
+ burns = (x, z, R) => G.fires.some(f => (f.hot || f.oil) && hypot(f.x - x, f.z - z) < R);
 /** what is about to hit r: a bomb, a fire, a truck or a car. Sets r.dodge, a short run that changes nothing else about them */
 function danger(r) {
  let x = 0,
@@ -1277,12 +1302,14 @@ function danger(r) {
    t = 0.7;
   }
  if (!kind) return;
- // straight away from it, or a little to the side when something stands there
+ // straight away from it, or a little to the side when something stands or burns there. Fire all round: through it, and far enough
  const a = atan2(x, z);
- for (const s of D8) {
-  const X = r.x + sin(a + s) * far_,
-   Z = r.z + cos(a + s) * far_;
-  if (!los(r.x, r.z, X, Z)) continue;
+ for (let i = 0; i < 10; i++) {
+  const s = D8[i % 5],
+   l = i < 5 ? far_ : far_ + 2.5,
+   X = r.x + sin(a + s) * l,
+   Z = r.z + cos(a + s) * l;
+  if (!los(r.x, r.z, X, Z) || (i < 5 && burns(X, Z, 1.4))) continue;
   r.dodge = {x: X, z: Z, wait, t: t + wait, kind, by};
   if (kind === 'bomb') call(r, 'bomb', x, z);
   return;
@@ -1454,7 +1481,8 @@ function step1(r, d) {
     }
    }
   }
- if (!r.car && !r.on && !BUSY.has(r.s) && stepDodge(r, d)) return;
+ if (r.car || r.on || BUSY.has(r.s)) r.dodge = null;
+ else if (stepDodge(r, d)) return;
  r.tk -= d;
  if (r.tk <= 0 && r.s !== 'surrender' && r.s !== 'flee') {
   r.tk = 0.16 + rnd() * 0.1;

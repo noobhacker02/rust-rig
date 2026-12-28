@@ -8,6 +8,8 @@ Newest on top, in plain words. Pictures are in `pictures/`.
 
 **Raiders look after their skin.** They run from a pipe bomb they can see, shout to the others, step out of fire and jump aside for the truck. The careful ones are quicker than the brave ones. Throw late and you still get them, and a fast truck still catches about half of them, a slow one hardly anybody. Fire hurts raiders now as well: a petrol bomb makes them leave their cover. They also hear explosions and come to look.
 
+Somebody else then tried to break this and found an old fault: after "Try again" raiders took no cover any more, for as long as the game before had lasted. That is over. They also go round a line of fire now instead of into it, a fire that lies about does not end a deal, and nobody shouts "Where did they go?" over a player who lies at their feet.
+
 ![A bomb on the yellow line](pictures/2026-12-28-bomb.jpg)
 
 **Raiders who had given up looking never shot again.** If you were away for a while and came back, some looked at you in the middle of the fight and did nothing. Now they fight. `test/camp.cjs` checks all of this, and also that a deal with them is kept.

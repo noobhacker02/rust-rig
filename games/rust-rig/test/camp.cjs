@@ -255,6 +255,45 @@ L.run(async b => {
   if (D.fast < 6 || D.fast > 15) bad.push('truck at 12 m/s hits ' + D.fast + ' of 20');
   if (D.slow > 5) bad.push('truck at 6 m/s hits ' + D.slow + ' of 20');
   if (D.fire < 8) bad.push('out of the fire: ' + D.fire + ' of 10');
+  // ---- they take cover, also in the second game on the same page
+  out.cover = [0, 1].map(k => {
+   if (k) G.t = 600;
+   rig.start(0);
+   cs = RA.camps[2];
+   const c = cs.camp;
+   rig.resetTruck(c.s - 40, {keep: true});
+   let all = 0,
+    cov = 0;
+   for (let i = 0; i < 60 * 20; i++) {
+    step(1, foot(c.x + 9, c.z + 9));
+    for (const r of cs.squad) if (r.tgt && r.b && cs.st === 'fight') (all++, (cov += r.cov ? 1 : 0));
+   }
+   return +(cov / (all || 1)).toFixed(2);
+  });
+  if (out.cover.some(k => k < 0.1)) bad.push('no cover: ' + out.cover);
+  // ---- a line of fire between them and you: round it, not into it
+  out.line = ten(i => {
+   const r = one(open.x, open.z, i);
+   step(40, foot(open.x, open.z + 20));
+   Object.assign(r, {x: open.x, z: open.z, hp: 100, role: 'push'});
+   for (let k = -3; k <= 3; k++) G.fires.push({x: open.x + k * 0.9, y: rig.ground(open.x, open.z + 6), z: open.z + 6, k: 1, l: 14, hot: true});
+   step(60 * 10, foot(open.x, open.z + 20));
+   return r.hp > 99;
+  });
+  if (out.line < 8) bad.push('into the fire: only ' + out.line + ' of 10 did not get burnt');
+  // ---- a fire that lies about does not end a deal
+  cs = blocks()[0];
+  rig.resetTruck(cs.camp.s - 17, {keep: true});
+  TR.fuel = 60;
+  for (let t = 0; !RA.deal && t < 1200; t++) step(1, seat);
+  RA.pay(P[0]);
+  step(30, seat);
+  const w = cs.squad.find(r => r.b && r.s === 'idle');
+  for (let k = 0; k < 4; k++)
+   G.fires.push({x: w.x + 0.4 * Math.sin(k * 1.57), y: rig.ground(w.x, w.z), z: w.z + 0.4 * Math.cos(k * 1.57), k: 1, l: 9, hot: true});
+  step(240, seat);
+  out.paidFire = [cs.st, Math.round(w.hp)];
+  if (cs.st !== 'paid' || w.hp > 99) bad.push('a fire at a paid camp: ' + out.paidFire);
   // ---- a car full of them behind a truck that stands still: they get out and fight
   rig.start(0);
   rig.clearRaiders();
