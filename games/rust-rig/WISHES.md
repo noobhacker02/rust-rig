@@ -61,10 +61,9 @@ What was decided from it is in `DECISIONS.md`. The owner's words are below the t
 ## How to work
 - Write down every wish here, every time.
 - Commit and push to GitHub after every step (`noobhacker02/rust-rig`, branch `main`). Nothing may exist only on the machine.
-- **The run that starts 28 Dec, 08:01 UTC goes to 90%** ("keep going after the reset until 90 next time okay bro", 28 Dec). The owner said "next time", so the runs after it stop at 80% again unless the owner says otherwise.
-- Stop at **80%** of the usage limit (owner, 27 Dec midday; it was 85% for a day): stop agents, close what was started, push everything.
-- When the usage resets, start again by itself and keep building until 80%, over and over. Check the usage automatically if there is any way (a hook or similar).
-- Always keep the list of what is left to do written down in `PLAN3.md`, and keep going down that list until 80%.
+- Stop at **90%** of the usage limit, every time ("90 every time bro", owner, 28 Dec; it was 80% before): stop agents, close what was started, push everything.
+- When the usage resets, start again by itself and keep building until 90%, over and over. Check the usage automatically if there is any way (a hook or similar).
+- Always keep the list of what is left to do written down in `PLAN3.md`, and keep going down that list until 90%.
 - Make a plan first. Sonnet agents for ordinary parts, Opus agents for the main things.
 - Test what is made, and show it when it is done. Reply short and plain.
 - Keep building without being asked again, and update the game link when a version is done and tested.

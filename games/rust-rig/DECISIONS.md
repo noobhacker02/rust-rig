@@ -45,7 +45,7 @@ Only the owner changes these. If two lines disagree, the newer one counts. The f
 | 27 Dec | Screenshots all the time, and an update with the changes before every stop |
 | 27 Dec | The game moves to a repository of its own, `noobhacker02/rust-rig` (public), on the account that Codex is connected to. We work only there |
 | 28 Dec | **Codex's bite fix and its new sounds go into the game** ("yes put both in and keep going after the reset bro") |
-| 28 Dec | The next run (28 Dec, 08:01 UTC) goes to 90% usage instead of 80% |
+| 28 Dec | **Stop at 90% usage, every time** ("90 every time bro"). Replaces the 80% of 27 Dec |
 
 ## Waits for the owner
 - The five ideas in `PLAN3.md` (truck as one of the crew, screens that lie, a load for every trip, nobody just sits there, no trip like the last): proposals, told to the owner on 27 Dec. No answer yet
