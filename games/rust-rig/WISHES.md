@@ -228,3 +228,6 @@ What was decided from it is in `DECISIONS.md`. The owner's words are below the t
 
 **Ten free projects for the Godot engine** (third list, five are named in it): Jolt Physics, Terrain3D, Effekseer, Voxel Tools, Recast Navigation. The other five are only described: textures, character animation, faster 3D models, procedural terrain, building an engine of your own.
 - They are made for Godot, our game runs in the browser without it. So first: look at each one, write down what it can do that we cannot, what its licence allows and what we take over as an idea. Changing the engine is the owner's decision, not ours.
+
+"And actions look like door, please fix it, like using a bat"
+- **Actions move like a door on a hinge**: the swing of the bat above all. They must look like a body doing it: wind up, the weight goes forward, wrists last, the hit stops the bat, follow through. First the bat, then every other hit and action checked the same way.
