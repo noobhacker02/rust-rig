@@ -113,29 +113,53 @@ caseSetup(
  const w = () => warmGuns(Object.keys(WPN)) || setTimeout(w, 40);
  setTimeout(w, 300);
 }
-export function nextGun(p, k = 1) {
- if (p.guns.length < 2) return;
- p.gi = (p.gi + k + p.guns.length) % p.guns.length;
+/** seconds to put one gun away and take another: half of it each */
+export const SWAP = 0.36;
+/** long: on the back. short: on the thigh. tool: across the bag */
+export const sort = id => (WPN[id].melee ? 'tool' : WPN[id].two && id !== 'sawn' ? 'long' : 'short');
+/** as many as the body has places for (racks.js) */
+export const MOST = {long: 2, short: 2, tool: 1};
+/** the gun in place i comes into the hand */
+export function takeGun(p, i) {
+ if (i === p.gi || !p.guns[i]) return;
+ p.gi = i;
  p.rel = 0;
- p.sw = 0.28;
+ p.sw = SWAP;
  S.noise(0.09, 1500, 0.2, 0, 'bandpass', 600);
- note(p, WPN[p.guns[p.gi].id].n, 1.4);
+ note(p, WPN[p.guns[i].id].n, 1.4);
+}
+/** once: the gun before this one. Again within a second: the one before that, and so on */
+export function nextGun(p) {
+ if (p.guns.length < 2) return;
+ const cur = p.guns[p.gi] || p.guns[0];
+ if (!p.swL || !(G.t - p.swT < 1) || p.swL.length !== p.guns.length) {
+  // last used first
+  const L = [cur, ...(p.last || []), ...p.guns].filter((q, i, a) => p.guns.includes(q) && a.indexOf(q) === i);
+  p.swL = p.last = L;
+  p.swI = 0;
+ }
+ p.swT = G.t;
+ p.swI = (p.swI + 1) % p.swL.length;
+ takeGun(p, p.guns.indexOf(p.swL[p.swI]));
 }
 export function giveGun(p, id, n, lv = 0) {
  const w = WPN[id],
-  have = p.guns.find(g => g.id === id);
- if (have && !w.melee) {
+  same_ = p.guns.find(g => g.id === id);
+ if (same_ && !w.melee) {
   const k = n ?? floor(w.mag / 2);
   gain(p, w.a, k);
-  have.lv = max(have.lv, lv);
+  same_.lv = max(same_.lv, lv);
   note(p, w.n + ': took the ammo');
   return;
  }
- const g = newGun(id, n);
+ const g = newGun(id, n),
+  s = sort(id),
+  L = p.guns.filter(q => sort(q.id) === s);
  g.lv = lv;
- const same = p.guns.filter(q => !!WPN[q.id].melee === !!w.melee);
- if (same.length >= (w.melee ? 1 : 3)) {
-  const o = same.includes(p.guns[p.gi]) ? p.guns[p.gi] : same[0],
+ p.last = [p.guns[p.gi], ...(p.last || [])].filter(Boolean);
+ if (L.length >= MOST[s]) {
+  // no place for it on the body: the one in the hand, or the one used least lately, lies down here
+  const o = L.includes(p.guns[p.gi]) ? p.guns[p.gi] : L.reduce((a, q) => (at(p, q) > at(p, a) ? q : a)),
    i = p.guns.indexOf(o);
   dropGun(p, o);
   p.guns[i] = g;
@@ -144,18 +168,25 @@ export function giveGun(p, id, n, lv = 0) {
   p.guns.push(g);
   p.gi = p.guns.length - 1;
  }
- p.sw = 0.35;
+ p.swL = null;
+ p.rel = 0;
+ p.sw = SWAP;
  if (n === undefined && (w.a === 'bolts' || w.a === 'flares')) gain(p, w.a, w.a === 'bolts' ? 6 : 4);
  note(p, 'Took: ' + w.n + (w.d ? '. ' + w.d : ''), w.d ? 5 : 2.6);
  S.ratchet();
 }
+/** how long ago it was used, as a place in the row */
+const at = (p, g) => {
+ const i = (p.last || []).indexOf(g);
+ return i < 0 ? 99 : i;
+};
 /** the gun in place i lies down in front of p */
 export function layGun(p, i) {
  const [g] = p.guns.splice(i, 1);
  dropGun(p, g);
  if (p.gi > i || p.gi >= p.guns.length) p.gi = max(0, p.gi - 1);
  p.rel = 0;
- p.sw = 0.28;
+ p.sw = SWAP / 2;
  S.thud(p.x, p.z, 0.5);
 }
 export function laySack(b) {
@@ -1460,6 +1491,7 @@ export function kitOf(p, bare) {
  p.guns = g?.length ? g.filter(q => WPN[q.id]).map(q => ({...q})) : starter();
  if (!p.guns.length) p.guns = starter();
  p.gi = 0;
+ p.last = p.swL = null;
  p.menu = null;
  p.hl = null;
  if (bare) p.guns = [newGun('wrench')];

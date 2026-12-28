@@ -1,4 +1,4 @@
-import {TABS, tabs, invHtml, css as invCss} from './inv.js';
+import {TABS, tabs, invHtml, pic, css as invCss} from './inv.js';
 import {BOX, all, have, mine, words, hand, layout as bagLayout, used, fits, put, use, gain, unpack, roomOf} from './bag.js';
 import {stepChase, CH, resetChase} from './chase.js';
 import {V, G, T, smooth, sin, cos, hypot, min, max, abs, floor, clamp, lerp, ease, PI} from './core.js';
@@ -913,6 +913,11 @@ const kc = (p, k) => {
    .replace(/[.,;] (?=\{)/g, '\u2003')
    .replace(/(\{\w+\}): (\w)/g, (_, k, c) => k + c.toUpperCase())
    .replace(/\{(\w+)\}:?/g, (_, k) => kc(p, k));
+/** right after changing guns: all of them, the one in the hand marked */
+const strip = p =>
+ p.guns.length > 2 && G.t - p.swT < 1.6
+  ? `<div class="strip">${(p.swL || p.guns).map(g => `<span class="${g === p.guns[p.gi] ? 'on' : ''}">${pic('gun ' + g.id, 44)}</span>`).join('')}</div>`
+  : '';
 function menuHtml(p) {
  if (p.menu.k === 'bag') return invHtml(p, esc, kc);
  const g = page(p),
@@ -985,7 +990,8 @@ function hud() {
     : gun && p.scan
       ? '<b>Scanner</b>' + kc(p, 'scan') + 'gun'
       : gun
-        ? '<b>' +
+        ? strip(p) +
+          '<b>' +
           cw.n +
           '</b>' +
           (cw.melee

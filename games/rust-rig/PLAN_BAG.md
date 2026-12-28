@@ -24,14 +24,14 @@ One list `bag` in `gear.js` for everybody together, without a limit. The page "B
 ## Several guns
 1. Two long guns, two short ones (pistol, revolver, flare gun, sawn-off), one tool. More than today, and nobody loses anything except a third long gun: the box has 2 places for guns
 2. Everybody sees them: beside the rucksack, on the thighs, across the bag (**built 28 Dec**, `racks.js`, `test/racks.cjs`)
-3. LB: the gun you had before. D-pad right: the next one. The hand puts one away where it belongs and takes the other
+3. LB: the gun you had before, again within a second: the one before that, and so on. The hand puts one away where it belongs and takes the other
 4. No room: the gun of the same sort lies down where the new one was
 
 ## Order: every push stays whole
 - [x] 1. (28 Dec, `bag.js`, `test/bag.cjs`) The page remembers which button is held (it opens and closes by itself when you hold it). `bag.` in the code becomes `have / use / put` with a player, still one shared bag. Nothing changes for players
 - [x] 2. (28 Dec, `inv.js`) The page on the shared bag: pictures, numbers, use
 - [x] 3. (28 Dec) Own bags, the box, the rest that stays, supplies, saves, Pack, moving, dropping, giving. In one push. Test `bag.cjs`: nothing made or lost in 2000 random steps with four players; two down with one bandage; paying at a roadblock; saving from inside a page; a full bag at the trader; another ride; joining late
-- [ ] 4. Rule for the guns, gun places in the box, LB, putting away and taking out
+- [x] 4. (28 Dec) Rule for the guns, LB, 1 to 5 on the keyboard, a strip of pictures, putting away and taking out so that everybody sees it. Every gun keeps its place on the body. Still open: gun places in the locker
 - [ ] 5. A bigger rucksack that you find (12 places) and see, a bigger satchel for the scout, taking from a friend who is down
 
 ## What came out different while building (28 Dec)

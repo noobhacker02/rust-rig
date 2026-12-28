@@ -19,6 +19,9 @@ import {
  starter,
  gunCopy,
  nextGun,
+ takeGun,
+ sort,
+ SWAP,
  giveGun,
  note,
  take,
@@ -3783,6 +3786,7 @@ function gunHands(p, q, hit) {
   S.reload ? S.reload(g.id) : S.noise(0.07, 2500, 0.25, 0, 'bandpass');
  }
  if (p.mode !== 'foot' && hit('next') && !w.mnt) nextGun(p);
+ if (q.pick && !w.mnt && hit('pick')) takeGun(p, q.pick - 1);
 }
 function assist(p, q, d, yaw, turn) {
  if (p.carry || p.src === 'km') return;
@@ -3922,6 +3926,15 @@ const slideOf = g => {
  const q = g?.userData.parts?.pump;
  return q?.userData.at ? q.position.z - q.userData.at[2] : 0;
 };
+/** changing guns: how far the hand is on its way to where the gun hangs, 0 to 1, and which place that is */
+const rkO = {k: 0, s: ''};
+function rackK(p) {
+ if (!(p.sw > 0) || !p.gid || WPN[p.gid].mnt) return null;
+ const t = 1 - p.sw / SWAP;
+ rkO.k = t < 0.5 ? smooth(0, 0.5, t) : 1 - smooth(0.5, 1, t);
+ rkO.s = sort(p.gid);
+ return rkO;
+}
 function aimArgs(p, a, pull) {
  const w = holds(p);
  if (p.bp && !p.carry && !p.menu && !p.scan) {
@@ -5005,7 +5018,8 @@ function pose_(p, n, d) {
   if (p.kc > 0 && !p.gr && !mv) a.kick = kickPose(1 - p.kc / 0.42)[2];
   const busy = p.gr ? 0 : p.H?.busy || 0;
   // a throw is quick, and a hand on a door stays on it
-  a.quick = p.thr > 0 || !!p.H?.clip?.thr || !!p.H?.clip?.leaf;
+  a.rack = rackK(p);
+  a.quick = p.sw > 0 || p.thr > 0 || !!p.H?.clip?.thr || !!p.H?.clip?.leaf;
   // held by a stare: the arms hang down
   if (p.gr?.k === 'still') {
    hL.set(p.x, gy + 0.78, p.z).addScaledVector(rt, -0.27);
@@ -5080,7 +5094,7 @@ function pose_(p, n, d) {
  p.wgun.visible = armed;
  // changing guns: the old one goes down first, then the new one comes up
  const own = curGun(p),
-  g0 = (p.sw > 0.16 && p.gid !== own.id && p.guns.find(g => g.id === p.gid)) || own,
+  g0 = (p.sw > SWAP / 2 && p.gid !== own.id && p.guns.find(g => g.id === p.gid)) || own,
   gid = g0.id;
  if (p.gid !== gid) {
   p.gid = gid;
@@ -5185,6 +5199,15 @@ function pose_(p, n, d) {
   p.gun.position.z -= p.owf * 0.3;
   p.gun.rotation.z += p.owr * 1.4;
   p.gun.rotation.x -= p.owf * 1.6;
+ }
+ const rk = rackK(p);
+ if (rk) {
+  // past the hip to the back with the barrel up, or down to the thigh with the barrel down
+  const lo = rk.s === 'short';
+  p.gun.position.x += rk.k * (lo ? 0.07 : 0.13);
+  p.gun.position.y -= rk.k * (lo ? 0.42 : 0.46);
+  p.gun.position.z += rk.k * 0.2;
+  p.gun.rotation.x += rk.k * (lo ? -1.1 : 1.25);
  }
  p.gun.position.y -= sq * 0.34;
 

@@ -57,6 +57,25 @@ L.run(async b => {
    P.forEach(q => (q.scan = false));
    for (let j = 0; j < 4; j++) step(24, () => (j < 4 ? {next: j % 2 === 0} : {}));
   }
+  // the others stay where they are when one of them comes into the hand
+  P[0].guns = ['rifle', 'pistol', 'shotgun', 'revolver', 'bat'].map(id => ({id, n: 5, lv: 0}));
+  P[0].gi = 0;
+  P[0].last = P[0].swL = null;
+  step(30);
+  const seen = {},
+   order = [];
+  for (let j = 0; j < 9; j++) {
+   for (const [k, g] of Object.entries(P[0].racks)) if (g.visible) (seen[k.replace(/\d.*/, '')] ??= new Set()).add(k);
+   order.push(P[0].gid);
+   // twice at once goes two back, once after a while goes to the one before
+   const twice = j % 3 === 2;
+   step(2, i => (i ? {} : {next: true}));
+   step(3);
+   if (twice) step(2, i => (i ? {} : {next: true}));
+   step(80);
+  }
+  for (const k in seen) if (seen[k].size > 1) bad.add(k + ' hangs in ' + seen[k].size + ' places');
+  if (order.slice(0, 3).join() !== 'rifle,pistol,rifle' || new Set(order).size < 3) bad.add('changing guns goes ' + order);
   // on a seat nothing sticks through the seat
   Object.assign(P[0], {mode: 'seat', seat: 0});
   Object.assign(P[1], {mode: 'seat', seat: 1});
@@ -67,7 +86,7 @@ L.run(async b => {
   // nothing piles up
   const n = P.map(q => Object.keys(q.racks).length);
   step(120, () => ({next: Math.floor(T / 100) % 2 === 0}));
-  return {bad: [...bad].slice(0, 9), seat, n, more: P.map((q, i) => Object.keys(q.racks).length - n[i])};
+  return {bad: [...bad].slice(0, 9), order: order.join(' '), seat, n, more: P.map((q, i) => Object.keys(q.racks).length - n[i])};
  });
  console.log(JSON.stringify(r));
  for (const t of r.bad) L.fail(t);

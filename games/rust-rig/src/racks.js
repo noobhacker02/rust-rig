@@ -2,13 +2,11 @@
 // the bag, all of them held by leather straps. Only looks: what somebody has is p.guns.
 import {V, PI, min, max, abs} from './core.js';
 import {Kit} from './world.js';
-import {gunCopy, WPN} from './gear.js';
+import {gunCopy, WPN, sort} from './gear.js';
 import {LTH} from './hats.js';
 
 const CHE = 1,
  LEG = [10, 13];
-/** long: over the shoulder. short: on the thigh. tool: on the bag */
-export const sort = id => (WPN[id].melee ? 'tool' : WPN[id].two && id !== 'sawn' ? 'long' : 'short');
 /** b: bone, p: where the middle of the gun is, r: how it is turned, as on a body that stands upright at 0, 0 and looks along -z */
 const UP = PI / 2,
  BAG = {
@@ -121,13 +119,15 @@ export function stepRacks(p, held) {
  const S = p.wear?.c === 2 ? NONE : BAG;
  let h = held;
  for (const o of p.guns) {
+  // every gun has its place, also while it is in the hand: the others do not move over
+  const s = sort(o.id),
+   at = o.id === 'crossbow' ? BOW : (s === 'short' ? SHORT : S[s])[n[s]],
+   A = at || (s === 'short' ? SHORT : S[s]).slice(-1)[0];
+  n[s]++;
   if (o.id === h) {
    h = false;
    continue;
   }
-  const s = sort(o.id),
-   A = o.id === 'crossbow' ? BOW : (s === 'short' ? SHORT : S[s])[n[s]++];
-  if (!A) continue;
   const g = (R[o.id + n[s] + (S === NONE ? 'n' : '')] ??= make(p, o.id, A));
   g.visible = true;
   p.body.hang(A.b, g.matrix);

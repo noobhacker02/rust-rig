@@ -4388,6 +4388,20 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
   basis(m1, l[2], t3, t4);
   o.hq.setFromRotationMatrix(m1).invert().multiply(q3);
  };
+ /** the hand on its way to the place where the gun hangs: beside the bag with the barrel up, or the thigh with the barrel down */
+ function toRack({k, s}) {
+  const lo = s === 'short',
+   r = lo ? 0.24 : 0.3,
+   f = lo ? 0.02 : -0.13;
+  t2.copy(l[0]);
+  t2.x += cos(aY) * r - sin(aY) * f;
+  t2.z += -sin(aY) * r - cos(aY) * f;
+  t2.y += lo ? 0.0 : 0.17;
+  gG.lerp(t2, k);
+  gQ.slerp(q4.setFromEuler(eu.set(lo ? -1.45 : 1.5, aY, 0)), k);
+  gD.set(0, 0, -1).applyQuaternion(gQ);
+  gU.set(0, 1, 0).applyQuaternion(gQ);
+ }
  // where the gun goes: stock in the right shoulder, or both arms out for a pistol; `low` = ready but not on target
  function holdGun(a, mt) {
   const long = a.long !== false,
@@ -4421,13 +4435,14 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
    gG.lerp(t2, max(low, rk * 0.55));
   }
   gG.addScaledVector(gD, -rec * (long ? 0.045 : 0.05) - (a.pull || 0));
+  if (a.rack) toRack(a.rack);
   onGun(1, gG, holdOf(a, 1), t1);
   t2.copy(t1);
   for (let k = 0; k < 3; k++) outAll(t1, AR[3], true);
   gG.add(t1.sub(t2));
   if (hit[1] > 0) gG.y -= 0.12 * hit[1];
   o.hk[1] = true;
-  const one = a.one || (h2 === null && long) || hit[0] > 0.35;
+  const one = a.one || a.rack?.k > 0.12 || (h2 === null && long) || hit[0] > 0.35;
   gL.copy(gG);
   if (!one) {
    if (h2) gL.add(t4.copy(h2).applyQuaternion(gQ));
@@ -4457,8 +4472,9 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
   gD.copy(a.tool.d).applyQuaternion(e.quaternion).transformDirection(WI);
   t1.copy(a.tool.n).applyQuaternion(e.quaternion).transformDirection(WI);
   lay(gQ, gD, t1);
+  if (a.rack) toRack(a.rack);
   gun.on = true;
-  gun.two = a.hold2 && a.tool.two > 0.03;
+  gun.two = a.hold2 && a.tool.two > 0.03 && !(a.rack?.k > 0.12);
   gL.copy(gG).addScaledVector(gD, -(a.hold2 || 0));
   for (const i of [0, 1]) {
    // knuckles away from the shoulder, across the handle

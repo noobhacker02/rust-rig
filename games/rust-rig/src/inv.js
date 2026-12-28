@@ -2,7 +2,7 @@
 import {G, abs, hypot, max, floor} from './core.js';
 import {TR} from './truck.js';
 import {P, sackBy} from './players.js';
-import {WPN, magOf, heal, note, open, laySack, layGun, pack} from './gear.js';
+import {WPN, magOf, heal, note, open, laySack, layGun, pack, takeGun} from './gear.js';
 import {BOX, BOXN, REACH, layout, roomOf, used, shift, mine, words} from './bag.js';
 import {S} from './sound.js';
 import ART from '../assets/icons.webp';
@@ -20,11 +20,11 @@ const W = 5,
  BITS = ['scrap', 'cloth', 'wire', 'powder', 'chem', 'part'],
  cap = s => s[0].toUpperCase() + s.slice(1);
 /** the picture of a thing. z: how big */
-const pic = (k, z) => {
+export const pic = (k, z) => {
  const i = NAMES.indexOf(k);
  return `<i style="width:${z}px;height:${z}px;background-position:${-(i % 8) * z}px ${-floor(i / 8) * z}px;background-size:${8 * z}px"></i>`;
 };
-export const css = `.inv i{display:inline-block;background-image:url(${ART});vertical-align:middle}`;
+export const css = `.inv i,.strip i{display:inline-block;background-image:url(${ART});vertical-align:middle}`;
 /** what is on the page of p now: cells with their place on it. b: the list they belong to */
 export function cells(p) {
  const L = [],
@@ -94,11 +94,8 @@ export function stepInv(p, q, hit, d) {
   p.lock = true;
   if (!a.use) return S.ui(0.5);
   if (c.b === 'gun') {
-   p.gi = c.i;
-   p.rel = 0;
-   p.sw = 0.28;
    p.menu = null;
-   return S.noise(0.09, 1500, 0.2, 0, 'bandpass', 600);
+   return takeGun(p, c.i);
   }
   const k = Object.keys(c.has)[0];
   if (BITS.includes(k)) return open(p, 'craft');

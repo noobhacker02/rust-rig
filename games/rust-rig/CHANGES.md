@@ -8,6 +8,10 @@ Newest on top, in plain words. Pictures are in `pictures/`.
 
 ![Before and now, twice in each row](pictures/2026-12-28-hands.jpg)
 
+**Several guns, and you see the hand take them.** Two long guns, two short ones and a tool. LB brings back the gun you had before, pressing it again quickly goes further back (Q and 1 to 5 on the keyboard), and a small row of pictures shows where you are. The rifle goes to the back, the pistol comes out of the holster, for you and for your friends.
+
+![Rifle to the back, pistol out of the holster](pictures/2026-12-28-swap.jpg)
+
 **A real inventory, and everybody has a bag of their own.** Pictures of the things instead of a list. Your bag has 8 places (10 when you play alone), your guns stand below it, and beside it is the locker of the truck with 16 places for everybody. Put things over with one button, "Pack" sorts it all in one press, and what does not fit lies on the ground tied up in a cloth that anybody can take. Friends no longer use up your bandages: ask who has some.
 
 ![The inventory with four players](pictures/2026-12-28-inventory.jpg)
