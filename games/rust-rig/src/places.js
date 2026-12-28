@@ -3998,8 +3998,8 @@ export const I = {
      for (const y of [0.5, 1.5]) for (const e of [-1, 1]) a.cb(mt, c, w / 2, y, e * 0.024, w - 0.26, y < 1 ? 0.65 : 0.85, 0.012, 0.005);
     }
     for (const e of [-1, 1]) {
-     a.cb(X.chrome, '#8b8570', w - 0.1, 1.02, e * 0.055, 0.12, 0.025, 0.025, 0.008);
-     a.cb(X.chrome, '#8b8570', w - 0.07, 1.02, e * 0.03, 0.05, 0.16, 0.015, 0.004);
+     a.cb(X.chrome, '#8b8570', w - 0.1, 1.12, e * 0.055, 0.12, 0.025, 0.025, 0.008);
+     a.cb(X.chrome, '#8b8570', w - 0.07, 1.12, e * 0.03, 0.05, 0.16, 0.015, 0.004);
     }
    });
   const cl = q.col(-w / 2, -0.08, w / 2, 0.08, {tall: !o.glass});
@@ -4009,7 +4009,7 @@ export const I = {
    0,
    0,
    1,
-   1.7,
+   1.3,
    () => {},
    // where it hangs and how wide it is, the rest is in leaves.js
    {c: cl, dir: o.dir || 1, w, hx: q.wx(-w / 2, 0), hz: q.wz(-w / 2, 0), a: 0, av: 0, to: null, turn: a => (m.rotation.y = a)}

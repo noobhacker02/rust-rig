@@ -4890,7 +4890,7 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
    takePose((from = pF), FP, FH);
   }
   // a blow is fast and one curve in itself: nothing to smooth
-  const fast = a.tool && FL.tool ? 9 : 1;
+  const fast = (a.tool && FL.tool) || a.quick ? 9 : 1;
   FL.tool = !!a.tool;
   const V3 = (P, i) => (i ? (i < 6 ? P.t[i - 1] : i < 17 ? P.d[i - 6] : P.h[i - 17]) : P.o),
    th = max(1, dt * 60),

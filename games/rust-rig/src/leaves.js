@@ -8,6 +8,18 @@ import {DOOR} from './doors.js';
 import {S} from './sound.js';
 const MAX = 1.62,
  KNOCK = 2.6; // metres a second at which a door knocks somebody over
+/** seconds from the button to the moment the hand is on the handle */
+const HAND = 0.18,
+ // as close as one stands to a handle to use it, and how fast one steps there
+ NEAR = 0.6,
+ STEP = 2.6,
+ K0 = {x: 0, y: 0, z: 0, set: put3},
+ K1 = {x: 0, y: 0, z: 0, set: put3};
+function put3(x, y, z) {
+ this.x = x;
+ this.y = y;
+ this.z = z;
+}
 let L = null;
 /** a wall or a house right behind it: this door goes nowhere */
 const blind = o => {
@@ -33,6 +45,7 @@ const put = (o, a) => {
 const shut = o => {
  put(o, 0);
  o.av = 0;
+ o.wait = 0;
  o.to = null;
  o.isOpen = false;
  o.c.off = false;
@@ -47,21 +60,38 @@ const at = (o, x, z) => {
   dz = z - o.hz;
  return [dx * cos(o.yaw) - dz * sin(o.yaw), dx * sin(o.yaw) + dz * cos(o.yaw)];
 };
-/** the hand of somebody at x, z: opens away from them, or pulls it shut */
-export function useLeaf(o, x, z) {
+/** the hand of p: opens away from them, or pulls it shut */
+export function useLeaf(o, p) {
  const open = !o.isOpen;
- S.open?.('door');
  o.held = 0;
+ // first the hand has to get to the handle, with a step to the door if it is far
+ onLeaf(o, p.x, p.z, undefined, K0, K1);
+ o.wait = clamp((hypot(K0.x - p.x, K0.z - p.z) - NEAR) / STEP, HAND, 0.4);
+ o.by = p;
  if (open) {
   free(o);
-  o.to = (at(o, x, z)[1] >= 0 ? 1 : -1) * 1.5;
+  o.to = (at(o, p.x, p.z)[1] >= 0 ? 1 : -1) * 1.5;
  } else o.to = 0;
+}
+/** where somebody at x, z touches it, u metres from the hinge (or at the handle), and which way that runs: to their right */
+export function onLeaf(o, x, z, u, out, dir) {
+ const w = o.yaw + (o.a || 0),
+  c = cos(w),
+  s = sin(w),
+  k = (x - o.hx) * s + (z - o.hz) * c >= 0 ? 1 : -1,
+  l = u ?? o.w - 0.1,
+  n = u === undefined ? 0.058 : 0.03;
+ out.set(o.hx + c * l + s * n * k, o.y + 0.12, o.hz - s * l + c * n * k);
+ // seen from in front of it the wall runs to the right, from behind to the left
+ dir.set(c * k, 0, -s * k);
+ return k;
 }
 /** kicked or run into from x, z at speed v */
 export function burst(o, x, z, v) {
  if (o.jam) return S.thud(o.x, o.z, 1);
  free(o);
  o.to = null;
+ o.wait = 0;
  o.av = (at(o, x, z)[1] >= 0 ? 1 : -1) * v;
  S.thud(o.x, o.z, 1.3);
  S.noise(0.18, 700, 0.5, 0, 'lowpass', 160);
@@ -69,6 +99,7 @@ export function burst(o, x, z, v) {
 /** thrown shut by nobody */
 export function slamLeaf(o) {
  o.to = 0;
+ o.wait = 0;
  o.slam = 1;
 }
 export function resetLeaf(o) {
@@ -107,6 +138,21 @@ export function stepLeaves(d) {
   if (o.a === undefined) resetLeaf(o);
   if (!o.isOpen) continue;
   if (o.to === null && abs(o.av) < 0.01 && !P.some(p => p.on && abs(p.z - o.z) < 60)) continue;
+  if (o.wait > 0) {
+   o.wait -= d;
+   const p = o.by;
+   if (p?.mode === 'foot') {
+    onLeaf(o, p.x, p.z, undefined, K0, K1);
+    const x = K0.x - p.x,
+     z = K0.z - p.z,
+     l = hypot(x, z),
+     k = min(STEP * d, max(0, l - NEAR)) / (l || 1);
+    p.x += x * k;
+    p.z += z * k;
+   }
+   if (o.wait > 0) continue;
+   S.open?.('door');
+  }
   // a hand pulls or pushes, then it swings free and the hinge brakes it
   if (o.to !== null) {
    o.av += (clamp((o.to - o.a) * (o.slam ? 160 : 40), o.slam ? -90 : -14, o.slam ? 90 : 14) - o.av * (o.slam ? 3 : 7)) * d;
@@ -163,4 +209,4 @@ export function stepLeaves(d) {
   put(o, a);
  }
 }
-G.leaf = {use: useLeaf, burst, kick: kickLeaves, slam: slamLeaf, reset: resetLeaf};
+G.leaf = {use: useLeaf, burst, kick: kickLeaves, slam: slamLeaf, reset: resetLeaf, on: onLeaf};

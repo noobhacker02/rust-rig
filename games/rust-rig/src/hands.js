@@ -1,6 +1,6 @@
 // What hands do: reach out open, close round a thing and take it along, and a movement of its own for every repair, with the tool in
 // the hand and at the spot. All of it is only looks: the rules (what is taken, how long a repair takes) are in players.js and gear.js.
-import {V, G, sin, cos, min, max, abs, hypot, PI, clamp, lerp, smooth, ease, wrap, vn, rnd} from './core.js';
+import {V, G, sin, cos, min, max, abs, hypot, PI, clamp, lerp, smooth, ease, wrap, vn, rnd, atan2} from './core.js';
 import {Kit, ground, near, segHit, collide} from './world.js';
 import {M, scene, burst} from './look.js';
 import {TR} from './truck.js';
@@ -170,6 +170,11 @@ export const state = p =>
   busy: 0,
   key: '',
   off: v3(),
+  // the eye goes down and round to what the hand is at
+  nod: 0,
+  turn: 0,
+  // the body leans over to it with one shoulder
+  over: 0,
   dip: 0,
   lean: 0,
   tools: {},
@@ -210,6 +215,14 @@ export function reaching(p, c) {
  else if (c.at) at = v3().set(c.at.x, c.at.y ?? NaN, c.at.z);
  return () => {
   if (p.mode !== 'foot' || p.menu) return;
+  if (c.leaf) {
+   if (p.carry) return;
+   endClip(H);
+   const w = c.leaf.wait || 0.15;
+   H.clip = {t: 0, T: 0.7 + w, w, leaf: c.leaf, s: v3(), dir: v3(), off: 0};
+   onDoor(p, H.clip);
+   return;
+  }
   if (p.carry && p.carry !== had) {
    if (!at) spot(p, null, (at = v3()));
    H.pick = {t: 0, p: at, q};
@@ -224,6 +237,23 @@ export function reaching(p, c) {
    if (small) o.g.visible = true;
   }
  };
+}
+/** the hand goes with the door: at the handle, or flat on the leaf where the handle is out of reach. True: it can hold on */
+function onDoor(p, c) {
+ const e = p.cam.position,
+  far = () => hypot(c.s.x - e.x, c.s.y - e.y, c.s.z - e.z);
+ G.leaf.on(c.leaf, p.x, p.z, undefined, c.s, c.dir);
+ if (c.flat === undefined) c.flat = hypot(c.s.x - p.x, c.s.z - p.z) > 1.35;
+ if (c.flat) for (let u = c.leaf.w - 0.12; u > 0.3 && far() > 0.8; u -= 0.05) G.leaf.on(c.leaf, p.x, p.z, u, c.s, c.dir);
+ return far() < 1.02 && hypot(c.s.x - p.x, c.s.z - p.z) < (c.flat ? 9 : 0.86);
+}
+/** seconds from the button until a thrown thing leaves the hands */
+export const SWING = 0.15;
+/** a thing flies out of the hands: they go after it. two: it was held with both */
+export function threw(p, two) {
+ const H = state(p);
+ endClip(H);
+ H.clip = {t: 0, T: 0.42, both: true, thr: two ? 2 : 1, s: v3()};
 }
 const ray = new V.Raycaster(),
  hits = [];
@@ -311,6 +341,7 @@ export function restHands(p) {
  // in a grab the camera still finds its way back from the bend
  if (!p.gr || p.seat >= 0) {
   H.dip = H.lean = 0;
+  H.nod = H.turn = H.over = 0;
   H.off.set(0, 0, 0);
  }
 }
@@ -337,14 +368,24 @@ export function bendFor(p, d) {
   if (!c) continue;
   c.t += d;
   if (c.o) c.o.toWorld(c.l, k === 'pick' ? c.p : c.s);
+  if (c.leaf) {
+   // as far as the arm goes along, then the door has to do the rest by itself
+   if (!onDoor(p, c) && c.t > c.w + 0.05 && !c.off) c.off = c.t;
+   if (c.off || c.t > c.T - 0.2) {
+    c.off ||= c.t;
+    if (c.t > c.off + 0.1) c.t = c.T + 1;
+   }
+  }
   if (k === 'pick') {
    if (c.t > 0.55 || !p.carry) H.pick = null;
    else ((s = c.p), (w = smooth(0, 0.14, c.t) * (1 - smooth(0.2, 0.52, c.t))));
   } else if (c.t > c.T || p.gr || p.mv || p.carry) endClip(H);
-  else if (!c.both) ((s = c.s), (w = smooth(0, 0.14, c.t) * (1 - smooth(0.2, c.T, c.t))));
+  else if (!c.both) ((s = c.s), (w = smooth(0, 0.14, c.t) * (1 - (c.leaf ? smooth(c.w + 0.15, c.w + 0.4, c.t) : smooth(0.2, c.T, c.t)))));
  }
  let dip = 0,
-  lean = 0;
+  lean = 0,
+  nod = 0,
+  turn = 0;
  if (s) {
   const e = (p.y ?? 0) + (p.eh || 1.64),
    x = s.x - p.x,
@@ -355,7 +396,11 @@ export function bendFor(p, d) {
    clamp(e - s.y - (W && s === W.s && (W.wheel || W.how === 'stroke' || W.how === 'lift') ? 0.42 : 0.78), 0, max(0, (p.eh || 1.64) - 0.92)) *
    (W && s === W.s && W.how === 'sink' ? 0 : w);
   // a wheel in the hands needs room in front of the face
-  lean = clamp(l - (W && s === W.s && W.how === 'fit' ? 1 : 0.58), 0, 0.62) * w;
+  lean = clamp(l - (W && s === W.s && W.how === 'fit' ? 1 : s === H.clip?.s && H.clip.leaf ? 1.05 : 0.58), 0, 0.62) * w;
+  if (H.clip?.leaf && s === H.clip.s) {
+   nod = clamp(p.pitch + atan2(e - s.y, l - lean) - 0.36, 0, 0.3) * w;
+   turn = clamp(wrap(atan2(-x, -z) - p.yaw), -0.22, 0.22) * 0.7 * w;
+  }
   A.set(x / l, 0, z / l);
   B.set(p.x + A.x * lean, 0, p.z + A.z * lean);
   // not with the head into a wall or the truck
@@ -369,6 +414,10 @@ export function bendFor(p, d) {
  // from the ground one gets up slower than from a crouch
  H.dip = lerp(H.dip, dip * calm, s ? k : ease(9 - 5 * smooth(0.5, 0.9, H.dip), d));
  H.lean = lerp(H.lean, lean, k);
+ H.nod = lerp(H.nod, nod, k);
+ H.turn = lerp(H.turn, turn, k);
+ const lf = H.clip?.leaf ? H.clip : null;
+ H.over = lerp(H.over, lf && !lf.off ? 0.4 * smooth(lf.w * 0.4, lf.w, lf.t) : 0, ease(lf && !lf.off ? 30 : 8, d));
  H.off.lerp(A.setY(0), k);
 }
 function endClip(H) {
@@ -804,6 +853,7 @@ export function poseHands(p, d) {
  for (const k in H.tools) if (H.tools[k]) H.tools[k].visible = false;
  if (H.line) H.line.visible = false;
  H.busy = 0;
+ H.bar = null;
  H.key = p.mv ? 'm' + p.mv.k : p.carry ? 'c' : '';
  if (p.gr || p.mv) return 0;
  const ahead = () => {
@@ -850,7 +900,19 @@ export function poseHands(p, d) {
    H.held.q.copy(Q1);
   }
   const c = H.pick;
-  if (c) {
+  if (p.thr > 0) {
+   // back a little, then out in front, where it leaves the hand
+   H.pick = null;
+   const u = 1 - p.thr / SWING,
+    k = smooth(0.25, 1, u);
+   if (p.carry.ob) A.copy(P1).addScaledVector(F, 0.16);
+   else A.copy(p.cam.position).addScaledVector(F, 0.62).addScaledVector(R, 0.12).addScaledVector(UP, -0.36);
+   P1.addScaledVector(F, -0.1 * sin(PI * min(1, u * 1.6)));
+   P1.lerp(A, k);
+   q0.setFromAxisAngle(R, 0.5 * k);
+   Q1.premultiply(q0);
+   moved(p, box, P1, Q1, true);
+  } else if (c) {
    // out of reach it slides the last bit towards the hands
    A.copy(c.p).sub(p.cam.position);
    const l = A.length();
@@ -925,6 +987,48 @@ export function poseHands(p, d) {
   return (H.busy = 1);
  }
  const c = H.clip;
+ if (c?.thr) {
+  // out and up with it, open, then down
+  const k = 1 - smooth(0.12, c.T, c.t),
+   u = clamp(p.pitch, -0.6, 0.6);
+  for (let i = c.thr === 2 ? 0 : 1; i < 2; i++) {
+   const m = i ? 1 : -1;
+   h0
+    .copy(p.cam.position)
+    .addScaledVector(R, m * (0.3 - 0.16 * k))
+    .addScaledVector(F, 0.22 + 0.42 * k)
+    .addScaledVector(UP, -0.62 + (0.44 + 0.3 * u) * k);
+   E.copy(p.cam.position)
+    .addScaledVector(R, m * 0.34)
+    .addScaledVector(UP, -0.52);
+   // the way it was held, only open
+   if (c.thr === 2)
+    A.copy(R)
+     .multiplyScalar(-m * 0.4)
+     .add(UP);
+   else A.copy(F).addScaledVector(UP, 0.35);
+   hand(p, i, h0, E, A, 1);
+  }
+  H.key = 'throw';
+  return (H.busy = 2);
+ }
+ if (c?.leaf) {
+  const k = smooth(0, c.w * 0.95, c.t) * (c.off ? 1 - 0.35 * smooth(0, 0.1, c.t - c.off) : 1);
+  A.copy(p.cam.position).addScaledVector(R, -0.2).addScaledVector(F, 0.2).addScaledVector(UP, -0.52);
+  B.copy(c.s);
+  if (!c.flat) B.addScaledVector(c.dir, 0.045);
+  h0.lerpVectors(A, B, k);
+  B.copy(h0).sub(p.cam.position);
+  if (B.length() > 1.02) h0.copy(p.cam.position).addScaledVector(B.normalize(), 1.02);
+  elbow(E, -0.3, -0.6, -0.3).add(h0);
+  if (c.flat) palm(p, 0, h0, 1);
+  else {
+   hand(p, 0, h0, E, c.dir, c.off ? 1 : 1 - smooth(c.w * 0.55, c.w, c.t));
+   H.bar = c.dir;
+  }
+  H.key = 'leaf';
+  return (H.busy = 1);
+ }
  if (c?.both) {
   const k = smooth(0, 0.09, c.t) * (1 - smooth(0.17, c.T, c.t));
   for (let i = 0; i < 2; i++) {
@@ -973,6 +1077,14 @@ const REST = [-1, 1].map(s => {
  tq = new V.Quaternion(),
  ts = v3(),
  LONG = 0.2;
+/** where a hand comes from and goes back to: the gun, or down at the side */
+const home = (p, i, P, Q) => {
+ if (!i && p.glOn) p.gunL.decompose(P, Q, ts);
+ else {
+  P.copy(REST[i].p);
+  Q.copy(REST[i].q);
+ }
+};
 export function flowHands(p, d) {
  const H = state(p);
  cw.compose(p.cam.position, p.cam.quaternion, one);
@@ -983,15 +1095,11 @@ export function flowHands(p, d) {
    on = h.visible,
    key = on ? H.key : '';
   if (on) m2.multiplyMatrices(ci, h.matrix).decompose(tp, tq, ts);
-  else {
-   tp.copy(REST[i].p);
-   tq.copy(REST[i].q);
-  }
+  else home(p, i, tp, tq);
   if (key !== s.key) {
    s.key = key;
    if (!s.vis) {
-    s.p.copy(REST[i].p);
-    s.q.copy(REST[i].q);
+    home(p, i, s.p, s.q);
    }
    s.t = 0;
    s.op.copy(s.p).sub(tp);
@@ -1010,6 +1118,7 @@ export function flowHands(p, d) {
    h.matrix.compose(tp, tq, one).premultiply(cw);
    h.matrixWorldNeedsUpdate = true;
    h.visible = true;
+   if (!on && !i && p.glOn && k < 0.6) h.pose(p.glPose);
   }
   // where the sleeve would end in the picture the arm goes on to the shoulder
   A.copy(K.sleeveEnd(p, i)).applyMatrix4(ci);
@@ -1028,7 +1137,7 @@ export function handsReset(p) {
  if (!H) return;
  endClip(H);
  H.work = H.pick = null;
- H.dip = H.lean = 0;
+ H.dip = H.lean = H.nod = H.turn = H.over = 0;
  H.off.set(0, 0, 0);
  for (const s of H.h) ((s.key = ''), (s.vis = false));
  for (const k in H.tools) if (H.tools[k]) H.tools[k].visible = false;

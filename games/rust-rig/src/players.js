@@ -46,7 +46,23 @@ import {yardHere} from './yard.js';
 import {boardStart, boardPose} from './board.js';
 import {hold, FIST, HALF} from './fingers.js';
 import {startBlow, stepBlow, blowOff, blowPose, kickPose, track, met, lay, bend, GRIP2} from './blow.js';
-import {lendHands, working, reaching, bendFor, poseHands, grabHands, thrust, upFrom, flowHands, handsReset, restHands, atHand, seatHands} from './hands.js';
+import {
+ lendHands,
+ working,
+ reaching,
+ bendFor,
+ poseHands,
+ grabHands,
+ thrust,
+ upFrom,
+ flowHands,
+ handsReset,
+ restHands,
+ atHand,
+ seatHands,
+ threw,
+ SWING
+} from './hands.js';
 import {stepInside} from './inside.js';
 import {
  support,
@@ -1128,6 +1144,7 @@ export function dropCarry(p, thrown) {
    c.hit = new Set();
    p.shove = 0.4;
    p.cd = max(p.cd, 0.35);
+   threw(p);
    S.noise(0.18, 700, 0.32, 0, 'bandpass', 240);
   }
  }
@@ -3579,13 +3596,19 @@ function walk(p, q, d, hit) {
  }
  // hands
  if (p.carry) {
-  if (ob) {
-   if (hit('fire') && !p.lock) {
-    p.lock = true;
+  // the arm swings first, then the hand opens
+  const go = p.thr > 0 && (p.thr -= d) <= 0;
+  if (hit('fire') && !p.lock && !(p.thr > 0) && !go && (ob || p.carry.k === 'can')) {
+   p.lock = true;
+   p.thr = SWING;
+  } else if (p.thr > 0);
+  else if (ob) {
+   if (go) {
     p.carry = null;
     p.shove = 0.4;
     p.cd = max(p.cd, 0.35);
     p.st -= 0.4;
+    threw(p, true);
     const f = p.cam.getWorldDirection(v2),
      u = throwV(ob),
      up = ob.K.m > 12 ? 1.2 : 1.7;
@@ -3597,11 +3620,13 @@ function walk(p, q, d, hit) {
     atHand(p, ob);
     letGo(ob, p, p.vx * 0.6 - sy * 0.6, 0, p.vz * 0.6 - cy * 0.6, 0);
    }
-  } else if (hit('fire') && !p.lock) {
+  } else if (go) dropCarry(p, true);
+  else if (hit('fire') && !p.lock) {
    p.lock = true;
-   dropCarry(p, p.carry.k === 'can');
+   dropCarry(p);
   } else if (hit('alt') && p.carry.home) dropCarry(p);
  } else {
+  p.thr = 0;
   gunHands(p, q, hit);
   if (hit('next') && !p.swN) nextGun(p);
   p.swN = false;
@@ -4081,7 +4106,8 @@ function seenHold(p, w, d) {
    .multiplyScalar(k[0] === 'd' ? -0.08 : -0.16)
    .addScaledVector(aU, k[0] === 'e' ? -0.2 : k === 'bat' ? -0.22 : k === 'wheel' ? -0.12 : -0.05);
  // at work with it, it is where the hands really are
- p.sho = lerp(p.sho ?? w, w, ease(9, d));
+ // thrown, the arm swings it up from there
+ p.sho = p.thr > 0 ? smooth(0, 0.85, p.thr / SWING) : lerp(p.sho ?? w, w, ease(9, d));
  aS.multiplyScalar(p.sho);
  // crouching or looking down does not push it into the ground
  const low = (p.y ?? ground(p.x, p.z)) + (k === 'wheel' ? 0.58 : k[0] === 'd' ? 0.6 : k[0] === 'e' || can ? 0.3 : 0.16);
@@ -4262,7 +4288,8 @@ function actPose(p, c, gy, d) {
  if (busy === 2) hid = 1;
  if (busy) lh = true;
  flowHands(p, d);
- p.lhid = lh;
+ // on its way back to the gun it is not on the gun yet
+ p.lhid = lh || !!p.H?.h[0].vis;
  p.hid = hid ? min(1, (p.hid || 0) + d * 14) : max(0, (p.hid || 0) - d * 7);
 }
 /** the body the others see: a kicking leg, legs stretched out in a slide */
@@ -4498,7 +4525,7 @@ function pose_(p, n, d) {
  // no rucksack on a seat, the scarf stays
  if (b.pack) b.pack.load.visible = !((p.mode === 'seat' && p.seat < 2) || p.mode === 'car' || (p.mode === 'grab' && p.seat >= 0 && p.seat < 2));
  b.mask?.(p.hl?.k === 'food' ? 1 : 0, d);
- p.pull = lerp(p.pull || 0, muzzlePull(p), ease(14, d));
+ p.pull = lerp(p.pull || 0, max(muzzlePull(p), p.H?.clip?.leaf && !p.H.clip.off ? 0.17 : 0), ease(14, d));
  if (p.mode === 'rag' || p.mode === 'drag' || p.mode === 'down') {
   if (p.dr?.m.b) {
    const h = p.dr.m.b.p[8];
@@ -4812,8 +4839,8 @@ function pose_(p, n, d) {
       k * T.kick -
       up * 0.5 +
       (rnd() - 0.5) * j +
-      ((p.dp || 0) * 1.1 + (p.bp?.view[0] || 0) - (mv ? mu * 0.16 : 0) - p.slk * 0.1 + (p.kc > 0 ? 0.05 * sin((PI * p.kc) / 0.42) : 0)) * cm,
-     p.yaw + (rnd() - 0.5) * j + (p.bp?.view[1] || 0) * cm,
+      ((p.dp || 0) * 1.1 + (p.bp?.view[0] || 0) - (mv ? mu * 0.16 : 0) - p.slk * 0.1 + (p.kc > 0 ? 0.05 * sin((PI * p.kc) / 0.42) : 0) - p.H.nod) * cm,
+     p.yaw + (rnd() - 0.5) * j + ((p.bp?.view[1] || 0) + p.H.turn) * cm,
      sin(p.bob) * (0.004 + 0.009 * run) * bo + up * 0.3 + (p.rol + (p.bp?.view[2] || 0)) * cm
     )
    );
@@ -4860,7 +4887,7 @@ function pose_(p, n, d) {
        ? p.gr.k === 'still'
          ? 0
          : -0.3 * (1 - (p.gr.v ?? 0.3)) + 0.2 * (p.gr.im || 0)
-       : (p.H?.lean || 0) * 1.3 + (p.H?.dip || 0) * 0.5
+       : (p.H?.lean || 0) * 1.3 + (p.H?.dip || 0) * 0.5 + (p.H?.over || 0)
    };
   if (mv) {
    // others see it as well: knees up over the edge, or both legs swung past it
@@ -4897,6 +4924,8 @@ function pose_(p, n, d) {
   }
   if (p.kc > 0 && !p.gr && !mv) a.kick = kickPose(1 - p.kc / 0.42)[2];
   const busy = p.gr ? 0 : p.H?.busy || 0;
+  // a throw is quick, and a hand on a door stays on it
+  a.quick = p.thr > 0 || !!p.H?.clip?.thr || !!p.H?.clip?.leaf;
   // held by a stare: the arms hang down
   if (p.gr?.k === 'still') {
    hL.set(p.x, gy + 0.78, p.z).addScaledVector(rt, -0.27);
@@ -4904,7 +4933,7 @@ function pose_(p, n, d) {
   }
   if (busy === 2 || p.gr || p.up > 0 || (mv && mv.k === 'climb') || (p.carry && !p.carry.hook) || !aimArgs(p, a, p.pull)) {
    // a can takes one hand, the other arm swings
-   if (!(p.carry?.k === 'can' && !p.gr && p.sho > 0.6)) a.handL = hL;
+   if (!(p.carry?.k === 'can' && !p.gr && (p.sho > 0.6 || p.thr > 0)) && p.H?.clip?.thr !== 1) a.handL = hL;
    if (!p.scan || p.gr || p.carry || mv) a.handR = hR;
    // on the way up from the ground the gun stays low at the hip, not in front of the face
    if (p.up > 0 && !p.gr && !mv && !p.carry && a.handR)
@@ -4925,6 +4954,7 @@ function pose_(p, n, d) {
   if (busy === 1 || (mv && mv.k === 'vault' && mv.t < 0.7)) {
    a.handL = hL;
    a.one = true;
+   if (busy === 1 && p.H.bar) a.barL = p.H.bar;
   }
   const wr = p.menu?.k === 'wear';
   if (wr) {
@@ -5101,7 +5131,7 @@ function pose_(p, n, d) {
  const both = W0.two ? !!p.h2?.[gid] : !!H0 && !W0.melee && !W0.mnt && !p.scan,
   twoH = both && sg && !p.carry && !p.menu && !p.hl;
  p.lh.visible = !(p.mode === 'foot' && p.lhid) && (!sg || !!p.carry || !!twoH || !!tl);
- if (twoH && !p.lhid && vis) {
+ if (twoH && vis) {
   qG.copy(p.gun.quaternion);
   const rk = p.rel > 0 ? sin(clamp(1 - p.rel / (W0.rel || 1), 0, 1) * PI) : 0;
   if (H0) h2v.copy(H0.p);
@@ -5158,6 +5188,13 @@ function pose_(p, n, d) {
   h.parent.updateMatrix();
   mH.multiplyMatrices(h.parent.matrix, h.matrix).invert();
   h.elbow(v1.set(x, y, z).applyMatrix4(mH));
+ }
+ // where a hand that comes back from something else has to arrive
+ if ((p.glOn = twoH && !!H0 && vis)) {
+  p.lh.updateMatrix();
+  p.hl_.updateMatrix();
+  (p.gunL ||= new V.Matrix4()).multiplyMatrices(p.lh.matrix, p.hl_.matrix);
+  p.glPose = H0.pose;
  }
  if (p.shQ) {
   const e = p.vg[gid],

@@ -8,6 +8,10 @@ Newest on top, in plain words. Pictures are in `pictures/`.
 
 ![Before and now, twice in each row](pictures/2026-12-28-hands.jpg)
 
+**A hand on the door, and an arm that throws.** Doors of houses used to open by themselves. Now you step up to the door, your left hand takes the handle, the gun goes up out of the way, and only then does the door move. The hand goes along until the door is out of reach. A can is thrown by the arm: it swings up, lets go in front, and the open hand follows. Friends see the same. There were also two left hands for a moment after every reach: now there is one, and it goes back to the gun.
+
+![Doors (top) and throwing](pictures/2026-12-28-doors-throw.jpg)
+
 **From Codex: no bites through walls, and new sounds.** An infected no longer bites a raider through a wall. Each area has its own air: sand on metal, insects in the forest, blowing snow, a far rumble in the city. Steps sound different on sand, mud, ice and wood, and when something comes up close behind you, you hear breath and cloth. The volume sliders now also turn down thunder, other cars and the ringing in your ears. `test/wall.cjs` checks the wall, `test/sounds.cjs` plays all 107 sounds and measures them.
 
 **Clear characters, nothing in the way.** Straps lie on the shoulder outside the scarf, the end of the scarf hangs between them, the strap across the chest runs below it, and there are no pockets under straps any more. The brown blotches that made every jacket look like camouflage are mostly gone, so you see the shape. Hats, hair, gloves and rucksacks are cloth and leather instead of noise. Fingers are single fingers, not a mitten. Patches that stuck out at the elbow are gone.

@@ -34,6 +34,43 @@ L.run(async b => {
   };
   window.D = rig.INTER.filter(o => o.k === 'door');
  });
+ // the hand is on the handle before the door moves, and goes with it
+ const h = await p.evaluate(() => {
+  const q = rig.P[0],
+   out = [];
+  rig.P[1].mode = 'dead';
+  q.scan = false;
+  for (const o of D.filter(o => !o.jam && !o.isOpen).slice(0, 5)) {
+   rig.M.forEach(m => m.b && rig.freeM(m, false));
+   const nx = Math.sin(o.yaw),
+    nz = Math.cos(o.yaw);
+   put(q, o.x + nx, o.z + nz, Math.atan2(nx, nz));
+   go(20, {});
+   if (Math.hypot(q.x - o.x - nx, q.z - o.z - nz) > 0.25) continue;
+   const h = q.body.p[5].clone(),
+    e = h.clone();
+   let far = 9,
+    own = 9,
+    n = 0;
+   go(40, {use: true}, () => {
+    n++;
+    if (Math.abs(o.a) < 0.02) return;
+    // the first moment it moves
+    rig.G.leaf.on(o, q.x, q.z, undefined, h, e);
+    far = h.distanceTo(q.body.p[5]);
+    own = h.distanceTo(e.setFromMatrixPosition(q.dh[0].matrix));
+    return false;
+   });
+   out.push([n, +far.toFixed(2), +own.toFixed(2), q.dh[0].visible]);
+   rig.G.leaf.reset(o);
+  }
+  return out;
+ });
+ console.log('pictures until it moves, hand of the body and own hand to the handle: ' + JSON.stringify(h));
+ if (h.length < 2) L.fail('no shut door to try');
+ // the wrist is a hand's breadth away from what the hand holds
+ for (const [n, far, own, on] of h)
+  if (n < 6 || n > 24 || far > 0.2 || own > 0.12 || !on) L.fail('a door opens without a hand on the handle: ' + [n, far, own, on]);
  let r = await p.evaluate(() => {
   const {P} = rig,
    q = P[0],
@@ -123,7 +160,7 @@ L.run(async b => {
   rig.freeM?.(m, false);
   // pulled shut again by hand
   put(q, a.x, a.z, a.yaw);
-  rig.G.leaf.use(o, q.x, q.z);
+  rig.G.leaf.use(o, q);
   go(90, {});
   out.shut = [o.isOpen, o.a];
   // at a run

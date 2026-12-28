@@ -1248,9 +1248,10 @@ function useIn(p, can) {
   if (o.k === 'door')
    return {
     k: 'dr',
+    leaf: o,
     t: o.isOpen ? '{use}: close the door' : '{use}: open the door',
     do() {
-     G.leaf.use(o, p.x, p.z);
+     G.leaf.use(o, p);
     }
    };
   if (o.k === 'note') return rdNote(p, o);
