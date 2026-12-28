@@ -132,7 +132,7 @@ Codex: C8 the deck of lies
 ## Round 4: everything made again, better
 - [ ] 4a. Study the owner's assets, write down in `ASSETS.md` how they are built and what each licence allows (X9). Read on in open code and on the web how others do it (the owner's wish), the open list is in `REFERENCES.md`
 - [ ] 4b. Make ours again with what we learned: truck, cars, guns, props, houses, people, one at a time, before and after pictures (X10)
-  - People: head, hair, ears, neck, face, hands, sleeves, clothes for each gang (no white cross on red). Cars: buggy, van and tanker still have the old rough bodies
+  - People: head, hair, ears, neck, face, hands, sleeves, clothes for each gang (no white cross on red). Cars: (28 Dec) the van has a measured body now, buggy and tanker were looked at and stay as they are
 - [ ] 4c. Real recorded sounds where the licence allows it
 - [ ] 4d. Left over from before: far trees, desert plants, snow that builds up, houses with bolder shapes, more places for the yard, a car as main ride with lamps and looks in the yard, more bumper looks, one lighting pass over the whole trip, speed with four players in the city
 

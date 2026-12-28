@@ -167,17 +167,19 @@ function cab(k, g, o) {
   k.tube([c(wr, yr, zf), c(wr + 0.012, yr + 0.02, (zf + zr) / 2), c(wr, yr, zr)], 0.045 * pr, 8);
   for (const z of posts) k.tube([c(wb, yb - 0.03, z), c(wr, yr, z + 0.03)], 0.045 * pr, 8);
   k.use(ST.black);
-  k.tube([c(wb + 0.02, yb, zb), c(wb + 0.05, yb + 0.005, (zb + ze) / 2), c(wb + 0.02, yb, ze)], 0.022, 6);
+  for (const [a, b] of o.trim || [[zb, ze]])
+   k.tube([c(wb + 0.02, yb, a), c(wb + (o.trim ? 0.03 : 0.05), yb + 0.005, (a + b) / 2), c(wb + 0.02, yb, b)], 0.022, 6);
  });
  if (!g) {
   k.use(ST.rusty);
   const bar = (a, b, r = 0.018) => k.tube([a, b], r, 5);
   for (const u of [-0.72, -0.36, 0, 0.36, 0.72]) {
    bar([u * wb, yb, zb - 0.02], [u * wr, yr, zf - 0.02]);
-   if (!o.gap || abs(u) > 0.6) bar([u * wb, yb, ze + 0.02], [u * wr, yr, zr + 0.02], 0.014);
+   if (!o.blank && (!o.gap || abs(u) > 0.6)) bar([u * wb, yb, ze + 0.02], [u * wr, yr, zr + 0.02], 0.014);
   }
   for (const t of [0.45]) {
    bar([-lerp(wb, wr, t), lerp(yb, yr, t), lerp(zb, zf, t) - 0.05], [lerp(wb, wr, t), lerp(yb, yr, t), lerp(zb, zf, t) - 0.05], 0.022);
+   if (o.blank) continue;
    if (o.gap)
     for (const q of [-1, 1]) bar([q * o.gap, lerp(yb, yr, t), lerp(ze, zr, t) + 0.05], [q * lerp(wb, wr, t), lerp(yb, yr, t), lerp(ze, zr, t) + 0.05]);
    else bar([-lerp(wb, wr, t), lerp(yb, yr, t), lerp(ze, zr, t) + 0.05], [lerp(wb, wr, t), lerp(yb, yr, t), lerp(ze, zr, t) + 0.05]);
@@ -518,207 +520,6 @@ const M = {
   k.pic(-0.672, 0.66, 0.02, 0.42, 0.34, 0, -PI / 2, 0, PIC.num);
   tarp(k, 0, 0.92, 0.92, 0.7, 0.2, 0.3, ST.canvas, 3);
   return {sw: [-0.36, 0.98, -0.4], swr: -1.05, lampY: 1};
- },
- van(k, g, Q) {
-  const O = tint(ST.paint, Q.a),
-   C = tint(ST.paint, Q.b),
-   B = ST.black;
-  under(k, -2.1, 2.6, [-1.6, 0.43, 0.72], [1.7, 0.43, 0.72], 0.46);
-  // nose
-  k.use(O);
-  shell(
-   k,
-   [
-    [-2.38, 0.62, 0.56, 1.02, 0.5],
-    [-2.24, 0.78, 0.52, 1.24, 0.5],
-    [-2.0, 0.9, 0.52, 1.4, 0.45],
-    [-1.86, 0.96, 0.52, 1.44, 0.42]
-   ],
-   {crease: 1}
-  );
-  grille(k, 0.42, 0.58, 0.98, -2.42, 5, C);
-  // tall box with rounded shoulders
-  const hw = y => 0.98 - 0.03 * ((y - 1.3) / 1.1) ** 2,
-   W = (z0, z1, y0, y1, n) =>
-    k.sheet(
-     seq(0, 1, n),
-     seq(0, 1, 7),
-     (u, v) => {
-      const y = lerp(y0, y1, v);
-      return [hw(y) + 0.02 * sin(u * PI), y, lerp(z0, z1, u)];
-     },
-     {t: 0.035, o: [1, 0, 0], in: ST.inner}
-    );
-  k.mirror(() => {
-   k.use(O);
-   W(-1.0, -0.63, 0.5, 1.32, 3);
-   W(-0.61, 1.06, 0.5, 1.32, 7);
-   W(-1.9, -1.0, 1.0, 1.42, 5);
-   W(1.06, 2.66, 0.98, 1.32, 6);
-   W(2.3, 2.66, 0.5, 0.98, 3);
-   k.use(C);
-   W(-0.62, 2.66, 1.32, 2.22, 10);
-   k.use(O);
-   wing(k, 0.9, -1.6, 0.43, 0.56, 0.42, -0.1, 3.1, {up: 0.04, lip: B});
-   wing(k, 0.9, 1.7, 0.43, 0.56, 0.42, -0.1, 3.25, {up: 0.04, lip: B});
-   k.use(B);
-   k.bx(0.98, 1.32, 1.0, 0.05, 0.05, 3.3, 0.015);
-   k.use(ST.rusty);
-   k.sheet(seq(0, 1, 3), seq(0, 1, 3), (u, v) => [1.0, 1.48 + v * 0.34, 1.9 + u * 0.5 + 0.05 * v], {t: 0.02, o: [1, 0, 0]});
-   k.rivets([1.022, 1.51, 1.93], [1.022, 1.51, 2.38], 5, [1, 0, 0]);
-   k.rivets([1.022, 1.78, 1.96], [1.022, 1.78, 2.42], 5, [1, 0, 0]);
-   handle(k, 0.98, 1.22, -0.72);
-   k.tube && k.use(C);
-   k.tube(
-    [
-     [0.95, 1.4, -1.94],
-     [0.93, 1.85, -1.74],
-     [0.88, 2.24, -1.55]
-    ],
-    0.05,
-    8
-   );
-   k.tube(
-    [
-     [0.96, 1.4, -0.62],
-     [0.9, 2.26, -0.62]
-    ],
-    0.055,
-    8
-   );
-  });
-  k.use(ST.rusty);
-  k.mirror(() => {
-   for (const [z, y, w, h] of [
-    [-0.1, 1.7, 0.9, 0.55],
-    [0.85, 1.9, 0.8, 0.5],
-    [1.75, 1.62, 0.7, 0.45]
-   ])
-    patch(k, 1.01, y, z, w, h, ST.rusty, 0.05 * z);
-  });
-  k.use(C);
-  k.sheet(seq(-1, 1, 12), seq(0, 1, 10), (u, v) => [u * 0.99, 2.2 + 0.24 * (1 - abs(u) ** 4) * (1 - 0.35 * abs(2 * v - 1) ** 6), lerp(-1.62, 2.7, v)], {
-   t: 0.05,
-   o: [0, 1, 0],
-   in: ST.cloth
-  });
-  k.use(O);
-  for (const x of [-0.28, 0.28]) k.bx(x, 1.35, 2.68, 0.94 * 0.98, 1.62, 0.045, 0.02);
-  k.use(ST.iron);
-  k.bx(0, 1.3, 2.71, 0.04, 1.6, 0.03, 0.01);
-  for (const y of [0.9, 1.9]) k.mirror(() => k.bx(0.93, y, 2.71, 0.1, 0.12, 0.04, 0.01));
-  k.use(ST.chrome);
-  k.bx(0.12, 1.3, 2.73, 0.05, 0.2, 0.03, 0.01);
-  k.use(ST.rusty);
-  for (let i = 0; i < 8; i++) {
-   const u = -0.84 + i * 0.24;
-   k.tube(
-    [
-     [u, 1.42, -1.97 - 0.05 * (1 - (u / 0.9) ** 2)],
-     [u * 0.94, 2.24, -1.58]
-    ],
-    0.018,
-    5
-   );
-  }
-  for (const t of [0.33, 0.66])
-   k.tube(
-    [
-     [-0.9 + 0.04 * t, lerp(1.42, 2.24, t), lerp(-1.96, -1.57, t)],
-     [0, lerp(1.42, 2.24, t), lerp(-2.02, -1.63, t)],
-     [0.9 - 0.04 * t, lerp(1.42, 2.24, t), lerp(-1.96, -1.57, t)]
-    ],
-    0.02,
-    5
-   );
-  k.mirror(() => {
-   for (let i = 0; i < 4; i++)
-    k.tube(
-     [
-      [0.965 - i * 0.022, 1.5 + i * 0.2, -1.86 + i * 0.09],
-      [0.965 - i * 0.022, 1.5 + i * 0.2, -0.66]
-     ],
-     0.016,
-     5
-    );
-  });
-  k.use(B);
-  k.bx(0, 1.4, -1.95, 1.7, 0.05, 0.06, 0.02);
-  k.tube(
-   [
-    [-0.88, 2.25, -1.56],
-    [0, 2.32, -1.62],
-    [0.88, 2.25, -1.56]
-   ],
-   0.05,
-   8
-  );
-  k.bx(0, 0.52, 0.2, 1.8, 0.05, 4.6, 0.01);
-  // visor plate, roof rack with a giant loaf sign, ladder
-  k.use(ST.rusty);
-  k.bx(0, 2.17, -1.76, 1.66, 0.2, 0.03, 0.01, -0.5);
-  k.use(ST.iron);
-  k.mirror(() => {
-   k.tube(
-    [
-     [0.8, 2.36, -0.9],
-     [0.8, 2.56, -0.88],
-     [0.8, 2.56, 2.2],
-     [0.8, 2.38, 2.22]
-    ],
-    0.022,
-    6,
-    {sm: 2}
-   );
-   k.bx(0.6, 1.5, 2.76, 0.03, 1.7, 0.03, 0.008);
-  });
-  for (let i = 0; i < 5; i++)
-   k.tube(
-    [
-     [-0.8, 2.5, -0.8 + i * 0.72],
-     [0.8, 2.5, -0.8 + i * 0.72]
-    ],
-    0.016,
-    6
-   );
-  for (let i = 0; i < 6; i++) k.bx(0.42, 0.85 + i * 0.27, 2.77, 0.36, 0.03, 0.03, 0.006);
-  crate(k, 0.4, 2.52, 1.5, 0.6, 0.34, 0.6, 0.15);
-  k.mirror(() => lamp(k, 0.64, 1.12, -2.28, 0.17, 1, {s: C}), 1);
-  k.mirror(() => tail(k, 0.86, 0.86, 2.72, 3), 1);
-  k.use(ST.steel);
-  k.bx(0, 0.55, -2.46, 2.06, 0.22, 0.13, 0.04);
-  k.bx(0, 0.52, 2.76, 1.9, 0.18, 0.1, 0.03);
-  k.use(ST.worn);
-  k.bx(0.5, 0.6, -2.54, 0.7, 0.34, 0.04, 0.015, 0, 0, -0.05);
-  k.rivets([0.24, 0.7, -2.565], [0.76, 0.67, -2.565], 5, [0, 0, -1]);
-  plate(k, 'p3', -0.5, 0.75, 2.72, 0);
-  chair(k, -0.48, 1.08, -1.0);
-  chair(k, 0.48, 1.08, -1.0, ST.canvas);
-  k.use(ST.wood);
-  k.mirror(() => {
-   k.bx(0.68, 0.86, 0.75, 0.5, 0.06, 1.7, 0.01);
-   k.use(ST.leather2);
-   k.bx(0.66, 0.9, 0.62, 0.46, 0.08, 0.9, 0.03);
-   k.use(ST.wood);
-  });
-  k.use(ST.dash);
-  k.bx(0, 1.36, -1.72, 1.7, 0.2, 0.3, 0.06);
-  k.use(ST.face, {gl: 6});
-  k.pic(-0.48, 1.42, -1.56, 0.17, 0.17, -0.3, 0, 0, PIC.g2);
-  k.pic(-0.28, 1.42, -1.56, 0.13, 0.13, -0.3, 0, 0, PIC.g0);
-  k.mirror(() => {
-   k.use(B);
-   k.tube(
-    [
-     [0.96, 1.5, -1.84],
-     [1.08, 1.56, -1.9]
-    ],
-    0.014,
-    6
-   );
-   k.bx(1.08, 1.66, -1.9, 0.05, 0.3, 0.17, 0.03);
-  });
-  return {sw: [-0.48, 1.43, -1.46], swr: -0.75, lampY: 1.1};
  },
  // fuel tanker: a long nose, a caged cab, a riveted tank on saddles, a gun step at the back
  tanker(k, g, Q) {
@@ -1061,10 +862,6 @@ const WH = {
  tanker: [
   [0.52, 0.36, {rim: 0.28, lug: 2, n: 30, nuts: 8}],
   [0.6, 0.58, {rim: 0.31, lug: 2, n: 30, nuts: 8}]
- ],
- van: [
-  [0.43, 0.3, {rim: 0.25, lug: 1, n: 28, nuts: 6}],
-  [0.52, 0.4, {rim: 0.28, lug: 2, n: 28, nuts: 6}]
  ]
 };
 // ---- salvage: what each gang welds on. One body mesh per car, so all of it costs no extra draw calls ----
@@ -1081,10 +878,7 @@ for (const t in SPEC)
   (SPEC[t].bed ? 0.33 : SPEC[t].flare || SPEC[t].cargo ? 0.29 : 0.25) + i * 0.04,
   {rim: R * 0.62, lug: SPEC[t].flare ? 2 : 1, n: 26, nuts: 5}
  ]);
-const DIM = {
- buggy: {f: -1.95, r: 1.55, x: 0.64, ry: 1.86, rz: 0.2, py: 0.6, door: 0, load: [0, 0.98, 0.75]},
- van: {f: -2.46, r: 2.76, x: 1.0, ry: 2.44, rz: 0.3, py: 0.9, door: 0.2, load: [-0.4, 2.5, 1.4]}
-};
+const DIM = {buggy: {f: -1.95, r: 1.55, x: 0.64, ry: 1.86, rz: 0.2, py: 0.6, door: 0, load: [0, 0.98, 0.75]}};
 // a plate welded on: lumpy seam bead all round, rivets at the corners. Faces out sideways
 for (const t in SPEC) DIM[t] = dimOf(t);
 const patch = (...a) => patch_(...a);
@@ -1302,7 +1096,7 @@ function harpoon(k, x, y, z) {
  k.ring(x, y + 0.3, z + 0.12, 0.11, 0.022, 0, PI / 2, 0, 12, 5);
 }
 // the front doors: hinge line z0, back edge z1, bottom, belt line, how far out things count as door
-export const HINGE = {van: [-1.9, -0.62, 0.5, 1.42, 0.88], tanker: [-1.95, -0.62, 0.78, 1.7, 0.9]};
+export const HINGE = {tanker: [-1.95, -0.62, 0.78, 1.7, 0.9]};
 for (const t in SPEC) HINGE[t] = hingeOf(t);
 /** take everything that belongs to a door out of a finished body. Gives back [left, right] and leaves the rest in k */
 function cutDoors(k, t) {
@@ -1360,6 +1154,9 @@ function cutDoors(k, t) {
 const clear = (t, z, w) => {
  const H = HINGE[t];
  if (!H) return z;
+ // nothing across an open doorway
+ const O = SPEC[t]?.gap;
+ if (O && z + w / 2 > H[1] && z - w / 2 < O[1] + 1.05) z = z < O[0] + 0.3 ? (H[0] + H[1]) / 2 : O[1] + 1.05 + w / 2;
  for (const e of [H[0], H[1]]) if (abs(z - e) < w / 2 + 0.03) return z < e ? e - w / 2 - 0.05 : e + w / 2 + 0.05;
  return z;
 };
@@ -1379,26 +1176,6 @@ function salvage(k, t, n, Q) {
  patch(k, -x - 0.09, py, r - 0.6, 0.5, 0.34, P[0], 0.05);
  plough(k, D, n === 'toll' ? B : n === 'salt' ? A : ST.rusty);
  if (D.eng) engine(k, D.eng);
- if (t === 'van') {
-  k.mirror(() => {
-   k.use(ST.rusty);
-   k.tube(
-    [
-     [0.98, 0.55, -1.0],
-     [1.1, 0.6, -0.7],
-     [1.12, 0.9, -0.62],
-     [1.12, 2.75, -0.62]
-    ],
-    0.07,
-    8,
-    {sm: 3}
-   );
-   k.use(ST.black);
-   k.ring(1.12, 2.75, -0.62, 0.07, 0.016, PI / 2, 0, 0, 10, 5);
-   k.use(ST.iron);
-   for (const y of [1.2, 1.9]) k.ring(1.12, y, -0.62, 0.075, 0.014, PI / 2, 0, 0, 10, 4);
-  });
- }
  // cage and rails over the cab
  if (t !== 'buggy') {
   const y = D.ry + 0.13,
@@ -1446,18 +1223,13 @@ function salvage(k, t, n, Q) {
  }
  // drum and spare wheel tied on, a harpoon post
  const [lx, ly, lz] = D.load;
- drum(k, lx + (t === 'van' ? 0 : 0.42), ly, lz + (SPEC[t] ? 0.2 : t === 'buggy' ? 0.2 : -0.1), ST.rusty, 0.2, t === 'buggy' ? 0.45 : 0.54);
- lash(k, lx + (t === 'van' ? 0 : 0.42), ly, lz + (SPEC[t] ? 0.2 : t === 'buggy' ? 0.2 : -0.1), 0.27, 0.1, t === 'buggy' ? 0.47 : 0.56);
+ drum(k, lx + 0.42, ly, lz + (SPEC[t] ? 0.2 : t === 'buggy' ? 0.2 : -0.1), ST.rusty, 0.2, t === 'buggy' ? 0.45 : 0.54);
+ lash(k, lx + 0.42, ly, lz + (SPEC[t] ? 0.2 : t === 'buggy' ? 0.2 : -0.1), 0.27, 0.1, t === 'buggy' ? 0.47 : 0.56);
  if (t !== 'buggy') {
   k.at(-0.4, ly + 0.16, lz, 0, 0, PI / 2, () => wheel(k, 0.34, 0.22, {rim: 0.19, lug: 1, n: 20, nuts: 5}));
   lash(k, -0.4, ly, lz, 0.14, 0.2, 0.34);
  }
- harpoon(
-  k,
-  t === 'buggy' ? -0.22 : -0.25,
-  D.post ? D.post[0] : t === 'van' ? 2.42 : SPEC[t] ? D.ry - 0.02 : 1.84,
-  D.post ? D.post[1] : t === 'van' ? -0.7 : SPEC[t] ? D.rz + 0.15 : 0.55
- );
+ harpoon(k, t === 'buggy' ? -0.22 : -0.25, D.post ? D.post[0] : SPEC[t] ? D.ry - 0.02 : 1.84, D.post ? D.post[1] : SPEC[t] ? D.rz + 0.15 : 0.55);
  chain(k, [x + 0.1, py + 0.1, r - 0.3], [0.3, 0.55, r + 0.06], 9, 0.2);
  chain(k, [-x - 0.1, 0.6, f + 0.5], [-0.5, 0.55, f - 0.05], 7, 0.1);
  // ---- the gang's own things ----
@@ -1846,11 +1618,7 @@ export function carModel(t, n = 'scrap', low = false) {
 }
 
 // ---- what a garage can bolt on: a plough, plates, straight pipes ----
-const KD = {
-  buggy: [-1.95, 0.86, 0.74, 0.4, 0.9, -0.62, 0.62, 0.62],
-  van: [-2.5, 1.04, 1.12, 0.55, 1.62, -1.5, 1.5, 0.5],
-  tanker: [-3.25, 1.02, 1.1, 0.75, 1.6, -1.9, -0.65, 0.8]
- },
+const KD = {buggy: [-1.95, 0.86, 0.74, 0.4, 0.9, -0.62, 0.62, 0.62], tanker: [-3.25, 1.02, 1.1, 0.75, 1.6, -1.9, -0.65, 0.8]},
  kits = {};
 for (const t in SPEC) KD[t] = kitOf(t);
 /** where the flame pipes of a car end: x to the side, height, and the two places along the sill */
@@ -1930,7 +1698,7 @@ export function carKit(t) {
     k.use(ST.frame);
     for (const z of [a + 0.12, b - 0.12]) k.bx(x - 0.06, y0 + 0.1, z, 0.14, 0.05, 0.05, 0.006);
    });
-   const q = t === 'van' ? 2.82 : t === 'buggy' ? 1.72 : KD[t][8] || 2.66;
+   const q = t === 'buggy' ? 1.72 : KD[t][8] || 2.66;
    k.use(ST.steel);
    k.bx(0, t === 'buggy' ? 0.62 : 0.86, q, w * 1.5, 0.42, 0.03, 0.012);
    k.use(ST.worn);

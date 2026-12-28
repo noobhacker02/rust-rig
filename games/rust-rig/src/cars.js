@@ -269,13 +269,13 @@ export const CAR = {
   m: 2000,
   com: [0.78, 0.1],
   in: [1, 1.05, 0.5],
-  x: 1.1,
-  z0: -2.45,
-  z1: 2.75,
-  top: 2.5,
+  x: 1.08,
+  z0: -2.76,
+  z1: 2.8,
+  top: 2.4,
   wh: [
-   [0.9, -1.6, 0.43],
-   [0.95, 1.7, 0.52]
+   [0.84, -1.86, 0.43],
+   [0.86, 1.7, 0.48]
   ],
   hz: 1.4,
   F: 12000,
@@ -283,7 +283,12 @@ export const CAR = {
   rwd: 1,
   lock: 0.6,
   hp: 130,
-  seats: [seat(-0.48, 1.12, -1.02, [1.75, -1.1]), seat(0.48, 1.12, -1.02, [1.75, -1.1]), seat(-0.5, 1.0, 0.6, [1.75, 0.4]), seat(0.5, 1.0, 0.6, [1.75, 0.4])]
+  seats: [
+   seat(-0.46, 0.96, -0.56, [1.75, -0.7]),
+   seat(0.46, 0.96, -0.56, [1.75, -0.7]),
+   seat(-0.5, 0.96, 0.62, [1.75, 0.5]),
+   seat(0.5, 0.96, 0.62, [1.75, 0.5])
+  ]
  },
  // the raiders' fuel tanker: heavy, slow, and it burns well
  tanker: {
@@ -1337,11 +1342,7 @@ export function stepCars(d) {
 // ---- how they look while driving ----
 const FC = {r: 1, gn: 0.36, b: 0.05};
 // windscreen opening of each kind: y low, y high, half width low, high; z low, high
-const WIN = {
- buggy: {win: [0.92, 1.84, 0.72, 0.72], winz: [-0.64, -0.24, 1.22]},
- van: {win: [1.42, 2.24, 0.9, 0.84], winz: [-1.96, -1.57, 1.47]},
- tanker: {win: [1.72, 2.42, 0.94, 0.86], winz: [-1.98, -1.72, 1.5]}
-};
+const WIN = {buggy: {win: [0.92, 1.84, 0.72, 0.72], winz: [-0.64, -0.24, 1.22]}, tanker: {win: [1.72, 2.42, 0.94, 0.86], winz: [-1.98, -1.72, 1.5]}};
 for (const t in SPEC) WIN[t] = winOf(t);
 // head lamps x,y,z of each kind, the last is an extra pair
 const HLAMP = {
@@ -1349,7 +1350,6 @@ const HLAMP = {
    [0.27, 0.98, -1.2],
    [0.2, 1.95, -0.3]
   ],
-  van: [[0.64, 1.12, -2.38]],
   tanker: [
    [0.74, 1.22, -3.2],
    [0.4, 2.62, -1.7]

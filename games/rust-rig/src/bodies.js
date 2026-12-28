@@ -319,6 +319,44 @@ export const SPEC = {
   scoop: 0.01,
   cargo: [0.46, 3.3, 0.98, 1.12, 3.2]
  },
+ // a delivery van: short nose, tall box, the sliding doors stand open so whoever sits in the back can shoot out of them
+ van: {
+  belt: [
+   [-2.62, 1.0],
+   [-2.56, 1.09],
+   [-2.36, 1.15],
+   [-1.95, 1.22],
+   [-1.6, 1.3],
+   [-1.3, 1.34],
+   [2.6, 1.34],
+   [2.68, 1.33]
+  ],
+  w: [
+   [-2.62, 0.82],
+   [-2.5, 0.9],
+   [-2.05, 0.96],
+   [-1.3, 0.99],
+   [2.5, 0.99],
+   [2.68, 0.96]
+  ],
+  sill: 0.5,
+  wz: [-1.86, 1.7],
+  R: [0.43, 0.48],
+  Ra: 0.55,
+  doors: [[-1.26, -0.14]],
+  square: 1,
+  cab: {zb: -1.52, zf: -1.02, zr: 2.56, ze: 2.64, yr: 2.26, wr: 0.87, posts: [-0.12]},
+  lamp: [[0.62, 0.84, 0.125]],
+  face: 0.6,
+  seats: [-0.46, 0.96, -0.56, 0.62],
+  eng: -2.0,
+  bump: 0.6,
+  scoop: 0.012,
+  rz: -0.3,
+  load: 1.35,
+  gap: [0.04, 1.04],
+  van: 1
+ },
  // a short school bus: rows of seats, a hatch in the roof for the gunner, the back door gone and the last rows out for cargo
  bus: {
   belt: [
@@ -425,6 +463,12 @@ export const boxOf = t => {
    [-w, f, z1 - 0.06, w, y, z1 + 0.05]
   ];
  }
+ if (S.van)
+  return [
+   [-w, sill, z0 - 0.08, w, belt(-2) + 0.03, C.zb],
+   [-w, sill, C.zb, w, C.yb, z1 + 0.08],
+   [-C.wr - 0.08, C.yb, lerp(C.zb, C.zf, 0.5), C.wr + 0.08, C.yr + 0.1, z1 + 0.05]
+  ];
  if (S.cargo) {
   const [a, b, f, q, h] = S.cargo;
   return [
@@ -520,13 +564,14 @@ export function bodies(H) {
   const VS = [0, 0.12, 0.28, 0.42, 0.54, 0.62, 0.67, 0.74, 0.86, 1],
    ys = (q, z, lo) => max(lo, lerp(sill, belt(z), q));
   // the sides, one panel between two shut lines at a time
-  const cuts = [z0, ...S.doors.flat(), z1],
+  const cuts = [z0, ...S.doors.flat(), ...(S.gap || []), z1],
+   hole = i => S.gap && cuts[i] === S.gap[0],
    G = 0.006;
   k.mirror(() => {
    for (let i = 0; i < cuts.length - 1; i++) {
     let a = cuts[i],
      b = cuts[i + 1];
-    if (b - a < 0.05) continue;
+    if (b - a < 0.05 || hole(i)) continue;
     const door = S.doors.some(d => d[0] === a && d[1] === b);
     a += i ? G : 0;
     b -= i < cuts.length - 2 ? G : 0;
@@ -591,7 +636,7 @@ export function bodies(H) {
    // a bright strip along the shoulder
    k.use(S.black ? B : ST.chrome);
    k.tube(
-    seq(S.doors[0][0] - 0.1, S.bed ? z1 - 0.04 : C.ze + 0.06, 10).map(z => [X(belt(z), z) - 0.004, belt(z) + 0.006, z]),
+    seq(S.doors[0][0] - 0.1, S.gap ? S.gap[0] - 0.02 : S.bed ? z1 - 0.04 : C.ze + 0.06, 10).map(z => [X(belt(z), z) - 0.004, belt(z) + 0.006, z]),
     0.011,
     5
    );
@@ -755,7 +800,7 @@ export function bodies(H) {
   lids(z0, C.zb + 0.02, 16);
   if (S.bed) bedOf();
   else if (S.cargo) cargoOf();
-  else if (!S.bus) lids(C.ze - 0.02, z1, 8);
+  else if (!S.bus && !S.van) lids(C.ze - 0.02, z1, 8);
   k.use(B);
   k.bx(0, belt(C.zb) + 0.025, C.zb + 0.03, C.wb * 1.86, 0.03, 0.1, 0.01);
   if (S.stripes) {
@@ -789,7 +834,7 @@ export function bodies(H) {
     for (let i = 0; i < cuts.length - 1; i++) {
      const a = cuts[i] + 0.02,
       b = cuts[i + 1] - 0.02;
-     if (b - a < 0.1) continue;
+     if (b - a < 0.1 || hole(i)) continue;
      k.sheet(
       zs(a, b),
       [0, 1],
@@ -983,6 +1028,166 @@ export function bodies(H) {
     );
    });
   };
+  // ---- the van: blank sides up to the roof, the openings with their frames, the sliding doors pushed back, two leaves behind ----
+  const vanBack = () => {
+   const Y = C.yr,
+    fl = sill + 0.06,
+    [ga, gb] = S.gap,
+    // the side above the shoulder leans in a little and bulges, like pressed sheet does
+    U = v => lerp(C.wb + 0.012, C.wr + 0.02, v) + 0.03 * sin(v * PI),
+    up = (a, b, n, m, dx = 0) => {
+     k.use(m);
+     k.sheet(seq(a, b, n), seq(0, 1, 5), (z, v) => [U(v) + dx, lerp(yb - 0.03, Y + 0.02, v), z], {t: 0.026, o: [1, 0, 0], in: ST.inner});
+    };
+   k.mirror(() => {
+    up(-0.1, ga, 2, A);
+    up(gb, C.ze - 0.02, 10, B2);
+    // pressed ribs, so a big sheet does not look like paper
+    k.use(B2);
+    for (const z of [2.12, 2.34])
+     k.sheet([z - 0.05, z, z + 0.05], seq(0.12, 0.88, 5), (q, v) => [U(v) + (q === z ? 0.018 : 0.002), lerp(yb, Y, v), q], {t: 0, o: [1, 0, 0]});
+    // the frame of the opening: bright worn edges, a step, the rail above and the one along the side
+    k.use(ST.worn);
+    for (const z of [ga, gb])
+     k.tube(
+      [
+       [X(fl, z) - 0.02, fl, z],
+       [X(1.0, z) - 0.02, 1.0, z],
+       [U(0) - 0.01, yb, z],
+       [U(0.5) - 0.01, (yb + Y) / 2, z],
+       [U(1) - 0.03, Y - 0.01, z]
+      ],
+      0.026,
+      6
+     );
+    k.bx(X(sill, 0.5) - 0.05, sill + 0.03, (ga + gb) / 2, 0.16, 0.05, gb - ga, 0.012);
+    k.use(ST.steel);
+    k.bx(U(1) - 0.0, Y - 0.02, (ga + gb) / 2 + 0.4, 0.05, 0.035, gb - ga + 0.9, 0.006);
+    k.bx(X(1.2, 1.6) + 0.03, 1.2, 1.78, 0.03, 0.04, 1.5, 0.006);
+    // the door itself, pushed back on its rails and standing off the side
+    const da = gb + 0.03,
+     db = da + gb - ga;
+    k.use(A);
+    k.sheet(
+     seq(da, db, 5),
+     seq(0, 1, 6),
+     (z, v) => [X(lerp(0.62, belt(1), v), 1.1) + 0.085, lerp(max(0.62, z > S.wz[1] - S.Ra - 0.05 ? S.R[1] + S.Ra + 0.06 : 0), yb, v), z],
+     {t: 0.03, o: [1, 0, 0], in: ST.inner}
+    );
+    up(da, db, 5, A, 0.075);
+    k.use(ST.rubber || B);
+    for (const z of [da, db])
+     k.tube(
+      [
+       [U(0) + 0.085, yb, z],
+       [U(0.5) + 0.085, (yb + Y) / 2, z],
+       [U(1) + 0.075, Y, z]
+      ],
+      0.014,
+      5
+     );
+    k.use(B);
+    k.bx(U(0.45) + 0.092, lerp(yb, Y, 0.48), (da + db) / 2, 0.02, 0.44, 0.62, 0.05);
+    k.use(ST.rusty);
+    for (let i = 0; i < 4; i++) k.bx(U(0.45) + 0.108, lerp(yb, Y, 0.48), da + 0.26 + i * 0.16, 0.014, 0.5, 0.03, 0.004);
+    handle(k, X(1.1, 1.1) + 0.1, 1.12, da + 0.09);
+    k.use(ST.iron);
+    for (const z of [da + 0.1, db - 0.1]) k.bx(U(1) + 0.03, Y - 0.02, z, 0.09, 0.07, 0.09, 0.012);
+    // inside: ribs and a rail to hold on to
+    k.use(ST.frame);
+    for (const z of [1.2, 1.7, 2.2])
+     k.tube(
+      [
+       [X(1, z) - 0.05, 0.75, z],
+       [U(0) - 0.05, yb, z],
+       [U(0.6) - 0.05, lerp(yb, Y, 0.6), z],
+       [U(1) - 0.1, Y - 0.02, z]
+      ],
+      0.02,
+      5
+     );
+    k.use(ST.chrome);
+    k.tube(
+     [
+      [0.5, Y - 0.02, -0.05],
+      [0.5, Y - 0.1, 0.05],
+      [0.5, Y - 0.1, 1.5],
+      [0.5, Y - 0.02, 1.6]
+     ],
+     0.014,
+     6,
+     {sm: 2}
+    );
+    // the back: a leaf with a barred window, hinges, tall lamps on the corner
+    const w = X(1.1, z1) - 0.09,
+     leaf = (y0, y1, m) => {
+      k.use(m);
+      k.sheet(
+       seq(0.012, 1, 4),
+       seq(0, 1, 4),
+       (u, v) => {
+        const y = lerp(y0, y1, v),
+         q = y < yb ? w : lerp(w, C.wr - 0.05, (y - yb) / (Y - yb));
+        return [u * q, y, lerp(z1, C.ze, max(0, (y - yb) / (Y - yb))) + 0.035 - 0.02 * u ** 4];
+       },
+       {t: 0.028, o: [0, 0, 1], in: ST.inner}
+      );
+     };
+    leaf(sill + 0.12, yb - 0.004, A);
+    leaf(yb + 0.004, Y + 0.02, B2);
+    k.use(B);
+    k.bx(0.42, lerp(yb, Y, 0.5), z1 + 0.035, 0.5, 0.46, 0.02, 0.05, -0.05);
+    k.use(ST.rusty);
+    for (let i = 0; i < 4; i++) k.bx(0.24 + i * 0.12, lerp(yb, Y, 0.5), z1 + 0.055, 0.028, 0.52, 0.014, 0.004, -0.05);
+    k.use(ST.iron);
+    for (const y of [0.85, 1.35, 1.95]) {
+     k.cyl(w + 0.015, y, z1 + 0.03, 0.022, 0.022, 0.11, 0, 0, 0, 8);
+     k.bx(w - 0.1, y, z1 + 0.045, 0.2, 0.045, 0.014, 0.004);
+    }
+    k.use(B);
+    k.bx(w + 0.055, 1.02, z1 + 0.035, 0.1, 0.42, 0.05, 0.02);
+    for (const [y, m] of [
+     [1.13, ST.redl],
+     [0.99, ST.amber],
+     [0.88, ST.redl]
+    ]) {
+     k.use(m, {gl: 3});
+     k.bx(w + 0.055, y, z1 + 0.064, 0.075, 0.1, 0.02, 0.008);
+    }
+   }, 1);
+   k.use(ST.chrome);
+   k.bx(0.07, 1.22, z1 + 0.065, 0.04, 0.2, 0.03, 0.01);
+   k.tube(
+    [
+     [0.03, 0.8, z1 + 0.055],
+     [0.03, 2.0, z1 + 0.02]
+    ],
+    0.01,
+    5
+   );
+   // raised ribs on the roof
+   k.use(B2);
+   for (let i = 0; i < 6; i++)
+    k.sheet(seq(-0.92, 0.92, 8), [-1, 0, 1], (u, v) => [u * C.wr, Y + 0.093 * (1 - abs(u) ** 2.6) + 0.004 + (v ? 0 : 0.016), 0.1 + i * 0.42 + v * 0.05], {
+     t: 0,
+     o: [0, 1, 0]
+    });
+   // wooden floor and boxes over the back wheels
+   k.use(ST.wood);
+   for (let i = 0; i < 8; i++) k.bx(-0.74 + i * 0.2114, fl + 0.02, (0 + z1) / 2 + 0.02, 0.2, 0.035, z1 - 0.1, 0.006);
+   k.use(D);
+   k.mirror(() => {
+    const w = S.wz[1],
+     c = S.R[1],
+     R = S.Ra + 0.03;
+    k.sheet(seq(0.1, PI - 0.1, 12), seq(0, 1, 2), (a, v) => [lerp(0.93, 0.52, v), c + sin(a) * R, w - cos(a) * R], {t: 0, o: q => [0, q[1] - c, q[2] - w]});
+    k.sheet(seq(0.1, PI - 0.1, 12), [0, 1], (a, v) => [0.52, lerp(c + sin(a) * R, fl, v), w - cos(a) * R], {t: 0, o: [-1, 0, 0]});
+   });
+   k.use(ST.wood);
+   k.bx(-0.2, fl + 0.24, 2.3, 0.7, 0.42, 0.45, 0.02);
+   k.use(ST.canvas);
+   k.bx(0.42, fl + 0.18, 2.2, 0.4, 0.3, 0.6, 0.09);
+  };
   // nose and tail
   const end = (z, s, lo) => {
    k.use(A);
@@ -998,6 +1203,7 @@ export function bodies(H) {
   };
   end(z0, -1, sill + 0.06);
   if (S.bus) busBack();
+  else if (S.van) vanBack();
   else end(z1, 1, S.cargo ? sill + 0.3 : sill + 0.06);
   const ly = S.lamp[0][1],
    gw = S.lamp[S.lamp.length - 1][0] - S.lamp[0][2] - 0.05,
@@ -1010,7 +1216,7 @@ export function bodies(H) {
   k.mirror(() => {
    for (const [x, y, r] of S.lamp) lamp(k, x, y, zf - 0.03, r, 1);
   }, 1);
-  if (!S.cargo && !S.bus)
+  if (!S.cargo && !S.bus && !S.van)
    k.mirror(() => {
     const y = belt(z1) - 0.13,
      h = S.wood || S.square ? 0.22 : 0.1,
@@ -1048,7 +1254,23 @@ export function bodies(H) {
   if (!S.cargo) bump(z1, 1, S.bump + 0.02);
   plate(k, 'p1', S.cargo ? 0.3 : 0, S.bump + 0.17, S.end + (S.cargo ? 0.13 : 0.05), 0);
   // cabin
-  cab(k, g, {...C, pr: 0.68, s: A, ...(S.bus ? {hatch: [0, 1.86, 0.42], gap: 0.5} : {}), roof: S.wood || S.stripes ? A : B2});
+  cab(k, g, {
+   ...C,
+   pr: 0.68,
+   s: A,
+   ...(S.bus
+    ? {hatch: [0, 1.86, 0.42], gap: 0.5}
+    : S.van
+      ? {
+         blank: 1,
+         trim: [
+          [C.zb, S.gap[0]],
+          [S.gap[1], C.ze]
+         ]
+        }
+      : {}),
+   roof: S.wood || S.stripes ? A : B2
+  });
   k.use(B);
   k.bx(0, sill + 0.03, (C.zb + C.ze) / 2, wid(0) * 1.7, 0.05, C.ze - C.zb + 0.2, 0.01);
   const [sx, sy, sz, bz] = S.seats;

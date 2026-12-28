@@ -8,6 +8,10 @@ Newest on top, in plain words. Pictures are in `pictures/`.
 
 ![A wheel on a body, and a crash with cans in the air](pictures/2026-12-28-weight.jpg)
 
+**The van is a real van.** Short nose, bonnet, a tall box, two doors behind. The sliding doors stand open on both sides: whoever sits in the back shoots out of them.
+
+![Before (top) and now](pictures/2026-12-28-van.jpg)
+
 **Small things.** Broken shop windows have a jagged rim of glass. The scarf comes down to eat. The line at the top of a split screen is shorter and has a plate of its own. Nobody is knocked into a pocket between truck and wall any more.
 
 **Flame pipes for your own car.** Every car can have them at a garage now. Hold the horn: fire out of both sides.
