@@ -18,6 +18,8 @@ export function dropIn(p) {
  const L = live().filter(q => q !== p),
   f = L.find(q => q.mode === 'foot') || L[0];
  kitOf(p, !!G.yard?.new);
+ // what they had when they left lies in the locker
+ p.bag = {shells: 6, bandage: 1};
  const seat = L.some(inTruck) ? seatFree() : undefined;
  resetPlayer(p, seat ?? 0);
  hello(p);

@@ -29,7 +29,13 @@ One list `bag` in `gear.js` for everybody together, without a limit. The page "B
 
 ## Order: every push stays whole
 - [x] 1. (28 Dec, `bag.js`, `test/bag.cjs`) The page remembers which button is held (it opens and closes by itself when you hold it). `bag.` in the code becomes `have / use / put` with a player, still one shared bag. Nothing changes for players
-- [ ] 2. The page on the shared bag: pictures, numbers, use
-- [ ] 3. Own bags, the box, the rest that stays, supplies, saves, Pack, moving, dropping, giving. In one push. Test `bag.cjs`: nothing made or lost in 2000 random steps with four players; two down with one bandage; paying at a roadblock; saving from inside a page; a full bag at the trader; another ride; joining late
+- [x] 2. (28 Dec, `inv.js`) The page on the shared bag: pictures, numbers, use
+- [x] 3. (28 Dec) Own bags, the box, the rest that stays, supplies, saves, Pack, moving, dropping, giving. In one push. Test `bag.cjs`: nothing made or lost in 2000 random steps with four players; two down with one bandage; paying at a roadblock; saving from inside a page; a full bag at the trader; another ride; joining late
 - [ ] 4. Rule for the guns, gun places in the box, LB, putting away and taking out
 - [ ] 5. A bigger rucksack that you find (12 places) and see, a bigger satchel for the scout, taking from a friend who is down
+
+## What came out different while building (28 Dec)
+- The box is the locker behind the bolted hatch on the left of the truck, under the raised planks: the room was there already, nothing overlaps
+- What does not fit in a bag lies on the ground tied up in a cloth. So containers need no rest of their own, and laying something down is the same thing
+- Dead: your things lie where you lie, or in the locker when the truck is within 8 m. At the next checkpoint everybody gets the usual supplies
+- Steps 2 and 3 are one push

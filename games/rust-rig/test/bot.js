@@ -110,7 +110,7 @@ window.bot = (n, stage, limit, seedT) => {
      foe = m;
     }
    }
-  if (foe && !p.carry && (p.guns[p.gi].n > 0 || R.bag.shells > 0)) {
+  if (foe && !p.carry && (p.guns[p.gi].n > 0 || R.have(p, 'shells') > 0)) {
    const e = wr(Math.atan2(-(foe.x - p.x), -(foe.z - p.z)) - p.yaw);
    q.lx = Math.max(-0.05, Math.min(0.05, e * 0.2));
    q.my = -0.5;
@@ -273,7 +273,7 @@ window.bot = (n, stage, limit, seedT) => {
     continue;
    }
    if (p.mode !== 'foot') continue;
-   if (p.hp < 50 && !p.carry && (R.bag.bandage || R.bag.medkit || R.bag.food) && !p.hl && f % 30 < 3) {
+   if (p.hp < 50 && !p.carry && (R.have(p, 'bandage') || R.have(p, 'medkit') || R.have(p, 'food')) && !p.hl && f % 30 < 3) {
     q.heal = true;
     continue;
    }

@@ -7,7 +7,7 @@ import {M, spawn, noise} from './monsters.js';
 import {spawnRaider} from './raiders.js';
 import {TR} from './truck.js';
 import {S} from './sound.js';
-import {put} from './bag.js';
+import {gain} from './bag.js';
 import {giveGun, note, WPN} from './gear.js';
 import {addItem} from './players.js';
 export const DROP = {s: 'no'};
@@ -267,14 +267,17 @@ G.dropHere = p => {
   do() {
    D.s = 'open';
    D.t = 0;
-   const n = G.P.filter(q => q.on).length;
+   const n = G.P.filter(q => q.on).length,
+    // whoever stands around it gets a share, the odd ones go to who opened it
+    round = [p, ...G.P.filter(q => q !== p && q.on && q.mode === 'foot' && hypot(q.x - D.x, q.z - D.z) < 9)],
+    give = (k, m) => round.forEach((q, i) => gain(q, k, floor(m / round.length) + (i < m % round.length ? 1 : 0)));
    S.open?.('crate');
    S.thud(D.x, D.z, 0.8);
-   put(p, 'shells', 6 + 4 * n);
-   put(p, 'bullets', 14 + 10 * n);
-   put(p, 'bandage', n);
-   put(p, 'medkit', 1);
-   if (D.a > 0) put(p, 'rifle', 10);
+   give('shells', 6 + 4 * n);
+   give('bullets', 14 + 10 * n);
+   give('bandage', n);
+   give('medkit', 1);
+   if (D.a > 0) give('rifle', 10);
    const g = pick(
     ['revolver', 'smg', 'shotgun', 'rifle', 'crossbow', 'lmg', 'flamer', 'sniper'].filter(i => WPN[i] && (D.a > 0 || !/lmg|sniper|flamer/.test(i)))
    );

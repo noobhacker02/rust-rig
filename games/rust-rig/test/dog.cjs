@@ -81,10 +81,10 @@ L.run(async b => {
   what = 'begging';
   step(30);
   say('it begs sitting', hips() < 0.35, hips());
-  rig.bag.food = 1;
+  rig.give(P[0], 'food', 1);
   what = 'eating';
   step(2, true);
-  say('it takes the tin', g.own && rig.bag.food === 0 && g.eat > 0);
+  say('it takes the tin', g.own && rig.all('food') === 0 && g.eat > 0);
   step(70);
   const nose = rig.dogBody().p[19];
   say('nose down to eat', nose.y - rig.ground(nose.x, nose.z) < 0.3, nose.y - rig.ground(nose.x, nose.z));

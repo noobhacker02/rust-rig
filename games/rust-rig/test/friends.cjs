@@ -35,16 +35,16 @@ L.run(async b => {
    ['engine', 30, 55],
    ['doorR', 20, 60]
   ]) {
-   rig.bag.scrap = 2;
+   rig.give(null, 'scrap', 2);
    T[k] = w;
    step(3);
    say(k + ': offered', /^Hold \{winch\}/.test(q.ms), q.ms);
    step(400, {winch: true});
-   say(k + ': holds again, for one scrap', Math.abs(T[k] - to) < 1.5 && rig.bag.scrap === 1, [T[k], rig.bag.scrap]);
+   say(k + ': holds again, for one scrap', Math.abs(T[k] - to) < 1.5 && rig.have(q, 'scrap') === 1, [T[k], rig.have(q, 'scrap')]);
    say(k + ': still in the seat', q.mode === 'seat' && q.seat === 1);
    step(5);
   }
-  rig.bag.scrap = 0;
+  rig.give(null, 'scrap', 0);
   T.glass = 30;
   step(200, {winch: true});
   say('no scrap, no repair', T.glass === 30 && /need scrap/.test(q.ms), q.ms);
@@ -110,7 +110,7 @@ L.run(async b => {
    }));
   rig.start(0);
   TR.parts.glass = 30;
-  rig.bag.scrap = 2;
+  rig.give(null, 'scrap', 2);
   const run = n => {
    for (let i = 0; i < n; i++) {
     rig.G.spawnT = rig.G.raidT = 9999;
@@ -145,7 +145,7 @@ L.run(async b => {
   };
   rig.start(0);
   TR.parts.glass = 30;
-  rig.bag.scrap = 2;
+  rig.give(null, 'scrap', 2);
   run(5);
   P[0].hp = 40;
   const a = run(3);

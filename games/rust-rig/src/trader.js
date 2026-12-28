@@ -1,5 +1,5 @@
 // Somebody with a cart and a lantern by the road. They stand somewhere else on every trip and swap scrap for what you need.
-import {put, cost, can, pay, words} from './bag.js';
+import {gain, cost, can, pay, words} from './bag.js';
 import {V, G, sin, cos, atan2, hypot, min, max, abs, PI, clamp, lerp, ease, wrap, rnd, pick, floor} from './core.js';
 import * as Look from './look.js';
 import {puff} from './look.js';
@@ -278,7 +278,7 @@ function offers(ai) {
     c,
     n: q,
     go(p) {
-     put(p, give, n);
+     gain(p, give, n);
      S.ui(1.4);
      note(p, 'Bought: ' + t);
     }
@@ -335,7 +335,7 @@ function offers(ai) {
    n: 9,
    say: 'You get 4 scrap for it',
    go(p) {
-    put(p, 'scrap', 4);
+    gain(p, 'scrap', 4);
     note(p, 'Got 4 scrap');
    }
   },

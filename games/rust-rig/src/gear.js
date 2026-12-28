@@ -1,5 +1,6 @@
 // Guns, the shared bag, searching, making things, garages, throwing, and what is kept between trips.
-import {GAS, have, use, put, can, pay, cost, words, unpack, packed, least as atLeast} from './bag.js';
+import {REACH, BOX, BOXN, have, use, gain, shift, roomOf, mine, can, pay, cost, words, unpack, packed, least, leastAll} from './bag.js';
+import {TABS, stepInv, turnPage} from './inv.js';
 import {CAN, litres, drain, kept as cargoKept, restore as cargoRestore} from './cargo.js';
 import {V, G, T, sin, cos, atan2, hypot, min, max, abs, PI, floor, clamp, wrap, rnd, pick} from './core.js';
 import * as World from './world.js';
@@ -125,7 +126,7 @@ export function giveGun(p, id, n, lv = 0) {
   have = p.guns.find(g => g.id === id);
  if (have && !w.melee) {
   const k = n ?? floor(w.mag / 2);
-  put(p, w.a, k);
+  gain(p, w.a, k);
   have.lv = max(have.lv, lv);
   note(p, w.n + ': took the ammo');
   return;
@@ -144,15 +145,50 @@ export function giveGun(p, id, n, lv = 0) {
   p.gi = p.guns.length - 1;
  }
  p.sw = 0.35;
- if (n === undefined && (w.a === 'bolts' || w.a === 'flares')) put(p, w.a, w.a === 'bolts' ? 6 : 4);
+ if (n === undefined && (w.a === 'bolts' || w.a === 'flares')) gain(p, w.a, w.a === 'bolts' ? 6 : 4);
  note(p, 'Took: ' + w.n + (w.d ? '. ' + w.d : ''), w.d ? 5 : 2.6);
  S.ratchet();
 }
+/** the gun in place i lies down in front of p */
+export function layGun(p, i) {
+ const [g] = p.guns.splice(i, 1);
+ dropGun(p, g);
+ if (p.gi > i || p.gi >= p.guns.length) p.gi = max(0, p.gi - 1);
+ p.rel = 0;
+ p.sw = 0.28;
+ S.thud(p.x, p.z, 0.5);
+}
+export function laySack(b) {
+ for (const k in b.has) if (!(b.has[k] > 0)) delete b.has[k];
+ b.gone = !Object.keys(b.has).length;
+ b.g.visible = !b.gone;
+}
+/** one press at the truck: what makes things goes into the locker, and out of it comes what one needs on the road */
+export function pack(p) {
+ const b = (p.bag ??= {}),
+  z = roomOf(p);
+ for (const k of ['scrap', 'cloth', 'wire', 'powder', 'chem', 'part']) shift(b, BOX, BOXN, k, 999);
+ for (const g of p.guns) {
+  const a = WPN[g.id].a;
+  if (a && a !== 'gas') shift(BOX, b, z, a, max(0, AMMO[a] - mine(p, a)));
+ }
+ for (const [k, n] of [
+  ['bandage', 2],
+  ['food', 1],
+  ['medkit', 1]
+ ])
+  shift(BOX, b, z, k, max(0, n - mine(p, k)));
+ note(p, 'Packed: ammo and bandages with you, parts in the ' + (TR.ghost ? 'back' : 'locker'));
+}
+const AMMO = {shells: 24, bullets: 60, rifle: 36, bolts: 12, flares: 6};
 function dropGun(p, g) {
  addItem('gun', p.x - sin(p.yaw) * 0.8, p.z - cos(p.yaw) * 0.8, {temp: true, gid: g.id, gn: g.n, glv: g.lv});
 }
-GAS.has = p => (p.on && p.guns?.[p.gi]?.id === 'flamer' && ((p.mode === 'seat' && p.seat > 1) || TR.near(p.x, p.z, 2)) ? floor(litres()) : 0);
-GAS.take = n => drain(n);
+REACH.gas = p => (p.on && p.guns?.[p.gi]?.id === 'flamer' && ((p.mode === 'seat' && p.seat > 1) || TR.near(p.x, p.z, 2)) ? floor(litres()) : 0);
+REACH.burn = n => drain(n);
+// in the truck, beside it, or at a workbench whose bay it stands in
+REACH.near = p => (p.seat >= 0 && p.mode !== 'car') || TR.near(p.x, p.z, 4) || !!(p.menu?.g?.bay && inBay(p.menu.g));
+const FULL = 'Your bag is full, the rest lies on the ground';
 export function note(p, t, s = 2.6) {
  p.nt = t;
  p.ntT = s;
@@ -220,6 +256,7 @@ const TB = {
 };
 export function take(p, k, extra = []) {
  const got = [...extra];
+ let left = false;
  if (k === 'raider' && rnd() < 0.4) {
   const L = 4 + floor(rnd() * 9);
   addItem('can', p.x + cos(p.yaw) * 0.6, p.z - sin(p.yaw) * 0.6, {temp: true, L});
@@ -228,10 +265,11 @@ export function take(p, k, extra = []) {
  for (const [i, a, b, c] of TB[k] || TB.locker)
   if (rnd() < c || (got.length === 0 && i === (TB[k] || TB.locker)[0][0])) {
    const m = Math.round((a + floor(rnd() * (b - a + 1))) * (G.mod?.loot || 1)),
-    n = m - put(p, i, m);
-   if (n > 0) got.push(words(i, n));
+    r = gain(p, i, m);
+   got.push(words(i, m));
+   if (r) left = true;
   }
- note(p, got.length ? 'Found ' + got.join(', ') : 'Nothing left here', 4);
+ note(p, got.length ? 'Found ' + got.join(', ') + (left ? '. ' + FULL : '') : 'Nothing left here', 4);
  S.ui(1.4);
 }
 G.loot = (x, z, k) => {
@@ -366,9 +404,9 @@ const DOES = {
  pipes: 'Hold the horn: fire out of both sides. Drinks petrol'
 };
 const made = (p, k, n) => {
- put(p, k, n);
+ const r = gain(p, k, n);
  S.craft?.();
- note(p, 'Made ' + words(k, n));
+ note(p, 'Made ' + words(k, n) + (r ? '. ' + FULL : ''));
  save();
 };
 const rowMake = (p, [k, n, c]) => ({
@@ -490,9 +528,9 @@ export const PAGES = {
  }),
  notes: p => ({
   h: 'Notes, ' + readCount() + ' of ' + NOTES.length,
-  r: NOTES.filter(n => G.read?.[n.i]).map(n => ({
+  r: (readCount() ? NOTES.filter(n => G.read?.[n.i]) : [{h: 'Nothing read yet', none: 1}]).map(n => ({
    t: n.h,
-   ok: true,
+   ok: !n.none,
    do() {
     open(p, 'note', {...n, back: 1});
    }
@@ -514,71 +552,9 @@ export const PAGES = {
   ],
   back: 'bag'
  }),
- bag: p => ({
-  h: 'Bag',
-  r: [
-   {
-    t: 'Look at the map',
-    ok: true,
-    do() {
-     open(p, 'map');
-    }
-   },
-   ...(readCount()
-    ? [
-       {
-        t: 'Read your notes',
-        s: readCount() + ' of ' + NOTES.length,
-        ok: true,
-        do() {
-         open(p, 'notes');
-        }
-       }
-      ]
-    : []),
-   {
-    t: 'Use a medkit',
-    s: have(p, 'medkit') + ' left',
-    ok: have(p, 'medkit') > 0 && p.hp < 100,
-    do() {
-     heal(p, 'medkit');
-     p.menu = null;
-    }
-   },
-   {
-    t: 'Use an antidote',
-    s: p.bite ? have(p, 'antidote') + ' left' : 'You are not bitten',
-    ok: have(p, 'antidote') > 0 && p.bite > 0,
-    do() {
-     heal(p, 'antidote');
-     p.menu = null;
-    }
-   },
-   {
-    t: 'Use a bandage',
-    s: have(p, 'bandage') + ' left',
-    ok: have(p, 'bandage') > 0 && p.hp < 100,
-    do() {
-     heal(p, 'bandage');
-     p.menu = null;
-    }
-   },
-   {
-    t: 'Eat',
-    s: have(p, 'food') + ' left',
-    ok: have(p, 'food') > 0 && p.hp < 100,
-    do() {
-     heal(p, 'food');
-     p.menu = null;
-    }
-   },
-   ...MAKE.map(m => {
-    const r = rowMake(p, m);
-    r.t = 'Make ' + r.t;
-    return r;
-   })
-  ]
- }),
+ // drawn and steered by inv.js
+ bag: () => ({h: 'Bag', r: []}),
+ craft: p => ({h: 'Make', r: MAKE.map(m => rowMake(p, m)), back: 'bag'}),
  bench: (p, g) => ({
   h: g.name || 'Workbench',
   r: [
@@ -814,6 +790,15 @@ export function open(p, k, g) {
 }
 export const page = p => PAGES[p.menu.k](p, p.menu.g);
 export function stepMenu(p, q, hit, d) {
+ if (turnPage(p, hit)) return;
+ if (p.menu.k === 'bag') {
+  if (hit('light') || hit('bag')) {
+   p.menu = null;
+   p.lock = true;
+   return S.ui();
+  }
+  return stepInv(p, q, hit, d);
+ }
  const m = p.menu,
   pg = page(p),
   n = pg.r.length;
@@ -826,7 +811,8 @@ export function stepMenu(p, q, hit, d) {
  }
  m.y = y;
  if (hit('light') || hit('bag')) {
-  if (pg.back) {
+  // the pages of the bag close together, whichever of them is open
+  if (pg.back && !TABS.some(t => t[0] === m.k)) {
    const g = m.g;
    open(p, pg.back, g);
   } else p.menu = null;
@@ -1267,7 +1253,7 @@ function useIn(p, can) {
       const g = r.gun;
       if (g && WPN[g]) {
        const w = WPN[g];
-       if (!w.melee) put(p, w.a, 4 + floor(rnd() * 6));
+       if (!w.melee) gain(p, w.a, 4 + floor(rnd() * 6));
        giveGun(p, g);
        const n = p.nt;
        take(p, 'raider', [n.replace('Took: ', '').replace(': took the ammo', ' ammo')]);
@@ -1450,7 +1436,7 @@ export const hasKit = () => !!kept;
 export function save() {
  kept = {
   cargo: cargoKept(),
-  bag: packed(),
+  ...packed(),
   up: {...TR.up},
   eng: TR.eng,
   rig: TR.rig,
@@ -1479,7 +1465,7 @@ export function kitOf(p, bare) {
  if (bare) p.guns = [newGun('wrench')];
 }
 export function loadKit() {
- unpack(kept?.bag);
+ unpack(kept);
  cargoRestore(kept?.cargo);
  if (TR.setUp) for (const k in UPS) TR.setUp(k, kept?.up?.[k] || 0);
  TR.setRig(kept?.rig || 'hauler');
@@ -1493,17 +1479,21 @@ export function loadKit() {
 /** What a trip starts with at least: more for more people, and a second gun in the later areas. Never takes anything away */
 export function supply(k, n, f = 1) {
  let got = 0;
- const least = (i, v) => {
-  if (atLeast(i, Math.round(v * f))) got++;
- };
- least('shells', [7, 8, 10, 12][k] + [6, 7, 8, 9][k] * n);
- least('bandage', k ? n : 1);
- if (k) least('bullets', [0, 14, 18, 24][k] + [0, 14, 16, 20][k] * n);
+ // everybody has their own share, the rare things lie in the locker
+ const each = (i, v) => {
+   for (const p of P) if (p.on && least(p, i, Math.ceil((v * f) / n))) got++;
+  },
+  one = (i, v) => {
+   if (leastAll(i, v)) got++;
+  };
+ each('shells', [7, 8, 10, 12][k] + [6, 7, 8, 9][k] * n);
+ each('bandage', n / f);
+ if (k) each('bullets', [0, 14, 18, 24][k] + [0, 14, 16, 20][k] * n);
  if (k > 1) {
-  least('medkit', 1);
-  least('molotov', n > 1 ? 2 : 1);
+  one('medkit', 1);
+  one('molotov', n > 1 ? 2 : 1);
  }
- if (k > 2) least('pipebomb', 1);
+ if (k > 2) one('pipebomb', 1);
  if (f < 1) return got;
  const more = [[], ['pistol', 'pistol'], ['pistol', 'revolver'], ['shotgun', 'smg']][k];
  for (const p of P)

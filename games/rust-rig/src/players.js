@@ -1,5 +1,6 @@
 // People: walking, seats, getting in and out, tools, the meter, and every way to be grabbed.
-import {have, use, put, words} from './bag.js';
+import {taken} from './inv.js';
+import {have, use, put, gain, fits, words, roomOf, mine, BOX, BOXN, REACH, hand, KINDS} from './bag.js';
 import {fling, pass} from './doors.js';
 import {feetOf} from './bodies.js';
 import * as Cargo from './cargo.js';
@@ -275,7 +276,8 @@ const more = (k, n) => () => {
  const g = propMesh(k);
  return g;
 };
-for (const k of ['cloth', 'wire', 'powder', 'part', 'medkit', 'bandage', 'antidote', 'shells', 'bullets', 'rifle', 'food']) itemMesh[k] = more(k);
+for (const k of ['sack', 'chem', 'cloth', 'wire', 'powder', 'part', 'medkit', 'bandage', 'antidote', 'shells', 'bullets', 'rifle', 'food'])
+ itemMesh[k] = more(k);
 itemMesh.gun = o => {
  const g = new V.Group(),
   m = gunCopy(o.gid, 1);
@@ -371,9 +373,20 @@ export function stepItems(d) {
 itemMesh.bolts = () => {
  const g = new V.Group(),
   k = new Kit();
- k.cyl(M.wood, 0, 0.05, 0, 0.006, 0.006, 0.36, 1.2);
- k.cyl(M.steel, 0, -0.016, 0.17, 0.011, 0.002, 0.04, 1.2);
- k.box(M.red, 0, 0.11, -0.155, 0.004, 0.03, 0.06, 1.2);
+ // three that lie beside each other, points forward
+ for (const [x, z, a] of [
+  [-0.035, 0, 0.09],
+  [0.002, 0.02, -0.03],
+  [0.04, -0.012, -0.12]
+ ]) {
+  const c = cos(a),
+   n = sin(a),
+   at = l => [x + n * l, 0.022, z + c * l];
+  k.cyl(M.wood, ...at(0), 0.0075, 0.0075, 0.36, PI / 2, 0, -a);
+  k.cyl(M.steel, ...at(0.2), 0.001, 0.013, 0.05, PI / 2, 0, -a);
+  k.box(M.red, ...at(-0.145), 0.003, 0.036, 0.075, 0, a);
+  k.box(M.red, ...at(-0.145), 0.036, 0.003, 0.075, 0, a);
+ }
  k.done(g);
  return g;
 };
@@ -389,6 +402,52 @@ itemMesh.flares = () => {
 };
 // one special gun waits at each garage
 const FINDS = ['flaregun', 'crossbow', 'flamer', 'lmg'];
+/** what lies on the ground tied up in a cloth: it.has. At most one in reach of p */
+export const sackBy = (p, r = 1.9) => items.find(i => i.k === 'sack' && !i.gone && hypot(i.x - p.x, i.z - p.z) < r && abs(i.y - (p.y ?? ground(p.x, p.z))) < 1);
+REACH.spill = (p, has) => {
+ // in the truck it goes into the locker, however full that is
+ if (p.mode !== 'foot' && p.mode !== 'down' && p.seat >= 0 && REACH.near(p)) {
+  for (const k in has) BOX[k] = (BOX[k] || 0) + has[k];
+  return;
+ }
+ let b = sackBy(p);
+ if (!b) {
+  // in front of the feet, unless there is a wall
+  const x = p.x - sin(p.yaw) * 0.75,
+   z = p.z - cos(p.yaw) * 0.75,
+   f = los(p.x, p.z, x, z);
+  b = addItem('sack', f ? x : p.x, f ? z : p.z, {temp: true, y: (p.y ?? ground(p.x, p.z)) + 0.01});
+  b.has = {};
+ }
+ for (const k in has) b.has[k] = (b.has[k] || 0) + has[k];
+};
+const listOf = has => {
+ const L = KINDS.filter(k => has[k] > 0).map(k => words(k, has[k]));
+ return L.length > 3 ? L.slice(0, 3).join(', ') + ' and more' : L.join(', ');
+};
+/** as much out of the cloth as goes in the bag */
+function takeSack(p, b) {
+ const got = {};
+ for (const k in b.has) {
+  const r = put(p, k, b.has[k]);
+  if (b.has[k] > r) got[k] = b.has[k] - r;
+  if (r) b.has[k] = r;
+  else delete b.has[k];
+ }
+ const left = Object.keys(b.has).length > 0;
+ b.gone = !left;
+ b.g.visible = left;
+ S.ui(1.4);
+ note(p, Object.keys(got).length ? 'Took ' + listOf(got) + (left ? '. The bag is full' : '') : 'Your bag is full');
+}
+const roomFor = (p, k) => fits(p.bag || {}, roomOf(p), k) > 0 || (REACH.near(p) && fits(BOX, BOXN, k) > 0);
+/** everything of somebody who is dead lies where they lie, or in the locker when that is near */
+function leaveAll(p) {
+ if (TR.near(p.x, p.z, 8) || p.seat >= 0) return hand(p);
+ const has = p.bag || {};
+ p.bag = {};
+ if (KINDS.some(k => has[k] > 0)) REACH.spill(p, has);
+}
 export const itemsInit = () => {
  ITEMS.forEach(o => addItem(o.k, o.x, o.z, {h: o.h}));
  const GS = GARAGES.filter(g => !g.yd);
@@ -2086,6 +2145,7 @@ function jobs(p) {
     t:
      {
       can: '{use}: pick up the fuel can, ' + (b.L < 0.5 ? 'empty' : Math.round(b.L) + ' of ' + Cargo.CAN + ' L'),
+      sack: '{use}: take ' + (b.has ? listOf(b.has) : ''),
       ammo: '{use}: take the shells',
       engine: '{use}: lift ' + (b.k === 'engine' ? ENG[b.e].n + '. ' + cap1(ENG[b.e].d) : ''),
       battery: '{use}: lift the battery',
@@ -2102,26 +2162,28 @@ function jobs(p) {
       p.carry = b;
       S.thud(p.x, p.z, 0.4);
      } else {
+      if (b.k === 'sack') return takeSack(p, b);
+      let w = b.k === 'ammo' ? WPN[curGun(p).id].a || 'shells' : b.k;
+      if (w === 'gas') w = 'rifle';
+      if (KINDS.includes(w) && !roomFor(p, w)) return note(p, 'Your bag is full');
       b.gone = true;
       b.g.visible = false;
       S.ui(1.4);
       if (b.k === 'gun') giveGun(p, b.gid, b.gn, b.glv);
       else if (b.k === 'ammo') {
-       let w = WPN[curGun(p).id].a || 'shells';
-       if (w === 'gas') w = 'rifle';
        const n = w === 'bullets' ? 12 : w === 'rifle' ? 6 : w === 'bolts' ? 4 : w === 'flares' ? 2 : 5;
-       put(p, w, n);
+       gain(p, w, n);
        note(p, 'Took ' + words(w, n));
       } else if (b.k === 'bolts' || b.k === 'flares') {
        const n = b.k === 'flares' ? 2 : 1;
-       put(p, b.k, n);
+       gain(p, b.k, n);
        note(p, 'Took ' + words(b.k, n));
       } else if (b.k === 'scrap') {
-       put(p, 'scrap', 2);
-       if (rnd() < 0.5) put(p, 'powder', 1);
+       gain(p, 'scrap', 2);
+       if (rnd() < 0.5) gain(p, 'powder', 1);
        note(p, 'Took 2 scrap');
       } else if (b.k !== 'fuse') {
-       put(p, b.k, 1);
+       gain(p, b.k, 1);
        note(p, 'Took ' + words(b.k, 1));
       }
       if (b.k === 'fuse') {
@@ -2910,6 +2972,7 @@ export function stepPlayer(p, d, act) {
   }
   if (p.bleed <= 0) {
    p.mode = 'dead';
+   leaveAll(p);
    G.gone(p);
    G.onDead?.(p);
   }
@@ -2975,7 +3038,8 @@ export function stepPlayer(p, d, act) {
   }
   for (const k in q) q[k] = k in {mx: 1, my: 1, gas: 1, lx: 1, ly: 1} ? 0 : false;
  }
- if (hit('bag') && !p.gr) {
+ if (hit('bag') && !p.gr && taken(p)) note(p, 'Your friend has the bag open');
+ else if (hit('bag') && !p.gr) {
   open(p, 'bag');
   fin(p);
   return;

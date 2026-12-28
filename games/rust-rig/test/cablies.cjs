@@ -75,7 +75,7 @@ L.run(async b => {
   // cured in the middle of it: the friend is there at once
   P[0].wr = 5;
   step(6);
-  rig.bag.antidote = 1;
+  rig.give(null, 'antidote', 1);
   rig.heal(P[0], 'antidote');
   step(150);
   out.cure = [P[0].bite, P[0].wrong.mesh.visible, !!(P[0].cam.layers.mask & (1 << 6))].join();

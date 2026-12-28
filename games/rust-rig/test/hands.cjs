@@ -24,7 +24,7 @@ L.run(async b => {
    };
    const mid = Math.PI / 2;
    q.pitch = -0.35;
-   rig.bag.scrap = 9;
+   rig.give(null, 'scrap', 9);
    P[1].x = q.x + 9;
    const T = TR.parts;
    if (job === 'wheel') ((T.fl = 40), near([-2.05, -2.3], -mid), (q.pitch = -0.5));

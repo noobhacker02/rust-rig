@@ -8,6 +8,10 @@ Newest on top, in plain words. Pictures are in `pictures/`.
 
 ![Before and now, twice in each row](pictures/2026-12-28-hands.jpg)
 
+**A real inventory, and everybody has a bag of their own.** Pictures of the things instead of a list. Your bag has 8 places (10 when you play alone), your guns stand below it, and beside it is the locker of the truck with 16 places for everybody. Put things over with one button, "Pack" sorts it all in one press, and what does not fit lies on the ground tied up in a cloth that anybody can take. Friends no longer use up your bandages: ask who has some.
+
+![The inventory with four players](pictures/2026-12-28-inventory.jpg)
+
 **You see what your friends carry.** Guns you do not hold used to vanish. Now long guns hang beside the rucksack, short ones sit on the thigh, the tool is strapped across the bag, and the scout carries them flat on the back. They move with you when you run or crouch, and leather straps hold them.
 
 ![Everything somebody has](pictures/2026-12-28-carried.jpg)

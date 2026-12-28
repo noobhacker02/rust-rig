@@ -1,4 +1,5 @@
-import {bag, have, words} from './bag.js';
+import {TABS, tabs, invHtml, css as invCss} from './inv.js';
+import {BOX, all, have, mine, words, hand, layout as bagLayout, used, fits, put, use, gain, unpack, roomOf} from './bag.js';
 import {stepChase, CH, resetChase} from './chase.js';
 import {V, G, T, smooth, sin, cos, hypot, min, max, abs, floor, clamp, lerp, ease, PI} from './core.js';
 import {buildWorld, root, FIRES, LAMPS, roadX, ground, BLD, HOT, log, gate, route, NAV, CHECK, los, inside} from './world.js';
@@ -61,7 +62,9 @@ import {
  hurt,
  knock,
  goDown,
- seated
+ seated,
+ addItem,
+ sackBy
 } from './players.js';
 import {M, stepM, poolInit, noise, spawn, knockM, hurtM, freeM, TY, poseM, bindM} from './monsters.js';
 import {smash, stepShards, shards, boom} from './breaks.js';
@@ -334,6 +337,7 @@ function people() {
   p.src = joined[i] || null;
   p.torch.visible = p.on;
   if (!p.on) {
+   hand(p);
    G.endVision(p);
    p.mode = 'dead';
    p.seat = -1;
@@ -897,6 +901,7 @@ const fxM = new V.Vector4();
 const esc = t => String(t).replace(/[&<>]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;'})[c]);
 /** the colour of each player: scarf, and the line beside their health */
 const OWN = ['#d8503f', '#5b9fd4', '#e0ae38', '#6db35e'];
+document.head.appendChild(Object.assign(document.createElement('style'), {textContent: invCss}));
 const kc = (p, k) => {
   const t = nm(p, k),
    pad = /^(A|B|X|Y|LB|RB|LT|RT|D-pad.*|.*stick)$/.test(t) && /^p/.test(p.src || 'p');
@@ -909,13 +914,15 @@ const kc = (p, k) => {
    .replace(/(\{\w+\}): (\w)/g, (_, k, c) => k + c.toUpperCase())
    .replace(/\{(\w+)\}:?/g, (_, k) => kc(p, k));
 function menuHtml(p) {
+ if (p.menu.k === 'bag') return invHtml(p, esc, kc);
  const g = page(p),
+  tab = TABS.some(t => t[0] === p.menu.k),
   m = p.menu,
   sm = p.rect.h * H0 < 430,
   n = g.r.length,
   show = clamp(floor((((p.rect.h * H0) / clamp(min((p.rect.w * W0) / 640, (p.rect.h * H0) / 360), 0.55, 1.5)) * 0.94 - 150) / 40), 3, 9),
   from = clamp(m.i - floor(show / 2), 0, max(0, n - show));
- return `<h3>${esc(g.h)}</h3>${g.svg ? g.svg.replace('<svg ', `<svg style="height:${Math.round(min(236, p.rect.h * H0 * 0.94 - (sm ? 118 : 150)))}px" `) + '<p>' + esc(g.txt) + '</p>' : ''}${g.note ? '<div class="pap">' + esc(g.note).replace(/\n(.*)$/, '<b>$1</b>') + '</div>' : ''}<ul>${g.r
+ return `${tab ? tabs(p, kc) : `<h3>${esc(g.h)}</h3>`}${g.svg ? g.svg.replace('<svg ', `<svg style="height:${Math.round(min(236, p.rect.h * H0 * 0.94 - (sm ? 118 : 150)))}px" `) + '<p>' + esc(g.txt) + '</p>' : ''}${g.note ? '<div class="pap">' + esc(g.note).replace(/\n(.*)$/, '<b>$1</b>') + '</div>' : ''}<ul>${g.r
   .slice(from, from + show)
   .map((r, i) => `<li class="${i + from === m.i ? 'on' : ''}${r.ok ? '' : ' no'}"><b>${esc(r.t)}</b><span>${esc(r.s || '')}</span></li>`)
   .join(
@@ -930,7 +937,7 @@ function menuHtml(p) {
        .concat(litres() > 0.5 ? [Math.round(litres()) + ' L of petrol in cans'] : [])
        .join(', ') || 'nothing to work with yet'
      }</div>`
- }<div class="keys">${kc(p, 'use')}Choose ${kc(p, 'light')}${g.back ? 'Back' : 'Close'}</div>`;
+ }<div class="keys">${kc(p, 'use')}Choose ${kc(p, 'light')}${g.back && !tab ? 'Back' : 'Close'}</div>`;
 }
 function hud() {
  const el = $('hud').children;
@@ -981,7 +988,11 @@ function hud() {
         ? '<b>' +
           cw.n +
           '</b>' +
-          (cw.melee ? '' : p.rel > 0 ? 'Reloading' : `<em class="${cg.n < 0.05 ? 'e' : ''}">${Math.ceil(cg.n - 0.01)}</em> / ${floor(have(p, cw.a))}`)
+          (cw.melee
+           ? ''
+           : p.rel > 0
+             ? 'Reloading'
+             : `<em class="${cg.n < 0.05 ? 'e' : ''}">${Math.ceil(cg.n - 0.01)}</em> / ${floor(cw.a === 'gas' ? have(p, 'gas') : mine(p, cw.a))}${cw.a !== 'gas' && have(p, cw.a) > mine(p, cw.a) ? `<small> +${have(p, cw.a) - mine(p, cw.a)}</small>` : ''}`)
         : p.carry?.k === 'can'
           ? `<b>Fuel can</b><em>${Math.round(p.carry.L)}</em> / ${CAN} L`
           : ''
@@ -1002,6 +1013,7 @@ function hud() {
   }
   c[5].hidden = !p.menu;
   c[5].classList.toggle('side', p.menu?.k === 'wear');
+  c[5].classList.toggle('inv', p.menu?.k === 'bag');
   const who = ps.find(q => q.ntT > 0);
   set(c[6], who && !p.menu ? keyed(who, who.nt) : '');
   // everybody in this picture has a bar in their own colour
@@ -1813,7 +1825,27 @@ if (location.hash.startsWith('#debug')) {
   resetChase,
   grab: startGrab,
   hurt,
-  bag,
+  BOX,
+  all,
+  have,
+  /** for tests: p (or everybody) has exactly n of it, nobody else and the locker nothing */
+  give(p, k, n) {
+   for (const q of P) (q.bag ??= {})[k] = !p || q === p ? n : 0;
+   delete BOX[k];
+  },
+  layout: bagLayout,
+  gain,
+  hand,
+  sackBy,
+  saveKit,
+  loadKit,
+  unpack,
+  supply,
+  used,
+  fits,
+  put,
+  use,
+  roomOf,
   heal,
   scare,
   desertAt: () => DESERT,
@@ -1826,6 +1858,7 @@ if (location.hash.startsWith('#debug')) {
   RA,
   World,
   addCar,
+  addItem,
   addLoose,
   spawnRaider,
   clearRaiders,

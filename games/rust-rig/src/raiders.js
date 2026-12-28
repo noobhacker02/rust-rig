@@ -2965,7 +2965,7 @@ function pay(p) {
  if (D.want.k === 'petrol') {
   if (TR.fuel + litres() < D.want.n + 3) return false;
   TR.fuel = max(0, TR.fuel - (D.want.n - drain(D.want.n)));
- } else if (!use(p, 'scrap', D.want.n)) return false;
+ } else if (![p, ...G.P.filter(inCab)].some(q => use(q, 'scrap', D.want.n))) return false;
  RA.deal = null;
  cs.st = 'paid';
  cs.t = 0;

@@ -46,7 +46,7 @@ L.run(async b => {
    put(0, X, 150, 0);
    step(20);
    Object.assign(P[0], {hp: 30, safe: 9, hl: null, bite: k === 'antidote' ? 1 : 0});
-   rig.bag[k] = 2;
+   rig.give(P[0], k, 2);
    rig.heal(P[0], k);
    let seen = 0,
     n = 0;
@@ -65,7 +65,7 @@ L.run(async b => {
   for (const s of [1, 2]) {
    Object.assign(P[0], {mode: 'seat', seat: s, car: null, carry: null, hp: 30, safe: 9, hl: null, bite: 0});
    step(10);
-   rig.bag.bandage = 2;
+   rig.give(rig.P[0], 'bandage', 2);
    rig.heal(P[0], 'bandage');
    step(40);
    if (!P[0].hl || !Object.values(P[0].H.tools).some(g => g?.visible) || !P[0].dh[1].visible) bad.push('seat ' + s + ': healing cannot be seen');
