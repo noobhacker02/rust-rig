@@ -12,6 +12,12 @@ Newest on top, in plain words. Pictures are in `pictures/`.
 
 ![Before (top) and now](pictures/2026-12-28-van.jpg)
 
+**Bigger lies.** Once you are bitten for a while: a second moon rises and opens an eye. Headlights race up in your mirror and nobody is there. A front door stands in the desert, somebody waves from the hall behind it and comes nearer whenever you look away. Only the bitten one sees it, the friend on the other half of the screen sees nothing. The antidote ends it, the radiation meter still tells the truth.
+
+![What only the bitten one sees](pictures/2026-12-28-lies.jpg)
+
+The petrol line on a split screen no longer runs into the coloured bar.
+
 **The two gates, after a second pair of eyes.** The crates are solid now and burst when you ram them. Nobody climbs through the wall any more. Whoever hunts you no longer vanishes when you drive out. Friends who go in on foot or in their own car meet somebody too. On storm nights the wind drops just long enough to read the boards. The lamps flicker again when the first one stands in the road.
 
 ![Ram the crates](pictures/2026-12-28-crates.jpg)

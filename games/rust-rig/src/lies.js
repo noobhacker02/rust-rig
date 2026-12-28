@@ -9,6 +9,7 @@ import {S} from './sound.js';
 import {rumble} from './input.js';
 import {P, ID4, live, startGrab} from './players.js';
 import {M, spawn} from './monsters.js';
+import {visions, startVision, stepVision} from './visions.js';
 const v = new V.Vector3(),
  v2 = new V.Vector3();
 // not bitten: only real things. Bitten: anything goes, and more often as it spreads
@@ -23,6 +24,8 @@ export function scare(p) {
   if (p.mode === 'seat' && p.seat < 2) a.push('knock', 'face', 'face');
   a.push('whisper', 'phantom', 'phantom');
   if (nearFriend(p)) a.push('friend');
+  // the big ones only when it has spread a little, and never as the first one
+  if (p.bite > 0.2) a.push(...visions(p));
  }
  if (out && !M.some(q => realNear(p, q)) && abs(TR.spd) < 1) a.push('dash');
  const B = foot && inside(p.x, p.z);
@@ -107,6 +110,11 @@ export function scare(p) {
    p.calm = 1.5;
    return;
   }
+ } else if (k === 'moon' || k === 'lamps' || k === 'door') {
+  if (!startVision(p, k)) {
+   p.calm = 4;
+   return;
+  }
  } else if (k === 'friend') p.wr = 5;
  else if (k === 'face') p.wf = FACE;
  else if (k === 'behind') {
@@ -132,6 +140,7 @@ const nearFriend = p => {
 const realNear = (p, q) => q.b && (q.s === 'hunt' || q.s === 'stalk') && q.t !== 'brute' && hypot(q.x - p.x, q.z - p.z) < 30;
 /** everything back to how it is: cured, or a new start. The friend who looked wrong is seen again */
 G.endLies = p => {
+ G.endVision(p);
  p.pg = p.wr = p.wf = p.beh = 0;
  p.wfs = false;
  p.phan?.show(false);
@@ -141,6 +150,7 @@ G.endLies = p => {
 };
 /** once per frame for every player: what only this player's screen shows. p.wr: a friend looks wrong, p.wf: a face in the cab, p.beh: turn round and it is there */
 export function stepLies(p, d) {
+ stepVision(p, d);
  if (p.wr > 0) {
   p.wr -= d;
   // the same friend from beginning to end

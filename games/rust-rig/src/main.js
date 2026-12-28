@@ -95,6 +95,7 @@ import {torchGlare, hz, RA, stepRaiders, poolRaiders, clearRaiders, spawnRaider,
 import * as World from './world.js';
 import {ledge, support, addLoose} from './objects.js';
 import {scare} from './lies.js';
+import {startVision, visible as visionOf} from './visions.js';
 import {dropIn, noRoom} from './join.js';
 import {stepBack} from './back.js';
 import {startYard, endYard, stepYard, goal} from './yard.js';
@@ -349,6 +350,7 @@ function people() {
   p.src = joined[i] || null;
   p.torch.visible = p.on;
   if (!p.on) {
+   G.endVision(p);
    p.mode = 'dead';
    p.seat = -1;
    p.body.show(false);
@@ -978,7 +980,6 @@ function hud() {
   const gun = (p.mode === 'foot' || (p.mode === 'seat' && p.seat > 1) || (p.mode === 'car' && p.cs > 0)) && !p.carry,
    cg = curGun(p),
    cw = WPN[cg.id];
-  c[3].classList.toggle('drv', (p.mode === 'seat' && p.seat < 2) || (p.mode === 'car' && !p.cs));
   set(
    c[3],
    p.menu
@@ -992,12 +993,17 @@ function hud() {
           (cw.melee ? '' : p.rel > 0 ? 'Reloading' : `<em class="${cg.n < 0.05 ? 'e' : ''}">${Math.ceil(cg.n - 0.01)}</em> / ${floor(bag[cw.a])}`)
         : p.carry?.k === 'can'
           ? `<b>Fuel can</b><em>${Math.round(p.carry.L)}</em> / ${CAN} L`
-          : p.mode === 'seat'
-            ? cabText()
-            : p.mode === 'car'
-              ? floor(p.car.fuel) + ' of ' + p.car.K.tank + ' L petrol' + (p.car.hp < 60 ? '\nCar damaged' : '')
-              : ''
+          : ''
   );
+  // what the driver has to know stands below the bars, however many lines those have
+  const cab =
+   gun || p.carry || p.menu
+    ? ''
+    : p.mode === 'seat'
+      ? cabText()
+      : p.mode === 'car'
+        ? floor(p.car.fuel) + ' of ' + p.car.K.tank + ' L petrol' + (p.car.hp < 60 ? '\nCar damaged' : '')
+        : '';
   const mh = p.menu ? menuHtml(p) : '';
   if (c[5].mh !== mh) {
    c[5].mh = mh;
@@ -1015,14 +1021,12 @@ function hud() {
     .map(
      q =>
       `<div class="${q.hp < 35 || q.bite ? 'low' : ''}${live().length > 1 ? ' own' : ''}" style="--pc:${OWN[q.i]}">Health ${Math.ceil(q.hp)}<i><i style="width:${Math.ceil(clamp(q.hp, 0, 100))}%"></i></i>` +
-      (q.bite ? '\nBitten' : '') +
-      (q.rads > 25 ? '\nRadiation ' + Math.ceil(q.rads) : '') +
+      [q.bite && 'Bitten', q.rads > 25 && 'Radiation ' + Math.ceil(q.rads)].filter(Boolean).join('\n') +
       '</div>'
     )
-    .join('')
+    .join('') + (cab ? '<div class="cab">' + cab + '</div>' : '')
   );
   c[7].className = 'hp';
-  c[3].style.marginTop = bars.length > 1 ? (bars.length - 1) * 42 + 'px' : '';
   {
    const A = gun ? p.aim || 0 : 0,
     sc = cg.id === 'sniper' && A > 0.8;
@@ -1819,6 +1823,9 @@ if (location.hash.startsWith('#debug')) {
   bag,
   heal,
   scare,
+  startVision,
+  programs: () => ren.info.programs.length,
+  visionOf,
   CARS,
   RA,
   World,

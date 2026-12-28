@@ -5,7 +5,7 @@ const L = require('./lib.cjs');
 L.run(async b => {
  L.build();
  const p = await L.page(b, 200, 120, +(process.argv[2] || 1));
- const r = await p.evaluate(() => {
+ const r = await p.evaluate(async () => {
   const {P, G, M, TR} = rig,
    seen = {bitten: {}, well: {}},
    none = () => [rig.none(), rig.none()];
@@ -28,7 +28,8 @@ L.run(async b => {
    why = null,
    meter = 0,
    quiet = 0,
-   calm = 0;
+   calm = 0,
+   left = 0;
   for (const seat of [false, true]) {
    place(seat);
    for (let f = 0; f < 60 * 100; f++) {
@@ -74,14 +75,49 @@ L.run(async b => {
     P.slice(0, 2).forEach((q, i) => {
      const o = seen[i ? 'well' : 'bitten'];
      for (const k of ['wr', 'wf', 'beh', 'pg']) if (q[k] > 0) o[k] = (o[k] || 0) + 1;
+     if (q.vis) o[q.vis.k] = (o[q.vis.k] || 0) + 1;
+     else if (rig.visionOf(i).length) left++;
     });
    }
   }
-  return {seen, hurt, why: why?.slice(0, 6), meter, calm: calm / 60};
+  // each of the big ones: only on the layer of the one who is bitten, gone with the antidote, and nothing has to be built for it
+  const big = {},
+   run = n => {
+    for (let i = 0; i < n; i++) {
+     for (const m of M) m.s = 'off';
+     P[0].bite = 0.5;
+     P[0].calm = P[1].calm = 9;
+     rig.pose(G.t * 1000, 1 / 60);
+     rig.tick(1 / 60, none());
+    }
+    rig.render(G.t * 1000, 1 / 60);
+   };
+  // first everything as in the menu, then what belongs to these two places anyway
+  await rig.buildShaders(2);
+  for (const seat of [true, false, true]) {
+   place(seat);
+   G.endLies(P[0]);
+   run(60);
+  }
+  for (const k of ['moon', 'lamps', 'door']) {
+   place(k !== 'door');
+   G.endLies(P[0]);
+   rig.render(G.t * 1000, 1 / 60);
+   const n = rig.programs();
+   let ok = false;
+   for (let i = 0; i < 40 && !ok; i++) ok = rig.startVision(P[0], k);
+   run(90);
+   const on = P[0].vis?.k === k;
+   G.endLies(P[0]);
+   big[k] = [ok && on, rig.programs() - n, !P[0].vis && !rig.visionOf(0).length].join();
+  }
+  return {big, left, seen, hurt, why: why?.slice(0, 6), meter, calm: calm / 60};
  });
  console.log(JSON.stringify(r));
- for (const k of ['wr', 'wf', 'beh', 'pg']) if (!r.seen.bitten[k]) L.fail('never seen by the bitten player: ' + k);
- for (const k of ['wr', 'wf', 'pg']) if (r.seen.well[k]) L.fail('a player who is well sees a lie: ' + k);
+ for (const k in r.big) if (r.big[k] !== 'true,0,true') L.fail(k + ' (starts, things built in the middle of the drive, gone when cured): ' + r.big[k]);
+ if (r.left) L.fail('something stays after a lie: ' + r.left);
+ for (const k of ['wr', 'wf', 'beh', 'pg', 'moon', 'lamps', 'door']) if (!r.seen.bitten[k]) L.fail('never seen by the bitten player: ' + k);
+ for (const k of ['wr', 'wf', 'pg', 'moon', 'lamps', 'door']) if (r.seen.well[k]) L.fail('a player who is well sees a lie: ' + k);
  if (r.hurt) L.fail('hurt by something that is not real: ' + r.hurt);
  if (r.meter > 0.2) L.fail('nothing real is near, but the meter of the bitten player goes up: ' + r.meter.toFixed(2));
  if (r.calm < 20) L.fail('only ' + r.calm.toFixed(0) + ' s without anything real near, too short to say something about the meter');

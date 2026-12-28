@@ -788,6 +788,7 @@ export function resetPlayer(p, seat) {
   wf: 0,
   beh: 0
  });
+ G.endVision?.(p);
  p.body.show(true);
  p.phan.show(false);
  p.wrong.show(false);

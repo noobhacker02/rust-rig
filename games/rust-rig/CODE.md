@@ -16,6 +16,7 @@
 | `ride.js` | A car as the main ride: `TR` rides along with it (`TR.ghost`) |
 | `drive.js` `doors.js` `sides.js` `wrecks.js` `cargo.js` `harpoon.js` `mirror.js` `coach.js` | Tyres and gears, doors, hub blades and flame pipes, dead cars that give way, what lies in the back, harpoon, mirrors, the panel workshop |
 | `deal.js` | The road number: which cars, loot, infected, weather and radio headline this trip has |
+| `visions.js` | The big lies of a bitten player: second moon, headlights in the mirror, the door outside. `lies.js` chooses when |
 | `gates.js` | The two gates on the motorway: boards, who waits where, what lies at the end |
 | `lumps.js` | Bodies on the road under the wheels: how much higher a wheel stands (`G.lump`) |
 | `under.js` | The dark patch below every vehicle, one drawing call |

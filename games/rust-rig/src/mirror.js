@@ -8,7 +8,8 @@ const W = 256,
  c = document.createElement('canvas');
 c.width = W;
 c.height = H;
-const g = c.getContext('2d');
+const g = c.getContext('2d'),
+ pen = g;
 const tex = new V.CanvasTexture(c);
 tex.colorSpace = V.SRGBColorSpace;
 tex.generateMipmaps = false;
@@ -34,7 +35,17 @@ function glass(w, h, r, u0, u1, v0, v1) {
  for (let i = 0; i < p.count; i++) t.setXY(i, u0 + (p.getX(i) / w + 0.5) * (u1 - u0), v0 + (p.getY(i) / h + 0.5) * (v1 - v0));
  return new V.Mesh(q, mat);
 }
+// what a bitten player sees in them: the same picture and a pair of headlights that is not there
+const LIE = [null, null, null, null];
+/** o: {d: metres behind, x: metres to the side, a: how clear, out: gone} or null */
+export const mirrorLie = (i, o) => {
+ const l = LIE[i];
+ if (!l) return;
+ l.o = o;
+ for (const m of l.m) m.visible = !!o;
+};
 export function hangMirrors(truck) {
+ const all = [];
  for (const e of [-1, 1]) {
   const o = new V.Group(),
    m = glass(0.164, 0.34, 0.03, e < 0 ? 0.26 : 0.5, e < 0 ? 0.5 : 0.74, 0.06, 1);
@@ -42,6 +53,7 @@ export function hangMirrors(truck) {
   o.rotation.y = -0.24 * e;
   m.position.z = 0.0205;
   o.add(m);
+  all.push(m);
   truck.add(o);
  }
  const o = new V.Group(),
@@ -50,12 +62,38 @@ export function hangMirrors(truck) {
  o.rotation.set(0.15, -0.12, 0);
  m.position.z = 0.0155;
  o.add(m);
+ all.push(m);
  truck.add(o);
+ for (let i = 0; i < 4; i++) {
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const tex = new V.CanvasTexture(c);
+  tex.colorSpace = V.SRGBColorSpace;
+  tex.generateMipmaps = false;
+  tex.minFilter = V.LinearFilter;
+  const mt = mat.clone();
+  mt.map = tex;
+  LIE[i] = {
+   o: null,
+   c,
+   g: c.getContext('2d'),
+   tex,
+   m: all.map(q => {
+    const m = new V.Mesh(q.geometry, mt);
+    m.position.z = 0.0006;
+    m.layers.set(1 + i);
+    m.visible = false;
+    q.add(m);
+    return m;
+   })
+  };
+ }
 }
 const L = new V.Vector3(),
  A = [];
 let next = 0;
-const blob = (x, y, r, a, col) => {
+const blob = (x, y, r, a, col, g = pen) => {
  const q = g.createRadialGradient(x, y, 0, x, y, r);
  q.addColorStop(0, `rgba(${col},${a})`);
  q.addColorStop(0.25, `rgba(${col},${a * 0.55})`);
@@ -156,4 +194,21 @@ export function drawMirrors(n, TR, cars, mon, raiders, P) {
  g.fillStyle = 'rgba(60,44,26,.2)';
  for (let i = 0; i < 9; i++) g.fillRect((i * 53) % W, (i * 37) % H, 14 + i * 3, 2);
  tex.needsUpdate = true;
+ for (const l of LIE) {
+  if (!l?.o) continue;
+  const o = l.o,
+   u = F / o.d,
+   x = W / 2 + (o.x / o.d) * F,
+   y = y0 + (1.25 / o.d) * F;
+  l.g.globalCompositeOperation = 'source-over';
+  l.g.drawImage(c, 0, 0);
+  if (!o.out) {
+   l.g.globalCompositeOperation = 'lighter';
+   for (const e of [-1, 1]) {
+    blob(x + e * u * 0.68, y, max(6, u * 2.1), 0.6 * o.a, '255,222,160', l.g);
+    blob(x + e * u * 0.68, y, max(2, u * 0.42), o.a, '255,250,232', l.g);
+   }
+  }
+  l.tex.needsUpdate = true;
+ }
 }

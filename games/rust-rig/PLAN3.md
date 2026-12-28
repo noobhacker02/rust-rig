@@ -125,7 +125,7 @@ Codex: C5 things that happen on the road, C6 the boredom meter, C7 gang boss wit
 ## Round 3: longer and stranger
 Claude
 - [ ] 3a. One wide motorway stretch before the yard's gate, built while loading, if the road is still too short after 2b. No moving of the whole world inside a tunnel: too much would have to move with it
-- [ ] 3b. More and bigger lies: a second moon, lamps behind you in the mirror, a door that is not there
+- [ ] 3b. More and bigger lies: a second moon, lamps behind you in the mirror, a door that is not there. Built 28 Dec in `src/visions.js` and `mirror.js`, `test/lies.cjs` proves that only the bitten one sees them; the review by a second pair of eyes is still to come
 
 Codex: C8 the deck of lies
 
