@@ -251,3 +251,8 @@ Goes first. What it means for the work: characters you can read at a glance (who
 - **Several guns** on you at once, and swapping them properly: the one you do not hold hangs on your back or sits at your hip
 - **More guns**
 - **AI that behaves more like real people and real animals**: raiders and infected
+
+"And keep it open world so we have more choice and explore more, and then reach point, what do you say about it" (28 Dec; the end of the sentence was typed fast, read as: explore freely and then reach the next point). PLAN3 4g:
+- **Open world**: not one road with walls beside it. More ways to go, places to find, your own choice in what order
+- There is still a point to reach
+- The owner asks what we think of it. Our answer: yes, with the long road as the backbone. Every region becomes wide land with side roads, tracks and places off the road; you choose what you visit, and the next checkpoint is the goal. How big, and whether you can drive back, is for the owner to say

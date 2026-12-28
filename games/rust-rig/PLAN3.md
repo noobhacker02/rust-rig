@@ -152,6 +152,10 @@ Codex: C8 the deck of lies
   4. Several guns: one in the hands, one on the back, one at the hip. Swapping shows the hand putting one away and taking the other
   5. More guns: each has its own job, no copies of what we have. Fitted to the hands with `tools/grips.cjs`, checked with `test/grip.cjs`
   6. AI: raiders look for cover, talk to each other, flank, run out of ammunition, help or leave each other, give up. Infected hear, smell and search. Write the list first, then one behaviour at a time, each with a test
+- [ ] 4g. (the owner, 28 Dec) **Open world**, after 4f unless the owner wants it earlier. Plan first, with the critic, because it touches nearly everything (ground, collision, spawning, raiders on the road, split screen speed, tests that count in metres of road):
+  - Look at what is there: how far from the road can you go today, on foot and with the truck, in each region, and what stops you
+  - One region first (the desert): side roads and tracks, a second way to the checkpoint, five places off the road worth finding, a map that fills in where you have been
+  - Measure the speed with four players before and after. Then the forest, the snow, the city
 - [ ] 4b. Make ours again with what we learned: truck, cars, guns, props, houses, people, one at a time, before and after pictures (X10)
   - People: head, hair, ears, neck, face, hands, sleeves, clothes for each gang (no white cross on red). Cars: (28 Dec) the van has a measured body now, buggy and tanker were looked at and stay as they are
 - [ ] 4c. Real recorded sounds where the licence allows it
