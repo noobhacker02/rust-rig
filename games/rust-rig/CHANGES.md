@@ -14,6 +14,8 @@ Newest on top, in plain words. Pictures are in `pictures/`.
 
 **The two gates, after a second pair of eyes.** The crates are solid now and burst when you ram them. Nobody climbs through the wall any more. Whoever hunts you no longer vanishes when you drive out. Friends who go in on foot or in their own car meet somebody too. On storm nights the wind drops just long enough to read the boards. The lamps flicker again when the first one stands in the road.
 
+![Ram the crates](pictures/2026-12-28-crates.jpg)
+
 **Small things.** Broken shop windows have a jagged rim of glass. The scarf comes down to eat. The line at the top of a split screen is shorter and has a plate of its own. Nobody is knocked into a pocket between truck and wall any more.
 
 **Flame pipes for your own car.** Every car can have them at a garage now. Hold the horn: fire out of both sides.
