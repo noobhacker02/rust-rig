@@ -194,6 +194,10 @@ What was decided from it is in `DECISIONS.md`. The owner's words are below the t
 
 ## 28 Dec: more depth, and three lists to work by
 
+> "Also look at how we hold guns bro, our hand passes through them like wtf, is this physics or door physics, so bad, fix all of that in the next run as well" (28 Dec)
+
+**First job of the next run.** Hands close around the gun and never go through it, for every gun, in your own view and seen from outside. And nothing moves like a door on a hinge: arms, guns, and the doors themselves. Where it stands: `PLAN3.md` 4e, 0a.
+
 > "yes put both in and keep going after the reset bro" (28 Dec, about Codex's bite fix and its new sounds)
 
 Both are in `main` since 28 Dec. This yes was for these two; later work of Codex is asked again.
