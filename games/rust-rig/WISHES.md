@@ -62,6 +62,7 @@ What was decided from it is in `DECISIONS.md`. The owner's words are below the t
 - Write down every wish here, every time.
 - Commit and push to GitHub after every step (`noobhacker02/rust-rig`, branch `main`). Nothing may exist only on the machine.
 - Stop at **85%** of the usage limit ("We stop at 85 universal usage", owner, 28 Dec, about 11:15 UTC; before that 90%, before that 80%). The same number for the 5-hour and the weekly limit, whichever comes first: stop agents, close what was started, push everything.
+- **Paused by the owner on 28 Dec ("Stop the game dev", "stop the automation"): no building and no automatic start until the owner says so.** Before that:
 - When the usage resets, start again by itself and keep building until 85%, over and over. Check the usage automatically if there is any way (a hook or similar).
 - Always keep the list of what is left to do written down in `PLAN3.md`, and keep going down that list until 85%.
 - Make a plan first. Sonnet agents for ordinary parts, Opus agents for the main things.

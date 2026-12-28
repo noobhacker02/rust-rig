@@ -112,6 +112,8 @@ const CALL = {
   down: [2.5, ['"He\'s down!"', '"They got one of us!"']],
   round: [8, ['"Going round!"', '"Keep them busy, I\'m going round!"']],
   bomb: [3, ['"Bomb! Get away!"', '"Down! Bomb!"']],
+  out: [3, ['"I\'m out! I\'ve got nothing left!"', '"No more bullets!"']],
+  last: [20, ['"I\'m getting out of here!"', '"They\'re all dead! Run!"']],
   lost: [9, ['"Where did they go?"', '"I lost them! Spread out!"']]
  },
  BUSY = new Set(['off', 'dead', 'rag', 'grab', 'drag', 'board', 'bed', 'sneak', 'siphon', 'surrender', 'flee', 'drive', 'ride']),
@@ -462,6 +464,27 @@ export function hurtRaider(r, n, ix = 0, iz = 0, heavy = false, up = 1.4, at = -
   } else r.role = 'hold';
  }
 }
+/** no more fighting for this one: hands up when somebody is near and there is not much courage, else away */
+function quit(r) {
+ r.morale = true;
+ r.cov = r.dodge = null;
+ if (r.nerve < 0.35 && nearest(r, 14)) return give(r);
+ r.s = 'flee';
+ r.gt = 20;
+}
+/** somebody fell: those who see it lose courage, the more the fewer they are, and most of all when it was the boss */
+function shaken(d) {
+ for (const o of RA) {
+  if (!hears(d, o) || o.rank === 'boss' || o.morale || !los(o.x, o.z, d.x, d.z)) continue;
+  o.fear = (o.fear || 0) + (d.rank === 'boss' ? 0.4 : 0.13);
+  let n = 0;
+  for (const q of RA) if (hears(o, q)) n++;
+  if (o.nerve + 0.04 * n - (n ? 0 : 0.2) < o.fear) {
+   call(o, 'last', o.x, o.z);
+   quit(o);
+  }
+ }
+}
 function die(r, ix, iz, up, at) {
  leaveCar(r);
  const vx = r.on ? TR.v.x : r.vx,
@@ -482,6 +505,7 @@ function die(r, ix, iz, up, at) {
   z: iz * (0.6 + big * 0.5)
  });
  fallGun(r);
+ shaken(r);
  // who sees it says it, and soon somebody else has the job
  const w = RA.find(o => hears(r, o) && !o.tell && los(o.x, o.z, r.x, r.z));
  if (w) w.tell = {k: 'down', t: 0.4 + rnd() * 0.4, x: r.x, z: r.z};
@@ -1211,11 +1235,19 @@ function trigger(r, d, ok, warn = RT.warn) {
   if (r.rel >= 1) {
    r.rel = -1;
    r.mag = w.mag;
+   // in a car there are boxes of it
+   if (!r.car && !r.on) r.mags--;
   }
   r.warm = min(r.warm, 0.6);
   return;
  }
  if (r.mag <= 0) {
+  r.mags ??= 3 + floor(r.nerve * 3) + (r.role === 'sup' ? 1 : 0);
+  if (r.mags <= 0 && !r.car && !r.on) {
+   call(r, 'out', r.x, r.z);
+   quit(r);
+   return;
+  }
   r.rel = 0;
   (S.reload || S.ratchet).call(S, r.gun);
   // the one who keeps you down says so, the others only when there is nobody like that

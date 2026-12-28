@@ -839,6 +839,17 @@ const WORDS = {
   [0, 0.2, 0.9, 450, 850],
   [0.26, 0.5, 1.5, 420, 900]
  ],
+ // two that sink
+ out: [
+  [0, 0.18, 0.9, 600, 1000],
+  [0.24, 0.45, 0.65, 560, 900]
+ ],
+ // breaks upwards
+ last: [
+  [0, 0.16, 1.1, 700, 1400],
+  [0.2, 0.16, 1.2, 760, 1500],
+  [0.4, 0.5, 1.35, 820, 1600]
+ ],
  // two short ones, high
  bomb: [
   [0, 0.14, 1.2, 780, 1300],
@@ -1040,7 +1051,15 @@ const cues = {
  rear: 'Breath and cloth behind you'
 };
 for (const [id, name] of Object.entries(cues)) sample(id, name, () => S[id]());
-for (const [k, n] of Object.entries({reload: 'reloading', down: 'one is down', round: 'going round', bomb: 'bomb', lost: 'lost you'}))
+for (const [k, n] of Object.entries({
+ reload: 'reloading',
+ down: 'one is down',
+ round: 'going round',
+ bomb: 'bomb',
+ out: 'out of bullets',
+ last: 'running away',
+ lost: 'lost you'
+}))
  sample('shout-' + k, 'Raider shout, ' + n, () => S.shout(undefined, undefined, k));
 sample('stray-alert', 'Stray alarm', () => S.stray(undefined, undefined, 1));
 sample('stray-snap', 'Stray bite', () => S.stray(undefined, undefined, 2));

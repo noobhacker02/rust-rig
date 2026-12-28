@@ -130,7 +130,10 @@ L.run(async b => {
        lost: () => !r.tgt && !RA.some(o => o.b && o.tgt && Math.hypot(o.x - r.x, o.z - r.z) < 24),
        reload: () => r.rel >= 0,
        down: () => RA.some(o => o.s === 'dead' && Math.hypot(o.x - q.x, o.z - q.z) < 2.5),
-       round: () => r.role === 'flank'
+       round: () => r.role === 'flank',
+       bomb: () => G.thrown.length > 0,
+       out: () => r.mag <= 0 && r.mags <= 0,
+       last: () => r.fear > 0
       }[q.kind]();
      if (!real) bad.push('"' + q.kind + '" is not true');
      if (q.kind === 'see')
@@ -152,7 +155,9 @@ L.run(async b => {
      }
     }
     if (killed > 0 && G.t - killed > 3) {
-     jobs.push(cs.squad.some(r => r.role === 'sup' && r.b && r.s !== 'dead'));
+     // unless those who could have run away
+     const can = cs.squad.filter(r => r.b && !['dead', 'flee', 'surrender'].includes(r.s) && (r.gun === 'smg' || r.gun === 'rifle'));
+     if (can.length) jobs.push(can.some(r => r.role === 'sup'));
      killed = -1;
     }
    }
@@ -281,6 +286,29 @@ L.run(async b => {
    return r.hp > 99;
   });
   if (out.line < 8) bad.push('into the fire: only ' + out.line + ' of 10 did not get burnt');
+  // ---- ammunition ends, and so does courage
+  out.dry = ten(i => {
+   const r = one(open.x, open.z, i);
+   let n = 0;
+   r.mags = 1;
+   for (let k = 0; k < 60 * 60 && r.s !== 'flee' && r.s !== 'surrender'; k++) {
+    const m = r.mag;
+    step(1, foot(open.x, open.z + 12));
+    if (r.mag < m) n++;
+   }
+   if (n > r.w.mag * 2) bad.push('two magazines, ' + n + ' shots');
+   return (r.s === 'flee' || r.s === 'surrender') && n > r.w.mag;
+  });
+  const fall = (all, dead) => i => {
+   const R = [];
+   for (let k = 0; k < all; k++) R.push(one(open.x + (k % 4) * 1.6 - 2, open.z - (k >> 2) * 2, k ? 9 : i));
+   step(40, foot(open.x, open.z + 24));
+   for (let k = 1; k <= dead; k++) (rig.hurtRaider(R[k], 999, 0, 0), step(20, foot(open.x, open.z + 24)));
+   return R[0].s === 'flee' || R[0].s === 'surrender';
+  };
+  out.courage = [ten(fall(4, 3)), ten(fall(8, 2))];
+  if (out.dry < 8) bad.push('nothing left to shoot, and only ' + out.dry + ' of 10 stop');
+  if (out.courage[0] < 5 || out.courage[0] > 9 || out.courage[1] > 2) bad.push('courage, the last of four, one of eight: ' + out.courage);
   // ---- a fire that lies about does not end a deal
   cs = blocks()[0];
   rig.resetTruck(cs.camp.s - 17, {keep: true});
