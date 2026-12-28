@@ -3,6 +3,7 @@ import {V, G, sin, cos, hypot, min, max, abs, PI, floor, clamp, lerp, smooth, fb
 import {mergeGeometries, mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {M, terrainMat, leafMat, grassMat} from './look.js';
+import {desert} from './desert.js';
 import {buildPlaces, finale, X, XC, small, car as wreckCar, At} from './places.js';
 export {hold, YARD, TOPS, WRK, BIG, UNDER, GARAGES, CAMPS, INTER, cull, setFog, stationSign, tube as stationTube} from './places.js';
 const R = rng(11);
@@ -720,6 +721,22 @@ export function buildWorld() {
  snow();
  wrecks();
  finale();
+ desert({
+  mk,
+  inst,
+  tube,
+  lump,
+  paintG,
+  clear,
+  circ,
+  wild,
+  mow,
+  projUV,
+  root,
+  soft: soft_,
+  flat: flat_,
+  stone: solid({map: X.conc.map, normalMap: X.conc.normalMap, flatShading: true})
+ });
  // the rain and snow shader shelters the first three: station, cabin, guard house
  const st = BLD.findIndex(b => b.id === 'stn');
  BLD.unshift(...BLD.splice(st, 1));
@@ -1679,69 +1696,70 @@ function plants() {
  strew(CA, BU, FE, clear);
 }
 // ---- small things on the ground, only drawn round people on foot ----
-function strew(CA, BU, FE, clear) {
- const mk = () => {
-  const P = [],
-   N = [],
-   C = [],
-   I = [],
-   q = new V.Color();
-  return {
-   v(x, y, z, n, c, k = 1) {
-    q.set(c).multiplyScalar(k);
-    P.push(x, y, z);
-    N.push(...n);
-    C.push(q.r, q.g, q.b);
-    return P.length / 3 - 1;
-   },
-   t(...a) {
-    I.push(...a);
-   },
-   // a thin leaf: root, two shoulders, tip
-   leaf(x, y, z, dx, dy, dz, w, n, c0, c1) {
-    const l = hypot(dx, dz) || 0.001,
-     sx = (-dz / l) * w,
-     sz = (dx / l) * w,
-     a = this.v(x, y, z, n, c0),
-     b = this.v(x + dx * 0.45 + sx, y + dy * 0.5, z + dz * 0.45 + sz, n, c1),
-     c = this.v(x + dx * 0.45 - sx, y + dy * 0.5, z + dz * 0.45 - sz, n, c1),
-     d = this.v(x + dx, y + dy, z + dz, n, c1, 1.15);
-    this.t(a, b, c, b, d, c);
-   },
-   // a tapering spike or twig with three sides
-   spike(x, y, z, dx, dy, dz, r, c0, c1, e = 0.08) {
-    const A = new V.Vector3(dx, dy, dz).normalize(),
-     B = new V.Vector3(abs(A.y) > 0.8 ? 1 : 0, abs(A.y) > 0.8 ? 0 : 1, 0).cross(A).normalize(),
-     D = B.clone().cross(A),
-     id = [];
-    for (const [q, k, c] of [
-     [0, 1, c0],
-     [1, e, c1]
-    ])
-     for (let j = 0; j < 3; j++) {
-      const a = j * 2.094,
-       ux = B.x * cos(a) + D.x * sin(a),
-       uy = B.y * cos(a) + D.y * sin(a),
-       uz = B.z * cos(a) + D.z * sin(a);
-      id.push(this.v(x + dx * q + ux * r * k, y + dy * q + uy * r * k, z + dz * q + uz * r * k, [ux, uy, uz], c));
-     }
+/** a small mesh made by hand: points, triangles, leaves, spikes */
+const mk = () => {
+ const P = [],
+  N = [],
+  C = [],
+  I = [],
+  q = new V.Color();
+ return {
+  v(x, y, z, n, c, k = 1) {
+   q.set(c).multiplyScalar(k);
+   P.push(x, y, z);
+   N.push(...n);
+   C.push(q.r, q.g, q.b);
+   return P.length / 3 - 1;
+  },
+  t(...a) {
+   I.push(...a);
+  },
+  // a thin leaf: root, two shoulders, tip
+  leaf(x, y, z, dx, dy, dz, w, n, c0, c1) {
+   const l = hypot(dx, dz) || 0.001,
+    sx = (-dz / l) * w,
+    sz = (dx / l) * w,
+    a = this.v(x, y, z, n, c0),
+    b = this.v(x + dx * 0.45 + sx, y + dy * 0.5, z + dz * 0.45 + sz, n, c1),
+    c = this.v(x + dx * 0.45 - sx, y + dy * 0.5, z + dz * 0.45 - sz, n, c1),
+    d = this.v(x + dx, y + dy, z + dz, n, c1, 1.15);
+   this.t(a, b, c, b, d, c);
+  },
+  // a tapering spike or twig with three sides
+  spike(x, y, z, dx, dy, dz, r, c0, c1, e = 0.08) {
+   const A = new V.Vector3(dx, dy, dz).normalize(),
+    B = new V.Vector3(abs(A.y) > 0.8 ? 1 : 0, abs(A.y) > 0.8 ? 0 : 1, 0).cross(A).normalize(),
+    D = B.clone().cross(A),
+    id = [];
+   for (const [q, k, c] of [
+    [0, 1, c0],
+    [1, e, c1]
+   ])
     for (let j = 0; j < 3; j++) {
-     const k = (j + 1) % 3;
-     this.t(id[j], id[k], id[j + 3], id[k], id[k + 3], id[j + 3]);
+     const a = j * 2.094,
+      ux = B.x * cos(a) + D.x * sin(a),
+      uy = B.y * cos(a) + D.y * sin(a),
+      uz = B.z * cos(a) + D.z * sin(a);
+     id.push(this.v(x + dx * q + ux * r * k, y + dy * q + uy * r * k, z + dz * q + uz * r * k, [ux, uy, uz], c));
     }
-   },
-   done() {
-    const g = new V.BufferGeometry();
-    g.setAttribute('position', new V.Float32BufferAttribute(P, 3));
-    g.setAttribute('normal', new V.Float32BufferAttribute(N, 3));
-    g.setAttribute('color', new V.Float32BufferAttribute(C, 3));
-    g.setAttribute('uv', new V.Float32BufferAttribute(new Float32Array((P.length / 3) * 2), 2));
-    g.setIndex(I);
-    g.normalizeNormals();
-    return g;
+   for (let j = 0; j < 3; j++) {
+    const k = (j + 1) % 3;
+    this.t(id[j], id[k], id[j + 3], id[k], id[k + 3], id[j + 3]);
    }
-  };
+  },
+  done() {
+   const g = new V.BufferGeometry();
+   g.setAttribute('position', new V.Float32BufferAttribute(P, 3));
+   g.setAttribute('normal', new V.Float32BufferAttribute(N, 3));
+   g.setAttribute('color', new V.Float32BufferAttribute(C, 3));
+   g.setAttribute('uv', new V.Float32BufferAttribute(new Float32Array((P.length / 3) * 2), 2));
+   g.setIndex(I);
+   g.normalizeNormals();
+   return g;
+  }
  };
+};
+function strew(CA, BU, FE, clear) {
  const u = (a, b) => a + (b - a) * bR(),
   pick = a => a[(bR() * a.length) | 0],
   NEAR = 19;

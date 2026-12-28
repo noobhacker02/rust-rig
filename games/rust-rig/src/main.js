@@ -93,6 +93,7 @@ import {
 import {CARS, stepCars, drawCars, resetCars, addCar, warmCars, fitGun} from './cars.js';
 import {torchGlare, hz, RA, stepRaiders, poolRaiders, clearRaiders, spawnRaider, raidCars, stageRaiders, hurtRaider, boardTruck} from './raiders.js';
 import * as World from './world.js';
+import {stepWeeds, stepCactus, resetDesert, DESERT} from './desert.js';
 import {ledge, support, addLoose} from './objects.js';
 import {scare} from './lies.js';
 import {startVision, visions, visible as visionOf} from './visions.js';
@@ -391,6 +392,7 @@ function start(k, again, watch) {
  dealLamps();
  resetTraders(k);
  resetDog(k);
+ resetDesert();
  resetDrop(k);
  resetHaul(k);
  resetGates(k);
@@ -751,6 +753,12 @@ export function tick(raw, inputs) {
   }
   G.by = null;
   stepLumps();
+  stepWeeds(d, TR);
+  stepCactus(TR, P, (x, y, z) => {
+   S.noise(0.22, 700, 0.5, 0, 'lowpass', 180);
+   S.thud(x, z, 0.6);
+   burst(16, x, y, z, 3, {s: 0.07, g: 0, l: 0.9, a: 0.95, r: 0.12, gn: 0.17, b: 0.07, gr: 9, up: 1.2, st: 0.02});
+  });
   stepTruck(d);
   stepCargo(d);
   stepHarpoon(d);
@@ -1823,6 +1831,7 @@ if (location.hash.startsWith('#debug')) {
   bag,
   heal,
   scare,
+  desertAt: () => DESERT,
   startVision,
   visions,
   programs: () => ren.info.programs.length,

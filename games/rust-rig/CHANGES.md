@@ -12,6 +12,10 @@ Newest on top, in plain words. Pictures are in `pictures/`.
 
 ![Before (top) and now](pictures/2026-12-28-van.jpg)
 
+**The desert is alive.** It was mostly bare sand. Now there are Joshua trees, prickly pears with red fruit, barrel cactus in flower, slabs of sandstone and the bones of a cow or two, in groups with open sand between them. Tumbleweed rolls over the road in the wind and flies when you hit it. The truck drives cactus flat, on foot you have to walk round it.
+
+![The desert](pictures/2026-12-28-desert.jpg)
+
 **"Try again" gives you back what you had.** The end screen promised that you start again with what lay in the back of the truck. It was saved, but thrown away in the same moment. Cans and engines are back now, and a new test guards it. It also means every trip starts with the two cans that were always meant to be there.
 
 **Better lies.** A helper tried to break the bigger lies and found real faults. The door no longer stands down on the river bed, inside a truck or inside a car. The second moon only rises where the sky is free, so you see all of it. Never the same big lie twice in a row, and more time between them. The people in the back of the truck and in cars can see the moon too.

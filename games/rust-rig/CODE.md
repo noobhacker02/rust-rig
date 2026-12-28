@@ -32,6 +32,7 @@
 | `lies.js` | Scares, and what only bitten people see |
 | `sound.js` | `S`: all sounds, made by calculation |
 | **World and picture** | |
+| `desert.js` | What stands in the desert besides grass: cactus, Joshua trees, slabs, bones, rolling tumbleweed |
 | `world.js` `places.js` | Road, ground, forest, collision (`collide`, `los`, `inside`), finding ways (`route`). Houses, camps, city |
 | `objects.js` `breaks.js` | Loose things as rigid bodies, climbing. Breaking, explosions |
 | `look.js` `stage.js` `mats.js` `fx.js` `tracks.js` `prints.js` | Light, weather, last steps of the picture. Renderer and quality levels. Surfaces. Smoke, fire, sparks. Tyre and foot marks |

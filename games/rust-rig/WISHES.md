@@ -191,3 +191,40 @@ What was decided from it is in `DECISIONS.md`. The owner's words are below the t
 - "Stop pushing to a" -> nothing goes to `NoahSayed/a` any more, only to `noobhacker02/rust-rig`.
 - "Keep going after the reset until 80, keep it active once it refreshed, and this chat is the main thing" -> the work goes on in the same chat after every reset, one minute after it, until 80%. Every stop ends with the same kind of update there: link, what is new with a picture, tests, what is next.
 - "Make animation for everything, pick up and fixing and grabbing and zombie running and everything more fluid, all of it in depth" -> own big step, comes next (1k): one thing flows into the other, no jumps. Hands really reach for what they pick up, repairs show the work, grabs have a start and an end, the infected run with weight, and the same for everything else that moves.
+
+## 28 Dec: more depth, and three lists to work by
+"Bro proper the like character, give em more like depth bro" ... "All of it write it down bro and do it"
+- **Characters with more depth.** Everybody: the four players, raiders, the infected. Read as: they look too flat, give them layers, folds, thickness, light and shadow on them. (If the owner also means who they are, their stories: ask when they look at it.)
+
+**How to build a gun so that it does not look like a toy** (the list the owner sent, every gun has to pass every line):
+
+| | |
+|---|---|
+| Proportions | The shape has to be right first |
+| Separate parts | Every piece on its own |
+| Rounded edges | So that they catch the light |
+| Screws and seams | Show how it is built |
+| Real materials | Steel, rubber, cloth, brass |
+| Shine | Metal shines, rubber does not |
+| Worn edges | Somebody carried this thing |
+| Engraving | Give it a name |
+| Moving parts | It opens |
+
+**Ten things that make a driving game look good** (second list) and where we stand:
+
+| | |
+|---|---|
+| Mesh detail, round wheel arches | There. Goes on with every car |
+| Texture on the asphalt | There |
+| Instancing for the forest | There |
+| Clouds with real depth that catch the moonlight | **To do.** Ours are flat |
+| Real paint gloss | There |
+| Glowing tail lights | There |
+| Light that gets weaker with distance | There |
+| Tyres that turn rubber into smoke | **To do** |
+| Two skid marks behind the car | **To do** |
+| Steering wheel linked to the front wheels | There, check it by eye |
+| Motion blur on the road | **To do**, with a switch in the settings, never so strong that you cannot see what comes |
+
+**Ten free projects for the Godot engine** (third list, five are named in it): Jolt Physics, Terrain3D, Effekseer, Voxel Tools, Recast Navigation. The other five are only described: textures, character animation, faster 3D models, procedural terrain, building an engine of your own.
+- They are made for Godot, our game runs in the browser without it. So first: look at each one, write down what it can do that we cannot, what its licence allows and what we take over as an idea. Changing the engine is the owner's decision, not ours.
