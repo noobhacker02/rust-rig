@@ -13,6 +13,10 @@ L.run(async b => {
     await p.evaluate(t => {
      window.RT0 = t;
     }, ride);
+    // another road: ROAD=417 node test/trip.cjs ...
+    await p.evaluate(r => {
+     window.ROAD = r;
+    }, +process.env.ROAD || 0);
     await p.evaluate(fs.readFileSync(__dirname + (ride ? '/botride.js' : '/bot.js'), 'utf8'));
     const r = await p.evaluate(
      a => {

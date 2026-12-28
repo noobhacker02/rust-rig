@@ -68,6 +68,7 @@ TR.onGhostEnd = () => setRide(null);
 import {stepSides} from './sides.js';
 import {stepWrecks, WR} from './wrecks.js';
 import {drawUnder} from './under.js';
+import {deal, draw, way, stepDeal} from './deal.js';
 import {
  heal,
  bag,
@@ -185,6 +186,7 @@ function testPC() {
  joined = [joined[0] || 'km', joined[1] || 'none'];
  people();
  loadKit();
+ deal(0);
  loadStage(3, true);
  resetTruck(tests.at, {fuel: 60});
  G.fires.push(...FIRES.map(f => ({...f})));
@@ -376,6 +378,8 @@ function start(k, again, watch) {
  TR.onGhostEnd();
  loadKit();
  if (rigPick) TR.setRig(rigPick);
+ // another road every time, the same one after "Try again". The film is made on the road as it was built
+ if (!again) deal(watch ? 0 : (G.sameRoad ?? draw()));
  loadStage(k, true);
  startRide(again ? max(1, k) : k);
  supply(k, P.filter(p => p.on).length);
@@ -462,6 +466,7 @@ function toMenu() {
  endYard();
  people();
  loadKit();
+ deal(0);
  loadStage(0, true);
  G.fires.push(...FIRES.map(f => ({...f})));
  document.body.classList.remove('pz');
@@ -759,6 +764,7 @@ export function tick(raw, inputs) {
   stepCars(d);
   if (!calm) for (const m of M) stepM(m, d);
   stepStory(d);
+  stepDeal();
   if (!G.yard && !G.over) stepBack(d);
 
   if (!calm) stepChase(d, CTX);
@@ -1741,6 +1747,7 @@ $('go').disabled = $('watch').disabled = false;
 $('go').textContent = 'Start the trip';
 if (location.hash.startsWith('#debug')) {
  G.best = 3;
+ G.sameRoad = 0;
  menu();
  G.dress = dress;
  window.rig = {
@@ -1841,6 +1848,7 @@ if (location.hash.startsWith('#debug')) {
    stepCars(d);
   },
   filmCam,
+  trip: k => start(k, false),
   start: (k, road = true) => {
    seen = true;
    start(k, road);
@@ -1858,6 +1866,8 @@ if (location.hash.startsWith('#debug')) {
   live,
   ground,
   ledge,
+  deal,
+  way,
   support,
   collide: World.collide,
   near: World.near,

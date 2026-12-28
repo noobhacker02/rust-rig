@@ -317,11 +317,12 @@ export function clearRaiders() {
 export function stageRaiders(s0 = -1e9) {
  const n = nP();
  for (const c of World.CAMPS || []) {
-  if (c.s <= s0 || RA.camps.some(q => q.camp === c)) continue;
+  const full = G.dealCamp ? G.dealCamp(c.id) : 1;
+  if (c.s <= s0 || !full || RA.camps.some(q => q.camp === c)) continue;
   const cs = {camp: c, st: 'calm', t: 0, squad: [], want: null, told: 0, near: 0, lost: 0};
   RA.camps.push(cs);
   const gang = gangAt(c.s),
-   k = clamp(Math.round(c.posts.length * RT.count[n] * (c.kind === 'fort' ? 1 : 0.9)), 2, c.posts.length);
+   k = clamp(Math.round(c.posts.length * RT.count[n] * (c.kind === 'fort' ? 1 : 0.9) * (full > 1 ? 1.6 : 1)), 2, c.posts.length);
   for (let i = 0; i < k; i++) {
    const p = c.posts[i];
    cs.squad.push(

@@ -4,6 +4,7 @@ window.bot = (n, stage, limit, seedT) => {
   H = Math.hypot,
   wr = a => Math.atan2(Math.sin(a), Math.cos(a));
  R.join(['p0', 'p1', 'p2', 'p3'].slice(0, n));
+ R.deal(window.ROAD || 0);
  R.start(stage);
  {
   const c = R.addCar(window.RT0 || 'pickup', TR.p.x, TR.p.z, TR.yaw, {gang: 'scrap', fuel: 45});

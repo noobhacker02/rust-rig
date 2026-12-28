@@ -685,11 +685,11 @@ export function mood(s, n, d) {
    const o = PLAN[pl].filter(k => k !== wn);
    wn = o[floor(rnd() * o.length)];
   }
-  if (play && pl === 0 && !stm.done && s > (G.mod.storm ? -370 : -235) && s < 30 && G.t > (G.mod.storm ? 4 : 10)) {
+  if (play && pl === 0 && !stm.done && s > (G.mod.storm ? -370 : (G.stormAt ?? -235)) && s < 30 && G.t > (G.mod.storm ? 4 : 10)) {
    stm.done = true;
    stormIn();
   }
-  if (play && pl === 2 && s > 885 && s < 960 && wn !== 'blizzard') {
+  if (play && pl === 2 && s > (G.snowAt ?? 885) && s < (G.snowAt ?? 885) + 75 && wn !== 'blizzard') {
    wn = 'blizzard';
    wt = 0;
   }

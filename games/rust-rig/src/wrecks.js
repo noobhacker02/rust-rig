@@ -13,6 +13,7 @@ const KG = {hatch: 950, sedan: 1250, pickup: 1650, van: 1900},
  MU = {ice: 0.12, snow: 0.3, mud: 0.75, sand: 0.7, dirt: 0.62};
 export const WR = {live};
 let ready = false;
+const A = new V.Vector3();
 function init() {
  ready = true;
  for (const w of WRK) {
@@ -67,18 +68,22 @@ function start(w) {
  if (w.on) return;
  w.on = 1;
  live.push(w);
- if (!w.r0)
-  w.r0 = w.r
-   .map(([b, a, e]) => {
-    const g = b.mesh?.geometry;
-    if (!g) return null;
-    g.boundingSphere || g.computeBoundingSphere();
-    g.boundingSphere.radius += 8;
-    const p = g.attributes.position,
-     n = g.attributes.normal;
-    return {p, n, a, e, P: p.array.slice(a * 3, e * 3), N: n.array.slice(a * 4, e * 4)};
-   })
-   .filter(Boolean);
+ if (!w.r0) take(w);
+}
+/** its own points in the big pieces, as they are now */
+function take(w) {
+ w.r0 = w.r
+  .map(([b, a, e]) => {
+   const g = b.mesh?.geometry;
+   if (!g) return null;
+   g.boundingSphere || g.computeBoundingSphere();
+   // once, not for every car in it: the piece must stay easy to leave out
+   if (!g.wide) g.boundingSphere.radius += g.wide = 8;
+   const p = g.attributes.position,
+    n = g.attributes.normal;
+   return {g, p, n, a, e, P: p.array.slice(a * 3, e * 3), N: n.array.slice(a * 4, e * 4)};
+  })
+  .filter(Boolean);
 }
 function place(w) {
  const a = w.yaw - w.yaw0,
@@ -278,6 +283,44 @@ export function stepWrecks(d) {
   const w = live[0];
   if (w && hypot(w.vx, w.vz) > 2) noise(w.x, w.z, 34);
  }
+}
+/** where a dead car stands on this trip. The new place becomes its home: `resetWrecks` brings it back here */
+export function settle(w, x, z, yaw) {
+ if (!ready) init();
+ if (w.fixed) return;
+ w.b0 ??= [w.x0, w.z0, w.yaw0];
+ w.on = 1;
+ if (!w.r0) take(w);
+ w.x = x;
+ w.z = z;
+ w.yaw = yaw;
+ place(w);
+ for (const q of w.c) if (q.top !== undefined) q.top += w.dy;
+ // from now on this is where it was built
+ const a = yaw - w.yaw0,
+  c = cos(a),
+  s = sin(a);
+ w.o = w.o.map(([u, v]) => [u * c + v * s, -u * s + v * c]);
+ for (const o of w.use || []) delete o.o0;
+ for (const o of w.mv || []) delete o.userData.o0;
+ for (const q of w.r0) {
+  const b = q.g.boundingSphere,
+   d = b.center.distanceTo(A.set(x, b.center.y, z)) + 3.5;
+  if (d > b.radius) b.radius = d;
+ }
+ w.r0 = null;
+ w.x0 = x;
+ w.z0 = z;
+ w.s = -z;
+ w.yaw0 = yaw;
+ w.dy = 0;
+ w.on = 0;
+ w.moved = 1;
+}
+/** all of them at home, nothing rolls */
+export function readyWrecks() {
+ if (!ready) init();
+ return WRK.filter(w => !w.fixed);
 }
 /** everything back where it stood, for a new start */
 export function resetWrecks() {

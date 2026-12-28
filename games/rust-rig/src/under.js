@@ -72,7 +72,8 @@ export function drawUnder() {
   for (const u of UNDER) put(still++, u.x, u.z, u.yaw, u.w, u.L, 1);
  }
  for (const w of WRK)
-  if (w.un !== undefined && (w.on || w.gone_)) {
+  if (w.un !== undefined && (w.on || w.gone_ || w.moved)) {
+   w.moved = 0;
    put(w.un, w.x, w.z ?? -w.s, w.yaw, w.w - 0.05, w.L, 1);
    w.gone_ = w.on; // once more after it was put back
   }

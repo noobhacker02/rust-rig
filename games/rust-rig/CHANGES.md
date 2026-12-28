@@ -4,6 +4,10 @@ Newest on top, in plain words. Pictures are in `pictures/`.
 
 ## 28 Dec
 
+**Every trip is different now.** Cans, ammo and scrap lie in other places, infected wait somewhere else, dead cars stand elsewhere, the storm comes earlier, later or not at all. In most areas the radio tells you one thing that is special tonight: nobody answers at the roadblock, the street lamps are out, a pack came down to the mountain road. "Try again" gives you the same road again, so you can learn it.
+
+![Four trips past the same place](pictures/2026-12-28-four-trips.jpg)
+
 **Cars stand on the ground.** Under every vehicle it is dark now, as it should be: truck, driving cars, wrecks, buses. Before, many looked as if they hung in the air.
 
 **The lanterns to the cabin are lanterns**, with a tank, a wire cage, glass and a flame. They were bright boxes.

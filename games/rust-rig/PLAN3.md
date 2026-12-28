@@ -57,14 +57,12 @@ Codex: C1 warm-up, C4 sounds (fear on a couch is sound), C2 raiders as a team, C
 ## Round 2: no trip is like the last one
 Claude
 - [ ] 2a. **One load** (waits for the owner's word, it is a proposal). First only the church bell: every jolt rings it and calls them, somebody in the back can hold the clapper instead of a gun. A lost load costs pay, never the trip. Second the pig. Dynamite is out: "drive gently" punishes ramming, and ramming is the fun
-- [ ] 2b. **Same road, other things on it:** left cars, dangers, weather and events lie somewhere else on every trip. Most of the effect of a longer road for a fraction of the work
-  Plan, 28 Dec (before the review). New file `src/deal.js`. Every new trip gets a **road number** (`G.road`, 1 to 999), shown small on the end screen and the pause page. Same number = same road, so it stays deterministic. "Try again" keeps the number. Number 0 is the road as it was, the tests use it unless they ask for another.
-  1. Dead cars near the road (`WRK`, not the fixed ones): some stay, some stand up to 14 m further along, on the other side, or turned, some beside the road. Rules: never closer than 3.6 m to what already stands there on at least one side (a truck must fit), never within 25 m of a gate, a checkpoint or the finale, never in a house, level enough. They move with the same code that moves a pushed wreck, their dark patch and petrol come along
-  2. Infected that wait (`SPAWN`): who is in which house changes. In each area the number stays about the same, but a third of them wait at another free spot: in another house, behind a wreck, in the trees 12 to 25 m from the road. Never in sight of a start
-  3. Loose things by the road and at houses: other rows of numbers for `PR`
-  4. Weather: each area starts with any weather of its list. The sandstorm comes somewhere between -330 and 150 (one trip in five it does not come), the blizzard somewhere between 720 and 930
-  5. The rigs you can take (176, 640, 1218) stand up to 60 m further on or back
-  Not touched: story places, camps, the fuse, what is needed to finish. Test: `test/deal.cjs`: 30 numbers without drawing (gap for the truck everywhere, nothing in anything, same number gives the same road, two numbers differ in at least a third of the things), then trips driven by the bot on three numbers. Pictures of the same place on four numbers
+- [x] 2b. **Same road, other things on it** (28 Dec, after a review that turned the plan round: loot and infected matter more than cars). `src/deal.js`: every new trip draws a road number (`G.road`, 1 to 999), "Try again" keeps it, the same number is the same road, 0 is the road as it was built (menu, film, computer test, tests).
+  - Loot changes places within its stretch (as many cans as before in every area). A good part of the waiting infected stand somewhere else, bodies lie beside other cars, the ones that belong to a place stay
+  - One headline for most areas, said on the radio: empty or full roadblock, no storm, a big one in the forest, roofers, a quiet forest, an early blizzard, a pack in the snow, street lamps out, two big ones or glowing ones in the avenue
+  - The sandstorm and the blizzard start somewhere else, the last two rigs you can take change places
+  - 16 single dead cars stand elsewhere when there is a good place. The truck always gets through (`way`: a path that shifts at most 0.4 m a metre). Left alone: yard, station, motorway jam, crash scenes, gate, city
+  - Not done: loose things from a bigger set, the number on the screen (the owner did not ask for it), trader and crate do not follow the number
 - [ ] 2c. **Two gates side by side:** the driver steers into one while the others shout. Storm, raiders and loot behind it differ, and each way has something you want
 - [ ] 2d. The rest of the physics: buses and lorries give a little when rammed, bodies under wheels, things slide off a bonnet or out of an open back. Flame pipes for your own car
 - [ ] 2e. The yard is a workshop at night: roof, tool wall, painted signs, things in the hand held low. Only four lamps burn at once, so the glow is painted

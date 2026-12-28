@@ -1,6 +1,6 @@
 // The infected. They share one step function; each kind has its own rules inside it.
 import {wayIn, pull} from './doors.js';
-import {V, G, T, sin, cos, atan2, hypot, min, max, abs, PI, floor, clamp, lerp, smooth, ease, wrap, rnd, pick} from './core.js';
+import {V, G, T, sin, cos, atan2, hypot, min, max, abs, PI, floor, clamp, lerp, smooth, ease, wrap, rnd, pick, rng} from './core.js';
 import {ground, collide, los, route, inside, near, SPAWN, HOT, LAMPS, roadX, placeAt, WRK} from './world.js';
 import {burst, puff, U} from './look.js';
 import {makeBody} from './body.js';
@@ -178,7 +178,8 @@ export function clearM() {
  calmNow(34);
 }
 export const stageM = (a, b) => {
- for (const s of [...SPAWN, ...extra()]) if (-s.z >= a && -s.z < b) spawn(s.t, s.x, s.z, s.yaw, s.t === 'watcher' ? 'stalk' : 'idle', s.o);
+ for (const s of G.dealWho ? G.dealWho([...SPAWN, ...extra()]) : [...SPAWN, ...extra()])
+  if (-s.z >= a && -s.z < b) spawn(s.t, s.x, s.z, s.yaw, s.t === 'watcher' ? 'stalk' : 'idle', s.o);
 };
 /** a sound at x,z heard r metres away. Bangs (r 40 and up) scare strays, wake callers; diggers go for any of them */
 export function noise(x, z, r) {
@@ -2173,8 +2174,11 @@ function popLantern(m) {
 // strays and diggers in the sand, roofers and callers among houses, the lit ones where the ground is hot, one hauler per big place
 let EX = null;
 function extra() {
- if (EX) return EX;
+ // the bodies lie beside the cars of this road
+ if (EX && EX.road === (G.road || 0)) return EX;
  EX = [];
+ EX.road = G.road || 0;
+ const rnd = EX.road ? rng(EX.road * 31 + 7) : Math.random;
  const put = (t, s, x, n = 1, o) => {
   for (let i = 0; i < n; i++) {
    let X = roadX(s) + x + (i % 2 ? 1.6 : -1.6) * (i > 0),
@@ -2185,7 +2189,7 @@ function extra() {
  };
  // bodies by the wrecks. Most are dead. Some are only waiting
  WRK.forEach((w, i) => {
-  if (i % 3 || w.s < -330 || w.s > 1500) return;
+  if ((i + EX.road) % 3 || w.s < -330 || w.s > 1500) return;
   const e = i % 2 ? 1 : -1,
    c = cos(w.yaw),
    n = sin(w.yaw),

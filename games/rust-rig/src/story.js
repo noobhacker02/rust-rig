@@ -102,8 +102,8 @@ export function loadStage(k, fresh) {
  clearRigs();
  for (const [k, q, off] of [
   ['runner', 176, 10.5],
-  ['breaker', 640, 9.5],
-  ['runner', 1218, 8.5]
+  [G.swapRigs ? 'runner' : 'breaker', 640, 9.5],
+  [G.swapRigs ? 'breaker' : 'runner', 1218, 8.5]
  ]) {
   const o = freeSpot(q, off);
   parkRig(k === TR.rig ? 'hauler' : k, o.x, o.z, o.y);
