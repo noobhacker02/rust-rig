@@ -134,7 +134,7 @@ Codex: C8 the deck of lies
 - [ ] 4b. Make ours again with what we learned: truck, cars, guns, props, houses, people, one at a time, before and after pictures (X10)
   - People: head, hair, ears, neck, face, hands, sleeves, clothes for each gang (no white cross on red). Cars: (28 Dec) the van has a measured body now, buggy and tanker were looked at and stay as they are
 - [ ] 4c. Real recorded sounds where the licence allows it
-- [ ] 4d. Left over from before: far trees, desert plants, snow that builds up, houses with bolder shapes, more places for the yard, a car as main ride with lamps and looks in the yard, more bumper looks, one lighting pass over the whole trip, speed with four players in the city
+- [ ] 4d. (28 Dec: the way into the city, a broken railway bridge with a train, `railway` in `places.js`) Left over from before: far trees, desert plants, snow that builds up, houses with bolder shapes, more places for the yard, a car as main ride with lamps and looks in the yard, more bumper looks, one lighting pass over the whole trip, speed with four players in the city
 
 ## Round 5: for friends
 - [ ] 5a. A Windows app you start with a double click, made from the same code because that is quickest. Comes earlier if 1b shows that the browser is the brake. The owner also named Godot and the Play Store for later: ask before a big step like that

@@ -12,6 +12,10 @@ Newest on top, in plain words. Pictures are in `pictures/`.
 
 ![Before (top) and now](pictures/2026-12-28-van.jpg)
 
+**The way into the city.** Where the snow ends there was only an empty field. Now a railway bridge crosses the road, broken off on one side. The last train went over the edge: its first carriage hangs down with the nose in the ground, light still on, and some passengers never got up. You drive through underneath.
+
+![The way into the city](pictures/2026-12-28-railway.jpg)
+
 **Bigger lies.** Once you are bitten for a while: a second moon rises and opens an eye. Headlights race up in your mirror and nobody is there. A front door stands in the desert, somebody waves from the hall behind it and comes nearer whenever you look away. Only the bitten one sees it, the friend on the other half of the screen sees nothing. The antidote ends it, the radiation meter still tells the truth.
 
 ![What only the bitten one sees](pictures/2026-12-28-lies.jpg)

@@ -956,6 +956,63 @@ X.bulb.nc = true;
 // small old bulbs on a wire, and boards that catch the light of the place (readable at night, not glowing)
 X.warm = new V.MeshBasicMaterial({vertexColors: false, color: new V.Color(1.5, 0.78, 0.26)});
 X.warm.nc = true;
+/** the light in a carriage, seen through its windows */
+X.cabin = new V.MeshBasicMaterial({
+ vertexColors: false,
+ color: new V.Color(1.35, 1.2, 1),
+ map: (() => {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const x = c.getContext('2d'),
+   g = x.createLinearGradient(0, 0, 0, 256);
+  // the far wall of one bay: lamp light from above, a dark window, a rail with straps, the back of a bench, a torn notice
+  g.addColorStop(0, '#f2c070');
+  g.addColorStop(0.3, '#c98a3e');
+  g.addColorStop(0.75, '#7c4a1c');
+  g.addColorStop(1, '#3a2210');
+  x.fillStyle = g;
+  x.fillRect(0, 0, 256, 256);
+  x.fillStyle = '#5a3a1a';
+  x.fillRect(26, 62, 204, 118);
+  x.fillStyle = '#0f1318';
+  x.fillRect(34, 70, 188, 102);
+  x.fillStyle = 'rgba(240,190,110,.16)';
+  x.beginPath();
+  x.moveTo(50, 172);
+  x.lineTo(110, 70);
+  x.lineTo(150, 70);
+  x.lineTo(90, 172);
+  x.fill();
+  x.fillStyle = '#d9c49a';
+  x.fillRect(172, 24, 46, 30);
+  x.fillStyle = '#8a3a22';
+  x.fillRect(176, 28, 38, 8);
+  x.strokeStyle = '#4a2f16';
+  x.lineWidth = 5;
+  x.beginPath();
+  x.moveTo(0, 42);
+  x.lineTo(256, 42);
+  x.stroke();
+  x.lineWidth = 3;
+  for (const a of [30, 84, 138]) {
+   x.beginPath();
+   x.moveTo(a, 42);
+   x.lineTo(a + 3, 66);
+   x.stroke();
+   x.strokeRect(a - 5, 66, 16, 11);
+  }
+  x.fillStyle = '#54201a';
+  x.fillRect(0, 184, 256, 72);
+  x.fillStyle = 'rgba(0,0,0,.35)';
+  for (let i = 0; i < 90; i++) x.fillRect((i * 73) % 256, (i * i * 7) % 256, 3 + (i % 5), 2 + (i % 4));
+  const t = new V.CanvasTexture(c);
+  t.colorSpace = V.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+ })()
+});
+X.cabin.nc = true;
 X.dusk = new V.MeshBasicMaterial({map: ATEX, color: new V.Color(0.5, 0.46, 0.4)});
 X.dusk.nc = true;
 // light painted on floors and walls, where a real lamp would cost too much
@@ -1048,7 +1105,7 @@ export const meshes = (m, par) => {
  for (const [mt, b] of m) {
   if (!b.n) continue;
   const q = new V.Mesh(b.geo(mt.nc), mt);
-  q.castShadow = !mt.transparent && ![X.lit, X.bulb, X.warm, X.dusk, X.gloss, X.chrome, X.sign, X.slab, X.tile].includes(mt);
+  q.castShadow = !mt.transparent && ![X.lit, X.bulb, X.warm, X.cabin, X.dusk, X.gloss, X.chrome, X.sign, X.slab, X.tile].includes(mt);
   q.receiveShadow = true;
   q.matrixAutoUpdate = false;
   par.add(q);
@@ -1071,7 +1128,7 @@ farMat.customProgramCacheKey = () => 'far';
 function outline(c) {
  const P = [];
  for (const [mt, b] of c.m) {
-  if (mt.transparent || mt === X.bulb || mt === X.lit || mt === X.warm || mt === X.dusk) continue;
+  if (mt.transparent || mt === X.bulb || mt === X.lit || mt === X.warm || mt === X.cabin || mt === X.dusk) continue;
   const p = b.P,
    I = b.I;
   for (let i = 0; i < b.i; i += 3) {
@@ -7884,6 +7941,228 @@ function gateway() {
   pallet(k, 1.25, 0, 0.2, -0.05);
  }
 }
+// ---- the way into the city: a railway bridge over the road, broken off on the right. The last train went over the edge ----
+/** one carriage. px, py: its rear end on the rails, a: how far it tips, L: length. lit: how many windows still have light (0 to 1) */
+function carriage(k, px, py, a, L, o = {}) {
+ const c = cos(a),
+  s = sin(a),
+  X_ = (u, v) => px + u * c - v * s,
+  Y_ = (u, v) => py + u * s + v * c,
+  B = (m, col, u, v, z, l, h, d, r = 0.02, t = 0) => k.cb(m, col, X_(u, v), Y_(u, v), z, l, h, d, r, 0, 0, a + t),
+  W = 1.42,
+  body = o.col || '#3f6a66',
+  cream = '#b9ab86',
+  n = Math.round((L - 1.6) / 1.45),
+  st = (L - 1.6) / n;
+ // floor, frame below it, two bogies
+ B(X.metal, '#2d2f31', L / 2, 0.86, 0, L, 0.16, W * 2 - 0.1);
+ for (const z of [-0.95, 0.95]) B(X.metal, '#35302b', L / 2, 0.66, z, L - 0.6, 0.26, 0.14);
+ for (const u of [2.4, L - 2.4]) {
+  B(X.metal, '#38332d', u, 0.5, 0, 2.5, 0.2, 1.7, 0.03);
+  for (const w of [-0.85, 0.85]) {
+   k.cyl(X.metal, '#4a4038', X_(u + w, 0.42), Y_(u + w, 0.42), 0, 0.07, 0.07, 1.7, PI2, 0, 0, 8);
+   for (const z of [-0.74, 0.74]) {
+    k.cyl(X.metal, '#5b4b3e', X_(u + w, 0.42), Y_(u + w, 0.42), z, 0.42, 0.42, 0.1, PI2, 0, 0, 18);
+    k.cyl(X.metal, '#33302c', X_(u + w, 0.42), Y_(u + w, 0.42), z * 1.13, 0.17, 0.17, 0.1, PI2, 0, 0, 10);
+   }
+  }
+  for (const z of [-0.98, 0.98]) B(X.metal, '#403a33', u, 0.46, z, 2.3, 0.2, 0.09, 0.03);
+ }
+ for (let i = 0; i < 3; i++) B(X.metal, pk(['#3a3b3a', '#4a4338']), L / 2 - 1.8 + i * 1.7, 0.52, pk([-0.6, 0.6]), 1.2, 0.42, 0.7, 0.04);
+ // the roof is an arch of five plates, with ribs and boxes on it
+ for (const [z, v, w, t] of [
+  [0, 3.52, 1.3, 0],
+  [0.94, 3.44, 0.66, 0.2],
+  [-0.94, 3.44, 0.66, -0.2],
+  [1.32, 3.25, 0.34, 0.95],
+  [-1.32, 3.25, 0.34, -0.95]
+ ])
+  // tipped about its own length first, then with the whole carriage
+  k.geo(X.metal, t ? '#6e736f' : '#7b7f79', TILT(L, 0.07, w, t, a), X_(L / 2, v), Y_(L / 2, v), z);
+ for (let u = 1; u < L; u += 1.6) B(X.metal, '#5f645f', u, 3.58, 0, 0.07, 0.05, 2.0, 0.015);
+ for (const u of [L * 0.28, L * 0.7]) B(X.metal, '#666a63', u, 3.72, 0, 1.7, 0.32, 1.3, 0.06);
+ // both sides: a low panel, posts between the windows, a high panel. Doors at a third and two thirds
+ for (const e of [-1, 1]) {
+  const z = e * W;
+  B(X.metal, body, L / 2, 1.42, z, L, 0.98, 0.07, 0.015);
+  B(X.metal, cream, L / 2, 1.84, z + e * 0.012, L, 0.12, 0.07, 0.01);
+  B(X.metal, '#b98a2c', L / 2, 1.02, z + e * 0.012, L, 0.09, 0.07, 0.01);
+  B(X.metal, cream, L / 2, 2.98, z, L, 0.34, 0.07, 0.015);
+  B(X.metal, '#5f645f', L / 2, 3.16, z + e * 0.02, L, 0.05, 0.1, 0.01);
+  for (let i = 0; i <= n; i++) B(X.metal, cream, 0.8 + i * st, 2.36, z, i % 3 ? 0.17 : 0.3, 1.0, 0.075, 0.012);
+  for (const u of [0.32, L - 0.32]) B(X.metal, cream, u, 2.36, z, 0.64, 1.0, 0.07, 0.012);
+  const d0 = Math.round(n / 3) - 1,
+   d1 = n - 1 - d0;
+  for (let i = 0; i < n; i++) {
+   const u = 0.8 + (i + 0.5) * st,
+    door = i === d0 || i === d1,
+    q = R();
+   if (door) {
+    const open = q < 0.35 ? st * 0.62 : 0;
+    for (const m of [-1, 1]) {
+     const w = st / 2 - 0.1,
+      x = u + m * (w / 2 + 0.01 + (m > 0 ? open : 0));
+     B(X.metal, '#8f5a2a', x, 1.42, z + e * 0.05, w, 0.98, 0.05, 0.012);
+     B(X.metal, '#8f5a2a', x, 2.78, z + e * 0.05, w, 0.16, 0.05, 0.012);
+     for (const g of [-1, 1]) B(X.metal, '#8f5a2a', x + g * (w / 2 - 0.05), 2.3, z + e * 0.05, 0.1, 0.92, 0.05, 0.012);
+     B(X.carGlass, '#46585c', x, 2.3, z + e * 0.045, w - 0.18, 0.82, 0.02, 0.005);
+     B(X.rubber, '#17181a', u + (m > 0 ? open : 0), 1.9, z + e * 0.056, 0.035, 1.9, 0.05, 0.01);
+    }
+   } else if (q < 0.7) B(X.carGlass, '#5a7074', u, 2.36, z - e * 0.01, st - 0.16, 0.98, 0.02, 0.005);
+   else if (q < 0.85)
+    for (const [du, dv, l, h, t] of [
+     [-0.42, -0.36, 0.3, 0.3, 0.6],
+     [0.36, 0.3, 0.4, 0.34, 0.9],
+     [0.44, -0.4, 0.26, 0.2, 0.3]
+    ])
+     B(X.carGlass, '#7d9296', u + du, 2.36 + dv, z - e * 0.01, l, h, 0.015, 0.004, t);
+  }
+ }
+ // inside: benches back to back, poles, straps, the lamps along the ceiling
+ for (let i = 0; i < n; i++) {
+  const u = 0.8 + (i + 0.5) * st;
+  if (i % 3 !== 1)
+   for (const z of [-0.95, 0.95]) {
+    B(X.cloth, '#7a3326', u, 1.32, z, 0.95, 0.14, 0.78, 0.04);
+    B(X.cloth, '#7a3326', u + 0.44, 1.75, z, 0.12, 0.8, 0.76, 0.04);
+   }
+  if (i % 2) for (const z of [-0.42, 0.42]) k.bar(X.chrome, '#9a9c98', X_(u, 0.95), Y_(u, 0.95), z, X_(u, 3.4), Y_(u, 3.4), z, 0.02, 6);
+  const on = R() < (o.lit ?? 0.5);
+  for (const z of [-0.62, 0.62]) B(on ? X.bulb : X.plain, on ? '#ffdf9c' : '#55524a', u, 3.33, z, st - 0.35, 0.05, 0.16, 0.01);
+  if (on) {
+   for (const e of [-1, 1]) {
+    const q = (m, v) => [X_(u + (m * e * st) / 2, v), Y_(u + (m * e * st) / 2, v), e * 0.02];
+    k.quad(
+     X.cabin,
+     '#ffffff',
+     [q(-1, 1.25), q(1, 1.25), q(1, 3.3), q(-1, 3.3)],
+     [
+      [0, 0],
+      [1, 0],
+      [1, 1],
+      [0, 1]
+     ]
+    );
+   }
+   // some never got out
+   for (const z of [-0.7, 0.7]) {
+    if (R() > 0.34) continue;
+    const x = u + 0.22 + rr(-0.05, 0.05),
+     t = rr(-0.35, 0.35),
+     cl = pk(['#1d1a18', '#23201d', '#1a1d20']);
+    B(X.cloth, cl, x, 1.78, z, 0.3, 0.62, 0.46, 0.12, t * 0.3);
+    B(X.cloth, cl, x - t * 0.5, 2.22, z + t * 0.2, 0.2, 0.27, 0.2, 0.09, t);
+   }
+  }
+ }
+ // the ends: a wall with a door, the front with two panes and three lamps
+ for (const [u, f] of [
+  [0.04, 0],
+  [L - 0.04, 1]
+ ]) {
+  const t = f && o.crash ? 0.06 : 0;
+  B(X.metal, body, u, 1.42, 0, 0.08, 1.0, W * 2 - 0.04, 0.02, t);
+  B(X.metal, cream, u, 3.04, 0, 0.08, 0.5, W * 2 - 0.12, 0.02, t);
+  for (const z of [-1.3, 0, 1.3]) B(X.metal, cream, u, 2.36, z, 0.08, 1.0, z ? 0.24 : 0.16, 0.02, t);
+  if (f) {
+   for (const z of [-0.62, 0.62]) B(X.glass, '#10171a', u - 0.01, 2.36, z, 0.03, 0.9, 1.0, 0.006, t);
+   for (const [z, v] of [
+    [-0.95, 1.3],
+    [0.95, 1.3],
+    [0, 3.12]
+   ]) {
+    k.cyl(X.chrome, '#8b8d88', X_(u + 0.06, v), Y_(u + 0.06, v), z, 0.17, 0.17, 0.12, 0, 0, a + PI2, 14);
+    k.cyl(z > 0 ? X.bulb : X.gloss, z > 0 ? '#ffe9bd' : '#8f9490', X_(u + 0.12, v), Y_(u + 0.12, v), z, 0.13, 0.13, 0.03, 0, 0, a + PI2, 14);
+   }
+   B(X.metal, '#b98a2c', u + 0.12, 0.9, 0, 0.3, 0.24, 2.3, 0.05, t);
+  } else B(X.metal, '#33302c', u - 0.3, 0.74, 0, 0.55, 0.16, 0.2, 0.03);
+ }
+}
+/** a plate of l by h by w, tipped by t about its length and then by a in the view from the side */
+const TILT = (l, h, w, t, a) => new V.BoxGeometry(l, h, w).rotateX(t).rotateZ(a);
+function railway() {
+ const S = 1012,
+  k = roadAt(S),
+  g = (x, z = 0) => ground(k.wx(x, z), k.wz(x, z)) - k.y,
+  H = 8.6, // top of the rails
+  END = 10.4, // where it broke off
+  steel = '#5a4a3e',
+  plate = (x0, x1) => {
+   const n = Math.ceil((x1 - x0) / 1.7),
+    w = (x1 - x0) / n;
+   for (const z of [-1.75, 1.75]) {
+    k.cb(X.metal, steel, (x0 + x1) / 2, H - 0.92, z, x1 - x0, 1.35, 0.08, 0.01);
+    for (const y of [H - 1.6, H - 0.24]) k.cb(X.metal, '#66554a', (x0 + x1) / 2, y, z, x1 - x0, 0.09, 0.46, 0.015);
+    for (let i = 0; i <= n; i++) k.cb(X.metal, '#66554a', x0 + i * w, H - 0.92, z + Math.sign(z) * 0.11, 0.09, 1.3, 0.18, 0.01);
+    // the way for the track workers, with a rail
+    k.box(X.metal, '#4d4a45', (x0 + x1) / 2, H - 0.18, z + Math.sign(z) * 0.62, x1 - x0, 0.05, 0.9);
+    const zz = z + Math.sign(z) * 1.04;
+    for (let i = 0; i <= n; i++) k.bar(X.metal, '#6b5a4c', x0 + i * w, H - 0.2, zz, x0 + i * w, H + 0.86, zz, 0.025, 5);
+    for (const y of [0.42, 0.86]) k.bar(X.metal, '#6b5a4c', x0, H + y, zz, x1, H + y, zz, 0.022, 5);
+   }
+   for (let x = x0 + 0.3; x < x1; x += 1.7) k.cb(X.metal, '#443a32', x, H - 0.75, 0, 0.16, 0.6, 3.4, 0.01);
+   for (let x = x0 + 0.3; x < x1; x += 0.68)
+    k.cb(X.wood, pk(['#4b3b2c', '#5a4735', '#40342a']), x, H - 0.24, rr(-0.04, 0.04), 0.24, 0.16, 2.6, 0.02, 0, rr(-0.03, 0.03));
+   for (const z of [-0.74, 0.74]) {
+    k.box(X.metal, '#7a5b45', (x0 + x1) / 2, H - 0.08, z, x1 - x0, 0.14, 0.05);
+    k.box(X.chrome, '#8a8580', (x0 + x1) / 2, H, z, x1 - x0, 0.03, 0.07);
+   }
+  },
+  pier = x => {
+   const y = g(x);
+   k.cb(X.conc, '#8b8679', x, (H - 1.7 + y) / 2 - 0.2, 0, 1.5, H - 1.7 - y + 0.4, 3.5, 0.16);
+   k.cb(X.conc, '#979184', x, H - 1.95, 0, 2.1, 0.55, 4.5, 0.1);
+   k.cb(X.conc, '#7d786d', x, y + 0.35, 0, 2.2, 1.2, 4.3, 0.12);
+   for (const z of [-1.75, 1.75]) k.cb(X.metal, '#3f3a35', x, H - 1.66, z, 0.7, 0.12, 0.6, 0.02);
+   k.col(x - 1.05, -2.1, x + 1.05, 2.1, {high: 1e9});
+  };
+ plate(-58, END);
+ plate(25, 58);
+ for (const x of [-49, -36, -22.5, -9.2, 9.2, 26.2, 39, 51]) pier(x);
+ // torn steel at both ends of the gap, rails bent down into it
+ for (const [x, e] of [
+  [END, 1],
+  [25, -1]
+ ])
+  for (let i = 0; i < 7; i++) {
+   const z = -1.8 + i * 0.6 + rr(-0.15, 0.15);
+   k.bar(X.metal, '#6b4a36', x - e * 0.3, H - rr(0.2, 1.5), z, x + e * rr(0.5, 1.7), H - rr(0.9, 2.6), z + rr(-0.3, 0.3), rr(0.02, 0.05), 5);
+  }
+ k.bar(X.metal, '#7a5b45', 25, H - 0.05, -0.74, 23.4, H - 0.75, -0.8, 0.045, 5);
+ k.bar(X.metal, '#7a5b45', 23.4, H - 0.75, -0.8, 22.7, H - 2.1, -0.95, 0.045, 5);
+ // the train: one carriage hangs down to the ground, one stands over the road, one behind it
+ const L = 14.6;
+ let a = 0;
+ for (let i = 0; i < 8; i++) a = -Math.asin((H + 0.95 - g(END + cos(a) * L)) / L);
+ carriage(k, END - 0.2, H + 0.02, a, L, {lit: 0.7, crash: 1});
+ carriage(k, END - 0.9 - L, H + 0.02, 0, L, {lit: 0.45});
+ carriage(k, END - 1.7 - L * 2, H + 0.02, 0, L, {lit: 0.12, col: '#5a6a58'});
+ const nx = END + cos(a) * L;
+ for (let x = nx - 5.4; x < nx + 1.2; x += 1.1) k.circ(x, 0, 1.5, {high: 1e9});
+ // what it dug up and what broke
+ for (let i = 0; i < 26; i++) {
+  const x = nx + rr(-3.4, 2.4),
+   z = rr(-2.7, 2.7),
+   q = rr(0.18, 0.75);
+  if (abs(z) < 1.3 && x < nx - 0.4) continue;
+  k.cb(X.conc, pk(['#8f897c', '#7a7468', '#6d675c']), x, g(x, z) + q * 0.18, z, q, q * 0.6, q * 0.8, 0.05, rr(-0.5, 0.5), rr(0, 3), rr(-0.5, 0.5));
+ }
+ for (let i = 0; i < 5; i++) {
+  const x = 13 + i * 1.7,
+   z = pk([-1, 1]) * rr(1.9, 3.4);
+  k.cb(X.wood, '#4b3b2c', x, g(x, z) + 0.1, z, 2.4, 0.16, 0.24, 0.02, rr(-0.08, 0.08), rr(0, 3), rr(-0.1, 0.1));
+ }
+ // boards for whoever comes up the road
+ k.sign('city', -4.4, H - 0.92, 1.99, 3.6, null, {back: false});
+ k.sign('graf1', -9.2, 3.1, 1.79, 2.6, null, {back: false});
+ for (let i = 0; i < 12; i++) k.cb(X.plain, i % 2 ? '#15140f' : '#c9a13a', -5.5 + i, H - 1.6, 1.99, 1.0, 0.16, 0.03, 0.005);
+ const mid = END + cos(a) * L * 0.62;
+ k.lamp(mid, H + sin(a) * L * 0.62 + 2.6, 0.4, '#ffd08a', 30, 13, {flick: 0.55});
+ k.lamp(1.5, H - 2, 3.4, '#ffd9a0', 22, 15, {flick: 0.9});
+ k.cb(X.metal, '#3a3d40', 1.5, H - 1.72, 2.3, 0.16, 0.12, 1.1, 0.02);
+ k.cyl(X.metal, '#6b4a2a', 1.5, H - 1.8, 2.95, 0.3, 0.1, 0.22, 0, 0, 0, 14);
+ k.cyl(X.bulb, '#ffe0ae', 1.5, H - 1.93, 2.95, 0.12, 0.12, 0.06, 0, 0, 0, 10);
+}
 // ---- the avenue: the last cars of the city, all pointing at the bridge. One lane in the middle was pushed free ----
 function avenue() {
  const r0 = R;
@@ -8030,6 +8309,7 @@ export function buildPlaces() {
  yard();
  motorway();
  apart(5210, gateway);
+ apart(5211, railway);
  avenue();
  stranded();
  bake();

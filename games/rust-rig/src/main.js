@@ -1825,6 +1825,7 @@ if (location.hash.startsWith('#debug')) {
   scare,
   startVision,
   programs: () => ren.info.programs.length,
+  info: () => ren.info,
   visionOf,
   CARS,
   RA,
