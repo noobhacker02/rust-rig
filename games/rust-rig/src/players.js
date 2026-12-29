@@ -1562,6 +1562,8 @@ export function shoot(p) {
  }
  let best = null,
   ba = 9;
+ // how much the line of fire rises on one metre of ground
+ const rise = sl / Math.sqrt(1 - min(0.98, sl * sl));
  for (const m of foes()) {
   const dx = m.x - v1.x,
    dz = m.z - v1.z,
@@ -1569,20 +1571,23 @@ export function shoot(p) {
    off = abs(wrap(atan2(-dx, -dz) - yaw));
   if (d > Rg || off > cone + (w.pel ? 0.4 : 0.3) / max(d, 0.5)) continue;
   // up and down counts too, but kindly: 12 degrees over the head or under the feet are still fine
+  let over = 0;
   if (m.b && hypot(m.b.p[0].x - m.x, m.b.p[0].z - m.z) < 2) {
-   const hy = v1.y + (sl / Math.sqrt(1 - min(0.98, sl * sl))) * d,
+   const hy = v1.y + rise * d,
     B = m.b.p,
-    hi = max(B[2].y, B[0].y) + 0.3,
-    lo = min(B[2].y, B[0].y, B[11].y, B[14].y) - 0.3;
-   if (max(hy - hi, lo - hy) > (cone + 0.21) * max(d, 1)) continue;
+    hi = max(B[2].y, B[0].y) + 0.12,
+    lo = min(B[2].y, B[0].y, B[11].y, B[14].y) - 0.12;
+   over = max(0, hy - hi, lo - hy);
+   if (over - 0.18 > (cone + 0.21) * max(d, 1)) continue;
   }
   if (!los(v1.x, v1.z, m.x, m.z)) continue;
   if (w.pel) {
    const k = 1 - d / (Rg * 1.3);
    hit1(m, DM * k, ux * 7 * k, uz * 7 * k, true, struck(m, v1, ux * Math.sqrt(1 - sl * sl), sl, uz * Math.sqrt(1 - sl * sl), 0.25));
   } else {
-   // of all who stand in the line the nearest one gets it, not the one who is a hair closer to the middle
-   const miss = max(0, off * d - 0.22) + d * 0.004;
+   // of all who stand in the line the nearest one gets it, not the one who is a hair closer to the middle.
+   // A crawler does not catch what goes over it at the head of the one behind
+   const miss = max(0, off * d - 0.22) + over + d * 0.004;
    if (miss < ba) {
     ba = miss;
     best = m;
@@ -1591,7 +1596,7 @@ export function shoot(p) {
   }
  }
  if (best) {
-  const hy = v1.y + sl * best.sd,
+  const hy = v1.y + rise * best.sd,
    head = best.b.p[2].y,
    hs = abs(hy - head) < 0.2 && best.sd > 1.2,
    k = (hs ? 1.8 : 1) * (quiet && !w.nail && (best.s === 'idle' || best.s === 'stalk') ? 1.6 : 1);
@@ -1616,7 +1621,7 @@ export function shoot(p) {
      e = hypot(dx, dz);
     if (m === best || e < best.sd || e > e2 || abs(wrap(atan2(-dx, -dz) - yaw)) > 0.02 + 0.32 / e || !los(v1.x, v1.z, m.x, m.z)) continue;
     // not over its head and not into the ground in front of it
-    if (m.b && abs(v1.y + sl * e - m.b.p[1].y) > 1.1) continue;
+    if (m.b && abs(v1.y + rise * e - m.b.p[1].y) > 1.1) continue;
     e2 = e;
     b2 = m;
    }

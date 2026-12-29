@@ -93,6 +93,9 @@ L.run(async b => {
     /** how far it comes in 0.8 s when it is hit every `every` steps with n */
     const hp0 = m.hp,
      comes = (n, every, heavy) => {
+      // from the same place every time, so that it never gets as far as the player
+      m.x = q.x + f[0] * 14;
+      m.z = q.z + f[1] * 14;
       m.s = 'hunt';
       m.wait = m.trip = 0;
       m.hp = 1e5;
@@ -129,6 +132,7 @@ L.run(async b => {
    q.cd = 0;
    q.pitch = -0.08;
    for (let i = 0; i < 40; i++) step();
+   if (q.mode !== 'foot' || q.gr) say('the player stands free before the shot', false, q.mode + ' ' + !!q.gr);
    const hp = m.hp;
    for (let i = 0; i < 40; i++) {
     const a = rig.none();
@@ -197,6 +201,78 @@ L.run(async b => {
    blow > 0 && tell >= 0 && blow - tell >= 21 && heard >= 0 && heard < blow,
    [tell, heard, blow].join(' ')
   );
+  // who gets away from it and who does not. drive(i, m) gives the keys of the player
+  const meet = (secs, drive, kind = 'runner', first) => {
+   rig.clearM();
+   q.x = home.x;
+   q.z = home.z;
+   q.y = rig.ground(q.x, q.z);
+   q.vx = q.vz = 0;
+   m = rig.spawn(kind, q.x + f[0] * 9, q.z + f[1] * 9, 0, 'hunt');
+   rig.bindM(m);
+   first?.(m);
+   const seen = {blow: -1, tell: -1, up: 0, m};
+   let base = 0;
+   const head = [];
+   for (let i = 0; i < secs * 60; i++) {
+    rig.G.spawnT = rig.G.raidT = rig.G.hunt.t = 9999;
+    q.safe = 0;
+    q.hp = 100;
+    // no hold, only blows: a hold would end the walk
+    q.gcd = 1;
+    q.yaw = Math.atan2(q.x - m.x, q.z - m.z);
+    if (m.s === 'hunt') Object.assign(m, {goal: {x: q.x, z: q.z}, gt: 9});
+    const a = Object.assign(rig.none(), drive(i, m, seen) || {});
+    rig.pose((t += 16.7), 1 / 60);
+    rig.tick(
+     1 / 60,
+     P.map((_, k) => (k ? rig.none() : a))
+    );
+    const h = m.b?.p[2].y - rig.ground(m.x, m.z);
+    if (m.wu > 0) {
+     if (seen.tell < 0) seen.tell = i;
+     seen.up = Math.max(seen.up, h - base);
+    } else if (seen.tell < 0) (head.push(h), (base = Math.max(...head.slice(-40))));
+    if (q.hp < 99.5 && seen.blow < 0) seen.blow = i;
+   }
+   return seen;
+  };
+  const home = {x: q.x, z: q.z};
+  let run0 = false;
+  const back = meet(4.5, () => ({my: -1})),
+   run = meet(4.5, (i, m) => {
+    // turns round and runs when it is 5 m away
+    if (Math.hypot(m.x - q.x, m.z - q.z) < 5) run0 = true;
+    if (!run0) return {};
+    q.yaw = Math.atan2(m.x - q.x, m.z - q.z);
+    return {my: 1, run: true};
+   });
+  say('walking backwards does not save anybody', back.blow > 0, [back.tell, back.blow].join(' '));
+  say('running in time does', run.blow < 0 || run.blow > 200, [run.tell, run.blow].join(' '));
+  const cr = meet(5, () => ({}), 'crawler');
+  say('a crawler rears up before it strikes', cr.tell > 0 && cr.up > 0.08, [cr.tell, cr.blow, cr.up.toFixed(2)].join(' '));
+  // knocked down in the middle of it: the strike is off
+  let left = -1;
+  meet(3, (i, m) => {
+   if (m.wu > 0.2 && m.s === 'hunt' && left < 0) {
+    rig.knockM(m, 2, 2, 0);
+    left = 0;
+   } else if (left === 0 && m.s !== 'hunt') left = m.wu > 0 ? 9 : 1;
+  });
+  say('who is knocked down does not go on with the strike', left === 1, left);
+  // the head of the one behind is aimed at, over a crawler: the crawler does not catch it
+  rig.clearM();
+  q.x = home.x;
+  q.z = home.z;
+  const c1 = rig.spawn('crawler', q.x + f[0] * 3, q.z + f[1] * 3, 0, 'hunt'),
+   c2 = rig.spawn('runner', q.x + f[0] * 7, q.z + f[1] * 7, 0, 'hunt');
+  for (const o of [c1, c2]) ((o.wait = 99), (o.hp = 400), rig.bindM(o));
+  for (let i = 0; i < 30; i++) step();
+  q.yaw = Math.atan2(-f[0], -f[1]);
+  // (somebody who only stands there for long is taken away by the game)
+  c1.s = c2.s = 'hunt';
+  shoot('pistol', Math.atan2(c2.b.p[2].y - q.cam.position.y, 7));
+  say('a bullet at a head goes over the crawler in front', c1.hp === 400 && c2.hp < 400, [c1.hp, c2.hp].map(Math.round).join(' '));
   return out;
  });
  for (const [n, ok, v] of r) {

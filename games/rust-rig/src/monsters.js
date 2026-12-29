@@ -691,6 +691,9 @@ function stepM1(m, d, Y) {
  m.at -= d;
  m.age += d;
  if (m.hz > 0) m.hz = max(0, m.hz - d * 2.4);
+ // a strike that is not carried on is off: it fell, was grabbed by something else, lost you, had to climb
+ m.wu0 = m.wu || 0;
+ m.wu = 0;
  m.voice -= d;
  const spd0 = m.spd;
  m.spd = 0;
@@ -1069,34 +1072,47 @@ function stepM1(m, d, Y) {
  if (see && seat < 0 && see.mode === 'foot') {
   if (reachUp(m, see, sd, d)) return;
  } else m.cl = 0;
- // nobody is hit out of nothing: it rears up and snarls, then it comes. Whoever steps back or strikes first in that moment gets away
- const prey = see && seat < 0 && see.mode === 'foot' && see.safe <= 0;
- if (m.wu > 0) {
-  m.wu -= d;
-  m.reach = 1;
-  m.jaw = 1;
-  if (!prey || sd > 3) ((m.wu = 0), (m.at = 0.5));
-  else if (m.wu > 0) {
-   m.yaw += wrap(atan2(-(see.x - m.x), -(see.z - m.z)) - m.yaw) * ease(9, d);
-   if (sd > 1) moveTo(m, see, Y.v * (m.wu > WU * 0.5 ? 0.3 : 0.95), d);
+ // nobody is hit out of nothing: it rears up and snarls, then it comes. Whoever runs or strikes first in that moment gets away.
+ // It keeps pace with somebody who walks backwards; the last leap goes where you were, so a jump to the side helps too
+ const prey = see && seat < 0 && see.mode === 'foot' && see.safe <= 0 && high(see) <= 1;
+ if (m.wu0 > 0) {
+  m.reach = m.jaw = 1;
+  const wu = m.wu0 - d;
+  if (!prey || sd > 3.2) m.at = 0.5;
+  else if (wu > 0) {
+   m.wu = wu;
+   const leap = wu < WU * 0.45,
+    // how fast they get away from it, by what they really moved since the last step
+    away = ((see.x - m.seeX) * (see.x - m.x) + (see.z - m.seeZ) * (see.z - m.z)) / max(sd, 0.1) / d;
+   m.seeX = see.x;
+   m.seeZ = see.z;
+   if (!leap) m.yaw += wrap(atan2(-(see.x - m.x), -(see.z - m.z)) - m.yaw) * ease(12, d);
+   if (sd > 0.9) {
+    // straight on and not with moveTo(): that one goes round others and turns on an arc
+    const v = leap ? clamp(away + 4.5, Y.v * 1.2, Y.v * 1.6) : clamp(away, Y.v * 0.3, Y.v * 0.7);
+    m.spd = lerp(spd0, v, ease(leap ? 24 : 12, d));
+    m.x -= sin(m.yaw) * m.spd * d;
+    m.z -= cos(m.yaw) * m.spd * d;
+    collide(m, Y.r);
+   } else m.spd = lerp(spd0, 0, ease(12, d));
    pose(m, d);
    return;
-  } else if (sd >= 1.6) {
+  } else if (sd >= 1.6 || abs(wrap(atan2(-(see.x - m.x), -(see.z - m.z)) - m.yaw)) > 1 || !los(m.x, m.z, see.x, see.z)) {
    // past you, and it needs a moment to turn round
-   m.wu = 0;
    m.at = 0.7;
    m.wait = 0.35;
    pose(m, d);
    return;
-  }
+  } else m.at = 0;
  } else if (prey && sd < 2 && m.at <= 0) {
   m.wu = WU;
+  m.seeX = see.x;
+  m.seeZ = see.z;
   S.growl(m.x, m.z, 1.2);
   pose(m, d);
   return;
  }
- if (prey && sd < 1.6 && m.at <= 0) {
-  m.wu = 0;
+ if (prey && sd < 1.6 && m.at <= 0 && m.wu0 > 0) {
   m.at = 1.5;
   const bh = abs(wrap(atan2(-(m.x - see.x), -(m.z - see.z)) - see.wyaw)) > 1.6;
   const can = see.gcd <= 0;
@@ -1921,7 +1937,7 @@ const KIND = {
    pose(m, d);
    return true;
   }
-  if (nd < 1.7 && p && p.mode === 'foot' && m.at <= 0 && p.safe <= 0) {
+  if (nd < 1.7 && p && p.mode === 'foot' && m.at <= 0 && p.safe <= 0 && los(m.x, m.z, p.x, p.z)) {
    m.at = 1.6;
    m.reach = 1;
    hurt(p, 14, 3);

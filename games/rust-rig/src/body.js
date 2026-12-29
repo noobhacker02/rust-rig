@@ -4911,7 +4911,8 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
   let formed = false; // on the hands, legs trailing; crawlers climb high on the elbows, a wounded person stays flat
   const cw = !hum,
    arm = UA + FA,
-   cH = (cw ? 0.44 : 0.3) * k0,
+   // it rears up on its hands before it strikes, and goes down when it does
+   cH = (cw ? 0.44 : 0.3) * k0 - clamp(a.fold || 0, -0.4, 0.22) * 0.8,
    du = clamp((arm * 0.95) / (abs(perF) * PI * 2 + 1e-6), 0.2, 0.6);
   let Sf = clamp(perF * du * PI * 2, -arm * 1.05, arm * 1.05) * amp;
   const gAt = (x, z) => {
