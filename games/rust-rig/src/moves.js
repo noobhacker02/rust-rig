@@ -34,7 +34,6 @@ export const HIP = 0, // from the place of the hips with straight legs
 export const clip = n => CLIP[n];
 const T = new Float64Array(N),
  Q = new Float64Array(4),
- Z = new Float64Array(4),
  root = (o, a, i) => {
   o[0] = a[i];
   o[1] = a[i + 1];
@@ -53,12 +52,19 @@ function add(M, c, u, w, mir, k = 1) {
  if (w < 1e-4) return;
  const x = c.loop ? (u - floor(u)) * c.f : clamp(u, 0, 1) * (c.f - 1),
   i = min_(floor(x), c.f - 1),
-  h = c.loop ? (i + 1) % c.f : min_(i + 1, c.f - 1),
   e = x - i,
-  A = i * N,
-  B = h * N,
+  at = n => (c.loop ? (n + c.f) % c.f : clamp(n, 0, c.f - 1)) * N,
+  A = at(i - 1),
+  B = at(i),
+  C = at(i + 1),
+  D = at(i + 2),
+  // a curve through the pictures, no straight lines from one to the next: those give a jerk at every picture
+  kd = (e * e * (e - 1)) / 2,
+  ka = (-e * (e - 1) * (e - 1)) / 2,
+  kb = 1 - e * e * (2.5 - 1.5 * e),
+  kc = 1 - ka - kb - kd,
   a = c.a;
- for (let n = 0; n < N; n++) T[n] = a[A + n] + (a[B + n] - a[A + n]) * e;
+ for (let n = 0; n < N; n++) T[n] = a[A + n] * ka + a[B + n] * kb + a[C + n] * kc + a[D + n] * kd;
  // hips and feet together, so a foot on the ground still goes back as evenly as before. Short steps are low ones
  if (k !== 1) {
   for (let n = 2; n < SOLE; n += n < ANK ? ANK : 3) T[n] *= k;
@@ -67,10 +73,7 @@ function add(M, c, u, w, mir, k = 1) {
   T[ANK + 4] *= y;
  }
  for (let n = 0; n < 3; n++) {
-  root(Q, a, A + 3 + n * 3);
-  root(Z, a, B + 3 + n * 3);
-  const s = Q[0] * Z[0] + Q[1] * Z[1] + Q[2] * Z[2] + Q[3] * Z[3] < 0 ? -1 : 1;
-  for (let r = 0; r < 4; r++) Q[r] += (Z[r] * s - Q[r]) * e;
+  root(Q, T, 3 + n * 3);
   if (mir) ((Q[1] = -Q[1]), (Q[2] = -Q[2]));
   const q = M.q,
    m = n * 4,
@@ -109,12 +112,13 @@ function ready(M) {
 }
 // ---------------------------------------------------------------- who moves how
 const STAND = ['zstand1', 'zstand2', 'zhurt', 'ztired'],
- WALK = ['zwalk1', 'zwalk2', 'zwalk3', 'zdrunk', 'zlimp'],
+ // zombie-walk-2 is not here: its body goes in jerks and stands still in between, at an even speed its feet would slide
+ WALK = ['zwalk1', 'zdrunk', 'zwalk3', 'zlimp'],
  WHO = {
   runner: {stand: STAND, walk: WALK, run: ['zrun', 'zsprint']},
   brute: {stand: ['zstand1'], walk: ['zwalk3', 'zwalk1'], run: ['zrun'], slow: 0.7},
   hauler: {stand: ['zstand1'], walk: ['zwalk3'], run: ['zrun'], slow: 0.6},
-  lantern: {stand: ['zhurt', 'ztired'], walk: ['zdrunk', 'zlimp'], run: ['zwalk1']},
+  lantern: {stand: ['zhurt', 'ztired'], walk: ['zdrunk', 'zlimp'], run: ['zrun']},
   caller: {stand: ['zstand2'], walk: ['zwalk1', 'zdrunk'], run: ['zrun']}
  };
 const luck = (s, k) => {
@@ -126,18 +130,28 @@ export function mover(kind, seed) {
  const W = WHO[kind];
  if (!W) return null;
  const M = mixture();
- let stand, walk, run, mir, rate, u, ti;
+ let stand,
+  walk,
+  run,
+  mir,
+  rate,
+  u,
+  ti,
+  sp = 0,
+  on = 0,
+  pace = 1;
  const me = {
   M,
   /** number s from now on: neighbours in the row never get the same walk, the same stand or the same leg */
   as(s) {
-   stand = CLIP[W.stand[s % W.stand.length]];
-   walk = CLIP[W.walk[(s * 2 + (s >> 3)) % W.walk.length]];
-   run = CLIP[W.run[s % W.run.length]];
-   mir = ((s >> 1) + (s >> 3)) % 2 > 0;
+   stand = CLIP[W.stand[(s * 3 + (s >> 2)) % W.stand.length]];
+   walk = CLIP[W.walk[s % W.walk.length]];
+   run = CLIP[W.run[(s >> 1) % W.run.length]];
+   mir = ((s >> 2) + (W.walk.length < 4 ? s >> 1 : 0)) % 2 > 0;
    rate = (0.8 + 0.35 * luck(s, 4)) * (W.slow || 1);
    u = luck(s, 5);
    ti = luck(s, 6);
+   on = luck(s, 7) * 60;
   },
   get walk() {
    return walk.n;
@@ -145,23 +159,44 @@ export function mover(kind, seed) {
   get round() {
    return u;
   },
+  /** how fast it steps, against how fast it was recorded */
+  get pace() {
+   return pace;
+  },
   /** d seconds later: `way` = how far it really went ahead since then and `spd` = its speed, both in legs */
   step(d, way, spd) {
-   const go = smooth(0.06, 0.42, spd),
-    fast = smooth(1.1, 2.4, spd),
+   // nobody is in another gait from one picture to the next: a third of a second from standing to running
+   sp += (spd - sp) * (1 - Math.exp(-(spd > sp ? 9 : 7) * d));
+   if (abs(spd - sp) < 1e-3) sp = spd;
+   const go = smooth(0.06, 0.42, sp),
+    fast = smooth(1.1, 2.4, sp),
     // faster than it was recorded: half of it with longer steps, half with quicker ones
-    len = c => clamp(Math.sqrt((spd * c.s) / c.way), 0.42, 1.3),
+    // (and slower with rather shorter ones: a run in slow motion looks like the moon)
+    len = c => {
+     const r = (sp * c.s) / c.way;
+     return clamp(Math.pow(r, r < 1 ? 0.62 : 0.5), 0.4, 1.3);
+    },
     kw = len(walk),
-    kr = len(run);
+    kr = len(run),
+    round = walk.way * kw + (run.way * kr - walk.way * kw) * fast;
    ti += (d * rate) / stand.s;
    // the round goes on by the way that was made, so the foot on the ground stays where it is
-   u += way / (walk.way * kw + (run.way * kr - walk.way * kw) * fast);
+   u += way / round;
+   if (d > 0) pace = (abs(way) / round / d) * (walk.s + (run.s - walk.s) * fast);
    if (abs(u) > 64) u -= floor(u);
    empty(M);
    add(M, stand, ti, 1 - go, mir);
    add(M, walk, u, go * (1 - fast), mir, kw);
    add(M, run, u, go * fast, mir, kr);
-   return ready(M);
+   ready(M);
+   // the weight goes from one leg to the other and back, never in the same time. The feet stay, body.js sees to that
+   on += d;
+   const w = 1 - go,
+    x = Math.sin(on * 0.9 + ti) * 0.7 + Math.sin(on * 0.53 + rate * 40) * 0.5;
+   M.o[0] += 0.036 * x * w;
+   M.o[1] -= 0.012 * abs(x) * w;
+   M.o[2] += 0.016 * Math.sin(on * 0.71 + rate * 9) * w;
+   return M;
   }
  };
  me.as(seed);

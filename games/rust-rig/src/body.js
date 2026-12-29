@@ -3390,6 +3390,7 @@ const ID_ = new V.Quaternion(),
  t5 = v3(),
  t6 = v3(),
  wv = v3(),
+ wn = v3(),
  hv = v3(),
  RS = v3();
 // two bones: middle joint bends towards `po`; the end is pulled back when out of reach
@@ -3729,8 +3730,14 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
  const REC = hum ? null : mover(kind, (NOBODY += 1)),
   CQ = [0, 1, 2].map(() => new V.Quaternion()),
   cq = new V.Quaternion(),
-  HM = v3().addVectors(J[9], J[12]).multiplyScalar(0.5).sub(J[0]);
- let CL = null;
+  HM = v3().addVectors(J[9], J[12]).multiplyScalar(0.5).sub(J[0]),
+  // the foot that carries stays where it came down, however the movement was mixed: [shift x, z, last place of ankle x, z, of the ball x, z]
+  STAY = [0, 1].map(() => new Float64Array(6)),
+  foot = [0, 0],
+  NV = new Float64Array(6);
+ let sunk = 0,
+  CL = null,
+  stay = false;
  // ---- keeping limbs out of the body: squashed capsules for chest, belly, head, thighs, shins, the other forearm
  const CP_ = Array.from({length: 8}, () => ({a: v3(), u: v3(), s: v3(), L: 0, rs: 0, rf: 0, on: true})),
   pc = v3(),
@@ -4110,6 +4117,7 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
    fxx = o.fx;
   // a recorded movement has its own lean, sway and twist: only what comes from outside is put on top
   CL = null;
+  if (mv >= 1) stay = false;
   if (REC && a.mo && MOVES.on && !crawl && !sit && !fly && !a.quad && !a.mv && !mt && !(rise > 0)) {
    const ahead = mv < 1 ? -dx * s - dz * c : 0,
     turns = abs(MO.w);
@@ -4125,7 +4133,8 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
    lean = (a.fold || 0) + clamp(MO.a * 0.02, -0.16, 0.16);
    tw = a.turn || 0;
    hr = a.roll || 0;
-  }
+  } else stay = false;
+  const calm = [hr, hy, hp, tw, shL, shR];
   // nervous system of each kind
   if (kind === 'runner') {
    const j1 = pulse(t * 5, seed),
@@ -4159,6 +4168,22 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
    /* stands far too still, the head creeping over, then back in one frame */ const u = (t * 0.11 + seed) % 1;
    hr += u < 0.86 ? u * u * 1.25 : 0;
    hy += u > 0.86 && u < 0.9 ? 0.5 : 0;
+  }
+  // a twitch takes a muscle 80 ms. From one picture to the next it is a fault in the film, and it would drag the feet along
+  if (!hum && kind !== 'watcher') {
+   const E_ = ease(26, dt);
+   NV[0] += (hr - calm[0] - NV[0]) * E_;
+   NV[1] += (hy - calm[1] - NV[1]) * E_;
+   NV[2] += (hp - calm[2] - NV[2]) * E_;
+   NV[3] += (tw - calm[3] - NV[3]) * E_;
+   NV[4] += (shL - calm[4] - NV[4]) * E_;
+   NV[5] += (shR - calm[5] - NV[5]) * E_;
+   hr = calm[0] + NV[0];
+   hy = calm[1] + NV[1];
+   hp = calm[2] + NV[2];
+   tw = calm[3] + NV[3];
+   shL = calm[4] + NV[4];
+   shR = calm[5] + NV[5];
   }
   hr += jj * sin(t * 47);
   tw += jj * sin(t * 39);
@@ -4246,26 +4271,71 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
      j = J[11 + i * 3],
      n = ANK + i * 3,
      f = SOLE + i * 3,
-     x = j.x * A.wid + (G[n] - WIDE * sd) * LEG,
+     sh = STAY[i];
+    let x = j.x * A.wid + (G[n] - WIDE * sd) * LEG,
      z = G[n + 2] * LEG;
+    // the foot turns as the recorded sole does
+    eu.set(Math.asin(clamp(G[f + 1], -1, 1)), atan2(-G[f], -G[f + 2]), 0);
+    T.subVectors(J[15 + i], j).applyEuler(eu);
+    // which part of the foot is on the ground, and how far did that slip since the last picture? That is taken back
+    const hA_ = G[n + 1] * LEG,
+     hB_ = j.y + hA_ + T.y - J[15 + i].y,
+     ball = hB_ < hA_,
+     n1 = ball ? 4 : 2;
+    let on = 0;
+    wv.set(x, 0, z).applyMatrix4(W);
+    wn.set(x + T.x, 0, z + T.z).applyMatrix4(W);
+    if (stay) {
+     const q = ball ? wn : wv,
+      sx = q.x - sh[n1],
+      sz = q.z - sh[n1 + 1],
+      // on the ground is not enough: a foot that is swung forward close over it carries nothing
+      own = smooth(1.45, 0.85, hypot(sx, sz) / ((spd + 0.25) * dt + 1e-6));
+     on = smooth(0.055 * k0, 0.02 * k0, min(hA_, hB_)) * own;
+     on = foot[i] + (on - foot[i]) * ease(on > foot[i] ? 45 : 60, dt);
+     const off = exp(-(1 - on) * 11 * dt),
+      most = 0.16 * k0;
+     sh[0] = (sh[0] - sx * on) * off;
+     sh[1] = (sh[1] - sz * on) * off;
+     const far = hypot(sh[0], sh[1]);
+     if (far > most) {
+      sh[0] *= most / far;
+      sh[1] *= most / far;
+     }
+    } else sh[0] = sh[1] = 0;
+    sh[2] = wv.x;
+    sh[3] = wv.z;
+    sh[4] = wn.x;
+    sh[5] = wn.z;
+    x += c * sh[0] - s * sh[1];
+    z += s * sh[0] + c * sh[1];
+    foot[i] = on;
     wv.set(x, 0, z - 0.08 * k0).applyMatrix4(W);
     let gr = ground(wv.x, wv.z);
     wv.set(x, 0, z).applyMatrix4(W);
     gr = clamp(max(gr, ground(wv.x, wv.z) - 0.05) - a.y, -0.42 * k0, 0.42 * k0);
     i ? (g1 = gr) : (g0 = gr);
-    E.set(x, j.y + G[n + 1] * LEG + gr, z);
-    // the foot turns as the recorded sole does
-    eu.set(Math.asin(clamp(G[f + 1], -1, 1)), atan2(-G[f], -G[f + 2]), 0);
-    T.subVectors(J[15 + i], j)
-     .applyEuler(eu)
-     .add(E);
+    E.set(x, j.y + hA_ + gr, z);
+    T.add(E);
     const deep = J[15 + i].y + gr - T.y;
     if (deep > 0) {
      E.y += deep;
      T.y += deep;
     }
    }
+   stay = true;
    py += min(g0, g1) * 0.85 + max(g0, g1) * 0.05;
+   // the hips never get higher than the leg that carries is long
+   let low = 0;
+   for (let i = 0; i < 2; i++) {
+    const E = l[11 + i * 3],
+     dx = E.x - px - (J[9 + i * 3].x - HM.x - J[0].x),
+     dz = E.z - pz,
+     d2 = min(dx * dx + dz * dz, LEG * LEG * 0.6);
+    low = max(low, (py - E.y - sqrt(LEG * LEG * 0.94 - d2)) * foot[i]);
+   }
+   sunk += (clamp(low, 0, 0.13 * k0) - sunk) * ease(low > sunk ? 22 : 12, dt);
+   py -= sunk;
    const mn = K.leg[2] + 0.014;
    for (let i = 0; i < 2; i++) {
     const sd = i ? 1 : -1,
@@ -4430,8 +4500,18 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
     if (a.pedal && i) t1.set(0.11, F ? F[0] + 0.03 : -0.33 * k0, F ? F[1] * k0 - 0.05 : -0.66 * k0);
     l[11 + i * 3].copy(t1);
     t3.set(sd * 0.12, 0.9, -0.6);
-   } else if (CL) t3.fromArray(CL.o, KNEE + i * 3);
-   else t3.set(sd * (0.12 + (HULK(kind) ? 0.12 : 0)), 0.02, -1);
+   } else if (CL) {
+    t3.fromArray(CL.o, KNEE + i * 3);
+    // no knee snaps straight: the last few centimetres take longer
+    const full = TH + SHN,
+     D = t1.subVectors(l[hIx + 2], l[hIx]).length(),
+     q = D / full - 0.95;
+    if (q > 0) {
+     const k = (full * (0.95 + 0.05 * (1 - exp(-q / 0.05)))) / D - 1;
+     l[hIx + 2].addScaledVector(t1, k);
+     l[15 + i].addScaledVector(t1, k);
+    }
+   } else t3.set(sd * (0.12 + (HULK(kind) ? 0.12 : 0)), 0.02, -1);
    ik(l[hIx], l[hIx + 1], l[hIx + 2], TH, SHN, t3, HL[2 + i], true);
    if (sit) {
     l[15 + i]
@@ -5487,6 +5567,7 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
   eye: J[2].y,
   hip: J[0].y,
   /** for tests: which walk it has and where in it it is */ move: () => REC && REC.walk + ' ' + (((REC.round % 1) + 1) % 1).toFixed(2),
+  /** for tests: how fast it steps, 1 = as fast as it was recorded */ pace: () => REC?.pace ?? 1,
   /** how high ankle and ball of the foot are when it just stands */ sole: [J[11].y, J[15].y],
   tris: S.tris,
   buildMs: S.ms,

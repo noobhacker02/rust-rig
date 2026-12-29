@@ -15,6 +15,8 @@ L.run(async b => {
   rig.MOVES.on = !old;
   const PH = {runner: 2.3, brute: 2.4, hauler: 2, lantern: 2.7, caller: 2.6},
    KINDS = Object.keys(PH),
+   // how fast each kind really goes in the game
+   REAL = {runner: [0.8, 5.5], brute: [0.8, 6], hauler: [0.8, 5.5], lantern: [0.8, 2.6], caller: [0.8, 5]},
    hyp = Math.hypot;
   /** a body that goes straight on at v m/s from x, z */
   const walker = (k, i, x, z, yaw = Math.PI) => ({b: rig.makeBody(k, {look: k === 'runner' ? [0, 1, 2, 3, 1, 0, 2][i % 7] : 0}), k, x, z, yaw, ph: 0, v: 0});
@@ -26,33 +28,70 @@ L.run(async b => {
    w.b.anim({x: w.x, y: rig.ground(w.x, w.z), z: w.z, yaw: w.yaw, ph: w.ph, spd: w.v, mo: true, look: 0.8, lean: 0.3, d, jaw: 0, ...more});
   };
   const flat = {x: rig.roadX(300), z: -300};
-  // ---- nobody moves like the one beside them, even at the same moment
+  // ---- nobody moves like the one beside them. Compared at the moment where the two are most alike, so starting at another time does not count
   const seven = Array.from({length: 7}, (_, i) => walker('runner', i, flat.x, flat.z));
-  const same = v => {
-   let least = 9;
-   const P0 = seven.map(w => ({...w}));
-   for (let n = 0; n < 200; n++) {
+  const same = (v, secs) => {
+   const film = seven.map(() => []);
+   for (let n = 0; n < 60 + secs * 60; n++) {
     G.t += 1 / 60;
-    seven.forEach(w => ((w.x = P0[0].x), go(w, v)));
-    if (n < 60 || n % 10) continue;
-    for (let i = 0; i < 7; i++)
-     for (let j = i + 1; j < 7; j++) {
-      let s = 0;
-      for (let q = 1; q < 15; q++) {
-       const a = seven[i].b.p,
-        c = seven[j].b.p;
-       s += hyp(a[q].x - a[0].x - c[q].x + c[0].x, a[q].y - c[q].y, a[q].z - a[0].z - c[q].z + c[0].z);
-      }
-      least = Math.min(least, s / 14);
-     }
+    seven.forEach((w, i) => {
+     w.x = flat.x;
+     w.z = flat.z;
+     go(w, v);
+     if (n < 60 || n % 4) return;
+     const p = w.b.p;
+     film[i].push(p.slice(3, 15).flatMap(q => [q.x - p[0].x, q.y - p[0].y, q.z - p[0].z]));
+    });
    }
-   return +(least * 100).toFixed(1);
+   let least = 99,
+    who = '';
+   for (let i = 0; i < 7; i++)
+    for (let j = 0; j < 7; j++) {
+     if (i === j) continue;
+     // for every tenth moment of the one the most alike moment of the other
+     let s = 0,
+      c = 0;
+     for (let a = 0; a < film[i].length; a += 3) {
+      let m = 99;
+      for (const f of film[j]) {
+       let e = 0;
+       for (let q = 0; q < 36; q += 3) e += hyp(film[i][a][q] - f[q], film[i][a][q + 1] - f[q + 1], film[i][a][q + 2] - f[q + 2]);
+       if (e < m) m = e;
+      }
+      s += m / 12;
+      c++;
+     }
+     if (s / c < least) ((least = s / c), (who = i + '-' + j));
+    }
+   return [+(least * 100).toFixed(1), who];
   };
-  out['the two most alike, cm apart'] = {standing: same(0), walking: same(0.8), running: same(4.4)};
-  for (const [k, v] of Object.entries(out['the two most alike, cm apart'])) if (v < 4) bad.push('two of them are the same when ' + k + ': ' + v + ' cm');
+  const AL = (out['the two most alike, cm apart'] = {standing: same(0, 3), walking: same(0.8, 3), running: same(4.4, 2)});
+  for (const [k, v] of Object.entries(AL)) if (v[0] < 3) bad.push(`two of them (${v[1]}) are the same when ${k}: ${v[0]} cm`);
+  // ---- who stands is not a statue: the chest goes at least 4 cm this way and that in ten seconds
+  out['chest of those who stand, cm in 10 s'] = KINDS.map(k => {
+   const w = walker(k, 0, flat.x, flat.z);
+   let lo = 1e9,
+    hi = -1e9,
+    lz = 1e9,
+    hz = -1e9;
+   for (let n = 0; n < 600; n++) {
+    G.t += 1 / 60;
+    go(w, 0);
+    if (n < 60) continue;
+    const c = w.b.p[3];
+    lo = Math.min(lo, c.x);
+    hi = Math.max(hi, c.x);
+    lz = Math.min(lz, c.z);
+    hz = Math.max(hz, c.z);
+   }
+   const m = Math.max(hi - lo, hz - lz) * 100;
+   if (m < 4) bad.push(`${k} stands like a statue: its shoulders move ${m.toFixed(1)} cm in 10 s`);
+   return k + ' ' + m.toFixed(0);
+  }).join(', ');
   // ---- a foot on the ground stays where it is, at every speed, and nothing jumps
   out.slide = {};
   out.jump = {};
+  out.pace = {};
   for (const k of KINDS) {
    const all = Array.from({length: k === 'runner' ? 5 : 2}, (_, i) => walker(k, i, flat.x, flat.z));
    for (const v of [0.5, 0.9, 1.6, 2.4, 3.4, 4.6]) {
@@ -95,14 +134,17 @@ L.run(async b => {
       a = p.map(q => [q.x, q.y, q.z]);
      }
     }
+    const pace = all[0].b.pace?.() || 1;
+    (out.pace[k] ??= {})[v] = +pace.toFixed(2);
+    if (v < REAL[k][1] && v > REAL[k][0] && (pace < 0.7 || pace > 1.6)) bad.push(`${k} at ${v} m/s steps ${pace.toFixed(1)} times as fast as a living one`);
     (out.slide[k] ??= {})[v] = +((slide / way) * 100).toFixed(1);
     (out.jump[k] ??= {})[v] = +(jump * 100).toFixed(1) + ' @' + what + ' ' + where;
     if ((slide / way) * 100 > 8) bad.push(`${k} at ${v} m/s: feet slide ${((slide / way) * 100).toFixed(0)} cm on every metre`);
     if (jump > 0.03 + 0.009 * v) bad.push(`${k} at ${v} m/s: point ${what} jumps by ${(jump * 100).toFixed(1)} % of the height`);
    }
   }
-  // ---- what it costs: 16 of them, the most there can be
-  const many = Array.from({length: 16}, (_, i) => walker(KINDS[i % 5], i, flat.x + i, flat.z));
+  // ---- what it costs: 11 of them, more there cannot be at once
+  const many = Array.from({length: 11}, (_, i) => walker(KINDS[i % 5], i, flat.x + i, flat.z));
   const cost = () => {
    const t = performance.now();
    for (let n = 0; n < 150; n++) many.forEach(w => go(w, 2.4));
@@ -113,8 +155,8 @@ L.run(async b => {
   rig.MOVES.on = false;
   cost();
   const c0 = cost();
-  out['ms for 16'] = {now: +c1.toFixed(2), formula: +c0.toFixed(2)};
-  if (c1 > c0 + 0.6) bad.push('the movements cost ' + (c1 - c0).toFixed(2) + ' ms more for 16');
+  out['ms for 11'] = {now: +c1.toFixed(2), formula: +c0.toFixed(2)};
+  if (c1 > c0 + 0.4) bad.push('the movements cost ' + (c1 - c0).toFixed(2) + ' ms more for 11');
   return {out, bad};
  }, process.argv[2] === 'old');
  console.log(JSON.stringify(r.out, null, 1).replace(/\n\s{3,}/g, ' '));

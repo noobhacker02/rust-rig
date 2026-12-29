@@ -17,7 +17,6 @@ const LIST = {
  zhurt: ['idle-hurt', 1, 15],
  ztired: ['tired-hunched', 1, 15],
  zwalk1: ['zombie-walk', 2, 24],
- zwalk2: ['zombie-walk-2', 2, 20],
  zwalk3: ['zombie-walk-3', 2, 20],
  zdrunk: ['drunk-walk', 2, 20],
  zlimp: ['walk-injured', 2, 20],
