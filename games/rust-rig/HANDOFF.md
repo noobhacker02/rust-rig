@@ -23,7 +23,7 @@ Updated: 29 Dec 2026, 23:27 UTC. **Always two starts are armed**, one minute aft
 ## The state that is out (29 Dec, 23:27 UTC)
 `main`, `index.html` and the artifact have the same build (md5 1497a3348c7bce8c817d881fe5dda311). 52 of 52 runs green on it (`bash test/all.sh`, about 20 minutes).
 New in it: the light (L1), the truck wheel nut by nut (A1 step 1), clear own view, guns pulled back at walls, hand on the truck door, throwing with the arm, raiders who wait in the dark in the forest (V1).
-Open: `camp.cjs 11` was red in two of nine runs on this build, not understood (MISTAKES 24). NOT CHECKED: whether the game opens slower since the truck (measure the time until the menu, a4aa401 against now, on a quiet machine).
+Open: `camp.cjs 11` was red in two of nine runs on this build, not understood (MISTAKES 24). NOT CHECKED: whether the game opens slower since the truck (measure the time until the menu, a4aa401 against now, on a quiet machine; two tries of the lead gave no number because the script waited for the wrong sign: look at how `test/frame.cjs` waits).
 
 **For an update of the game link:** all tests green, `node build.mjs`, `cmp index.html test/out/game.html`, `node test/frame.cjs`, then publish `index.html` to the same artifact (never a new one), so the owner's link stays the same.
 
@@ -81,4 +81,5 @@ node tools/names.mjs                         # names that new code uses and that
 Usage: `list_events` on the own session with kinds `rate_limit_event`, read `unifiedWindows`.
 
 ## The game link
+**Newest version: `1798586704-faba`, 29 Dec 23:25 UTC, build 1497a334** (use it as `base_version` for the next one).
 An artifact, private to the owner until they share it: https://claude.ai/artifact/KcfZ2iJ3vssBVgfSoEfs3w (slug `96bf4957-3feb-4a7e-b946-51beced68272`). First version 29 Dec 2026, 09:49 UTC, the same build as `index.html` of that day. A new version reloads the page for whoever is playing: not in the middle of an evening.
