@@ -43,7 +43,8 @@ L.run(async b => {
  });
  const say = s => console.log(s, ((Date.now() - t0) / 1000).toFixed(1) + 's');
  await p.goto(`http://127.0.0.1:${outer}/`, {waitUntil: 'commit', timeout: 60000});
- const f = await (await p.waitForSelector('iframe')).contentFrame(),
+ // (the same patience as below: on a full machine the page needs more than 30 seconds to draw its first picture)
+ const f = await (await p.waitForSelector('iframe', {timeout: 150000})).contentFrame(),
   ready = () => f.waitForFunction(() => document.getElementById('wait')?.hidden && !document.getElementById('go').disabled, null, {timeout: 150000});
  await ready();
  say('menu ready');
