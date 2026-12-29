@@ -32,6 +32,9 @@ Updated: 29 Dec 2026, 16:45 UTC. The next start by itself is set for 21:01 UTC (
 | **H1 real hands** | plan and its review `PLAN_HANDS.md`, pictures `team/notes/h1/old-new.jpg`, notes `team/notes/hands.md`. The trial is a patch on `a4aa401`: `git apply -3 games/rust-rig/team/notes/h1/hands.patch` from the top folder | step 1 done (3 to about 7 of 10). A helper builds steps 2 to 6 since 29 Dec 16:10 UTC; its patch is saved here after every step |
 | **L1 light** | plan with numbers and open flaws `PLAN_LIGHT.md`, notes `team/notes/light.md`, pictures `team/notes/l1/old-new.jpg`. The trial is a patch on `a4aa401`: `team/notes/l1/light.patch` | first half done 29 Dec 17:05 UTC (looks far better; five flaws are listed in the plan). Second half after the reset: move it to today's `main`, take care of the flaws, tests |
 | **F1 the truck** | plan, review and what became of it `PLAN_DRIVE.md`; the whole job as a patch on `a4aa401`: `team/notes/f1/drive.patch` | built, all eight points of the critic taken, its own tests green (`test/drive.cjs`, `test/motor.cjs`). Next: a breaker, all tests, then `main` |
+| **A1 actions are movements, not waits** (the owner, 29 Dec: comes first after truck and hands) | `PLAN_ACTIONS.md`: every job in a table, today and then | plan written, a critic has to read it. Nothing built |
+| **O1 open world**: four big open areas, decisions about people and cargo | the owner's answers: end of `WISHES.md`, reasons D22 in `DECISION_LOG.md`, old notes `PLAN3.md` 4g | plan has to be written (desert first) |
+| **S2 sound you are afraid of** | `PLAN_SOUND.md` | plan written, not reviewed. Comes after A1 and O1 |
 
 **Found on the way, a big one:** `TR.flick` was set in five places and read nowhere. The headlights that "drop out" at the first fright and before every hunt have never gone out, since the first version. It is part of S1.
 
