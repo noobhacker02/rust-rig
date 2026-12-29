@@ -28,7 +28,7 @@ Updated: 29 Dec 2026, 11:30 UTC. The next start by itself is set for 16:02 UTC (
 ## In work right now
 | What | Where | State |
 |---|---|---|
-| **S1 "keep it scarier"**: quiet between fights, one who follows you, somebody at the yard gate | plan `PLAN_SCARES.md` (part 0: what came out differently), reasons D16 to D19 in `DECISION_LOG.md`; code `src/beat.js`, `src/spooks.js`, `src/visit.js`, test `test/beat.cjs`, pictures `team/notes/feel-scripts/spooks.cjs`. On the branch `claude/intelligent-curie-gffrrs`, not in `main` | built; all tests are running; a breaker is attacking it (`team/notes/breaker-s1.md`) |
+| **S1 "keep it scarier"** and **G1b guns kick, hits are felt** | plan `PLAN_SCARES.md` (part 0: what came out differently), reasons D16 to D20 in `DECISION_LOG.md`; code `src/beat.js`, `src/spooks.js`, `src/visit.js`, `recoil()` and `felt()` in `src/players.js`; tests `test/beat.cjs`, `test/shots.cjs`; the breaker's notes `team/notes/breaker-s1.md` | built, on the branch `claude/intelligent-curie-gffrrs` (6144969). The breaker's proven faults are fixed, each with a test. Still missing at 12:45 UTC: all tests green on this build (`bash test/all.sh`), then `tools/ship.sh ... main`, then the artifact |
 | **H1 real hands** | plan `PLAN_HANDS.md`, pictures `team/notes/h1/old-new.jpg`, notes `team/notes/hands.md`. The trial is a patch: `git apply -3 games/rust-rig/team/notes/h1/hands.patch` from the top folder | step 1 done: from 3 to about 7 of 10. **Reviewed and approved by whoever leads (29 Dec):** the artist's hand on our bones, yes; friends' sleeves are a job of their own; 22 MB on the graphics card is fine, 6 on Low. Next is step 2 in the plan: make `grip.cjs` green on the 3 guns (flare gun, sniper, sawn-off on a body), then own sleeve, friends and raiders |
 
 **Found on the way, a big one:** `TR.flick` was set in five places and read nowhere. The headlights that "drop out" at the first fright and before every hunt have never gone out, since the first version. It is part of S1.
@@ -40,11 +40,12 @@ At most three browsers at the same time on this machine, all helpers together: w
 ## Next, in this order
 1. **S1**, then **H1** (both in work, see above).
 2. **M2:** raiders and friends with recorded movements. The mixer in `src/moves.js` can do it already; needed: more movements in `tools/moves.mjs` (`LIST`), and a hook for them in `anim()` like the one for infected.
-3. **G1** rest: kick with weight (`players.js`, recoil; `core.js` `fpSpring`), sounds for a hit in the head and a kill, a small mark on the screen, nailer and flare gun are useless.
+3. **G1** rest: somebody has to feel the kick with a real controller. If it is too much: `recoil()` in `players.js`.
 4. **L1** light, **F1** truck (0 to 50 in 6.2 s is flat, camera is bolted on), then S2, E1.
 5. Claw, scream and getting up from lying as recorded movements (left over from M1).
 
 ## Small faults that are known and not fixed
+- **Red on GitHub for `0e2101b` (main), by luck:** `doors.cjs`, "1 times the door takes somebody to the other side of the wall". The world of that test is a new one every time. Whoever shuts a door goes into the doorway for the handle and steps back out (`src/leaves.js`, `reach` and `pull`); once in about 40 they end up on the wrong side. To find it: `L.page(b, 160, 100, seed)` with several seeds
 - The speed of runners goes up and down with the old step clock `ph`, not with the recorded step
 
 ## Checked and not checked
