@@ -1,5 +1,5 @@
 diff --git a/games/rust-rig/src/grips.js b/games/rust-rig/src/grips.js
-index ac11e38..571e081 100644
+index ac11e38..ba076fa 100644
 --- a/games/rust-rig/src/grips.js
 +++ b/games/rust-rig/src/grips.js
 @@ -253,5 +253,22 @@ export const GRIPS = {
@@ -9,8 +9,8 @@ index ac11e38..571e081 100644
 + ],
 + nut: [
 +  [
-+   -0.0409, 0.0278, 0.0205, -0.1175, 0.0771, -0.4023, 0.9046, 0.17, 1.037, 0.274, 0.252, 0.32, 0.941, 0.542, -0.001, -0.02, 1.175, 1.349, 0.783, -0.054, 1.5,
-+   1.44, 0.799, 0.2, 0.233, -0.003, -0.35
++   -0.0173, 0.0534, 0.0354, -0.4906, -0.1574, -0.3494, 0.7826, 0.235, 0.232, 0.564, 0.33, 0.166, 1.22, 0.019, -0.001, 0.323, 0.511, 1.829, 1.151, -0.032, 1.511,
++   1.784, 0.995, -0.063, 0.905, -0.027, -0.354
 +  ],
 +  null
 + ],
@@ -26,7 +26,7 @@ index ac11e38..571e081 100644
   ]
  };
 diff --git a/games/rust-rig/src/hands.js b/games/rust-rig/src/hands.js
-index 66ddfe1..177ef61 100644
+index 66ddfe1..dfed441 100644
 --- a/games/rust-rig/src/hands.js
 +++ b/games/rust-rig/src/hands.js
 @@ -3,7 +3,8 @@
@@ -73,7 +73,24 @@ index 66ddfe1..177ef61 100644
   saw(g) {
    const k = new Kit();
    k.rb(M.wood, 0, 0, 0, 0.03, 0.045, 0.13, 0.012);
-@@ -190,16 +208,33 @@ export const state = p =>
+@@ -173,6 +191,8 @@ export const state = p =>
+   busy: 0,
+   key: '',
+   off: v3(),
++  // the bow a hand makes on its way to the next thing
++  arc: v3(),
+   // the eye goes down and round to what the hand is at
+   nod: 0,
+   turn: 0,
+@@ -183,23 +203,41 @@ export const state = p =>
+   tools: {},
+   held: {o: null, p: v3(), q: new V.Quaternion()},
+   line: null,
+-  h: [0, 1].map(() => ({key: '', t: 9, vis: false, p: v3(), q: new V.Quaternion(), op: v3(), oq: new V.Quaternion(), o: 0}))
++  h: [0, 1].map(() => ({key: '', t: 9, vis: false, p: v3(), q: new V.Quaternion(), op: v3(), oq: new V.Quaternion(), arc: v3(), o: 0}))
+  });
+ 
+ // ---- from the rules ----
  /** every step while the button is held at a job */
  export function working(p, c, d) {
   const H = state(p);
@@ -102,6 +119,7 @@ index 66ddfe1..177ef61 100644
 +  W.t = 0;
 + }
 + W.n = J.n;
++ W.unit = J.unit;
 + W.first = J.first;
 + W.last = J.last;
 + W.u = min(1, J.t / J.T);
@@ -109,7 +127,7 @@ index 66ddfe1..177ef61 100644
  /** just before something is done with one press or at the end of a job. Gives back what to call afterwards */
  export function reaching(p, c) {
   const H = state(p),
-@@ -395,7 +430,25 @@ export function bendFor(p, d) {
+@@ -395,7 +433,27 @@ export function bendFor(p, d) {
    lean = 0,
    nod = 0,
    turn = 0;
@@ -118,14 +136,16 @@ index 66ddfe1..177ef61 100644
 +  // at a wheel: the head goes to one place in front of the hub, from where one sees all eight nuts past the own hands
 +  facing(W.wi);
 +  W.p0 ??= p.pitch;
-+  const u = W.how === 'fit' ? W.u : 1,
-+   out = W.how === 'fit' ? lerp(1.02, 0.86, smooth(0.45, 1, u)) : 0.68,
-+   up = W.how === 'fit' ? 0.42 : 0.33;
++  const fit = W.how === 'fit',
++   u = fit ? W.u : 1,
++   out = fit ? lerp(1.02, 0.84, smooth(0.45, 1, u)) : 0.68,
++   up = fit ? 0.42 : 0.33,
++   k = w * (fit ? smooth(-0.05, 0.42, u) : 1);
 +  B.copy(S).addScaledVector(X, out).addScaledVector(U, up);
 +  const e = (p.y ?? 0) + (p.eh || 1.64);
-+  dip = clamp(e - B.y, 0, (p.eh || 1.64) - 0.8) * w;
-+  nod = clamp(W.p0 + atan2(B.y - S.y, out), -0.5, 1.3) * w;
-+  A.set(B.x - p.x, 0, B.z - p.z).multiplyScalar(w);
++  dip = clamp(e - B.y, 0, (p.eh || 1.64) - 0.8) * k;
++  nod = clamp(W.p0 + atan2(B.y - S.y, out), -0.5, 1.3) * k;
++  A.set(B.x - p.x, 0, B.z - p.z).multiplyScalar(k);
 +  const l = A.length();
 +  if (l > 0.62) A.multiplyScalar(0.62 / l);
 +  lean = min(0.62, l) * 0.6;
@@ -136,16 +156,16 @@ index 66ddfe1..177ef61 100644
    const e = (p.y ?? 0) + (p.eh || 1.64),
     x = s.x - p.x,
     z = s.z - p.z,
-@@ -424,7 +477,7 @@ export function bendFor(p, d) {
+@@ -424,7 +482,7 @@ export function bendFor(p, d) {
    collide(B, 0.16);
    A.set(B.x - p.x, 0, B.z - p.z);
   } else A.set(0, 0, 0);
 - const k = ease(s ? 15 : 9, d),
-+ const k = ease(s ? (W?.wi >= 0 && s === W.s ? 10 : 15) : 9, d),
++ const k = ease(s ? (W?.wi >= 0 && s === W.s ? 12 : 15) : 9, d),
    calm = G.calm ? 0.6 : 1;
   // from the ground one gets up slower than from a crouch
   H.dip = lerp(H.dip, dip * calm, s ? k : ease(9 - 5 * smooth(0.5, 0.9, H.dip), d));
-@@ -522,7 +575,166 @@ export function thrust(p) {
+@@ -522,7 +580,202 @@ export function thrust(p) {
   H.clip = {t: 0, T: 0.44, both: true};
   H.pick = null;
  }
@@ -159,9 +179,8 @@ index 66ddfe1..177ef61 100644
 + C2 = v3(),
 + C3 = v3(),
 + TAU = PI * 2,
-+ /** the lever goes from here to here with every nut, from the right hand side: down, so that the body can lean on it */
-+ UPA = 0.62,
-+ DNA = -0.62,
++ /** so far above and below level the lever goes with every nut, on the right hand side: down, so that the body can lean on it. A shorter way when it goes fast */
++ WIDE = [0.34, 0.6],
 + /** a nut that is only set on stands this far from its seat, and this far out it comes over the end of the stud */
 + SET = 0.007,
 + TIP = 0.036;
@@ -183,12 +202,12 @@ index 66ddfe1..177ef61 100644
 +function hang(p, W) {
 + const o = TR.wheels[W.wi],
 +  u = W.u,
-+  up = smooth(0.24, 0.46, u),
++  up = smooth(0.34, 0.54, u),
 +  // it is heavy: it sinks a little before it comes up, and trembles as long as only the arms hold it
-+  shake = 0.006 * (1 - smooth(0.62, 0.8, u)) * smooth(0.12, 0.3, u);
++  shake = 0.006 * (1 - smooth(0.62, 0.8, u)) * smooth(0.2, 0.36, u);
 + A.copy(S)
-+  .addScaledVector(X, 0.3 - 0.08 * up - 0.16 * smooth(0.46, 0.7, u) - 0.06 * smooth(0.84, 1, u) ** 2)
-+  .addScaledVector(U, -0.035 * smooth(0, 0.22, u) * (1 - up) + 0.012 * up * (1 - smooth(0.62, 0.72, u)) + shake * sin(W.t * 47))
++  .addScaledVector(X, 0.3 - 0.08 * up - 0.16 * smooth(0.5, 0.74, u) - 0.06 * smooth(0.82, 1, u) ** 2)
++  .addScaledVector(U, -0.05 * (1 - up) + 0.012 * up * (1 - smooth(0.66, 0.78, u)) + shake * sin(W.t * 47))
 +  .addScaledVector(Z, shake * 0.7 * sin(W.t * 31));
 + // the same wheel turned by an eighth looks the same: it takes the nearest eighth, and the truck's wheel takes that over from it
 + q0.setFromRotationMatrix(m0.extractRotation(o.s.matrixWorld));
@@ -198,12 +217,13 @@ index 66ddfe1..177ef61 100644
 + }
 + const seek = 0.17 * (1 - smooth(0.5, 0.8, u)) * cos(u * 21);
 + q0.multiply(q1.setFromAxisAngle(C0.set(1, 0, 0), W.eighth + seek));
-+ const k = smooth(0, 0.24, u) * smooth(0, 1, W.w);
++ const k = smooth(-0.05, 0.36, u) * smooth(0, 1, W.w);
 + P1.lerp(A, k);
 + Q1.slerp(q0, k);
 + moved(p, box, P1, Q1, true);
 + // from the top of the tyre round to its sides and under it, where one can lift
 + for (let i = 0; i < 2; i++) {
++  if (u > (i ? 0.7 : 0.78)) continue;
 +  const s = i ? 1 : -1,
 +   a = lerp(1.0, -0.42, k);
 +  C1.copy(Z)
@@ -213,19 +233,48 @@ index 66ddfe1..177ef61 100644
 +  E.copy(C0).addScaledVector(X, 0.34).addScaledVector(C1, 0.06).addScaledVector(U, -0.05);
 +  hand(p, i, C0, E, C2.crossVectors(X, C1).multiplyScalar(s), 0.75);
 + }
++ // it hangs on its studs: the right hand pushes it home, the left one gets the first nut
++ p.H.arc.copy(X).multiplyScalar(0.09);
++ if (u > 0.7) {
++  palm(p, 1, h0.copy(P1).addScaledVector(Z, 0.43).addScaledVector(U, -0.05).addScaledVector(X, 0.27), 1);
++  p.H.key = 'push';
++ }
++ if (u > 0.78) {
++  fingers(p, firstNut(W.wi, ORDER[0]), 0.7);
++  p.H.keyL = 'nutL';
++ }
 +}
++/** this is where the hand with the first nut comes from */
++const firstNut = (i, j) => nutPos(i, j, 0.14, C3).addScaledVector(Z, -0.1).addScaledVector(U, -0.08);
 +/** nut j: where it is with its seat `out` metres away */
 +const nutPos = (i, j, out, v) => {
 + const b = ((j + 0.5) / 8) * TAU;
 + return TR.wheels[i].s.localToWorld(v.set(NUT.x + out, cos(b) * NUT.r, sin(b) * NUT.r));
 +};
-+/** the left hand brings nut j and spins it on. q 0 to 1, from: where the hand comes from */
-+function setNut(p, i, j, q, from) {
-+ const a = smooth(0, 0.5, q),
++/** which way the forearm of the left hand lies at nut j while the brace stands on nut o: from below left, but never through its bar */
++function armFor(i, j, o) {
++ nutPos(i, j, 0, C0).sub(S);
++ nutPos(i, o, 0, C1).sub(S).sub(C0);
++ const x = C1.dot(Z),
++  y = C1.dot(U);
++ let best = 0.7,
++  most = -9;
++ for (let a = -0.2; a < 1.45; a += 0.15) {
++  // how far the bar is from the line from the nut to the elbow
++  const t = max(0, -x * cos(a) - y * sin(a)),
++   v = min(0.12, hypot(x + t * cos(a), y + t * sin(a))) - 0.03 * abs(a - 0.7);
++  if (v > most) ((most = v), (best = a));
++ }
++ return best;
++}
++/** the left hand brings nut j and spins it on, until the brace fits at angle `up`. q 0 to 1, from: where the hand comes from, a0 and a1: how the arm lies there
++ * and at the nut */
++function setNut(p, i, j, q, from, up, a0 = 0.7, a1 = 0.7) {
++ // away from the last one at once: the brace is on its way there
++ const a = 1 - (1 - clamp(q / 0.5, 0, 1)) ** 2,
 +  s = smooth(0.5, 1, q),
 +  out = lerp(TIP, SET, s),
-+  end = turnFor(i, UPA),
-+  turn = end + 2.7 * (1 - s);
++  turn = turnFor(i, up) + 2.7 * (1 - s);
 + nutPos(i, j, out, C0);
 + if (a < 1) {
 +  C1.copy(C0).sub(from);
@@ -234,15 +283,11 @@ index 66ddfe1..177ef61 100644
 +   .addScaledVector(X, 0.05 * sin(PI * a));
 + }
 + TR.nutAt(i, j, out, turn, a < 1 ? C0 : null);
-+ fingers(p, C0, 0.5 * (1 - s) - 0.25);
++ fingers(p, C0, lerp(a0, a1, a) + 0.4 * (1 - s) - 0.2);
 +}
-+/** finger tips round a nut at c, the hand from the left. tw: the wrist turned */
-+function fingers(p, c, tw) {
-+ // the forearm comes along this way in the plane of the wheel, and rises out of it
-+ const a = -0.6 + tw;
-+ C2.copy(Z)
-+  .multiplyScalar(-cos(a))
-+  .addScaledVector(U, sin(a));
++/** finger tips round a nut at c, the forearm from the left, a below level. In the plane of the wheel: it rises out of it by itself */
++function fingers(p, c, a) {
++ C2.copy(Z).multiplyScalar(-cos(a)).addScaledVector(U, -sin(a));
 + E.copy(c).addScaledVector(C2, 0.27).addScaledVector(X, 0.27).addScaledVector(U, -0.1);
 + C1.copy(c).add(C2);
 + grab(p, 0, c, C1, X, 'nut');
@@ -279,49 +324,61 @@ index 66ddfe1..177ef61 100644
 +   // the one before is tight: the wheel knocks against the hub
 +   if (W.was !== undefined) o.rv += (W.n & 1 ? 1 : -1) * 1.6;
 +   W.was = W.n;
++   W.arm0 = W.arm;
++   W.arm = W.last ? 0.7 : armFor(i, next, j);
 +   // somebody has been here before and it hangs on its stud already
 +   W.there = o.out[j] > 0;
 +  }
 +  const fetch = W.first && !W.there,
 +   // so long the brace is on its way
-+   t0 = W.first ? 0.58 : 0.38,
++   t0 = W.first ? 0.6 : W.last ? 0.3 : 0.5,
 +   k = clamp(u / t0, 0, 1),
 +   pull = clamp((u - t0) / (1 - t0), 0, 1),
 +   // it runs down easily, then it bites. The last one takes everything
 +   bite = W.last ? 0.6 * smooth(0, 0.35, pull) + 0.4 * smooth(0.35, 1, pull) : 1 - (1 - pull) ** 1.9,
-+   low = DNA - (W.last ? 0.2 : 0),
-+   a = pull > 0 ? lerp(UPA, low, bite) : lerp(W.first ? UPA + 0.25 : DNA, UPA, smooth(0.1, 0.9, k));
++   up = lerp(...WIDE, clamp(((W.unit || 0.36) - 0.2) / 0.16, 0, 1)),
++   a = pull > 0 ? lerp(up, W.last ? -0.8 : -up, bite) : lerp(W.first ? up + 0.25 : -up, up, smooth(0, 1, k));
 +  // the left hand first: the brace goes where it has been
-+  if (fetch && u < 0.46) setNut(p, i, j, u / 0.46, nutPos(i, j, 0.16, C3).addScaledVector(Z, -0.1).addScaledVector(U, -0.08));
++  if (fetch && u < 0.46) setNut(p, i, j, u / 0.46, firstNut(i, j), up);
 +  else {
-+   TR.nutAt(i, j, max(1e-4, SET * (1 - bite)), turnFor(i, pull > 0 ? a : UPA));
-+   if (!W.last) setNut(p, i, next, clamp(fetch ? (u - 0.48) / 0.5 : (u - 0.06) / 0.86, 0, 1), nutPos(i, j, 0.06, C3));
++   TR.nutAt(i, j, max(1e-4, SET * (1 - bite)), turnFor(i, pull > 0 ? a : up));
++   if (!W.last) setNut(p, i, next, clamp(fetch ? (u - 0.48) / 0.5 : u / 0.9, 0, 1), nutPos(i, j, 0.06, C3), up, W.arm0, W.arm);
 +  }
 +  // the brace: off the one before, across, and on this one
 +  nutPos(i, j, 0, C3);
-+  if (W.first) C3.addScaledVector(X, 0.12 * (1 - smooth(0.5, 1, k))).addScaledVector(Z, 0.07 * (1 - smooth(0.3, 0.8, k)));
-+  else if (k < 1) {
++  if (W.first) {
++   // out of the belt
++   const far = 1 - smooth(0.2, 1, k);
++   C3.addScaledVector(X, 0.2 * far)
++    .addScaledVector(Z, 0.15 * far)
++    .addScaledVector(U, -0.2 * far);
++  } else if (k < 1) {
 +   nutPos(i, ORDER[W.n - 1], 0, C0);
-+   C3.lerp(C0, 1 - smooth(0.18, 0.82, k)).addScaledVector(X, 0.052 * min(1, 1.7 * sin(PI * k)));
++   C3.lerp(C0, 1 - smooth(0.25, 1, k)).addScaledVector(X, 0.055 * min(1, 1.7 * sin(PI * k)));
 +  }
 +  // with the last bit of it the arms tremble
 +  if (W.last && pull > 0.45) C3.addScaledVector(X, 0.0012 * sin(W.t * 90));
 +  brace(p, C3, a, W.last);
-+  return W.last ? 'nut8' : 'nuts';
++  if (W.first && W.t < 0.07) p.H.ride.visible = false;
++  p.H.keyL = W.last ? 'nut8' : 'nutL';
++  if (W.last) p.H.arc.copy(U).multiplyScalar(-0.05);
++  else p.H.arc.copy(X).multiplyScalar(0.09);
++  return 'nuts';
 + },
   /** a nut: slow power stroke, quick back */
   ratchet(p, t) {
    const u = (t / 0.56) % 1,
-@@ -891,7 +1103,7 @@ export function poseHands(p, d) {
+@@ -891,7 +1144,8 @@ export function poseHands(p, d) {
   for (const k in H.tools) if (H.tools[k]) H.tools[k].visible = false;
   if (H.line) H.line.visible = false;
   H.busy = 0;
 - H.bar = null;
-+ H.bar = H.ride = null;
++ H.bar = H.ride = H.keyL = null;
++ H.arc.set(0, 0, 0);
   H.key = p.mv ? 'm' + p.mv.k : p.carry ? 'c' : '';
   if (p.gr || p.mv) return 0;
   const ahead = () => {
-@@ -899,7 +1111,14 @@ export function poseHands(p, d) {
+@@ -899,7 +1153,14 @@ export function poseHands(p, d) {
    R.set(cos(p.yaw), 0, -sin(p.yaw));
   };
   ahead();
@@ -337,7 +394,7 @@ index 66ddfe1..177ef61 100644
    if (W.tr) TR.toWorld(W.tr, S);
    else spot(p, W.at, S);
    if (W.has) W.s.lerp(S, ease(18, d));
-@@ -988,10 +1207,9 @@ export function poseHands(p, d) {
+@@ -988,10 +1249,9 @@ export function poseHands(p, d) {
       .addScaledVector(F, -0.27)
       .addScaledVector(UP, 0.1 + 0.012 * sin(W.t * 3));
      q0.setFromAxisAngle(R, -1.12 * W.w);
@@ -351,7 +408,7 @@ index 66ddfe1..177ef61 100644
     }
     P1.lerp(A, W.w);
     Q1.premultiply(q0);
-@@ -1010,8 +1228,7 @@ export function poseHands(p, d) {
+@@ -1010,8 +1270,7 @@ export function poseHands(p, d) {
    return (H.busy = 2);
   }
   if (W && WORK[W.how] && W.w > 0 && W.on > 0) {
@@ -361,8 +418,12 @@ index 66ddfe1..177ef61 100644
    return (H.busy = 2);
   }
   if (p.up > 0.12) {
-@@ -1140,6 +1357,9 @@ export function flowHands(p, d) {
-    key = on ? H.key : '';
+@@ -1137,9 +1396,12 @@ export function flowHands(p, d) {
+   const s = H.h[i],
+    h = p.dh[i],
+    on = h.visible,
+-   key = on ? H.key : '';
++   key = on ? (!i && H.keyL) || H.key : '';
    if (on) m2.multiplyMatrices(ci, h.matrix).decompose(tp, tq, ts);
    else home(p, i, tp, tq);
 +  // what this hand holds goes with it
@@ -371,8 +432,12 @@ index 66ddfe1..177ef61 100644
    if (key !== s.key) {
     s.key = key;
     if (!s.vis) {
-@@ -1149,7 +1369,8 @@ export function flowHands(p, d) {
+@@ -1147,9 +1409,12 @@ export function flowHands(p, d) {
+    }
+    s.t = 0;
     s.op.copy(s.p).sub(tp);
++   // round what is in the way, not through it
++   s.arc.copy(H.arc).applyQuaternion(q1.copy(p.cam.quaternion).invert());
     s.oq.copy(s.q).multiply(q1.copy(tq).invert());
    }
 -  s.t += d;
@@ -381,7 +446,13 @@ index 66ddfe1..177ef61 100644
    if (!on && (s.t >= LONG - 1e-3 || !s.vis)) {
     s.vis = false;
     h.open(0);
-@@ -1162,6 +1383,10 @@ export function flowHands(p, d) {
+@@ -1157,11 +1422,15 @@ export function flowHands(p, d) {
+   }
+   const k = 1 - smooth(0, LONG, s.t);
+   if (k > 0) {
+-   tp.addScaledVector(s.op, k);
++   tp.addScaledVector(s.op, k).addScaledVector(s.arc, sin(PI * k));
+    tq.premultiply(q0.identity().slerp(s.oq, k));
     h.matrix.compose(tp, tq, one).premultiply(cw);
     h.matrixWorldNeedsUpdate = true;
     h.visible = true;
@@ -408,26 +479,27 @@ index e03fab2..48aed7c 100644
  // the fence mesh: real wires instead of a grey sheet
  {
 diff --git a/games/rust-rig/src/players.js b/games/rust-rig/src/players.js
-index 132ca99..d02d0aa 100644
+index 132ca99..9165ff1 100644
 --- a/games/rust-rig/src/players.js
 +++ b/games/rust-rig/src/players.js
-@@ -2154,6 +2154,106 @@ function nearBit(p, o) {
+@@ -2154,6 +2154,107 @@ function nearBit(p, o) {
   }
   return at;
  }
 +// ---- a wheel of the truck: up on its studs, then eight nuts, crosswise. One job for as long as the button is down ----
 +const WHEELS = ['fl', 'fr', 'rl', 'rr'],
-+ /** seconds: to lift it on, for all eight nuts, and at most for one */
-+ HANG = 1,
-+ NUTS = 1.8,
++ /** seconds: to lift it on, then for all eight nuts. To tighten a loose one, and at most for one nut */
++ HANG = 0.8,
++ NUTS = 2,
++ TIGHT = 1.8,
 + NUT1 = 0.36,
 + HUB = {fl: [-1, -2.3], fr: [1, -2.3], rl: [-1, 3.3], rr: [1, 3.3]};
-+/** what is next at that wheel. The first nut has to be fetched, the last one gets the whole weight */
++/** what is next at that wheel. The first nut has to be fetched, the last one gets the whole weight: they take longer than the others */
 +function wheelNext(J) {
 + const n = TR.nutsOn(J.part);
-+ if (TR.parts[J.part] <= 0) return Object.assign(J, {k: 'hang', T: HANG});
-+ J.unit ??= min(NUT1, NUTS / (9.1 - n));
-+ return Object.assign(J, {k: 'nut', n, last: n === 7, T: J.unit * (1 + (J.first ? 0.6 : 0) + (n === 7 ? 0.5 : 0))});
++ if (TR.parts[J.part] <= 0) return Object.assign(J, {k: 'hang', T: HANG, all: NUTS});
++ J.unit ??= min(NUT1, (J.all || TIGHT) / (10.4 - n));
++ return Object.assign(J, {k: 'nut', n, last: n === 7, T: J.unit * (1 + (J.first ? 0.8 : 0) + (n === 7 ? 1.6 : 0))});
 +}
 +function wheelGo(p, c, d) {
 + const [x, z] = HUB[c.part],
@@ -451,7 +523,7 @@ index 132ca99..d02d0aa 100644
 +  if (J.k === 'hang') {
 +   p.carry.fit = 1;
 +   p.carry = null;
-+   TR.fix(c.part, 10, 1);
++   TR.fix(c.part, 10, 1, p.H?.work?.eighth);
 +   S.thud(p.x, p.z, 1);
 +   S.metal(p.x, p.z, 0.55);
 +   rumble(p, 160, 0.8);
@@ -475,7 +547,7 @@ index 132ca99..d02d0aa 100644
 +   S.tone(420 + 34 * n, 300, 0.07, 0.13, 0, 'triangle', 3000);
 +   S.noise(0.05, 1900, 0.16, 0, 'bandpass', 700);
 +   rumble(p, 55, 0.55);
-+   p.dv -= G.calm ? 0.15 : 0.55;
++   p.dv -= G.calm ? 0.2 : 0.7;
 +  }
 +  wheelNext(J);
 + }
@@ -498,7 +570,7 @@ index 132ca99..d02d0aa 100644
 +  at,
 +  part,
 +  t: 'Hold {use}: ' + (hp > 0 ? 'tighten' : 'fit') + ' the wheel',
-+  h: hp > 0 ? NUTS : HANG + NUTS,
++  h: hp > 0 ? TIGHT : HANG + NUTS,
 +  go: wheelGo
 + };
 +}
@@ -518,7 +590,7 @@ index 132ca99..d02d0aa 100644
  function jobs(p) {
   if (RA.deal && !p.carry) return {k: 'deal', t: 'Someone in the truck cab can answer the raiders', soft: 1};
   const o = P.find(q => q !== p && q.on && q.mode === 'down' && near2(p, q.x, q.z, 1.9));
-@@ -2175,6 +2275,11 @@ function jobs(p) {
+@@ -2175,6 +2276,11 @@ function jobs(p) {
    };
   const c = p.carry;
   if (c?.ob && p.fast > 3) return null;
@@ -530,7 +602,7 @@ index 132ca99..d02d0aa 100644
   if (c?.k === 'engine' && !TR.ghost && abs(TR.spd) < 0.6) {
    const l = TR.toLocal(v1.set(p.x, TR.p.y, p.z), v1);
    if (l.z < -1.9 && l.z > -5.4 && abs(l.x) < 2.2)
-@@ -2426,24 +2531,7 @@ function jobs(p) {
+@@ -2426,24 +2532,7 @@ function jobs(p) {
       burst(14, p.x - sin(p.yaw), ground(p.x, p.z) + 1.4, p.z - cos(p.yaw), 1.5, {s: 0.5, g: 1.6, l: 1.6, a: 0.4, r: 0.3, gn: 0.3, b: 0.3});
      }
     };
@@ -556,7 +628,7 @@ index 132ca99..d02d0aa 100644
    if (n.need === 'fuel' && c?.k === 'can') {
     if (c.L < 0.05) return {k: 'pe', t: 'This can is empty', soft: 1};
     if (TR.fuel < (TR.tank || 100) - 0.3)
-@@ -2479,18 +2567,10 @@ function jobs(p) {
+@@ -2479,18 +2568,10 @@ function jobs(p) {
       S.metal(p.x, p.z, 0.4);
      }
     };
@@ -579,7 +651,7 @@ index 132ca99..d02d0aa 100644
    if (n.need === 'scrap' && !c)
     return have(p, 'scrap') > 0
      ? {
-@@ -3849,15 +3929,19 @@ function walk(p, q, d, hit) {
+@@ -3849,15 +3930,19 @@ function walk(p, q, d, hit) {
    if (!p.ms) p.ms = c.t;
    if (c.h) {
     if (q.use && !p.lock) {
@@ -602,7 +674,7 @@ index 132ca99..d02d0aa 100644
      else p.show = p.hold / c.h;
      if (c.snd && (p.gs = (p.gs || 0) - d) < 0) {
       p.gs = 0.28;
-@@ -3880,7 +3964,10 @@ function walk(p, q, d, hit) {
+@@ -3880,7 +3965,10 @@ function walk(p, q, d, hit) {
       c.do();
       seen();
      }
@@ -614,7 +686,7 @@ index 132ca99..d02d0aa 100644
    } else if (c.do && hit('use') && !p.lock) {
     p.lock = true;
     const seen = reaching(p, c);
-@@ -3890,6 +3977,7 @@ function walk(p, q, d, hit) {
+@@ -3890,6 +3978,7 @@ function walk(p, q, d, hit) {
   } else {
    p.hold = 0;
    p.key = '';
@@ -637,8 +709,20 @@ index 6f37248..e033243 100644
   setUp: K.setUp,
   near(x, z, r) {
    if (TR.ghost) return false;
+diff --git a/games/rust-rig/src/sides.js b/games/rust-rig/src/sides.js
+index 49bb8b1..26c708d 100644
+--- a/games/rust-rig/src/sides.js
++++ b/games/rust-rig/src/sides.js
+@@ -71,6 +71,7 @@ function build() {
+   q.castShadow = true;
+   g.add(q);
+   w.s.add(g);
++  w.fin = g;
+   o.push(g);
+  }
+  blades = o;
 diff --git a/games/rust-rig/src/truck.js b/games/rust-rig/src/truck.js
-index 3e39242..d00cf40 100644
+index 3e39242..95ebd13 100644
 --- a/games/rust-rig/src/truck.js
 +++ b/games/rust-rig/src/truck.js
 @@ -1,7 +1,7 @@
@@ -672,22 +756,24 @@ index 3e39242..d00cf40 100644
 + P_[k] = n < NUT.n ? max(P_[k], 10 + 7.5 * n) : 100;
 + return n;
 +}
-+/** still: whoever does it makes its own sounds, and the truck stands on something */
-+export function fix(part, to = 100, still = 0) {
++/** still: whoever does it makes its own sounds, and the truck stands on something. turn: how far round the wheel was when it went on */
++export function fix(part, to = 100, still = 0, turn = 0) {
   if (P_[part] === undefined) return;
   const i = KEYS.indexOf(part),
    was = P_[part];
-@@ -329,7 +338,8 @@ export function fix(part, to = 100) {
+@@ -329,7 +338,10 @@ export function fix(part, to = 100) {
     TR.loose.splice(k, 1);
    }
    wheels[i].g.visible = true;
 -  TR.v.y += 0.6;
 +  wheels[i].out.fill(-1);
++  // (the left ones are turned round, for them the other way is forwards)
++  WH[i].a += WH[i].x * turn;
 +  if (!still) TR.v.y += 0.6;
   }
   delete TR.gone[part];
   if (deb[part]) deb[part].on = deb[part].g.visible = false;
-@@ -344,7 +354,7 @@ export function fix(part, to = 100) {
+@@ -344,7 +356,7 @@ export function fix(part, to = 100) {
    }
   }
   wake();
@@ -696,7 +782,7 @@ index 3e39242..d00cf40 100644
  }
  const zone = (p, n) => {
   // where on the truck (model space) and how hard decides what breaks
-@@ -834,6 +844,19 @@ function hull(h) {
+@@ -834,6 +846,19 @@ function hull(h) {
   }
   TR.p.y += min(0.009, deep * 0.25);
  }
@@ -716,7 +802,7 @@ index 3e39242..d00cf40 100644
  // ---- one physics step ----
  function sub(h) {
   const v = TR.v,
-@@ -875,8 +898,9 @@ function sub(h) {
+@@ -875,8 +900,9 @@ function sub(h) {
    q.n = 0;
    q.lock = q.spin = false;
    const hp = P_[q.k];
@@ -728,7 +814,7 @@ index 3e39242..d00cf40 100644
    ra.set(q.x, SUS, q.z).sub(COM).applyQuaternion(TR.q);
    const mx = TR.p.x + ra.x,
     my = TR.p.y + ra.y,
-@@ -921,6 +945,14 @@ function sub(h) {
+@@ -921,6 +947,14 @@ function sub(h) {
    }
    q.n = N;
    q.pk = max(q.pk || 0, N);
@@ -743,7 +829,7 @@ index 3e39242..d00cf40 100644
    touch++;
    if (!N) continue;
    const a = (q.i < 2 ? steerA + pull * min(1, sp / 3) : 0) + (hp < 45 ? sin(time * (6 + abs(sp) * 1.9) + q.i) * 0.0014 * (45 - hp) * min(1, abs(sp) / 5) : 0);
-@@ -1244,6 +1276,8 @@ export function stepTruck(d) {
+@@ -1244,6 +1278,8 @@ export function stepTruck(d) {
   const busy = drv || abs(TR.gas) > 0.08 || (W.st === 'fixed' && (W.reeling || W.tension > 300)) || TR.fire > 0.9 || (log.free && hypot(log.vx, log.vz) > 0.05);
   if (busy) wake();
   if (TR.stand) TR.asleep = true;
@@ -752,7 +838,7 @@ index 3e39242..d00cf40 100644
   TR.qi = qI.copy(TR.q).conjugate();
   if (TR.asleep) {
    solid.length = 0;
-@@ -1360,8 +1394,12 @@ export function resetTruck(s = 0, o = {}) {
+@@ -1360,8 +1396,12 @@ export function resetTruck(s = 0, o = {}) {
   GEAR.t = 0;
   for (const q of WH) {
    q.L = FREE - 0.1;
@@ -766,7 +852,7 @@ index 3e39242..d00cf40 100644
   }
   for (let i = 0; i < 50; i++) stepTruck(1 / 40);
   quiet = false;
-@@ -1371,6 +1409,8 @@ export function resetTruck(s = 0, o = {}) {
+@@ -1371,6 +1411,8 @@ export function resetTruck(s = 0, o = {}) {
  /** a truck that still has to be put together: it stands on four stands, its wheels lie at `spots` */
  export function strip(w, spots, doors) {
   TR.stand = true;
@@ -775,7 +861,7 @@ index 3e39242..d00cf40 100644
   w.forEach((k, j) => {
    const i = KEYS.indexOf(k),
     q = spots[j];
-@@ -1828,11 +1868,24 @@ let crack,
+@@ -1828,11 +1870,24 @@ let crack,
   antenna,
   ropeP,
   needles,
@@ -801,7 +887,7 @@ index 3e39242..d00cf40 100644
  const mesh = (geo, par, o = {}) => {
   const m = new V.Mesh(geo, o.mat || paintwork);
   m.castShadow = o.cast !== false;
-@@ -1870,12 +1923,12 @@ export const STAT = {};
+@@ -1870,12 +1925,12 @@ export const STAT = {};
    }
    bake([B.b, B.n, B.e, B.h, B.dR, B.dL, ...wh.map(u => u.c), P]);
   }
@@ -816,7 +902,7 @@ index 3e39242..d00cf40 100644
   STAT.tris = 0;
   for (const k of ['b', 'n', 'e', 'h', 'dR', 'dL', 'g']) STAT.tris += STAT[k] = B[k].tris;
   STAT.wheel = S.wheel.tris;
-@@ -1926,18 +1979,27 @@ export const STAT = {};
+@@ -1926,18 +1981,27 @@ export const STAT = {};
    crack.visible = false;
    glassG.add(crack);
   }
@@ -849,7 +935,7 @@ index 3e39242..d00cf40 100644
    o.visible = false;
    scene.add(o);
    looseG.push(o);
-@@ -2205,12 +2267,22 @@ export function showRigs(d) {
+@@ -2205,12 +2269,22 @@ export function showRigs(d) {
  }
  // ---- stands under a truck without wheels: three legs, a screw and a saddle under the frame ----
  let SM = null;
@@ -872,7 +958,7 @@ index 3e39242..d00cf40 100644
   for (const o of PARKED) if (o.bare) L.push([o.x, o.z, o.yaw, 1]);
   if (!L.length) {
    if (SM) SM.visible = false;
-@@ -2238,19 +2310,19 @@ function standsAt() {
+@@ -2238,19 +2312,19 @@ function standsAt() {
   }
   SM.visible = true;
   let n = 0;
@@ -886,7 +972,7 @@ index 3e39242..d00cf40 100644
 -   const cx = TR.stand && n < 4 ? t1.copy(COM).applyQuaternion(TR.q) : t1.set(0, 0, 0),
 + for (const [x, z, y, own] of L)
 +  for (const [i, [a, b]] of CORNERS.entries()) {
-+   if (own === 2 && !(WH[i].up > 0)) continue;
++   if (own === 2 && !(WH[i].jack > 0)) continue;
 +   const mine = own !== 1,
 +    cx = mine ? t1.copy(COM).applyQuaternion(TR.q) : t1.set(0, 0, 0),
      ox = x - cx.x,
@@ -902,7 +988,7 @@ index 3e39242..d00cf40 100644
     for (const m of SM.children) m.setMatrixAt(n, sm);
     n++;
    }
-@@ -2285,7 +2357,11 @@ export function swapRig(o) {
+@@ -2285,7 +2359,11 @@ export function swapRig(o) {
   undent();
   TR.setRig(o.k);
   TR.setLook(o.look);
@@ -915,7 +1001,7 @@ index 3e39242..d00cf40 100644
   resetTruck(0, {keep: true, at: o});
   if (!st) for (const n of PARTS) TR.fix?.(n, 85);
   TR.fire = 0;
-@@ -2297,6 +2373,8 @@ export function swapRig(o) {
+@@ -2297,6 +2375,8 @@ export function swapRig(o) {
    TR.noB = noB;
    TR.fuel = fuel;
    TR.stand = true;
@@ -924,7 +1010,7 @@ index 3e39242..d00cf40 100644
    WH.forEach((w, i) => (wheels[i].g.visible = P_[w.k] > 0));
   }
  }
-@@ -2315,8 +2393,7 @@ export function setUp(k, level = 1) {
+@@ -2315,8 +2395,7 @@ export function setUp(k, level = 1) {
    on('engine1', l === 1);
    on('engine2', l > 1 || TR.eng === 'v8');
   } else if (k === 'tyres') {
@@ -934,7 +1020,7 @@ index 3e39242..d00cf40 100644
   } else if (k === 'tank') {
    on('tank1', l > 0);
    TR.tank = RIG[TR.rig].tank + (l ? 50 : 0);
-@@ -2431,6 +2508,64 @@ function weathering(d) {
+@@ -2431,6 +2510,66 @@ function weathering(d) {
   envLevel(h ? clamp(h.intensity * (h.color.r + h.color.g + h.color.b) * 0.42, 0.12, 1.2) + U.flash.value * 4 : 0.4);
   CHAR.value = max(TR.fire > 0 ? min(0.75, CHAR.value + d * 0.02 * TR.fire) : CHAR.value, 0);
  }
@@ -984,6 +1070,8 @@ index 3e39242..d00cf40 100644
 + if (!near_ && !TR.ghost) for (const p of G.P) if (p.on && p.mode === 'foot' && hypot(p.x - TR.p.x, p.z - TR.p.z) < 9) near_ = true;
 + o.h.visible = near_ || hp <= 0;
 + o.n.visible = near_;
++ // the blades sit where the nuts are
++ if (o.fin) o.fin.visible = TR.up.hub > 0 && n === NUT.n;
 + const m = (near_ ? bareM : wheelM)[UP.tyres];
 + if (o.s.geometry !== m) o.s.geometry = m;
 + if (!near_) return;
@@ -999,7 +1087,7 @@ index 3e39242..d00cf40 100644
  let wipT = 0,
   wipK = 0;
  let hood = 0;
-@@ -2455,14 +2590,14 @@ export function drawTruck(n, d) {
+@@ -2455,14 +2594,14 @@ export function drawTruck(n, d) {
     hp = P_[w.k];
    w.a = (w.a - (w.sp / w.R) * d) % (PI * 2);
    w.y = SUS - w.L;
@@ -1021,17 +1109,25 @@ index 3e39242..d00cf40 100644
    o.rotation.z = atan2(b - a, 2);
   });
 diff --git a/games/rust-rig/src/truckbody.js b/games/rust-rig/src/truckbody.js
-index f96a894..d645214 100644
+index f96a894..ae2a1b6 100644
 --- a/games/rust-rig/src/truckbody.js
 +++ b/games/rust-rig/src/truckbody.js
-@@ -19,6 +19,14 @@ export const curve = pts => {
+@@ -19,6 +19,22 @@ export const curve = pts => {
  export const se = (a, p = 0.55) => sign(a) * abs(sin((a * PI) / 2)) ** p,
   sc = (a, p = 0.55) => abs(cos((a * PI) / 2)) ** p;
  // ---- wheel, axis x, outside +x. Shared with the cars ----
 +/** how the wheels of the truck are held: n nuts on a circle of radius r, x outwards from the middle of the wheel, w and h the nut itself */
 +export const NUT = {n: 8, r: 0.084, x: 0.151, w: 0.0185, h: 0.02};
-+// the middle of a wheel is open for the hub of the truck
++// the middle of a wheel is open for the hub of the truck. The cap in it is low: hands work right over it
 +const HOLE = 0.064,
++ CAP = [
++  [0.0605, 0.14],
++  [0.0585, 0.157, 0.7],
++  [0.047, 0.161, 0.4],
++  [0.045, 0.174, 0.7],
++  [0.036, 0.181, 0.8],
++  [0, 0.184]
++ ],
 + round = (n, r, f) => {
 +  for (let i = 0; i < n; i++) f(cos(((i + 0.5) / n) * PI * 2) * r, sin(((i + 0.5) / n) * PI * 2) * r);
 + };
@@ -1039,7 +1135,7 @@ index f96a894..d645214 100644
  export function wheel(k, r, w, o = {}) {
   const rr = o.rim || r * 0.55,
    h = w / 2,
-@@ -174,38 +182,65 @@ export function wheel(k, r, w, o = {}) {
+@@ -174,38 +190,67 @@ export function wheel(k, r, w, o = {}) {
      b: 0.004,
      o: [1, 0, 0],
      max: 0.2,
@@ -1118,19 +1214,21 @@ index f96a894..d645214 100644
 +       [HOLE, hh + 0.017, 0.6],
 +       [HOLE, hh - 0.02]
 +      ]
-+    : [
-+       [rr * 0.2, hh + 0.018],
-+       [rr * 0.17, hh + 0.06, 0.7],
-+       [rr * 0.13, hh + 0.075, 0.8],
-+       [0, hh + 0.078]
-+      ])
++    : o.flange
++      ? [[HOLE, hh + 0.017, 0.6], ...CAP]
++      : [
++         [rr * 0.2, hh + 0.018],
++         [rr * 0.17, hh + 0.06, 0.7],
++         [rr * 0.13, hh + 0.075, 0.8],
++         [0, hh + 0.078]
++        ])
    ],
 -  16,
 +  o.flange ? 24 : 16,
    0,
    0,
    0,
-@@ -213,14 +248,63 @@ export function wheel(k, r, w, o = {}) {
+@@ -213,14 +258,54 @@ export function wheel(k, r, w, o = {}) {
    0,
    -PI / 2
   );
@@ -1183,23 +1281,14 @@ index f96a894..d645214 100644
 +  22
 + );
 + k.use(ST.steel);
-+ turn(
-+  [
-+   [0.0605, 0.11],
-+   [0.06, 0.155],
-+   [0.051, 0.196, 0.7],
-+   [0.039, 0.211, 0.8],
-+   [0, 0.214]
-+  ],
-+  16
-+ );
++ turn([[0.0605, 0.11], ...CAP], 20);
 + k.use(ST.worn);
 + round(NUT.n, NUT.r, (y, z) => k.cyl(0.15, y, z, 0.0105, 0.0095, 0.066, 0, 0, -PI / 2, 9));
 +}
  export function jerry(k, x, y, z, s = ST.olive, ry = 0) {
   k.at(x, y, z, 0, ry, 0, () => {
    k.use(s);
-@@ -3971,8 +4055,13 @@ export function smallParts() {
+@@ -3971,8 +4056,13 @@ export function smallParts() {
     f(k);
     o[n] = k;
    };
@@ -1215,8 +1304,81 @@ index f96a894..d645214 100644
   mk('axle', k => {
    k.use(ST.iron);
    k.tube(
+diff --git a/games/rust-rig/src/yard.js b/games/rust-rig/src/yard.js
+index b983584..eb07a08 100644
+--- a/games/rust-rig/src/yard.js
++++ b/games/rust-rig/src/yard.js
+@@ -121,8 +121,11 @@ export function endYard() {
+ const ENOUGH = 38;
+ const missing = () => {
+  const a = [],
+-  w = WHEEL.filter(k => TR.parts[k] <= 0).length;
++  w = WHEEL.filter(k => TR.parts[k] <= 0).length,
++  l = WHEEL.filter(k => TR.parts[k] > 0 && TR.nutsOn(k) < 8).length;
+  if (w) a.push(w > 1 ? w + ' wheels' : '1 wheel');
++ // it hangs there, but nobody can drive on it
++ if (l) a.push(l > 1 ? 'the nuts of ' + l + ' wheels' : 'its wheel nuts');
+  if (TR.gone.engine) a.push('engine');
+  if (TR.noB) a.push('battery');
+  if (TR.gone.doorL && TR.gone.doorR) a.push('2 doors');
+@@ -271,7 +274,8 @@ export function stepYard(d) {
+    p.rads = 0;
+    p.calm = max(p.calm, 20);
+   }
+- if (TR.stand && WHEEL.every(k => TR.parts[k] > 0)) {
++ // the stands go when every wheel is tight, not when it only hangs there
++ if (TR.stand && WHEEL.every(k => TR.nutsOn(k) > 7)) {
+   TR.stand = false;
+   S.thud(TR.p.x, TR.p.z, 1.6);
+   S.metal(TR.p.x, TR.p.z, 1);
+diff --git a/games/rust-rig/test/first.js b/games/rust-rig/test/first.js
+index ea14601..9cba382 100644
+--- a/games/rust-rig/test/first.js
++++ b/games/rust-rig/test/first.js
+@@ -127,13 +127,15 @@ window.first = (n, LIM) => {
+  const jobs = () => {
+   const a = [];
+   for (const k of ['fl', 'fr', 'rl', 'rr'])
+-   if (TR.parts[k] <= 0)
++   // (one that only hangs on its studs still needs its nuts)
++   if (TR.parts[k] < 70)
+     a.push({
+      id: k,
++     hung: TR.parts[k] > 0,
+      find: () => TR.loose.find(l => !l.by && !Object.values(claim).some(c => c.it === l)),
+      pos: l => l.p,
+      put: world(k[1] === 'l' ? -1.9 : 1.9, k[0] === 'f' ? -2.3 : 2.4),
+-     is: c => !c.k && c.p
++     is: c => !c.k && c.p && TR.parts[k] <= 0
+     });
+   const it = k => () =>
+    R.items
+@@ -275,11 +277,23 @@ window.first = (n, LIM) => {
+     }
+     continue;
+    }
++   // the nuts of a wheel somebody has just lifted on
++   const nuts = J.find(j => j.hung && !P.some(o => o !== p && o.on && o.wj?.part === j.id));
++   if (nuts) {
++    delete claim[i];
++    const there = go(i, p, nuts.put, 0.55);
++    if (/^Hold.*wheel/.test(p.ms || '')) {
++     pad.axes[0] = pad.axes[1] = 0;
++     btn(i, 0, !p.lock);
++    } else if (there) pad.axes[2] = Math.sin(T * 2) > 0 ? 0.5 : -0.5;
++    continue;
++   }
+    let q = claim[i];
+    if (q && (q.it.by || q.it.gone)) q = claim[i] = null;
+    if (!claim[i]) {
+     delete claim[i];
+     for (const j of J) {
++     if (j.hung) continue;
+      if (Object.values(claim).some(k => k?.id === j.id) || P.some(o => o.on && o.carry && j.is(o.carry) && o !== p && j.id[0] !== 'f' && j.id[0] !== 'r'))
+       continue;
+      const it = j.find();
 diff --git a/games/rust-rig/tools/grips.cjs b/games/rust-rig/tools/grips.cjs
-index ff35380..18c2033 100644
+index ff35380..9929952 100644
 --- a/games/rust-rig/tools/grips.cjs
 +++ b/games/rust-rig/tools/grips.cjs
 @@ -7,7 +7,7 @@ const L = require('../test/lib.cjs'),
@@ -1236,7 +1398,7 @@ index ff35380..18c2033 100644
 +const PINCH = [0.03, 0.55, 0.75, 0.42, 0, 0.6, 0.8, 0.45, -0.02, 0.95, 1.3, 0.7, -0.05, 1.05, 1.3, 0.7, 0.35, -0.05, 0.35, 0.3];
 +function pinch(d, at, side = 1) {
 + const f = side < 0 ? flip(d) : d;
-+ return best(grid([0.8, 0.9, 1], [1.7, 1.8, 1.9, 2]), ([lift, roll]) => {
++ return best(grid([0.9, 1.1, 1.3, 1.6], [1.6, 1.8, 2]), ([lift, roll]) => {
 +  // the sleeve rises away from the wheel, or the knuckles are in the tyre
 +  const q = turned([0, lift, 1], [cos(roll) * hypot(lift, 1), sin(roll), -sin(roll) * lift]),
 +   // where the tips meet, in the hand
@@ -1251,19 +1413,18 @@ index ff35380..18c2033 100644
  // ---- everything that is no gun: the handle runs along y through the middle of the hand (tools/things.cjs)
  /** the lever of a house door (places.js `door`), in the frame of the left hand: along it y (to the right), n from the door to whoever opens it, a up. The
   * elbow is behind and a little below. The plate and the neck are at one end or the other, wherever one stands: at both here */
-@@ -191,11 +207,30 @@ const LATCH = (x, y, z) => {
+@@ -191,11 +207,29 @@ const LATCH = (x, y, z) => {
     n + 0.04
    );
   },
 - SHAPES = {latch: {L: LATCH}};
-+ /** a wheel nut on its stud (truckbody.js NUT), y from the wheel to whoever fits it, the forearm comes along z. The wheel itself is there too */
++ /** a wheel nut on its stud (truckbody.js NUT), y from the wheel to whoever fits it, the forearm comes along z. The wheel itself is there too, and all
++  * round what sticks out of it: the cap in the middle and the other nuts, wherever they are */
 + NUTS = (x, y, z) => {
-+  const pin = (r, a, b) => {
-+   const p = hypot(x, z) - r,
-+    q = max(a - y, y - b);
-+   return min(max(p, q), 0) + hypot(max(p, 0), max(q, 0));
-+  };
-+  return min(pin(0.0185, 0, 0.02), pin(0.0105, 0, 0.033), y + 0.001);
++  const o = hypot(x, z),
++   both = (p, q) => min(max(p, q), 0) + hypot(max(p, 0), max(q, 0)),
++   pin = (r, a, b) => both(o - r, max(a - y, y - b));
++  return min(pin(0.0185, 0, 0.02), pin(0.0105, 0, 0.033), y + 0.001, both(0.043 - o, y - 0.033));
 + },
 + /** the wheel brace (hands.js TOOL.brace): a wrapped grip, then the bare bar up to where it bends */
 + BRACE = (x, y, z) => {
@@ -1283,7 +1444,7 @@ index ff35380..18c2033 100644
    bat: {pitch: [-0.05, 0.2]},
    machete: {pitch: [-0.05, 0.2]},
    // the forearm comes from below: the wrist stays lower than the knuckles, and the sleeve does not hide the hand
-@@ -379,7 +414,7 @@ if (require.main === module) {
+@@ -379,7 +413,7 @@ if (require.main === module) {
     ]) {
      // the other hand on a bat holds the same handle, only further down
      if (SHAPES[id]) {
