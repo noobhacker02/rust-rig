@@ -1,5 +1,7 @@
 // What happens when: objectives, checkpoints, lightning, scares and things that are not there.
 import {resetChase} from './chase.js';
+import {resetBeat} from './beat.js';
+import {resetSpooks, FOL} from './spooks.js';
 import {yardGoal} from './yard.js';
 import {V, G, sin, cos, atan2, hypot, min, max, abs, PI, floor, sign, clamp, lerp, smooth, wrap, rnd, pick} from './core.js';
 import {ground, los, inside, roadX, roadYaw, LOG_S, GATE_S, END, CHECK, gate, genLamp, LAMPS, restore} from './world.js';
@@ -63,6 +65,8 @@ function freeSpot(q, off) {
 }
 export function loadStage(k, fresh) {
  resetChase();
+ resetSpooks();
+ resetBeat();
  G.resetWrecks?.();
  const s = CHECK[k];
  if (fresh) {
@@ -364,7 +368,7 @@ function underStep(d, s, L) {
   sp = abs(TR.spd);
  if (!u) {
   G.parkT = sp < 0.4 ? G.parkT + d : 0;
-  if (G.parkT < G.underW || s < 120 || G.stand || G.power) return;
+  if (G.parkT < G.underW || s < 120 || G.stand || (G.power && G.gateK < 1) || !G.beat.may('under')) return;
   const b = L.map(beside).find(Boolean);
   if (!b) return;
   if (
@@ -472,7 +476,8 @@ export function radio(L) {
   return 0;
  }
  let e = 99;
- for (const m of M) if (m.s === 'hunt' || m.s === 'stalk' || m.s === 'stand' || m.s === 'lurk') e = min(e, hypot(m.x - TR.p.x, m.z - TR.p.z));
+ for (const m of M)
+  if (m.s === 'hunt' || m.s === 'stalk' || m.s === 'stand' || m.s === 'lurk' || m.s === 'spook') e = min(e, hypot(m.x - TR.p.x, m.z - TR.p.z));
  const k = smooth(46, 9, e),
   g = k * (sin(G.t * 23) * sin(G.t * 7.3) + sin(G.t * 41) * 0.4 > 0.15 ? 1 : 0.3);
  S.set('radio', 0.11 * g, 1500 + 900 * sin(G.t * 3.1));
@@ -483,6 +488,18 @@ export function radio(L) {
  }
  return k;
 }
+/** is this a place and a moment for cars full of raiders? */
+export const raidFits = (G.raidFits = () => {
+ const s = -TR.p.z;
+ return (
+  G.stage !== 1 &&
+  !RA.deal &&
+  s < END - 220 &&
+  !P.some(p => p.on && p.mode === 'down') &&
+  !M.some(m => m.blk && m.b && m.s !== 'dead' && hypot(m.x - TR.p.x, m.z - TR.p.z) < 60) &&
+  !CARS.some(c => c.who.some(w => w?.t === 'raider'))
+ );
+});
 // ---- every step ----
 export function stepStory(d) {
  if (G.yard) {
@@ -530,7 +547,9 @@ export function stepStory(d) {
  if (G.stage === 0 && !G.cue.man && s > 176 && s < 262) {
   G.cue.man = G.t;
   const x = World.laneX(s + 34, Math.sign(TR.p.x - roadX(s)) || 1, 0);
-  G.man = spawn('runner', x, -(s + 34), PI, 'stand');
+  // the one who follows you, if he is not somewhere else just now
+  G.man = spawn('runner', x, -(s + 34), PI, 'stand', {fol: !FOL.m && !FOL.n});
+  if (G.man.fol) FOL.m = G.man;
  }
  if (G.man) {
   const m = G.man,
@@ -592,10 +611,11 @@ export function stepStory(d) {
  // more of them come when it is loud
  const n = L.length,
   cap =
-   min(8, G.mod.cap + (G.power ? 3 + n : G.stage ? 1 : 0) + floor(G.heat / 3) + (n > 1 ? 1 : 0) + (TR.on && abs(TR.spd) < 1.5 ? 1 : 0)) -
+   min(8, G.mod.cap + (G.power ? (G.gateK < 1 ? 3 + n : 2) : G.stage ? 1 : 0) + floor(G.heat / 3) + (n > 1 ? 1 : 0) + (TR.on && abs(TR.spd) < 1.5 ? 1 : 0)) -
    (G.chase?.on && !G.power ? 1 : 0);
- G.spawnT -= d * (G.power ? 2 : 1);
- if (G.spawnT <= 0) {
+ // (the power stays on behind the gate: without the second half of this the whole city sent them twice as fast)
+ G.spawnT -= d * (G.power && G.gateK < 1 ? 2 : 1);
+ if (G.spawnT <= 0 && G.beat.may('amb')) {
   G.spawnT = ((G.stage ? (n > 1 ? 12 : 16) : n > 2 ? 16 : 21) + rnd() * 9) * G.mod.spawn;
   if (M.filter(m => m.s === 'hunt' && m.t === 'runner').length < cap) {
    const p = pick(L);
@@ -610,7 +630,7 @@ export function stepStory(d) {
      L.some(q => hypot(q.x - x, q.z - z) < 26 || (q.lamp && hypot(q.x - x, q.z - z) < 34 && abs(wrap(atan2(-(x - q.x), -(z - q.z)) - q.wyaw)) < 0.5))
     )
      continue;
-    spawn(rnd() < 0.2 ? 'crawler' : 'runner', x, z, 0, 'hunt', {goal: {x: p.x, z: p.z}, gt: 16});
+    spawn(rnd() < 0.2 ? 'crawler' : 'runner', x, z, 0, 'hunt', {goal: {x: p.x, z: p.z}, gt: 16, am: 1});
     if (rnd() < 0.7) S.growl(x, z, 1.4);
     break;
    }
@@ -688,14 +708,7 @@ export function stepStory(d) {
   if (f.hot) for (const m of M) if (m.b && m.s !== 'dead' && m.s !== 'off' && hypot(m.x - f.x, m.z - f.z) < 1) m.hp -= 70 * d;
  }
  // raiders come for the truck now and then
- if (
-  G.stage !== 1 &&
-  (G.raidT -= d * (abs(TR.spd) > 3 ? 1 : 0.35)) < 0 &&
-  !RA.deal &&
-  s < END - 220 &&
-  !P.some(p => p.on && p.mode === 'down') &&
-  !M.some(m => m.blk && m.b && m.s !== 'dead' && hypot(m.x - TR.p.x, m.z - TR.p.z) < 60)
- ) {
+ if (G.stage !== 1 && (G.raidT -= d * (abs(TR.spd) > 3 ? 1 : 0.35)) < 0 && G.beat.may('raid') && raidFits()) {
   G.raidT = (95 + rnd() * 70) * G.mod.raid;
   if (!CARS.some(c => c.who.some(w => w?.t === 'raider'))) raidCars((n > 2 ? 2 : 1) + G.mod.raidN);
  }

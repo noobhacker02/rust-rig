@@ -52,18 +52,20 @@ function area(stage) {
 }
 let nextRear = 0;
 function surroundings() {
- if (G.mode !== 'play' || G.yard || G.over) {
+ if (G.mode !== 'play' || G.over) {
   S.set('area', 0);
   S.set('insects', 0);
   return;
  }
  area(G.stage || 0);
+ // the night is there in the yard too. Only so can you hear it stop (visit.js)
+ if (G.yard) return;
  if (ac.currentTime < nextRear) return;
  nextRear = ac.currentTime + 0.25;
  let close,
   dist = 4;
  for (const m of G.M) {
-  if (!m.b || (m.s !== 'hunt' && m.s !== 'stalk' && m.s !== 'dash')) continue;
+  if (!m.b || (m.s !== 'hunt' && m.s !== 'stalk' && m.s !== 'dash' && m.s !== 'spook')) continue;
   const p = nearest(m.x, m.z);
   if (!p || p.mode !== 'foot') continue;
   const x = m.x - p.x,

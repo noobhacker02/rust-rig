@@ -213,6 +213,7 @@ export function stepDrop(P, d) {
    D.heard = 1;
    noise(D.x, D.z, 55);
    const n = 1 + min(3, G.P.filter(p => p.on).length);
+   G.beat.own(26);
    for (let i = 0; i < n; i++) come('runner');
   }
  }
@@ -286,6 +287,7 @@ G.dropHere = p => {
    giveGun(p, g);
    addItem('can', D.x + cos(D.yaw) * 1.25, D.z - sin(D.yaw) * 1.25, {temp: true, L: 20});
    note(p, 'Ammo, bandages, a medkit, petrol and a ' + WPN[g].n.toLowerCase());
+   G.beat.own(32);
    for (let i = 0; i < n; i++) come(D.a === 1 || D.a === 2 ? 'runner' : rnd() < 0.5 ? 'raider' : 'runner');
    G.say?.('They heard that. Get back to the truck', 4);
   }

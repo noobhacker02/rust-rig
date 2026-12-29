@@ -36,7 +36,10 @@ exports.page = async (b, w = 160, h = 100, seed = 5) => {
   H.step = (Q, pose = true) => {
    H.ms += 1000 / 60;
    if (pose) rig.pose(H.ms, 1 / 60);
-   rig.tick(1 / 60, P.map((_, i) => Q[i] || rig.none()));
+   rig.tick(
+    1 / 60,
+    P.map((_, i) => Q[i] || rig.none())
+   );
   };
   H.foot = (p, x, z, yaw = 0) => {
    Object.assign(p, {mode: 'foot', seat: -1, car: null, x, z, y: rig.ground(x, z), vx: 0, vz: 0, yaw, pitch: 0});
@@ -44,7 +47,8 @@ exports.page = async (b, w = 160, h = 100, seed = 5) => {
  });
  return p;
 };
-exports.run = f => L.run(async b => {
- L.build();
- await f(b);
-});
+exports.run = f =>
+ L.run(async b => {
+  L.build();
+  await f(b);
+ });

@@ -127,7 +127,7 @@ export function stepChase(d, {M, RA, spawn, spawnRaider, say, TY}) {
     continue;
    }
    c++;
-   if (m.s === 'idle' || m.s === 'hunt') {
+   if (G.beat.ph !== 'fade' && (m.s === 'idle' || m.s === 'hunt')) {
     m.s = 'hunt';
     m.gt = 6;
     if (!m.tgt) m.goal = {x: TR.p.x + TR.v.x * 0.5, z: TR.p.z + TR.v.z * 0.5};
@@ -155,13 +155,14 @@ export function stepChase(d, {M, RA, spawn, spawnRaider, say, TY}) {
  const lull = CH.still > 7,
   raid = RA.chase && !RA.chase.off,
   down = P.some(p => p.on && p.mode === 'down'),
-  cap = min(10, 3 + G.mod.cap + n + (G.stage > 1 ? 1 : 0)) - (G.stage ? 0 : 1) - (lull ? 2 : 0) - (raid ? 2 : 0) - (big ? 1 : 0);
+  // one more than there used to be: they come in waves now, with quiet in between (beat.js)
+  cap = min(10, 4 + G.mod.cap + n + (G.stage > 1 ? 1 : 0)) - (G.stage ? 0 : 1) - (lull ? 2 : 0) - (raid ? 2 : 0) - (big ? 1 : 0);
  // one kind of trouble at a time: a raid holds back the big ones, and nothing new comes while a friend is on the ground
  if (down) CH.t = max(CH.t, 4);
  else CH.t -= d;
  if (CH.t <= 0) {
-  CH.t = G.mod.spawn * (mov ? 2.8 : lull ? 22 : 7) * (G.stage ? 1 : 1.3) * (n > 2 ? 0.8 : n > 1 ? 1 : 1.35) * (0.7 + rnd() * 0.6);
-  if (c < cap && all < cap + 1 && G.hunt?.ph !== 'quiet' && G.hunt?.ph !== 'attack') {
+  CH.t = G.mod.spawn * (mov ? 2 : lull ? 22 : 7) * (G.stage ? 1 : 1.3) * (n > 2 ? 0.8 : n > 1 ? 1 : 1.35) * (0.7 + rnd() * 0.6);
+  if (G.beat.may('road') && c < cap && all < cap + 1 && G.hunt?.ph !== 'quiet' && G.hunt?.ph !== 'attack') {
    const k = mov ? 1 + (n > 1 && rnd() < 0.5 ? 1 : 0) : 1,
     side = rnd() < 0.5 ? -1 : 1,
     ahead = mov && rnd() < 0.62;
@@ -194,7 +195,7 @@ export function stepChase(d, {M, RA, spawn, spawnRaider, say, TY}) {
  // the big ones, one at a time, standing in one lane with the other lane free
  if (mov && dir > 0) {
   CH.far += v * d;
-  if (CH.far > CH.big && !big && !raid && !down && !RA.deal) {
+  if (CH.far > CH.big && !big && !raid && !down && !RA.deal && (!CH.big || G.beat.may('big'))) {
    const zs = s + 74;
    if (CH.big && v > 5 && !NOBIG.some(q => zs > q[0] && zs < q[1])) {
     const x = roadX(zs) + (rnd() < 0.5 ? -1 : 1) * 1.7;

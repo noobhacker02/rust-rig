@@ -3874,7 +3874,7 @@ function assist(p, q, d, yaw, turn) {
   t = null;
  const far = min(WPN[curGun(p).id].rng || 15, 34);
  for (const m of foes()) {
-  if ((m.s === 'idle' && m.t !== 'raider') || m.s === 'stalk' || m.s === 'away' || m.s === 'surrender') continue;
+  if ((m.s === 'idle' && m.t !== 'raider') || m.s === 'stalk' || m.s === 'spook' || m.s === 'away' || m.s === 'surrender') continue;
   const dx = m.x - p.x,
    dz = m.z - p.z,
    e = hypot(dx, dz);

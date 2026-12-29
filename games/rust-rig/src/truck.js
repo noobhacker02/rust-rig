@@ -2485,7 +2485,18 @@ export function drawTruck(n, d) {
  // lights
  const L = P_.lampL > 0 ? 1 : 0,
   Rr = P_.lampR > 0 ? 1 : 0,
-  flick = TR.batt < 14 && !TR.on ? 0.45 + 0.25 * sin(n * 0.013) * sin(n * 0.031) : 1,
+  // 1: they stutter, 2: they are out. (Asked for since the first version, but nobody read it here: the first fright came without its flicker)
+  flick = TR.flick
+   ? TR.flick === 2
+     ? 0
+     : G.calm
+       ? 0.55 + 0.45 * sin(n * 0.004)
+       : sin(n * 0.031) * sin(n * 0.0117) > 0.12
+         ? 0.08
+         : 1
+   : TR.batt < 14 && !TR.on
+     ? 0.45 + 0.25 * sin(n * 0.013) * sin(n * 0.031)
+     : 1,
   sick = (l, i) => (l && P_[i ? 'lampR' : 'lampL'] < 35 && sin(n * 0.017 + i * 3) * sin(n * 0.0043) > 0.55 ? 0.2 : l),
   a = sick(L, 0) * on * volt * flick,
   b = sick(Rr, 1) * on * volt * flick;

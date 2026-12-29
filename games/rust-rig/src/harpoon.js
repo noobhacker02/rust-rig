@@ -101,7 +101,7 @@ function pickTarget(p) {
  };
  for (const o of CARS) if (o.on !== false && !o.dead && o.who.some(r => r?.t === 'raider')) tryT(o.p.x, o.p.y + 0.3, o.p.z, {car: o});
  for (const m of M)
-  if (m.b && (m.s === 'hunt' || m.s === 'idle' || m.s === 'stand' || m.s === 'stalk') && m.t !== 'watcher')
+  if (m.b && (m.s === 'hunt' || m.s === 'idle' || m.s === 'stand' || m.s === 'stalk' || m.s === 'spook') && m.t !== 'watcher')
    tryT(m.x, ground(m.x, m.z) + 1.1, m.z, {m}, HUGE.has(m.t) ? 1 : 1.35);
  for (const r of RA) if (r.b && !r.car && !r.on && r.s !== 'dead' && r.s !== 'off' && r.s !== 'surrender') tryT(r.x, ground(r.x, r.z) + 1.1, r.z, {r}, 1.35);
  return best;

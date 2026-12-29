@@ -34,6 +34,8 @@ jobs:
             run: node test/gates.cjs && node test/weight.cjs && node test/clothes.cjs && node test/wall.cjs && node test/sounds.cjs && node test/grip.cjs
           - name: raiders and hunters
             run: node test/raiders.cjs && node test/acts.cjs && node test/hunts.cjs
+          - name: quiet, waves and the one who follows you
+            run: node test/beat.cjs
           - name: raiders in a camp
             run: node test/camp.cjs && node test/camp.cjs 11 && node test/camp.cjs 23
           - name: hands and bodies

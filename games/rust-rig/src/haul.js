@@ -88,12 +88,14 @@ export function stepHaul(P, d) {
    }
    if (
     TR.spd > 5 &&
+    G.beat.since > 6 &&
     !RA.chase &&
     !RA.deal &&
     !RA.camps.some(c => c.st === 'fight' || c.st === 'warn') &&
     !P.some(p => p.on && (p.mode === 'down' || p.mode === 'foot'))
    ) {
     H.at[i] = null;
+    G.beat.own(70);
     start(i);
     return;
    }

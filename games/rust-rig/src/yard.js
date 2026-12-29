@@ -9,6 +9,8 @@ import {note, newGun, hasKit, save, open} from './gear.js';
 import {cargo} from './cargo.js';
 import {addCar} from './cars.js';
 import {lead, setRide, rideName} from './ride.js';
+import {resetVisit, stepVisit} from './visit.js';
+import {resetBeat} from './beat.js';
 const at = q => ({x: q.x, z: q.z}),
  Z = z => YZ + z,
  WHEEL = ['fl', 'fr', 'rl', 'rr'],
@@ -95,6 +97,7 @@ export function startYard(build) {
  gt.lamp.c.set('#ff3a20');
  gt.bulb.material.color.set('#ff3a20');
  G.msgT = 0;
+ resetVisit((G.visits = (G.visits || 0) + 1));
  G.say?.(
   build
    ? 'Put a truck together, or take the pickup, the four by four or the bus. Take your time, nothing gets in here'
@@ -110,6 +113,7 @@ const gateAt = k => {
  g.c.off = k > 0.95;
 };
 export function endYard() {
+ resetVisit(0);
  G.yard = null;
  gateAt(0);
 }
@@ -260,6 +264,7 @@ export function stepYard(d) {
   return false;
  }
  y.t += d;
+ stepVisit(d, y);
  for (const p of P)
   if (p.on) {
    p.hp = max(p.hp, min(100, p.hp + 8 * d));
@@ -311,6 +316,7 @@ function leave() {
  G.t = 0;
  G.cue.start = 0;
  G.calm0 = 8;
+ resetBeat(7, 'visit');
  for (const p of P)
   if (p.on) {
    p.safe = 2;

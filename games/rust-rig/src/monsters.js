@@ -37,10 +37,13 @@ const HULK = m => m.t === 'brute' || m.t === 'hauler',
 const pool = {};
 export const poolInit = () => {
  for (const t in TY)
-  pool[t] = Array.from({length: TY[t].n}, (_, i) => {
+  // one body more: the road worker who follows you has his own, so that he is always there when he is wanted
+  pool[t] = Array.from({length: TY[t].n + (t === 'runner' ? 1 : 0)}, (_, i) => {
    const beast = t === 'stray' || t === 'digger',
-    b = beast ? makeBeast(t) : makeBody(t, {look: t === 'runner' ? [0, 1, 2, 3, 1, 0, 2][i % 7] : 0});
-   b.look = t === 'runner' ? [0, 1, 2, 3, 1, 0, 2][i % 7] : 0;
+    look = t === 'runner' ? [0, 1, 2, 3, 1, 0, 2, 4][i] : 0,
+    b = beast ? makeBeast(t) : makeBody(t, {look});
+   b.look = look;
+   b.fol = look === 4;
    kit(b, t);
    b.mesh.frustumCulled = true;
    b.mesh.boundingSphere = new V.Sphere(new V.Vector3(0, beast ? 0 : 0.2, 0), b.height * 0.95 + 0.5);
@@ -125,14 +128,15 @@ const used = () => {
   return e;
  };
 const bind = m => {
-  const none = !pool[m.t].some(q => !q.by);
+  const fits = q => !q.by && !!q.fol === !!m.fol,
+   none = !pool[m.t].some(fits);
   if (none || used() >= CAP) {
    /* somebody who hunts goes before those asleep far away */ let w = null,
     wd = eyeD(m) + (m.s === 'hunt' ? -18 : 4);
    for (const o of M)
     if (
      o.b &&
-     (!none || o.t === m.t) &&
+     (!none || (o.t === m.t && !!o.fol === !!m.fol)) &&
      (o.s !== 'idle' || eyeD(o) > 24 || m.s !== 'hunt') &&
      // whoever plays dead near somebody keeps the body, unless a hunter needs it and nobody is looking: nobody may be gone while you look
      (o.s === 'idle' || o.s === 'dead' || (o.play && o.s === 'rag' && (eyeD(o) > 26 || (m.s === 'hunt' && eyeD(o) > 8 && !watched(o)))))
@@ -148,7 +152,7 @@ const bind = m => {
     let o = null,
      e = 5;
     for (const q of M)
-     if (q.b && q.t === m.t && q.play && q.s === 'rag' && eyeD(q) > e) {
+     if (q.b && q.t === m.t && !m.fol && q.play && q.s === 'rag' && eyeD(q) > e) {
       e = eyeD(q);
       o = q;
      }
@@ -165,7 +169,7 @@ const bind = m => {
   }
   const a = pool[m.t],
    lk = (m.lk ??= floor((abs(sin(m.x * 12.9 + m.z * 7.82) * 4375.8) % 1) * 4)),
-   b = a.find(q => !q.by && q.look === lk) || a.find(q => !q.by);
+   b = a.find(q => fits(q) && q.look === lk) || a.find(fits);
   if (!b) return false;
   b.by = m;
   m.b = b;
@@ -212,9 +216,15 @@ export const stageM = (a, b) => {
   if (-s.z >= a && -s.z < b) spawn(s.t, s.x, s.z, s.yaw, s.t === 'watcher' ? 'stalk' : 'idle', s.o);
 };
 /** a sound at x,z heard r metres away. Bangs (r 40 and up) scare strays, wake callers; diggers go for any of them */
+/** when a bang woke somebody last */
+let wokeT = -99;
 export function noise(x, z, r) {
  if (G.yard) return;
- for (const m of M) {
+ G.beat.loud(r);
+ // of those who stand about only the nearest ones come, the others turn their heads. In the quiet between two fights fewer than in one
+ let k = G.beat.held() ? 99 : G.beat.hush ? (G.t - wokeT > 7 ? 1 : 0) : 5;
+ const all = k > 9 ? M : [...M].sort((a, b) => hypot(a.x - x, a.z - z) - hypot(b.x - x, b.z - z));
+ for (const m of all) {
   const e = hypot(m.x - x, m.z - z);
   if (e > r || m.s === 'dead' || m.s === 'off') continue;
   if (m.t === 'digger') {
@@ -235,16 +245,23 @@ export function noise(x, z, r) {
    continue;
   }
   if (m.t === 'caller') {
-   if (m.b && (m.s === 'idle' || m.s === 'hunt') && !m.goal && (m.cd || 0) <= 0) {
+   if (m.b && !G.beat.hush && (m.s === 'idle' || m.s === 'hunt') && !m.goal && (m.cd || 0) <= 0) {
     m.s = 'hunt';
     m.goal = {x, z};
     m.gt = 12;
    }
    continue;
   }
+  // one that only stood there and was seen: a bang close by, and all of them come
+  if (m.s === 'spook' && m.b && e < r * 0.6) G.wakeSpook(m);
   if (m.s !== 'idle' && m.s !== 'hunt') continue;
   if (m.s === 'idle') {
    if ((!m.b && !(m.nap && r > 50)) || m.nap > 1 || (m.nap && G.walled({x, z}, m))) continue;
+   if (k-- <= 0) {
+    if (!m.play) m.yaw += wrap(atan2(-(x - m.x), -(z - m.z)) - m.yaw) * 0.5;
+    continue;
+   }
+   wokeT = G.t;
    wake(m, false);
   }
   m.goal = {x, z};
@@ -350,6 +367,7 @@ export function hurtM(m, n, ix, iz, heavy, up = 1.6, at = -1) {
  blood(m, heavy ? 7 : st > 0.25 ? 3 : 1);
  S.thud(m.x, m.z, 0.3 + 0.6 * st);
  const held = m.s === 'grab' || m.s === 'drag';
+ if (m.s === 'spook') G.wakeSpook(m);
  if (m.s === 'idle' || m.s === 'hold' || m.s === 'lurk' || (m.s === 'stalk' && m.t !== 'watcher')) m.s = 'hunt';
  m.gt = 9;
  const big = HULK(m),
@@ -572,7 +590,7 @@ function shamble(m, d) {
  }
 }
 // nobody stands inside anybody: monsters stop an arm's length from the player
-const NOPUSH = new Set(['lurk', 'grab', 'drag', 'ride', 'rag', 'dead', 'away', 'off', 'stand']);
+const NOPUSH = new Set(['lurk', 'grab', 'drag', 'ride', 'rag', 'dead', 'away', 'off', 'stand', 'spook']);
 export function stepM(m, d) {
  if (lastT !== G.t) {
   lastT = G.t;
@@ -710,7 +728,7 @@ function stepM1(m, d, Y) {
  if (nd > 95 && m.s !== 'grab' && m.s !== 'drag') {
   const lay = m.play && m.s === 'rag';
   drop(m);
-  if (!lay && (m.s === 'dead' || m.s === 'hunt' || m.s === 'dash' || m.s === 'rag' || m.s === 'hold' || m.s === 'flee' || m.s === 'ride')) {
+  if (!lay && (m.s === 'dead' || m.s === 'hunt' || m.s === 'dash' || m.s === 'spook' || m.s === 'rag' || m.s === 'hold' || m.s === 'flee' || m.s === 'ride')) {
    m.s = 'off';
   }
   return;
@@ -732,7 +750,17 @@ function stepM1(m, d, Y) {
   return;
  }
  // the truck hits whatever is in its way
- if (m.s !== 'dead' && m.s !== 'rag' && m.s !== 'grab' && m.s !== 'drag' && m.s !== 'away' && m.s !== 'ride' && !(m.air > 0.3) && !(m.dg?.under > 0.5)) {
+ if (
+  m.s !== 'dead' &&
+  m.s !== 'rag' &&
+  m.s !== 'grab' &&
+  m.s !== 'drag' &&
+  m.s !== 'away' &&
+  m.s !== 'ride' &&
+  !m.onto &&
+  !(m.air > 0.3) &&
+  !(m.dg?.under > 0.5)
+ ) {
   let v = TR.pushOut(m, Y.r),
    byCar = false;
   if (!v) {
@@ -908,6 +936,11 @@ function stepM1(m, d, Y) {
   }
   return;
  }
+ // only seen, does nothing: spooks.js moves it
+ if (m.s === 'spook') {
+  G.stepSpook(m, d, nearP, nd);
+  return;
+ }
  // stands in the road and waits for you
  if (m.s === 'stand') {
   pose(m, d);
@@ -940,7 +973,7 @@ function stepM1(m, d, Y) {
    if (m.nap && tr && abs(p.car ? p.car.spd || 0 : TR.spd) < 6) continue;
    const lit = !tr && p.lamp && e < 16 && abs(wrap(atan2(-(m.x - p.x), -(m.z - p.z)) - p.wyaw)) < 0.3;
    if (lit) m.lit += d;
-   if (!(lit && m.lit > 1) && e > (m.t === 'crawler' ? 4.2 : 2.7) && !(tr && e < 16)) continue;
+   if (!(lit && m.lit > 1) && e > (m.t === 'crawler' ? 4.2 : 2.7) && !(tr && e < 16 && !G.beat.hush)) continue;
   }
   see = p;
   sd = e;
@@ -954,7 +987,16 @@ function stepM1(m, d, Y) {
     S.sting();
     see.sc = max(see.sc, 0.35);
    }
-  } else shamble(m, d);
+  } else if (G.beat.hush && nearP && hub(nearP) && nd < 40 && !m.nap && !HULK(m)) {
+   // the truck rolls past in the quiet: it stands still, and only the head goes with you
+   m.stare = lerp(m.stare || 0, 1, ease(3, d));
+   const a = wrap(atan2(-(nearP.x - m.x), -(nearP.z - m.z)) - m.yaw);
+   m.hd = lerp(m.hd || 0, clamp(a, -1.4, 1.4), ease(4, d));
+   if (abs(a) > 1.2) m.yaw += a * ease(0.9, d);
+  } else {
+   if (m.stare) m.stare = m.stare < 0.02 ? 0 : lerp(m.stare, 0, ease(3, d));
+   shamble(m, d);
+  }
   pose(m, d);
   return;
  }
@@ -1308,7 +1350,17 @@ function stepWatcher(m, d, p, nd) {
   if (startGrab(t, m, bh && rnd() < 0.5 ? 'match' : 'still')) return;
  }
  moveTo(m, t, TY.watcher.v * (nd < 9 ? 0.55 : 1) * (t.calm > 0 ? 0.45 : 1), d);
- if (rnd() < d * 0.35) S.step(m.x, m.z, 'dirt', 1.6);
+ // the last metres can be heard, by whoever listens
+ if (nd < 8) {
+  if ((m.wst = (m.wst || 0) - d) < 0) {
+   m.wst = 0.5;
+   S.step(m.x, m.z, 'dirt', 3);
+   if (nd < 5 && !m.rsp) ((m.rsp = 1), S.growl(m.x, m.z, 0.9));
+  }
+ } else {
+  if (nd > 14) m.rsp = 0;
+  if (rnd() < d * 0.35) S.step(m.x, m.z, 'dirt', 1.6);
+ }
  pose(m, d);
 }
 let stepT = 0;
@@ -1352,7 +1404,7 @@ function pose(m, d) {
   lean:
    (m.t === 'caller' ? -0.12 * m.sw : m.t === 'lantern' ? 0.16 : m.t === 'runner' ? (idle ? 0.18 : 0.32) : HULK(m) ? 0.25 : 0.05) * (1 - m.up_) + tr * 0.62,
   headRoll: (idle ? 0 : 0.18 * sin(m.ph * 1.3)) - ts * 0.3,
-  headYaw: 0,
+  headYaw: m.stare ? m.stare * m.hd : 0,
   headPitch: -tr * 0.5,
   low: tr * 0.45,
   twist: (idle ? 0 : 0.14 * sin(m.ph)) + ts * 0.4,
@@ -1362,7 +1414,9 @@ function pose(m, d) {
   turn: ts * 0.4,
   roll: -ts * 0.3,
   upr: m.up_,
-  look: (m.gaze = lerp(m.gaze || 0, idle ? 0 : 0.85, ease(5, d)))
+  look: (m.gaze = lerp(m.gaze || 0, m.stare ? 1 : idle ? 0 : 0.85, ease(5, d))),
+  // only the head turns to you, the body stays as it is
+  still: m.stare || 0
  });
  // bare feet and boots on the road: they are heard before they are seen. Not more than fifteen a second, whoever comes
  if (m.b.foot?.() && abs(G.t - stepT) > 0.066 && live().some(p => hypot(p.x - m.x, p.z - m.z) < 24)) {
@@ -1927,6 +1981,7 @@ const KIND = {
      if (o.mode === 'down') continue;
      const e = hypot(o.x - m.x, o.z - m.z),
       v = hypot(o.vx || 0, o.vz || 0);
+     if (G.beat.hush && e > 5) continue;
      if (hub(o) ? !o.car && TR.on && e < 20 : e < 2.4 || (v > 4.2 && e < 13) || (v > 2 && e < 6)) {
       m.s = 'hunt';
       m.goal = {x: o.x, z: o.z};
@@ -1968,6 +2023,7 @@ const KIND = {
      o.gt = 16;
     }
    const n = min(4, 1 + live().length);
+   G.beat.own(28);
    bring(-m.z > 1010 || -m.z > 345 ? 'runner' : 'stray', n, p || g, g);
    if (G.raidT !== undefined) G.raidT = min(G.raidT, 24);
    HU.t = max(HU.t, 45);
@@ -2442,7 +2498,7 @@ function stepHunt(d) {
   let w = null,
    wd = 14;
   for (const o of M)
-   if (o.b && !['grab', 'drag', 'ride', 'stand'].includes(o.s) && !o.lp && !(o.play && o.s === 'rag' && eyeD(o) < 26)) {
+   if (o.b && !['grab', 'drag', 'ride', 'stand', 'spook'].includes(o.s) && !o.lp && !(o.play && o.s === 'rag' && eyeD(o) < 26)) {
     const e = eyeD(o) + (o.s === 'dead' ? 25 : o.s === 'idle' ? 8 : 0);
     if (e > wd) {
      wd = e;
@@ -2460,7 +2516,7 @@ function stepHunt(d) {
  const s = -TR.p.z;
  S.hq = lerp(S.hq, HU.ph === 'quiet' ? 0.92 : HU.ph === 'sign' ? 0.35 : 0, ease(HU.ph === 'quiet' ? 2.5 : 1, d));
  if (HU.ph === 'calm') {
-  if (HU.t <= 0) {
+  if (HU.t <= 0 && G.beat.may('hunt')) {
    const busy = M.filter(m => m.b && m.s === 'hunt' && m.t !== 'digger').length;
    if (busy > 1 || G.gcd > 0 || L.some(p => p.gr || p.mode === 'down') || RA.some(r => r.b && (r.s === 'hunt' || r.s === 'cover' || r.s === 'drive'))) {
     HU.t = 9;
@@ -2553,6 +2609,27 @@ function stepHunt(d) {
   calmNow((95 + rnd() * 55) * [1.3, 1.3, 1, 0.88, 0.76][n]);
   if (G.spawnT !== undefined) G.spawnT = max(G.spawnT, 24);
  }
+}
+/** how many bodies are in use, monsters and raiders together. CAP of them is all there is */
+export const bodies = used;
+/** this one is done: gone, but never while somebody looks at it, unless now */
+export function letGo(m, now) {
+ if (!now && watched(m)) return false;
+ drop(m);
+ m.s = 'off';
+ return true;
+}
+/** the fight is over for whoever is more than r metres from everybody and in nobody's sight */
+export function giveUp(r) {
+ for (const m of M)
+  if (m.s === 'hunt' && !m.blk && m.t !== 'digger' && eyeD(m) > r && !watched(m)) {
+   if (m.ch || m.hu || m.am) letGo(m, true);
+   else {
+    // it lives here: it goes back to standing about
+    m.goal = m.tgt = null;
+    m.s = 'idle';
+   }
+  }
 }
 // for the tests, which move one by hand
 export {pose as poseM, bind as bindM};

@@ -2941,7 +2941,7 @@ function director(d) {
  let e = 99;
  for (const p of live()) e = min(e, inTruck(p) ? 0 : hypot(p.x - TR.p.x, p.z - TR.p.z));
  quietT = e > RT.siphonAlone && abs(TR.spd) < 0.5 ? quietT + d : 0;
- if (quietT > RT.siphonAfter && sipT < 0 && TR.fuel > 12 && !RA.chase && !RA.camps.some(c => c.st === 'fight')) {
+ if (quietT > RT.siphonAfter && sipT < 0 && G.beat.may('thief') && TR.fuel > 12 && !RA.chase && !RA.camps.some(c => c.st === 'fight')) {
   if (raidSiphon()) sipT = RT.siphonEvery;
   else sipT = 8;
  }
@@ -3132,7 +3132,7 @@ function campStep(cs, d) {
    const a = c.cars?.length ? 1 + (nP() > 2 && c.cars.length > 1) : 0;
    // right in front of the two gates they wait until those are behind you
    if (a && G.atGates()) G.raidT = min(G.raidT, 20);
-   else if (a) raidCars(a, {behind: true});
+   else if (a) G.beat.later(() => raidCars(a, {behind: true}));
   }
   if (cs.lost > 25 && dist > 60) {
    cs.st = 'calm';

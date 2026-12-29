@@ -71,6 +71,8 @@ import {M, stepM, poolInit, noise, spawn, knockM, hurtM, freeM, TY, poseM, bindM
 import {smash, stepShards, shards, boom} from './breaks.js';
 import {loadStage, stepStory, radio, objective, NAMES, say} from './story.js';
 import {stepRide, startRide, setRide, lead} from './ride.js';
+import {stepBeat} from './beat.js';
+import {stepSpooks, spook, SPOOKS} from './spooks.js';
 TR.onGhostEnd = () => setRide(null);
 import {stepSides} from './sides.js';
 import {stepWrecks, WR} from './wrecks.js';
@@ -784,6 +786,7 @@ export function tick(raw, inputs) {
   (stepTracks(), stepPrints(P));
   stepPhotos();
   stepLog(d);
+  if (!calm) (stepBeat(d), stepSpooks(d));
   if (!calm) stepRaiders(d);
   stepCars(d);
   if (!calm) for (const m of M) stepM(m, d);
@@ -1879,6 +1882,8 @@ if (location.hash.startsWith('#debug')) {
   roomOf,
   heal,
   scare,
+  spook,
+  SPOOKS,
   desertAt: () => DESERT,
   startVision,
   visions,

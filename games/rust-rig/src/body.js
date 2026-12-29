@@ -706,6 +706,40 @@ const RUN = [
   fold: 0.7,
   hair: [3, 4, 2.8, 0, 1],
   fc: {mw: 4.2, mh: 1.7, eye: [3.15, -0.1, 6.8], er: 1.2, sock: [2.4, 2.05, 2.1], teeth: 16}
+ },
+ // 4: the one who follows you. He worked on this road: tall, thin, builder's helmet, a jacket with stripes that throw your light back at you
+ {
+  H: 1.93,
+  pel: 1.045,
+  hip: [0.087, 0.98],
+  kn: [0.098, 0.54, 0.03],
+  an: [0.104, 0.09, -0.03],
+  toe: [0.125, 0.03, 0.135],
+  che: [1.39, 0.035],
+  sh: [0.186, 1.55, 0.008],
+  ua: 0.37,
+  fa: 0.37,
+  hd: [1.785, 0.115],
+  A: 0.4,
+  rib: [0.146, 0.205, 0.104],
+  belly: [0.113, 0.19, 0.08],
+  hipR: [0.136, 0.108, 0.102],
+  arm: [0.039, 0.031, 0.034, 0.023],
+  leg: [0.066, 0.047, 0.046, 0.032],
+  neck: 0.041,
+  hs: 1.03,
+  hand: [1.25, 0.35, 0.95],
+  skin: '#857d74',
+  top: '#8f9a18',
+  leg_: '#20242a',
+  cuff: 0.15,
+  sleeve: [0.62, 0.5],
+  hem: 0.86,
+  fold: 0.9,
+  vest: 1,
+  si: {open: 0.02},
+  hair: [3, 4, 2.8, 0, 1],
+  fc: {mw: 4.3, mh: 1.75, eye: [3.1, -0.1, 6.8], er: 1.18, sock: [2.45, 2.1, 2.15], teeth: 16}
  }
 ];
 // what sickness did to each: `open` how wide the shirt is torn, `bare` nothing on the chest, `rib` how far the ribs stand out
@@ -2375,7 +2409,8 @@ function buildKind(kind, low = 0) {
   o.c.push(c[0] * A, c[1] * A, c[2] * A);
   o.c2.push(c2[0] * A, c2[1] * A, c2[2] * A, clamp(m, -0.06, 0.06));
   o.mt.push(cl, rough, wet, hum ? tint * A : tint);
-  o.uv.push(hum ? (mat === CLOTH ? (man ? 2 + K.v : 1) : 0) : -1, 0);
+  // the second number: 1 where the jacket of the road worker has its shining stripes (the shader draws them)
+  o.uv.push(hum ? (mat === CLOTH ? (man ? 2 + K.v : 1) : 0) : -1, K.vest && !head && armD(x, y, z) > K.arm[0] * 1.2 && y > K.hem - 0.05 ? 1 : 0);
   // one shared weight for the face, split along the line of the mouth
   if (W[NB] > 0) {
    const w = W[NB];
@@ -3057,7 +3092,7 @@ float hS(vec3 p){float ax=abs(p.x),f=step(p.z,0.),h=0.;
 if(p.y>.87&&ax<.2){float z=f*step(p.y,1.47);h-=z*ln(p.x,.0022)*1.4;h+=z*(ln(ax-.011,.004)*.5);h-=ln(p.y-1.375-ax*.1,.0012)*step(ax,.17);h-=ln(p.y-.9,.0012);if(gK>2.5){float d=bxl(vec2(ax,p.y),vec2(.09,1.27),vec2(.042,.055));h+=f*(smoothstep(.001,-.002,d)*1.1-ln(p.y-1.297,.0014)*step(d,0.)*1.6);}}
 if(p.y<.84){float d=bxl(p.zy,vec2(.0,.68),vec2(.055,.075));float o=step(.13,ax)*step(1.5,gK);h+=o*(smoothstep(.001,-.002,d)*1.3-ln(p.y-.72,.0015)*step(d,0.)*1.6);h-=ln(p.z-.004,.0012)*step(.1,ax)*.8;float kn=bxl(vec2(ax,p.y),vec2(.11,.5),vec2(.05,.075));h+=f*step(1.5,gK)*smoothstep(.001,-.002,kn)*.9;}return h;}
 `;
-const DET = `uniform sampler2D tN;uniform vec3 uTint,uGlow;uniform float uSick;varying vec3 vR,vRn;varying vec4 vOv,vMt;varying vec2 vE;vec2 bW;float gH,gR,gO,gK,gM;
+const DET = `uniform sampler2D tN;uniform vec3 uTint,uGlow;uniform float uSick;varying vec3 vR,vRn;varying vec4 vOv,vMt;varying vec2 vE;vec2 bW;float gH,gR,gO,gK,gM,gV;
 vec4 bT(vec3 p,float s){return texture2D(tN,vec2(p.x,p.y+p.z*.6)*s)*bW.x+texture2D(tN,vec2(p.z,p.y+p.x*.6)*s+.37)*bW.y;}
 ${FOLD}
 float bH(vec3 p,float cl){vec4 a=bT(vec3(p.x+p.y*.45,p.y*.5-p.x*.4,p.z+p.y*.3),2.1),b=bT(p,13.);float skin=(b.a-.5)*.0006+(abs(b.b-.5))*.0006+(a.a-.5)*.0003;float cloth=(abs(a.r-.5)*.03+abs(a.g-.5)*.009)*mix(1.,.06,step(-.5,vE.x)*step(vMt.z,.9))+(b.a-.5)*.0012;return gK>.5?mix(skin,hF(p)*.0062+hS(p)*.0016+(sin(p.x*1900.+p.y*1500.+p.z*1700.)*.00006+(b.a-.5)*.0004)*(1.-smoothstep(1.2,3.5,length(vViewPosition))),cl):mix(skin,cloth,cl);}`;
@@ -3081,7 +3116,7 @@ function skinMat(tint) {
   s.fragmentShader = s.fragmentShader
    .replace(
     '#include <opaque_fragment>',
-    '{float l=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b));if(l>.28)outgoingLight*=pow(l/.28,-.62);}\n#include <opaque_fragment>'
+    '{float l=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b));if(l>.28)outgoingLight*=pow(l/.28,-.62);if(gV>0.)outgoingLight+=min(gV*reflectedLight.directDiffuse*7.,vec3(2.4));}\n#include <opaque_fragment>'
    )
    .replace('#include <common>', '#include <common>\n' + DET)
    .replace(
@@ -3100,6 +3135,7 @@ else co*=mix(1.,(.66+.68*b.a)*(.8+.4*a.b),cl);
 if(vMt.z>1.5){co=vec3(.006,.008,.009)+vec3(.03,.018,.006)*(b.r);gR=.07+.3*smoothstep(.55,.8,a.r);cl=0.;}
 else if(vMt.z>1.1){float r=length(vE),an=atan(vE.y,vE.x);vec3 sc=mix(vec3(.34,.29,.24),vec3(.27,.13,.1),smoothstep(.55,1.,r)*.7);vec3 ir=mix(vec3(.075,.042,.02),vec3(.15,.1,.055),abs(sin(an*19.+b.b*5.))*.6)*(1.-.7*smoothstep(.36,.45,r));co=mix(ir,sc,smoothstep(.4,.45,r));co=mix(vec3(.003),co,smoothstep(.17,.2,r));co*=(1.-.7*smoothstep(.62,1.,r))*mix(1.,.45,smoothstep(.1,.6,vE.y));gR=.1;cl=0.;}
 else if(vMt.z>.9){float r=length(vE);float an=atan(vE.y,vE.x);vec3 sc=mix(vec3(.4,.34,.26),vec3(.36,.1,.07),smoothstep(.45,.95,r)*.75);float vn=smoothstep(.07,0.,abs(fract(an*2.9+b.r*.9+r*.7)-.5))*smoothstep(.3,.8,r);sc=mix(sc,vec3(.3,.03,.02),vn*.7);vec3 ir=mix(vec3(.4,.42,.4),vec3(.3,.33,.32),abs(sin(an*17.+b.b*5.))*.6);ir*=1.-.4*smoothstep(.3,.42,r);co=mix(ir,sc,smoothstep(.38,.43,r));co=mix(mix(vec3(.004),co,smoothstep(.085,.125,r)),vec3(.42,.43,.4)*(.8+.4*b.g),uSick*.72);co*=1.-.75*smoothstep(.62,1.,r);co*=mix(1.,.3,smoothstep(.0,.62,vE.y));co=mix(co,vec3(.9,.72,.45),smoothstep(3.,8.,length(vViewPosition))*(1.-smoothstep(.45,.6,r)));gR=.09;cl=0.;}
+gV=0.;if(vE.y>.5&&vE.x<-.5&&vMt.z<.9){float ax=abs(vR.x),v=max(1.-smoothstep(.02,.024,abs(vR.y-1.07)),1.-smoothstep(.02,.024,abs(vR.y-1.24)));v=max(v,(1.-smoothstep(.02,.024,abs(ax-.088)))*step(1.24,vR.y));gV=v*ov*(.35+.65*smoothstep(.3,.62,a.g*.6+b.r*.4));co=mix(co,vec3(.42,.43,.4)*(.6+.5*b.a),v*ov);}
 gO=cl;diffuseColor.rgb=co;`
    )
    .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=gR;')
@@ -3588,9 +3624,12 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
  mesh.frustumCulled = false;
  mesh.castShadow = mesh.receiveShadow = true;
  scene.add(mesh);
- const hatM = hum && !man ? hatMesh(hat ?? (tint | 0) % 4, K, who ?? (tint | 0) % 4) : null;
+ const him = kind === 'runner' && look === 4,
+  hatM = him ? hatMesh(4, K, 0) : hum && !man ? hatMesh(hat ?? (tint | 0) % 4, K, who ?? (tint | 0) % 4) : null;
  if (hatM) mesh.add(hatM);
- const cloth = hatM ? hatM.children[0].children.filter(m => m.userData.mask) : [];
+ const cloth = hatM && !him ? hatM.children[0].children.filter(m => m.userData.mask) : [];
+ // no scarf over the mouth of an infected
+ if (him) for (const m of hatM.children[0].children) if (m.userData.mask) m.visible = false;
  let clothA = 0;
  const pack = hum && !man ? gearMesh((tint | 0) % 4, S.g, who ?? (tint | 0) % 4) : null;
  if (pack) mesh.add(pack);
@@ -4137,10 +4176,12 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
   const calm = [hr, hy, hp, tw, shL, shR];
   // nervous system of each kind
   if (kind === 'runner') {
-   const j1 = pulse(t * 5, seed),
-    j2 = pulse(t * 7 + 3, seed + 9);
-   hr += j1 * 0.7 + snapTo(t * 1.3, seed) * 1.1;
-   hy += snapTo(t * 0.9, seed + 2) * 0.8;
+   // (still: one that only stares does not twitch. That is what makes it bad)
+   const q = 1 - (a.still || 0),
+    j1 = pulse(t * 5, seed) * q,
+    j2 = pulse(t * 7 + 3, seed + 9) * q;
+   hr += j1 * 0.7 + snapTo(t * 1.3, seed) * 1.1 * q;
+   hy += snapTo(t * 0.9, seed + 2) * 0.8 * q;
    hy += j2 * 0.55;
    tw += j1 * 0.16;
    shL += j2 * 0.03;
@@ -5599,7 +5640,7 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
 export const warmBodies = () => {
  let t = 0;
  for (const k in KD) if (k !== 'human') t += buildKind(k).ms;
- for (const k of ['runner1', 'runner2', 'runner3']) t += buildKind(k).ms;
+ for (const k of ['runner1', 'runner2', 'runner3', 'runner4']) t += buildKind(k).ms;
  return t;
 };
 // ---------------------------------------------------------------- hands with joints (fingers.js knows how they bend)
