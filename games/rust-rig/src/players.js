@@ -53,9 +53,10 @@ import {S} from './sound.js';
 import {hurtM, freeM, nailM, noise, knockM} from './monsters.js';
 import {smash} from './breaks.js';
 import {yardHere} from './yard.js';
-import {boardStart, boardPose} from './board.js';
+import {REACH_IN, boardStart, boardPose} from './board.js';
 import {hold, FIST, HALF} from './fingers.js';
 import {stepRacks} from './racks.js';
+import {atWall, outline} from './atwall.js';
 import {startBlow, stepBlow, blowOff, blowPose, kickPose, track, met, lay, bend, GRIP2} from './blow.js';
 import {
  lendHands,
@@ -832,7 +833,7 @@ export function makePlayer(i) {
  const l = (p.torch = spot('#fff0d6', 44, 0.52, 0.75));
  l.torch = true;
  l.decay = 1.35;
- l.fk = 0.42;
+ l.fk = 0.14;
  l.position.set(-0.12, -0.04, -0.42);
  l.target.position.set(0.05, -0.02, -7);
  c.add(l.target);
@@ -1448,9 +1449,15 @@ function flame(p, w, g) {
   const t = segHit(v1.x, v1.z, v1.x + ux * R, v1.z + uz * R, q);
   if (t) R = min(R, t * w.rng);
  });
- const ox = v1.x + cos(yaw) * 0.16 + ux * 0.75,
-  oy = v1.y - 0.14 + v2.y * 0.75,
-  oz = v1.z - sin(yaw) * 0.16 + uz * 0.75;
+ // out of the nozzle, wherever the gun is held
+ const e = p.vg.flamer,
+  u = e?.userData.muzzle;
+ if (u && p.vm.visible) (e.updateWorldMatrix(true, false), mzP.copy(u).applyMatrix4(e.matrixWorld));
+ if (!u || !p.vm.visible || mzP.distanceTo(v1) > 1.6)
+  mzP.set(v1.x + cos(yaw) * 0.16 + ux * 0.75, v1.y - 0.14 + v2.y * 0.75, v1.z - sin(yaw) * 0.16 + uz * 0.75);
+ const ox = mzP.x,
+  oy = mzP.y,
+  oz = mzP.z;
  for (let i = 0; i < 5; i++) {
   const v = 12 + rnd() * 7,
    j = (rnd() - 0.5) * 0.17,
@@ -2699,9 +2706,10 @@ export function getIn(p, i) {
  p.seat = i;
  p.look = p.lookP = 0;
  p.lock = true;
- if (i < 2) TR.door[i] = 1;
+ // the hand needs a moment to the handle, then the door comes with it
+ p.dop = i > 1;
  S.noise(0.12, 1500, 0.3, 0, 'bandpass', 500);
- beginMove(p, i < 2 ? 0.95 : 0.8, () => {
+ beginMove(p, i < 2 ? 0.95 + REACH_IN : 0.8, () => {
   p.mode = 'seat';
   if (i < 2) TR.door[i] = 0;
   S.thud(p.x, p.z, 0.8);
@@ -3158,7 +3166,11 @@ export function stepPlayer(p, d, act) {
    p.z = v1.z;
   }
   // the hand pulls the door along while one sits down
-  if (p.dir > 0 && p.seat < 2 && p.mt > 0.66) TR.door[p.seat] = 0;
+  if (p.dir > 0 && p.seat < 2 && !p.dop && (p.mt * p.mT >= REACH_IN || TR.doorA[p.seat] > 0.05)) {
+   p.dop = true;
+   TR.door[p.seat] = 1;
+  }
+  if (p.dir > 0 && p.seat < 2 && p.mt > 0.72) TR.door[p.seat] = 0;
   if (p.mt >= 1) p.fin();
   fin(p);
   return;
@@ -4049,12 +4061,13 @@ function wheelHands(l, r) {
   rimAt(th, rx, ry, tilt);
  }
 }
-// height of the sight line above the gun's origin, and how far in front of the eye the gun is held
+// height of the sight line above the gun's origin, and how far in front of the eye the gun is held. (Then: to the side, tilted, turned)
 const SIGHT = {
  crossbow: [0.094, -0.34],
  flaregun: [0.098, -0.42],
  lmg: [0.112, -0.36],
- flamer: [0.1, -0.38],
+ // no sights to look along, and its tanks would stand before the eye: at the side, turned in so that the flame goes where one looks
+ flamer: [0.2, -0.5, 0.13, 0.06, 0.1],
  nailer: [0.112, -0.42],
  turner: [0.101, -0.34],
  sawn: [0.088, -0.34],
@@ -4068,6 +4081,9 @@ const SIGHT = {
  cannon: [0.232, -0.44],
  launcher: [0.26, -0.44]
 };
+/** in front of a wall: where the hand is then in the own view */
+const OWNB = {long: {x: 0.27, y: -0.3, z: 0.07, body: 1}, short: {x: 0.26, y: -0.16, z: 0.07, body: 1}, tool: {x: 0.27, y: -0.3, z: 0.03, body: 1}};
+const OWNW = {long: {x: 0.2, y: -0.34}, short: {x: 0.12, y: -0.17}, tool: {x: 0.21, y: -0.27}};
 const holds = p => {
  const g = curGun(p),
   w = WPN[g.id];
@@ -4089,6 +4105,11 @@ function rackK(p) {
 }
 function aimArgs(p, a, pull) {
  const w = holds(p);
+ if (p.mode === 'foot' && p.vg[p.gid]) {
+  const kd = p.bp ? 'tool' : WPN[p.gid].two ? 'long' : 'short',
+   o = (p.wq ??= {});
+  a.wall = Object.assign(o, {st: p, id: p.gid, kind: kd, ol: outline(p.vg[p.gid], curGun(p).lv || 0), x: p.x, z: p.z, d: 1 / 60, at: OWNB[kd]});
+ }
  if (p.bp && !p.carry && !p.menu && !p.scan) {
   // a tool in the hand: the same movement as in the own view
   a.tool = p.bp;
@@ -4121,24 +4142,6 @@ function aimArgs(p, a, pull) {
  p.lowg = lerp(p.lowg ?? 1, p.rdy > 0 || p.foeN ? 0 : w.two || p.gid === 'sawn' ? 0.92 : 0.8, 0.11);
  a.low = w.mnt ? 0 : p.lowg;
  return true;
-}
-/** how far the muzzle would be inside a wall */
-function muzzlePull(p) {
- if (p.mode !== 'foot' || !holds(p)) return 0;
- const L = 0.36 - (p.mz?.[p.gid] ?? -0.5),
-  px = p.cam.position.x,
-  pz = p.cam.position.z,
-  sx = -sin(p.yaw) * cos(p.pitch),
-  sz = -cos(p.yaw) * cos(p.pitch),
-  ex = px + sx * L,
-  ez = pz + sz * L;
- let t = 1;
- near(min(pz, ez) - 1, max(pz, ez) + 1, w => {
-  if (!w.tall) return;
-  const q = segHit(px, pz, ex, ez, w);
-  if (q && q < t) t = q;
- });
- return clamp((1 - t) * L, 0, 0.4);
 }
 // what the driver sees: their own fists closed round the rim, forearms coming back towards them
 const wx = new V.Vector3(),
@@ -4716,7 +4719,7 @@ function toolArms(p, id, d) {
   tS.set(s * 0.19 * cos(tw), -0.27, 0.07 - s * 0.19 * sin(tw));
   tH.copy(p.gun.position);
   if (!i) tH.addScaledVector(tD, -GRIP2[id]).lerp(v1.set(-0.27, -0.62, -0.2), 1 - smooth(0, 1, two));
-  bend(tS, tH, tD, v1.set(s * 0.5, -0.85, 0.3), tE);
+  bend(tS, tH, tD, v1.set(s * 0.7, -0.8, 0.1), tE);
   tH.applyMatrix4(mw);
   tE.applyMatrix4(mw);
   tS.applyMatrix4(mw);
@@ -4779,7 +4782,7 @@ function pose_(p, n, d) {
  // no rucksack on a seat, the scarf stays
  if (b.pack) b.pack.load.visible = !((p.mode === 'seat' && p.seat < 2) || p.mode === 'car' || (p.mode === 'grab' && p.seat >= 0 && p.seat < 2));
  b.mask?.(p.hl?.k === 'food' ? 1 : 0, d);
- p.pull = lerp(p.pull || 0, max(muzzlePull(p), p.H?.clip?.leaf && !p.H.clip.off ? 0.17 : 0), ease(14, d));
+ p.pull = lerp(p.pull || 0, p.H?.clip?.leaf && !p.H.clip.off ? 0.17 : 0, ease(14, d));
  if (p.mode === 'rag' || p.mode === 'drag' || p.mode === 'down') {
   if (p.dr?.m.b) {
    const h = p.dr.m.b.p[8];
@@ -5332,16 +5335,12 @@ function pose_(p, n, d) {
  p.gun.rotation.set(k * 0.32 - r * 0.8 + sh * 0.3, 0.045 + sw * 0.02, r * 0.5);
  if (W0.melee && p.bp) {
   const own = p.bp.own;
-  p.gun.position.set(
-   p.bp.h.x + sw * 0.012 + bx + dn * 0.1 + own * 0.025,
-   p.bp.h.y - by - dn * 0.42 + sh * 0.03 + own * 0.118,
-   p.bp.h.z - sh * 0.16 - own * 0.07
-  );
+  p.gun.position.set(p.bp.h.x + sw * 0.012 + bx + dn * 0.1 + own[0], p.bp.h.y - by - dn * 0.42 + sh * 0.03 + own[1], p.bp.h.z - sh * 0.16 + own[2]);
   lay(
    p.gun.quaternion,
    v1
     .copy(p.bp.d)
-    .addScaledVector(v2.set(-0.12, 0.42, 0.1), own)
+    .add(v2.set(own[3], own[4], own[5]))
     .normalize(),
    p.bp.n
   );
@@ -5383,20 +5382,36 @@ function pose_(p, n, d) {
  const AM = sg && !W0.melee ? max(W0.mnt && p.rel <= 0 ? 1 : 0, smooth(0, 1, p.aim || 0)) * (1 - min(1, (p.pull || 0) * 8)) : 0;
  if (AM > 0) {
   const st = SIGHT[gid] || SIGHT.pistol;
-  v1.set((W0.mnt ? 0.055 : 0) + bx * 0.12 + sw * 0.0015, -st[0] - by * 0.12 - k * 0.004, st[1] + k * 0.07);
+  v1.set((W0.mnt ? 0.055 : st[2] || 0) + bx * 0.12 + sw * 0.0015, -st[0] - by * 0.12 - k * 0.004, st[1] + k * 0.07);
   p.gun.position.lerp(v1, AM);
-  p.gun.rotation.x = lerp(p.gun.rotation.x, k * 0.055, AM);
-  p.gun.rotation.y = lerp(p.gun.rotation.y, sw * 0.004, AM);
+  p.gun.rotation.x = lerp(p.gun.rotation.x, k * 0.055 + (st[3] || 0), AM);
+  p.gun.rotation.y = lerp(p.gun.rotation.y, sw * 0.004 + (st[4] || 0), AM);
   p.gun.rotation.z = lerp(p.gun.rotation.z, 0, AM);
  }
+ // at a wall it comes back and up. Where it is measured from: the eye, level, the way one looks
+ if (p.mode === 'foot' && p.vm.visible) {
+  const kd = W0.melee ? 'tool' : W0.two ? 'long' : 'short';
+  qH.setFromAxisAngle(aU, p.wyaw);
+  mH.compose(c.position, qH, v1.set(1, 1, 1));
+  // the picture may look up or down, the wall stands straight
+  qG.copy(qH).invert().multiply(c.quaternion);
+  p.gun.position.applyQuaternion(qG);
+  p.gun.quaternion.premultiply(qG);
+  atWall(p, 'wk', gid, kd, outline(p.vg[gid], g0.lv || 0), p.gun.position, p.gun.quaternion, mH, c.position.x, c.position.z, d, OWNW[kd]);
+  qG.invert();
+  p.gun.position.applyQuaternion(qG);
+  p.gun.quaternion.premultiply(qG);
+ } else p.wk = 0;
  // not while both hands are busy with something else: the tool is out of sight then, and the right hand would be with it
  if (W0.melee && p.bp && p.vm.visible && p.gun.visible) toolArms(p, gid, d);
- p.gun.visible = p.gun.visible && !(gid === 'sniper' && (p.aim || 0) > 0.8);
+ // the eye is on the scope: no gun and no finger of either hand in the round picture
+ const scope = gid === 'sniper' && (p.aim || 0) > 0.8;
+ p.gun.visible = p.gun.visible && !scope;
  // two-handed guns: the left hand is on the gun and the meter rides on the back of that wrist
  // a pistol too, as long as the other hand has nothing else to do
  const both = W0.two ? !!p.h2?.[gid] : !!H0 && !W0.melee && !W0.mnt && !p.scan,
   twoH = both && sg && !p.carry && !p.menu && !p.hl;
- p.lh.visible = !(p.mode === 'foot' && p.lhid) && (!sg || !!p.carry || !!twoH || !!tl);
+ p.lh.visible = !scope && !(p.mode === 'foot' && p.lhid) && (!sg || !!p.carry || !!twoH || !!tl);
  if (twoH && vis) {
   qG.copy(p.gun.quaternion);
   const rk = p.rel > 0 ? sin(relK(p) * PI) : 0;
@@ -5532,7 +5547,11 @@ function pose_(p, n, d) {
  }
  if (p.mode === 'car' && p.cs) p.adG = min(p.adG, abs(p.look) < 1.3 ? 1.5 : 2.6);
  p.ad = lerp(p.ad ?? 1, clamp((max(p.adG, 0.5) / 8) ** 1.7, 0.02, 1), ease(9, d));
- p.torch.intensity = lit ? (p.gr ? 6 : p.mode === 'car' && !p.cs ? (p.car.lights && p.car !== TR.ghost ? 520 : 0) : 135 * p.ad) * fl : 0;
+ // on snow it must not fall off: whoever stands there is dark against the white behind
+ p.torch.decay = (p.mode === 'car' && !p.cs) || G.white > 0.5 ? 2 : 2.01;
+ p.torch.intensity = lit
+  ? (p.gr ? 6 : p.mode === 'car' && !p.cs ? (p.car.lights && p.car !== TR.ghost ? 520 : 0) : (G.white > 0.5 ? 480 : 520) * p.ad) * fl
+  : 0;
  if (p.lampF > 0) {
   p.lampF -= d;
   p.torch.intensity *= rnd() < 0.5 ? 0.03 : 0.7;

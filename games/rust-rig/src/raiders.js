@@ -235,6 +235,7 @@ export function poolRaiders(n = 8) {
   Look.scene.add(spotL, spotL.target);
   if (Look.beam) {
    beamL = Look.beam(26, 2.1, 0.05);
+   beamL.low = true;
    beamL.visible = false;
    Look.scene.add(beamL);
   }
@@ -2708,6 +2709,9 @@ function driveCar(c, d) {
  c.hand = want === 0 && v < 4;
 }
 /** n cars full of raiders. They come from behind, or from ahead if there is not enough road behind */
+/** beside the road where no tree stands, as if a track came out there. 0: nowhere, then they come on the road */
+const sideTrack = (s, sd) =>
+ [8.5, 7, -7].map(e => e * sd).find(e => !World.collide({x: roadX(s) + e, z: -s}, 1.6) && !World.collide({x: roadX(s + 8) + e * 0.6, z: -s - 8}, 1.6)) || 0;
 export function raidCars(n = 1, o = {}) {
  if (!Cars.addCar) {
   /* no cars yet: they come on foot */ const s = -TR.p.z,
@@ -2733,15 +2737,17 @@ export function raidCars(n = 1, o = {}) {
  for (let i = 0; i < n; i++) {
   const ahead = behind && (had + i === 2 || (had + i === 1 && n + had === 2)),
    S_ = clamp(ahead ? s + 78 : s - dir * (62 + i * 13), lo + 4, World.END - 4),
-   x = World.laneX(S_, i % 2 ? 1 : -1, 1.8),
    z = -S_,
-   yaw = World.roadYaw(S_) + (dir < 0 ? PI : 0),
+   trk = o.dark ? sideTrack(S_, i % 2 ? 1 : -1) : 0,
+   x = trk ? roadX(S_) + trk : World.laneX(S_, i % 2 ? 1 : -1, 1.8),
+   yaw = World.roadYaw(S_) + (dir < 0 ? PI : 0) + Math.sign(trk) * 0.35,
    lead = !had && !i,
    c = Cars.addCar(o.types?.[i] || (lead ? (gang === 'toll' ? 'van' : 'pickup') : types[(i + floor(rnd() * 3)) % types.length]), x, z, yaw, {
     raider: true,
     gang
    });
   if (!c) continue;
+  if (o.dark) c.lights = false;
   const at = had + i;
   c.job = at === 0 ? 'ram' : at === 2 || (at === 1 && n + had === 2) ? 'drop' : 'board';
   c.side = at % 2 ? 1 : -1;
@@ -2776,7 +2782,9 @@ export function raidCars(n = 1, o = {}) {
   away: 0,
   boss: RA.find(r => r.rank === 'boss' && r.car === cars[0])
  };
- say((behind ? 'Dust and headlights behind us. ' : 'Headlights ahead. ') + GANGS[gang] + '!', 4);
+ RA.chase.dark = !!o.dark;
+ if (o.dark) say('Engines in the trees behind us. And no lights', 4);
+ else say((behind ? 'Dust and headlights behind us. ' : 'Headlights ahead. ') + GANGS[gang] + '!', 4);
  return cars.length;
 }
 // their horn and the drumming on the doors, before they reach you and now and then after
@@ -2795,7 +2803,14 @@ function stepChase(d) {
  const ch = RA.chase;
  if (!ch) return;
  ch.t += d;
- racket(ch, d);
+ // so close that they give up hiding: all lamps on at once, and then the horn
+ if (ch.dark && (ch.t > 14 || ch.cars.some(c => !c.dead && hypot(c.p.x - TR.p.x, c.p.z - TR.p.z) < 22))) {
+  ch.dark = false;
+  for (const c of ch.cars) c.lights = true;
+  ch.beat = 0;
+  say(GANGS[ch.gang] + '!', 3);
+ }
+ if (!ch.dark) racket(ch, d);
  const lead = ch.cars[0],
   boss = ch.boss;
  if (!ch.off && lead && (lead.dead || boss?.s === 'dead')) {

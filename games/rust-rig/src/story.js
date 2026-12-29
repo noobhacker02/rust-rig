@@ -92,8 +92,8 @@ export function loadStage(k, fresh) {
   parkT: 0,
   underW: 24 + rnd() * 20,
   over: 0,
-  // the first stretch belongs to the roadblock and the station, the first car chase comes after them
-  raidT: (k ? 70 + rnd() * 50 : 150 + rnd() * 50) * G.mod.raid,
+  // the first car chase after about 80 seconds of driving
+  raidT: (k ? 70 + rnd() * 50 : 74 + rnd() * 14) * G.mod.raid,
   deal0: null,
   brute: false,
   gen: 0,
@@ -492,7 +492,6 @@ export function radio(L) {
 export const raidFits = (G.raidFits = () => {
  const s = -TR.p.z;
  return (
-  G.stage !== 1 &&
   !RA.deal &&
   s < END - 220 &&
   !P.some(p => p.on && p.mode === 'down') &&
@@ -708,9 +707,10 @@ export function stepStory(d) {
   if (f.hot) for (const m of M) if (m.b && m.s !== 'dead' && m.s !== 'off' && hypot(m.x - f.x, m.z - f.z) < 1) m.hp -= 70 * d;
  }
  // raiders come for the truck now and then
- if (G.stage !== 1 && (G.raidT -= d * (abs(TR.spd) > 3 ? 1 : 0.35)) < 0 && G.beat.may('raid') && raidFits()) {
+ if ((G.raidT -= d * (abs(TR.spd) > 3 ? 1 : 0.35)) < 0 && G.beat.may('raid') && raidFits()) {
   G.raidT = (95 + rnd() * 70) * G.mod.raid;
-  if (!CARS.some(c => c.who.some(w => w?.t === 'raider'))) raidCars((n > 2 ? 2 : 1) + G.mod.raidN);
+  // the forest has its own: they come out of the trees behind you, without lamps until they are close
+  if (!CARS.some(c => c.who.some(w => w?.t === 'raider'))) raidCars((n > 2 ? 2 : 1) + G.mod.raidN, G.stage === 1 ? {dark: true, behind: true} : {});
  }
  if (s > END - 6 && !G.over) {
   const left = L.filter(p => hypot(p.x - TR.p.x, p.z - TR.p.z) < 45).length;

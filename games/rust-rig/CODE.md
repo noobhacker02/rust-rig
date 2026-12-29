@@ -41,9 +41,10 @@
 | `desert.js` | What stands in the desert besides grass: cactus, Joshua trees, slabs, bones, rolling tumbleweed |
 | `world.js` `places.js` | Road, ground, forest, collision (`collide`, `los`, `inside`), finding ways (`route`). Houses, camps, city |
 | `objects.js` `breaks.js` | Loose things as rigid bodies, climbing. Breaking, explosions |
-| `look.js` `stage.js` `mats.js` `fx.js` `tracks.js` `prints.js` | Light, weather, last steps of the picture. Renderer and quality levels. Surfaces. Smoke, fire, sparks. Tyre and foot marks |
+| `look.js` `stage.js` `mats.js` `fx.js` `tracks.js` `prints.js` | Light, weather, last steps of the picture (`PL` = every area, `LK` = glow of lamps, eyes, light in the air; why: `PLAN_LIGHT.md`). Renderer and quality levels, how lamps throw light. Surfaces. Smoke, fire, sparks. Tyre and foot marks |
 | `settings.js` `input.js` `shell.html` | Settings, controllers and keys, the page with the menus |
 | `photos.js` | Photos of the best moments for the end screen |
+| `atwall.js` | Gun or tool at a wall: how far it has to come back and tilt so that nothing of it is in the wall. The own view and the body the others see ask the same |
 | `hands.js` | What hands do: reach, close, lift, and a movement and a tool for every repair. Only looks, the rules are in `players.js` and `gear.js` |
 | `board.js` | How climbing into the truck and out of it looks |
 | `inv.js` `icons.json` | The inventory page: places, what the buttons do, how it is drawn. Pictures come from `tools/icons.cjs` |
@@ -57,6 +58,8 @@
 
 ## Traps
 - **Modules need each other in circles.** Something called across files that would close a new circle goes through a hook on `G` (like `G.wreckNear`). In `main.js`, `body.js` must stay the last import.
+- **How far enemies see (`G.vis`) hangs on `vd` in `PL`,** not on how thick the fog looks (`d`). Change `d` for the picture, `vd` only for the rules. `test/light.cjs` guards it.
+- **A spot light is known by its numbers:** penumbra 1 = headlight, decay 2.01 = torch in somebody's hand (stage.js). Another value there changes how it shines.
 - **Number of lights is constant** for a number of players. A new light makes every surface get built again: a long stutter. Add a place to `LAMPS`, the nearest ones are used.
 - **`R()` in `world.js` and `places.js` is a row of seeded numbers.** New things use their own `rng(n)`.
 - **Bodies are shared and few** (16 infected and 8 raiders have one at a time). Take one with `spawn` or `spawnRaider`, it goes back by itself.

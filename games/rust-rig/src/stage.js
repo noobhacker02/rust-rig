@@ -48,18 +48,21 @@ export const U = {
  cover: {value: Array.from({length: 3}, () => new V.Vector4())},
  coverY: {value: new V.Vector3(-99, -99, -99)},
  cab: {value: new V.Matrix4()},
- haze: {value: 1}
+ haze: {value: 1},
+ // people and infected: from this brightness on their light is pressed down, or they would burn out white in a lamp. Low in snow, where they stand dark against white
+ body: {value: 0.28}
 };
 // ---- fog: distance, height, a sandstorm wall and a glow on the horizon ----
-// FOG[0..3] storm direction xz, front position, thickness. [4..7] storm colour, height falloff. [8..10] glow colour. [12..14] glow direction
+// FOG[0..3] storm direction xz, front position, thickness. [4..7] storm colour, height falloff. [8..11] glow colour, how narrow it is. [12..14] glow direction
 export const FOG = new Float32Array(16);
-FOG.set([0, -1, -9999, 0, 0.2, 0.13, 0.07, 0.03, 0, 0, 0, 0, 0, 0, -1, 0]);
+FOG.set([0, -1, -9999, 0, 0.2, 0.13, 0.07, 0.03, 0, 0, 0, 3, 0, 0, -1, 0]);
 export const FOGFN = `uniform vec4 fogX[4];
 float stormIn(float a){return smoothstep(-4.,16.,a);}
 vec3 fogMix(vec3 c,vec3 w,vec3 cam,vec3 fcol,float dens){float l=length(w)+1e-4,k=w.y*fogX[1].w,hf=abs(k)<.02?1.:clamp((1.-exp(-k))/k,.06,2.5),od=dens*l;od=od*od*hf;
 float a0=fogX[0].z-dot(cam.xz,fogX[0].xy),a1=a0-dot(w.xz,fogX[0].xy),so=fogX[0].w*l*(stormIn(a0)+2.*stormIn((a0+a1)*.5)+stormIn(a1))*.25;
-vec3 fc=mix(fcol,fogX[1].rgb,so/(so+od+1e-4));fc+=fogX[2].rgb*pow(max(dot(w/l,fogX[3].xyz),0.),3.);return mix(fc,c,exp(-od-so));}`;
-// how lamps throw light. Flashlights: small hot centre, wide dim spill, faint ring. Lamps with penumbra 1 are headlights:
+vec3 fc=mix(fcol,fogX[1].rgb,so/(so+od+1e-4));fc+=fogX[2].rgb*pow(max(dot(w/l,fogX[3].xyz),0.),fogX[2].w)*smoothstep(1.2,5.,od);return mix(fc,c,exp(-od-so));}`;
+// how lamps throw light. Flashlights: small hot centre, wide dim spill, faint ring. Carried by hand (decay 2.01) they fall off behind 10 m,
+// so whoever stands there stands out from what is behind them. Lamps with penumbra 1 are headlights:
 // (people and things in the beam get less than the road, or they would burn out white)
 // a low flat-topped beam, brightest just under the edge so the far road is lit and the near road is not burnt out
 {
@@ -70,15 +73,25 @@ vec3 fc=mix(fcol,fogX[1].rgb,so/(so+od+1e-4));fc+=fogX[2].rgb*pow(max(dot(w/l,fo
   a,
   `float spotAttenuation = 0.;
 if(angleCos>spotLight.coneCos){if(spotLight.penumbraCos>.99999){vec3 up=viewMatrix[1].xyz,ax=-spotLight.direction,dd=-light.direction,sd=normalize(cross(ax,up));float uu=smoothstep(.45,1.,dot(lVector,up)),h=dot(dd,up)-dot(ax,up),x=dot(dd,sd),b=max(0.,-h);
-spotAttenuation=((1.-smoothstep(mix(-.09,-.012,uu),mix(.3,.03,uu),h))*(.94/(1.+b*b*190.)+.06*exp(-b*3.))*(1.+.35*exp(-pow(abs(abs(x)-.13)*13.,2.)))+.115*exp(-max(0.,h)*3.6)*(.55+.45*smoothstep(.02,.2,abs(x)))+.012)*exp(-x*x*4.2)*smoothstep(spotLight.coneCos,mix(spotLight.coneCos,1.,.4),angleCos)*mix(.17,1.,uu);
-}else{float r=sqrt(max(0.,(1.-angleCos)/(1.-spotLight.coneCos)));spotAttenuation=exp(-r*r*8.)+.17*(1.-smoothstep(.62,1.,r))+.045*exp(-pow(abs(r-.6)*13.,2.));}}`
+spotAttenuation=((1.-smoothstep(mix(-.09,-.012,uu),mix(.3,.03,uu),h))*(.94/(1.+b*b*190.)+.06*exp(-b*3.))*(1.+.35*exp(-(abs(x)-.13)*(abs(x)-.13)*169.))+.115*exp(-max(0.,h)*3.6)*(.55+.45*smoothstep(.02,.2,abs(x)))+.012)*exp(-x*x*4.2)*smoothstep(spotLight.coneCos,mix(spotLight.coneCos,1.,.4),angleCos)*mix(clamp(dot(lVector,lVector)*.0019,.14,1.15),1.,uu);
+}else{float r=sqrt(max(0.,(1.-angleCos)/(1.-spotLight.coneCos)));spotAttenuation=exp(-r*r*7.)+.3*(1.-smoothstep(.45,1.,r))+.05*exp(-(r-.62)*(r-.62)*169.);if(spotLight.decay>2.005){float d_=length(lVector)/13.;spotAttenuation*=1.24*(.07+.93/(1.+d_*d_*d_));}}}`
  );
 }
 // a lamp held close must not burn things white: light above this level is pressed down
 // (headlights, penumbra 1, may go much higher: they have to light the far road)
+// The lit road throws light back: onto trunks, house walls and people beside it, from below. One soft patch 10 m in front of the headlights,
+// no shadow, no look-up: a few sums per point, on every level. What a torch in the hand lights throws a little back too:
+// it gives the hands that hold a gun beside it a bright rim, or they would be black in front of the lit ground
+const BACK =
+ `if(spotLight.penumbraCos>.99999&&spotLight.color.r>1.){vec3 up_=viewMatrix[1].xyz,q_=spotLight.position-spotLight.direction*10.-up_*1.3-geometryPosition;float l2_=dot(q_,q_);vec3 d_=q_*inversesqrt(l2_);
+reflectedLight.directDiffuse+=spotLight.color*LK_BACK*max(0.,dot(normal,d_)*.65+.35)*max(0.,.12-dot(d_,up_))/(l2_+14.)*exp(-l2_*.0016)*BRDF_Lambert(material.diffuseColor);}
+else if(spotLight.decay>2.005&&spotLight.color.r>1.){vec3 q_=spotLight.position-geometryPosition;float l2_=dot(q_,q_);if(l2_<2.){float r_=.62-.38*dot(normal,spotLight.direction);
+reflectedLight.directDiffuse+=spotLight.color*LK_HAND*r_*r_*(1.-l2_*.5)/(1.+7.*l2_)*BRDF_Lambert(material.diffuseColor);}}`
+  .replace('LK_BACK', '.03')
+  .replace('LK_HAND', '.008');
 {
  const K = (k, s) =>
-  `{float l_=max(directLight.color.r,max(directLight.color.g,directLight.color.b)),k_=${s ? `spotLight.penumbraCos>.99999?34.:${k}.` : k + '.'};directLight.color/=1.+max(0.,l_-k_)/(k_+3.);}`;
+  `{float l_=max(directLight.color.r,max(directLight.color.g,directLight.color.b)),k_=${s ? `spotLight.penumbraCos>.99999?34.:spotLight.decay>2.005?${k}.:3.5` : k + '.'};directLight.color/=1.+max(0.,l_-k_)/(k_+3.);}`;
  for (const [n, k] of [
   ['Spot', 7],
   ['Point', 9]
@@ -86,7 +99,7 @@ spotAttenuation=((1.-smoothstep(mix(-.09,-.012,uu),mix(.3,.03,uu),h))*(.94/(1.+b
   const a = `get${n}LightInfo( ${n.toLowerCase()}Light, geometryPosition, directLight );`,
    c = V.ShaderChunk.lights_fragment_begin;
   if (!c.includes(a)) throw Error('light chunk changed');
-  V.ShaderChunk.lights_fragment_begin = c.replace(a, a + K(k, n === 'Spot'));
+  V.ShaderChunk.lights_fragment_begin = c.replace(a, a + K(k, n === 'Spot') + (n === 'Spot' ? BACK : ''));
  }
 }
 V.ShaderChunk.fog_pars_vertex = '#ifdef USE_FOG\nvarying vec3 vFogV;\n#endif';

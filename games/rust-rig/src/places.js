@@ -1120,7 +1120,7 @@ export const meshes = (m, par) => {
 };
 // Buildings too far off to be drawn keep their outline: only the big faces of the real ones, in one dark mesh a block, that melts into the haze.
 // So nothing pops up in the street; houses come out of the haze instead.
-const farMat = new V.MeshBasicMaterial({color: '#15100d'});
+const farMat = new V.MeshBasicMaterial({color: '#0d0f13'});
 farMat.onBeforeCompile = q => {
  q.fragmentShader = q.fragmentShader.replace(
   '#include <fog_fragment>',

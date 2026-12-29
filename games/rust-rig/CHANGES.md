@@ -2,6 +2,22 @@
 
 Newest on top, in plain words. Pictures are in `pictures/`.
 
+## 30 Dec
+
+**The light is new.** The city is no longer brown soup: walls are cold and dark, only fires and lamps are warm. You see the beams of the headlights in rain and fog, and beside them it is black. Infected stand out from the dark more than before in all four areas (twice as much in the city). When your lamps die it is darker than before at first, then your eyes find a bit of it back over some seconds. The same when you come out of a lit house.
+
+**@@WHEEL@@**
+
+**Nothing in your hands blocks your view any more.** The wrench, the bat and the machete hang low at your side. The flamethrower is held at the hip side, not in front of your face. No fingertip in the scope.
+
+**At a wall you take the gun back** and hold it up across your chest, and so do the others. Before, guns and tools went 3 to 58 cm into the wall.
+
+**You see your hand on the door of the truck,** and your arm when you throw a petrol bomb or a pipe bomb.
+
+**Car chases in the forest.** You hear engines in the trees behind you, and see no lights. They switch them on when they are close. The first chase of a trip comes after about 80 seconds of driving, not after three minutes.
+
+**No more "tap" on the screen:** it says "Press" with the picture of your button.
+
 ## 29 Dec
 
 **Your hands look real.** Leather gloves with seams, bare fingers with nails, a jacket sleeve with folds and a button. They close round every gun, the wheel, the wrench, the bandage, the tin and the door handle instead of hanging beside it. The others have them too.

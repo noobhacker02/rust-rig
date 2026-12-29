@@ -491,6 +491,7 @@ class Car {
    })
   );
   this.bm = beam(12, 2.4, 0.05);
+  this.bm.low = true;
   this.bm.position.set(0, M.lampY, K.z0 + 0.1);
   this.bm.rotation.x = -0.05;
   this.g.add(this.bm);

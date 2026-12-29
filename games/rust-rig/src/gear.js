@@ -13,6 +13,7 @@ import {mapSvg, mapText} from './map.js';
 import {NOTES, readNote, readCount} from './notes.js';
 import {S} from './sound.js';
 import {boom} from './breaks.js';
+import {track} from './blow.js';
 import {noise, hurtM} from './monsters.js';
 import {P, addItem, live, items, layAt} from './players.js';
 const {ground, collide, inside, LAMPS, lamp} = World,
@@ -1033,31 +1034,90 @@ export function stepHeal(p, d) {
 // ---- throwing ----
 export const TH = [];
 G.thrown = TH;
+/** a bomb leaves the hand at the top of the swing, and then the arm comes down again. In seconds after the button */
+export const TOSS = {at: 0.38, end: 0.74};
+// the left hand on its way, in the axes of the picture: out of the belt, up where one sees it burn, back over the shoulder, over the top, down
+const WAY = [
+ [
+  [0, -0.26],
+  [0.13, -0.17],
+  [0.23, -0.27],
+  [0.3, -0.26],
+  [TOSS.at, -0.12],
+  [0.5, 0],
+  [TOSS.end, -0.24]
+ ],
+ [
+  [0, -0.42],
+  [0.13, -0.14],
+  [0.23, 0.02],
+  [0.3, 0.11],
+  [TOSS.at, 0.07],
+  [0.5, -0.16],
+  [TOSS.end, -0.5]
+ ],
+ [
+  [0, -0.22],
+  [0.13, -0.44],
+  [0.23, -0.3],
+  [0.3, -0.24],
+  [TOSS.at, -0.46],
+  [0.5, -0.52],
+  [TOSS.end, -0.25]
+ ]
+];
+export const tossHand = (t, o) => o.set(track(WAY[0], t), track(WAY[1], t), track(WAY[2], t));
 export function toss(p) {
  const k = have(p, 'pipebomb') ? 'pipebomb' : have(p, 'molotov') ? 'molotov' : null;
  if (!k) return note(p, 'Nothing to throw. Make a petrol bomb or a pipe bomb');
- if (p.cd > 0) return;
+ if (p.cd > 0 || p.toss) return;
  use(p, k);
- p.cd = 0.6;
- p.shove = 0.4;
- const c = p.cam,
-  f = c.getWorldDirection(new V.Vector3()),
-  g = propMesh2(k);
- g.position.copy(c.position).addScaledVector(f, 0.5);
+ p.cd = TOSS.end;
+ const g = propMesh2(k);
+ g.visible = false;
  scene.add(g);
- TH.push({
-  k,
-  g,
-  x: g.position.x,
-  y: g.position.y,
-  z: g.position.z,
-  vx: f.x * 10.5 + (p.vx || 0) * 0.6,
-  vy: f.y * 10.5 + 3,
-  vz: f.z * 10.5 + (p.vz || 0) * 0.6,
-  t: k === 'pipebomb' ? 2.6 : 4,
-  b: 0
- });
- S.noise(0.16, 900, 0.3, 0, 'bandpass', 300);
+ // hands.js moves the arm and what is in it
+ p.toss = {k, g, t: 0, gone: false};
+ S.noise(0.1, 2600, 0.14, 0, 'bandpass', 1200);
+}
+const tA = new V.Vector3(),
+ tB = new V.Vector3();
+function stepToss(p, d) {
+ const o = p.toss;
+ o.t += d;
+ if (!o.gone && (!p.on || p.mode !== 'foot' || p.gr || p.carry)) {
+  // grabbed or on the ground before it left the hand: it stays in the bag
+  o.g.removeFromParent();
+  gain(p, o.k, 1);
+  p.toss = null;
+  return;
+ }
+ if (!o.gone && o.t >= TOSS.at) {
+  o.gone = true;
+  const c = p.cam,
+   f = c.getWorldDirection(tB);
+  tossHand(TOSS.at, tA).applyQuaternion(c.quaternion).add(c.position);
+  // no arm reaches through a wall
+  if (!World.los(c.position.x, c.position.z, tA.x + f.x * 0.1, tA.z + f.z * 0.1)) tA.copy(c.position);
+  // to the place one looks at, not beside it
+  f.multiplyScalar(12).add(c.position).sub(tA).normalize();
+  o.g.visible = true;
+  o.g.position.copy(tA);
+  TH.push({
+   k: o.k,
+   g: o.g,
+   x: tA.x,
+   y: tA.y,
+   z: tA.z,
+   vx: f.x * 10.5 + (p.vx || 0) * 0.6,
+   vy: f.y * 10.5 + 3,
+   vz: f.z * 10.5 + (p.vz || 0) * 0.6,
+   t: o.k === 'pipebomb' ? 2.6 : 4,
+   b: 0
+  });
+  S.noise(0.16, 900, 0.3, 0, 'bandpass', 300);
+ }
+ if (o.t >= TOSS.end) p.toss = null;
 }
 const pc = {};
 const propMesh2 = k => (pc[k] ??= gunMesh(k, 1)).clone();
@@ -1181,6 +1241,7 @@ function stepFlares(d) {
 }
 const M_ = () => G.M || [];
 export function stepThrown(d) {
+ for (const p of P) if (p.toss) stepToss(p, d);
  stepFlares(d);
  stepCases(d);
  drawCases();

@@ -1310,6 +1310,7 @@ const place = () => {
  if (TR.g.children.length) U.cab.value.copy(g.matrixWorld).invert();
 };
 export function resetTruck(s = 0, o = {}) {
+ TR.used = G.black = 0;
  if (o.up) for (const k in UP) setUp(k, o.up[k] || 0);
  if (!o.keep) {
   for (const k of PARTS) P_[k] = 100;
@@ -2006,7 +2007,7 @@ export const STAT = {};
  reg('doorR', doorG[1], v3(0, 1.3, 0.8), v3(1, 0, 0));
  reg('bonnet', bonG, v3(0, 0, -0.88), v3(0, 1, 0));
  headL = spot('#ffe3b8', 95, 0.8, 1);
- headL.fk = 0.019;
+ headL.fk = 0.014;
  headL.reach = 34;
  headL.position.set(0, 1.22, -4.75);
  headL.target.position.set(0, 0.05, -25);
@@ -2015,6 +2016,7 @@ export const STAT = {};
  headL.decay = 1.4;
  beams = lampX.map(x => {
   const b = beam(15, 3, 0.055);
+  b.low = true; // no light above the lamps
   b.position.set(x, 1.3, -3.2);
   b.rotation.x = -0.05;
   g.add(b);
@@ -2509,11 +2511,19 @@ export function drawTruck(n, d) {
   a = sick(L, 0) * on * volt * flick,
   b = sick(Rr, 1) * on * volt * flick;
  const bar = UP.lights ? on * volt * flick : 0;
- headL.intensity = 1700 * (a + b) * 0.5 * (a && b ? 1 : 1.15) * (UP.lights ? 1.25 : 1) + 650 * bar;
+ headL.intensity = 2300 * (a + b) * 0.5 * (a && b ? 1 : 1.15) * (UP.lights ? 1.25 : 1) + 650 * bar;
+ // the lamps die: everybody around was used to them and sees black first (G.black, the eyes in look.js). How used, that takes most of a second of light
+ if (headL.intensity > 300) {
+  TR.used = min(1, (TR.used || 0) + d * 1.5);
+  TR.offT = 0;
+ } else if ((TR.offT = (TR.offT || 0) + d) > 0.1 && TR.used > 0) {
+  if (!G.calm) G.black = max(G.black || 0, TR.used);
+  TR.used = 0;
+ }
  headL.angle = UP.lights ? 0.9 : 0.8;
  headL.position.x = (b - a) * 0.4;
- EM[1] = P_.lampR > 0 ? b * 2.2 : -1;
- EM[2] = P_.lampL > 0 ? a * 2.2 : -1;
+ EM[1] = P_.lampR > 0 ? b * 5 : -1;
+ EM[2] = P_.lampL > 0 ? a * 5 : -1;
  EM[11] = bar * 2.6;
  if (a + b > 0.05) {
   TR.toWorld(tG.set(0, 1.3, 0), tG);

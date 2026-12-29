@@ -801,30 +801,40 @@ index 132ca99..c07dbeb 100644
    qG.copy(p.gun.quaternion);
    const rk = p.rel > 0 ? sin(relK(p) * PI) : 0;
 diff --git a/games/rust-rig/src/raiders.js b/games/rust-rig/src/raiders.js
-index 6cdd169..a8a2c3a 100644
+index 6cdd169..310aa21 100644
 --- a/games/rust-rig/src/raiders.js
 +++ b/games/rust-rig/src/raiders.js
-@@ -2742,6 +2742,19 @@ export function raidCars(n = 1, o = {}) {
+@@ -2708,6 +2708,9 @@ function driveCar(c, d) {
+  c.hand = want === 0 && v < 4;
+ }
+ /** n cars full of raiders. They come from behind, or from ahead if there is not enough road behind */
++/** beside the road where no tree stands, as if a track came out there. 0: nowhere, then they come on the road */
++const sideTrack = (s, sd) =>
++ [8.5, 7, -7].map(e => e * sd).find(e => !World.collide({x: roadX(s) + e, z: -s}, 1.6) && !World.collide({x: roadX(s + 8) + e * 0.6, z: -s - 8}, 1.6)) || 0;
+ export function raidCars(n = 1, o = {}) {
+  if (!Cars.addCar) {
+   /* no cars yet: they come on foot */ const s = -TR.p.z,
+@@ -2733,15 +2736,17 @@ export function raidCars(n = 1, o = {}) {
+  for (let i = 0; i < n; i++) {
+   const ahead = behind && (had + i === 2 || (had + i === 1 && n + had === 2)),
+    S_ = clamp(ahead ? s + 78 : s - dir * (62 + i * 13), lo + 4, World.END - 4),
+-   x = World.laneX(S_, i % 2 ? 1 : -1, 1.8),
+    z = -S_,
+-   yaw = World.roadYaw(S_) + (dir < 0 ? PI : 0),
++   trk = o.dark ? sideTrack(S_, i % 2 ? 1 : -1) : 0,
++   x = trk ? roadX(S_) + trk : World.laneX(S_, i % 2 ? 1 : -1, 1.8),
++   yaw = World.roadYaw(S_) + (dir < 0 ? PI : 0) + Math.sign(trk) * 0.35,
+    lead = !had && !i,
+    c = Cars.addCar(o.types?.[i] || (lead ? (gang === 'toll' ? 'van' : 'pickup') : types[(i + floor(rnd() * 3)) % types.length]), x, z, yaw, {
+     raider: true,
      gang
     });
    if (!c) continue;
-+  if (o.dark) {
-+   // out of a side track: beside the road, where no tree stands, half turned towards it
-+   for (const e of [9, 7.5, 6]) {
-+    const q = {x: World.roadX(S_) + (i % 2 ? -1 : 1) * e, z};
-+    if (World.collide(q, 1.5)) continue;
-+    c.p.x = q.x;
-+    c.p.y = World.ground(q.x, z) + 0.4;
-+    break;
-+   }
-+   c.lights = false;
-+   // behind each other, not beside each other
-+   c.dk = true;
-+  }
++  if (o.dark) c.lights = false;
    const at = had + i;
    c.job = at === 0 ? 'ram' : at === 2 || (at === 1 && n + had === 2) ? 'drop' : 'board';
    c.side = at % 2 ? 1 : -1;
-@@ -2776,7 +2789,9 @@ export function raidCars(n = 1, o = {}) {
+@@ -2776,7 +2781,9 @@ export function raidCars(n = 1, o = {}) {
    away: 0,
    boss: RA.find(r => r.rank === 'boss' && r.car === cars[0])
   };
@@ -835,7 +845,7 @@ index 6cdd169..a8a2c3a 100644
   return cars.length;
  }
  // their horn and the drumming on the doors, before they reach you and now and then after
-@@ -2795,7 +2810,14 @@ function stepChase(d) {
+@@ -2795,7 +2802,14 @@ function stepChase(d) {
   const ch = RA.chase;
   if (!ch) return;
   ch.t += d;

@@ -41,13 +41,15 @@ jobs:
           - name: raiders in a camp
             run: node test/camp.cjs && node test/camp.cjs 11 && node test/camp.cjs 23
           - name: hands and bodies
-            run: node test/hands.cjs && node test/arms.cjs && node test/limbs.cjs && node test/jumps.cjs
+            run: node test/hands.cjs && node test/view.cjs && node test/arms.cjs && node test/limbs.cjs && node test/jumps.cjs
           - name: infected move like living things
             run: node test/moves.cjs && node test/limbs.cjs infected
           - name: blows, hits, new guns
             run: node test/blow.cjs && node test/hit.cjs && node test/newguns.cjs && node test/racks.cjs && node test/bag.cjs
           - name: doors, climbing, friends
             run: node test/doors.cjs && node test/climb.cjs 200 1 && node test/friends.cjs && node test/give.cjs
+          - name: light, dark and eyes
+            run: node test/light.cjs
           - name: what bitten people see
             run: node test/lies.cjs && node test/cablies.cjs
           - name: joining, trying again, photos

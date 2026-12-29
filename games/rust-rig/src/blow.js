@@ -44,6 +44,12 @@ const v3 = () => new V.Vector3(),
  // held ready in front of the chest, and carried low when nothing is near
  READY = [0.17, -0.2, -0.36, -0.22, 0.78, -0.58, -1, 0, 0, -0.1, 0.02, 0, 0, 0],
  LOW = [0.22, -0.3, -0.36, -0.24, 0.3, -0.92, -1, 0, 0, -0.03, 0, 0, 0, 0],
+ // the own view moves it, or the hand is under the edge of the picture: hand x y z, head x y z, carried low and held ready.
+ // Low and at the side: the middle of the picture belongs to what one looks at (test/view.cjs)
+ OWN = [
+  [0.11, 0.115, -0.06, 0.29, -0.09, 0],
+  [0.15, 0.02, -0.05, 0.3, -0.16, -0.17]
+ ],
  N = 14,
  // how much slower than the bat
  PACE = {bat: 1, wrench: 0.86, machete: 0.88};
@@ -57,7 +63,8 @@ const a_ = v3(),
  y_ = v3(),
  z_ = v3(),
  m_ = new V.Matrix4();
-const out = Array(N).fill(0);
+const out = Array(N).fill(0),
+ own6 = Array(6).fill(0);
 /** through all keys in one curve, no stop at any of them */
 function curve(ks, from, t) {
  const T = i => (i < 0 ? 0 : ks[i][0]),
@@ -171,6 +178,10 @@ export function met(p, hard) {
  b.hold = hard ? 0.03 : 0.075;
  b.back = hard;
 }
+const ownBy = (b, k) => {
+ for (let i = 0; i < 6; i++) own6[i] = k * lerp(OWN[0][i], OWN[1][i], b.up);
+ return own6;
+};
 /** where the hand and the tool are now. ready: 0 to 1, something is near */
 export function blowPose(p, d, now) {
  const b = state(p),
@@ -197,9 +208,8 @@ export function blowPose(p, d, now) {
   lean: v[10],
   view: [v[11], v[12], v[13]],
   two: b.two,
-  // for the own view: so low the hand is under the edge of the picture and the tool seems to float.
-  // How far to lift it: all the way when it is carried low, a little when it is held ready, not at all in a blow
-  own: (b.ow = lerp(b.ow ?? 1, busy ? 0 : 1, ease(busy ? 18 : 6, d))) * (1 - 0.72 * b.up),
+  // for the own view, not in a blow
+  own: ownBy(b, (b.ow = lerp(b.ow ?? 1, busy ? 0 : 1, ease(busy ? 18 : 6, d)))),
   // for the others: how far the knees give, and how far the left foot goes ahead
   sink: (b.sk = lerp(b.sk || 0, b.up * 0.12 + max(0, v[10]), ease(7, d))),
   step: (b.st = lerp(b.st || 0, busy ? 1 : b.up * 0.4, ease(busy ? 11 : 5, d))),

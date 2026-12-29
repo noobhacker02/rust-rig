@@ -17,6 +17,9 @@ import {
  setQuality,
  buildShaders,
  drawViews,
+ LK,
+ PL,
+ eyes as eyesOf,
  mood,
  useLamps,
  drawFires,
@@ -824,7 +827,20 @@ for (let i = 5; i < 9; i++) cab.layers.enable(i);
 const e1 = new V.Euler(0, 0, 0, 'YXZ'),
  qa = new V.Quaternion(),
  qb = new V.Quaternion();
-const menuCam = new V.PerspectiveCamera(46, 1, 0.1, 260);
+const menuCam = new V.PerspectiveCamera(46, 1, 0.1, 260),
+ ML = [
+  {x: 0, y: 0, z: 0, c: new V.Color('#ffc99a'), i: 40, d: 17, main: 1, air: 0, at: [-4.6, 2.5, -7.4]},
+  {x: 0, y: 0, z: 0, c: new V.Color('#8fb4ff'), i: 60, d: 20, main: 1, air: 0.06, at: [4.4, 4.2, 3.6]}
+ ],
+ menuLamps = () => {
+  for (const l of ML) {
+   TR.toWorld(v1.set(...l.at), v1);
+   l.x = v1.x;
+   l.y = v1.y;
+   l.z = v1.z;
+  }
+  return ML;
+ };
 /** who shares a picture: the people in front share one. Whoever is bitten has their own until they are cured, because their eyes lie */
 function groups() {
  const front = P.filter(p => p.on && inCab(p)),
@@ -1097,10 +1113,10 @@ function hud() {
    set(
     q.children[1],
     dr
-     ? 'Tap to break free'
+     ? keyed(p, 'Press {use} fast to break free')
      : {
-        mash: 'Tap fast to push it off',
-        seat: 'Tap fast to stay in the truck',
+        mash: keyed(p, 'Press {use} fast to push it off'),
+        seat: keyed(p, 'Press {use} fast to stay in the truck'),
         match: 'Press it now',
         wiggle: 'Left, right, left, right',
         still: 'Do not move or press anything'
@@ -1320,7 +1336,7 @@ export function render(n, d) {
    const m = l.mesh.material;
    l.c0 ??= m.color.clone();
    const f = l.on === false ? 0.04 : l.flick && !G.calm ? (sin(n * 0.011 + l.x) * sin(n * 0.0027 + l.z) > l.flick ? 0.2 : 1) : 1;
-   m.color.copy(l.c0).multiplyScalar(f * 1.7);
+   m.color.copy(l.c0).multiplyScalar(f * 3.4);
   }
  const fl = [...G.fires];
  if (TR.flame && TR.fire > 0.03) {
@@ -1335,6 +1351,8 @@ export function render(n, d) {
  drawUnder();
  {
   const q = fireLights(fl, LAMPS, eyes, n);
+  // the truck is what the menu is about: a warm lamp from the front, a cold one behind it that cuts it out of the night
+  if (G.mode === 'menu') q.push(...menuLamps());
   useLamps(q.length ? [...LAMPS, ...q] : LAMPS, eyes, n);
  }
  let fd = 99;
@@ -1827,6 +1845,9 @@ if (location.hash.startsWith('#debug')) {
   puffs,
   puffHz,
   loudOf,
+  LK,
+  PL,
+  eyesOf,
   MOVES,
   gunCopy,
   S,

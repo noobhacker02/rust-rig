@@ -1,3 +1,16 @@
+diff --git a/.github/workflows/rust-rig.yml b/.github/workflows/rust-rig.yml
+index 5e8fda0..2657c94 100644
+--- a/.github/workflows/rust-rig.yml
++++ b/.github/workflows/rust-rig.yml
+@@ -41,7 +41,7 @@ jobs:
+           - name: raiders in a camp
+             run: node test/camp.cjs && node test/camp.cjs 11 && node test/camp.cjs 23
+           - name: hands and bodies
+-            run: node test/hands.cjs && node test/arms.cjs && node test/limbs.cjs && node test/jumps.cjs
++            run: node test/work.cjs && node test/hands.cjs && node test/arms.cjs && node test/limbs.cjs && node test/jumps.cjs
+           - name: infected move like living things
+             run: node test/moves.cjs && node test/limbs.cjs infected
+           - name: blows, hits, new guns
 diff --git a/games/rust-rig/src/grips.js b/games/rust-rig/src/grips.js
 index ac11e38..626274c 100644
 --- a/games/rust-rig/src/grips.js
@@ -26,7 +39,7 @@ index ac11e38..626274c 100644
   ]
  };
 diff --git a/games/rust-rig/src/hands.js b/games/rust-rig/src/hands.js
-index 66ddfe1..11b679d 100644
+index 66ddfe1..c57a3bd 100644
 --- a/games/rust-rig/src/hands.js
 +++ b/games/rust-rig/src/hands.js
 @@ -3,7 +3,8 @@
@@ -55,7 +68,7 @@ index 66ddfe1..11b679d 100644
 +/** the wheel brace: how far the middle of the fist is from the nut, and how far the bar is out in front of it. The nuts lie 9 cm behind the bulge of
 + * the tyre, and a pipe wrench would hide half of them: a long thin socket does not */
 +const LEVER = 0.28,
-+ REACH = 0.17;
++ REACH = 0.2;
  const TOOL = {
 + brace(g) {
 +  const k = new Kit();
@@ -170,11 +183,11 @@ index 66ddfe1..11b679d 100644
    A.set(B.x - p.x, 0, B.z - p.z);
   } else A.set(0, 0, 0);
 - const k = ease(s ? 15 : 9, d),
-+ const k = ease(s ? (W?.wi >= 0 && s === W.s ? 12 : 15) : 9, d),
++ const k = ease(s ? (W?.wi >= 0 && s === W.s ? 9 : 15) : 9, d),
    calm = G.calm ? 0.6 : 1;
   // from the ground one gets up slower than from a crouch
   H.dip = lerp(H.dip, dip * calm, s ? k : ease(9 - 5 * smooth(0.5, 0.9, H.dip), d));
-@@ -522,7 +582,233 @@ export function thrust(p) {
+@@ -522,7 +582,230 @@ export function thrust(p) {
   H.clip = {t: 0, T: 0.44, both: true};
   H.pick = null;
  }
@@ -250,7 +263,7 @@ index 66ddfe1..11b679d 100644
 +  p.H.key = 'push';
 + }
 + if (u > 0.78) {
-+  fingers(p, firstNut(W.wi, ORDER[0]), 0.6);
++  fingers(p, firstNut(W.wi, ORDER[0]), 0.7);
 +  p.H.keyL = 'nutL';
 + }
 +}
@@ -275,35 +288,32 @@ index 66ddfe1..11b679d 100644
 + nutPos(i, j, 0.02, C0);
 + nutPos(i, o, 0, C1);
 + C3.copy(C1).addScaledVector(X, REACH);
-+ let best = 0.6,
++ let best = 0.7,
 +  most = -9;
-+ for (let a = -0.45; a < 1.5; a += 0.15) {
-+  let near_ = 0.09;
++ for (let a = -0.4; a < 1.5; a += 0.1) {
++  // more than this is no better
++  let near_ = 0.068;
 +  C2.copy(Z).multiplyScalar(-cos(a)).addScaledVector(U, -sin(a));
-+  for (let s = 0.05; s < 0.34; s += 0.05) {
-+   // the hand rises steeply, then the sleeve goes on to the elbow
-+   D.copy(C0).addScaledVector(C2, s).addScaledVector(X, min(s, 0.1 + s * 0.4));
++  for (let s = 0.02; s < 0.3; s += 0.025) {
++   // the hand stands steeply on the nut, then the sleeve goes on to the elbow
++   D.copy(C0).addScaledVector(C2, s).addScaledVector(X, min(s * 1.9, 0.08 + s * 0.65));
 +   near_ = min(near_, far2(D, C1, C3));
-+   for (const l of [up, 0, -up])
-+    near_ = min(
-+     near_,
-+     far2(
-+      D,
-+      C3,
-+      E.copy(C3)
-+       .addScaledVector(Z, cos(l) * (LEVER + 0.06))
-+       .addScaledVector(U, sin(l) * (LEVER + 0.06))
-+     )
-+    );
++   for (const l of [up, 0, -up]) {
++    E.copy(C3)
++     .addScaledVector(Z, cos(l) * (LEVER + 0.06))
++     .addScaledVector(U, sin(l) * (LEVER + 0.06));
++    near_ = min(near_, far2(D, C3, E));
++   }
 +  }
-+  const v = near_ - 0.02 * abs(a - 0.6);
++  // from above it would hide the wheel
++  const v = near_ - 0.01 * abs(a - 0.7) - 0.03 * max(0, -a);
 +  if (v > most) ((most = v), (best = a));
 + }
 + return best;
 +}
 +/** the left hand brings nut j and spins it on, until the brace fits at angle `up`. q 0 to 1, from: where the hand comes from, a0 and a1: how the arm lies there
 + * and at the nut */
-+function setNut(p, i, j, q, from, up, a0 = 0.6, a1 = 0.6) {
++function setNut(p, i, j, q, from, up, a0 = 0.7, a1 = 0.7) {
 + // away from the last one at once: the brace is on its way there
 + const a = 1 - (1 - clamp(q / 0.5, 0, 1)) ** 2,
 +  s = smooth(0.5, 1, q),
@@ -317,12 +327,12 @@ index 66ddfe1..11b679d 100644
 +   .addScaledVector(X, 0.05 * sin(PI * a));
 + }
 + TR.nutAt(i, j, out, turn, a < 1 ? C0 : null);
-+ fingers(p, C0, lerp(a0, a1, a) + 0.4 * (1 - s) - 0.2);
++ fingers(p, C0, lerp(a0, a1, a) + 0.3 * (1 - s) - 0.15);
 +}
 +/** finger tips round a nut at c, the forearm from the left, a below level. In the plane of the wheel: it rises out of it by itself */
 +function fingers(p, c, a) {
 + C2.copy(Z).multiplyScalar(-cos(a)).addScaledVector(U, -sin(a));
-+ E.copy(c).addScaledVector(C2, 0.27).addScaledVector(X, 0.27).addScaledVector(U, -0.1);
++ E.copy(c).addScaledVector(C2, 0.3).addScaledVector(X, 0.27);
 + C1.copy(c).add(C2);
 + grab(p, 0, c, C1, X, 'nut');
 + p.dh[0].elbow(C1.copy(E).applyMatrix4(m1.copy(p.dh[0].matrix).invert()));
@@ -364,7 +374,7 @@ index 66ddfe1..11b679d 100644
 +   }
 +   W.was = W.n;
 +   W.arm0 = W.arm;
-+   W.arm = W.last ? 0.6 : armFor(i, next, j, up);
++   W.arm = W.last ? 0.7 : armFor(i, next, j, up);
 +   // somebody has been here before and it hangs on its stud already: from there on
 +   W.there = o.out[j] > 0;
 +   W.out0 = W.there ? o.out[j] : SET;
@@ -401,14 +411,14 @@ index 66ddfe1..11b679d 100644
 +  brace(p, C3, a, W.last);
 +  if (W.first && W.t < 0.07) p.H.ride.visible = false;
 +  p.H.keyL = W.last ? 'nut8' : 'nutL';
-+  if (W.last) p.H.arc.copy(U).multiplyScalar(0.07);
++  if (W.last) p.H.arc.copy(U).add(X).multiplyScalar(0.09);
 +  else p.H.arc.copy(X).multiplyScalar(0.09);
 +  return 'nuts';
 + },
   /** a nut: slow power stroke, quick back */
   ratchet(p, t) {
    const u = (t / 0.56) % 1,
-@@ -891,7 +1177,8 @@ export function poseHands(p, d) {
+@@ -891,7 +1174,8 @@ export function poseHands(p, d) {
   for (const k in H.tools) if (H.tools[k]) H.tools[k].visible = false;
   if (H.line) H.line.visible = false;
   H.busy = 0;
@@ -418,7 +428,7 @@ index 66ddfe1..11b679d 100644
   H.key = p.mv ? 'm' + p.mv.k : p.carry ? 'c' : '';
   if (p.gr || p.mv) return 0;
   const ahead = () => {
-@@ -899,7 +1186,14 @@ export function poseHands(p, d) {
+@@ -899,7 +1183,14 @@ export function poseHands(p, d) {
    R.set(cos(p.yaw), 0, -sin(p.yaw));
   };
   ahead();
@@ -434,7 +444,7 @@ index 66ddfe1..11b679d 100644
    if (W.tr) TR.toWorld(W.tr, S);
    else spot(p, W.at, S);
    if (W.has) W.s.lerp(S, ease(18, d));
-@@ -988,10 +1282,9 @@ export function poseHands(p, d) {
+@@ -988,10 +1279,9 @@ export function poseHands(p, d) {
       .addScaledVector(F, -0.27)
       .addScaledVector(UP, 0.1 + 0.012 * sin(W.t * 3));
      q0.setFromAxisAngle(R, -1.12 * W.w);
@@ -448,7 +458,7 @@ index 66ddfe1..11b679d 100644
     }
     P1.lerp(A, W.w);
     Q1.premultiply(q0);
-@@ -1009,9 +1302,8 @@ export function poseHands(p, d) {
+@@ -1009,9 +1299,8 @@ export function poseHands(p, d) {
    H.key = 'heal';
    return (H.busy = 2);
   }
@@ -460,7 +470,7 @@ index 66ddfe1..11b679d 100644
    return (H.busy = 2);
   }
   if (p.up > 0.12) {
-@@ -1137,9 +1429,12 @@ export function flowHands(p, d) {
+@@ -1137,9 +1426,12 @@ export function flowHands(p, d) {
    const s = H.h[i],
     h = p.dh[i],
     on = h.visible,
@@ -474,7 +484,7 @@ index 66ddfe1..11b679d 100644
    if (key !== s.key) {
     s.key = key;
     if (!s.vis) {
-@@ -1147,9 +1442,12 @@ export function flowHands(p, d) {
+@@ -1147,9 +1439,12 @@ export function flowHands(p, d) {
     }
     s.t = 0;
     s.op.copy(s.p).sub(tp);
@@ -488,7 +498,7 @@ index 66ddfe1..11b679d 100644
    if (!on && (s.t >= LONG - 1e-3 || !s.vis)) {
     s.vis = false;
     h.open(0);
-@@ -1157,12 +1455,18 @@ export function flowHands(p, d) {
+@@ -1157,12 +1452,18 @@ export function flowHands(p, d) {
    }
    const k = 1 - smooth(0, LONG, s.t);
    if (k > 0) {
@@ -524,7 +534,7 @@ index e03fab2..48aed7c 100644
  // the fence mesh: real wires instead of a grey sheet
  {
 diff --git a/games/rust-rig/src/players.js b/games/rust-rig/src/players.js
-index 132ca99..dbc9228 100644
+index 132ca99..068506e 100644
 --- a/games/rust-rig/src/players.js
 +++ b/games/rust-rig/src/players.js
 @@ -901,6 +901,7 @@ export function resetPlayer(p, seat) {
@@ -535,7 +545,7 @@ index 132ca99..dbc9228 100644
    key: '',
    lock: true,
    ht: 9,
-@@ -2154,6 +2155,108 @@ function nearBit(p, o) {
+@@ -2154,6 +2155,107 @@ function nearBit(p, o) {
   }
   return at;
  }
@@ -593,7 +603,6 @@ index 132ca99..dbc9228 100644
 +    p.wj = null;
 +    p.hold = 0;
 +    p.lock = true;
-+    noise(p.x, p.z, 14);
 +    return;
 +   }
 +   // each one a little higher: one hears how far it is
@@ -644,7 +653,7 @@ index 132ca99..dbc9228 100644
  function jobs(p) {
   if (RA.deal && !p.carry) return {k: 'deal', t: 'Someone in the truck cab can answer the raiders', soft: 1};
   const o = P.find(q => q !== p && q.on && q.mode === 'down' && near2(p, q.x, q.z, 1.9));
-@@ -2175,6 +2278,11 @@ function jobs(p) {
+@@ -2175,6 +2277,11 @@ function jobs(p) {
    };
   const c = p.carry;
   if (c?.ob && p.fast > 3) return null;
@@ -656,7 +665,7 @@ index 132ca99..dbc9228 100644
   if (c?.k === 'engine' && !TR.ghost && abs(TR.spd) < 0.6) {
    const l = TR.toLocal(v1.set(p.x, TR.p.y, p.z), v1);
    if (l.z < -1.9 && l.z > -5.4 && abs(l.x) < 2.2)
-@@ -2426,24 +2534,7 @@ function jobs(p) {
+@@ -2426,24 +2533,7 @@ function jobs(p) {
       burst(14, p.x - sin(p.yaw), ground(p.x, p.z) + 1.4, p.z - cos(p.yaw), 1.5, {s: 0.5, g: 1.6, l: 1.6, a: 0.4, r: 0.3, gn: 0.3, b: 0.3});
      }
     };
@@ -682,7 +691,7 @@ index 132ca99..dbc9228 100644
    if (n.need === 'fuel' && c?.k === 'can') {
     if (c.L < 0.05) return {k: 'pe', t: 'This can is empty', soft: 1};
     if (TR.fuel < (TR.tank || 100) - 0.3)
-@@ -2479,18 +2570,10 @@ function jobs(p) {
+@@ -2479,18 +2569,10 @@ function jobs(p) {
       S.metal(p.x, p.z, 0.4);
      }
     };
@@ -705,7 +714,7 @@ index 132ca99..dbc9228 100644
    if (n.need === 'scrap' && !c)
     return have(p, 'scrap') > 0
      ? {
-@@ -3849,15 +3932,19 @@ function walk(p, q, d, hit) {
+@@ -3849,15 +3931,19 @@ function walk(p, q, d, hit) {
    if (!p.ms) p.ms = c.t;
    if (c.h) {
     if (q.use && !p.lock) {
@@ -728,7 +737,7 @@ index 132ca99..dbc9228 100644
      else p.show = p.hold / c.h;
      if (c.snd && (p.gs = (p.gs || 0) - d) < 0) {
       p.gs = 0.28;
-@@ -3880,7 +3967,10 @@ function walk(p, q, d, hit) {
+@@ -3880,7 +3966,10 @@ function walk(p, q, d, hit) {
       c.do();
       seen();
      }
@@ -740,7 +749,7 @@ index 132ca99..dbc9228 100644
    } else if (c.do && hit('use') && !p.lock) {
     p.lock = true;
     const seen = reaching(p, c);
-@@ -3890,6 +3980,7 @@ function walk(p, q, d, hit) {
+@@ -3890,6 +3979,7 @@ function walk(p, q, d, hit) {
   } else {
    p.hold = 0;
    p.key = '';

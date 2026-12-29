@@ -63,7 +63,7 @@ exports.page = async (b, w = 800, h = 450, seed = 0) => {
    };
   }, seed);
  p.setDefaultTimeout(WAIT);
- await p.goto('file://' + OUT + 'game.html#debug-still');
+ await p.goto('file://' + OUT + (process.env.GAME || 'game.html') + '#debug-still'); // GAME: another build that lies there, to compare
  await p.waitForFunction(() => window.rig, null, {timeout: WAIT});
  // and it begins with the game, not with the page: how many pictures the yard has drawn until then is a matter of the machine
  if (seed)

@@ -4,7 +4,8 @@ import {V, G, sin, cos, min, max, abs, hypot, PI, clamp, lerp, smooth, ease, wra
 import {Kit, ground, near, segHit, collide} from './world.js';
 import {M, scene, burst} from './look.js';
 import {TR} from './truck.js';
-import {gunCopy} from './gear.js';
+import {gunCopy, tossHand} from './gear.js';
+import {track} from './blow.js';
 
 const v3 = () => new V.Vector3(),
  UP = new V.Vector3(0, 1, 0),
@@ -477,6 +478,15 @@ function headAt(p, i, s, el, t, r) {
  E.copy(h1).add(el);
  hand(p, i, h1, E, T);
 }
+// a bomb in the swing: upright, tipped back behind the shoulder, then over
+const TIP = [
+ [0, 0.2],
+ [0.13, 0.1],
+ [0.3, -0.9],
+ [0.38, 0.3],
+ [0.5, 1.2],
+ [0.74, 0.6]
+];
 const elbow = (o, side, f, u) => o.set(0, 0, 0).addScaledVector(R, side).addScaledVector(F, f).addScaledVector(UP, u);
 /** the flat hand forwards, fingers up */
 function palm(p, i, h, open) {
@@ -1024,6 +1034,24 @@ export function poseHands(p, d) {
   H.key = 'up';
   return (H.busy = 1);
  }
+ const to = p.toss;
+ if (to) {
+  // a petrol bomb or a pipe bomb: the left hand has it, swings and lets go at the top (gear.js says when)
+  const q = p.cam.quaternion;
+  tossHand(to.t, h0).applyQuaternion(q).add(p.cam.position);
+  E.set(-0.33, -0.4, 0.06).applyQuaternion(q).add(p.cam.position);
+  const tip = track(TIP, to.t);
+  A.set(0, cos(tip), -sin(tip)).applyQuaternion(q);
+  hand(p, 0, h0, E, A, to.gone ? 1 : 0.42);
+  if (!to.gone) {
+   to.g.visible = true;
+   q1.setFromUnitVectors(UP, A);
+   m1.compose(h0, q1, one);
+   (to.m ||= new V.Matrix4()).copy(p.dh[0].matrix).invert().multiply(m1);
+  }
+  H.key = 'toss';
+  return (H.busy = 1);
+ }
  const c = H.clip;
  if (c?.thr) {
   // out and up with it, open, then down
@@ -1164,6 +1192,8 @@ export function flowHands(p, d) {
    h.visible = true;
    if (!on && !i && p.glOn && k < 0.6) h.pose(p.glPose);
   }
+  // what it holds goes with it
+  if (!i && p.toss?.m && !p.toss.gone) m1.multiplyMatrices(h.matrix, p.toss.m).decompose(p.toss.g.position, p.toss.g.quaternion, ts);
   // where the sleeve would end in the picture the arm goes on to the shoulder
   A.copy(K.sleeveEnd(p, i)).applyMatrix4(ci);
   if (A.z < -0.26 && abs(A.y) < -A.z * 0.82 && abs(A.x) < -A.z * 1.7) {

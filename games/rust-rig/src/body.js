@@ -1,5 +1,6 @@
 // People and infected: one organic skin per kind, 17 points that both the animation and the ragdoll drive.
 // Shapes are smooth-blended capsules meshed once per kind (surface nets), then shared by every instance.
+import {atWall, atWallCheck} from './atwall.js';
 import {lay} from './blow.js';
 import {jacket, scav} from './layers.js';
 import {V, G, sin, cos, atan2, hypot, min, max, abs, PI, sqrt, floor, exp, clamp, lerp, smooth, ease, wrap, vn, rng} from './core.js';
@@ -3097,7 +3098,7 @@ float hS(vec3 p){float ax=abs(p.x),f=step(p.z,0.),h=0.;
 if(p.y>.87&&ax<.2){float z=f*step(p.y,1.47);h-=z*ln(p.x,.0022)*1.4;h+=z*(ln(ax-.011,.004)*.5);h-=ln(p.y-1.375-ax*.1,.0012)*step(ax,.17);h-=ln(p.y-.9,.0012);if(gK>2.5){float d=bxl(vec2(ax,p.y),vec2(.09,1.27),vec2(.042,.055));h+=f*(smoothstep(.001,-.002,d)*1.1-ln(p.y-1.297,.0014)*step(d,0.)*1.6);}}
 if(p.y<.84){float d=bxl(p.zy,vec2(.0,.68),vec2(.055,.075));float o=step(.13,ax)*step(1.5,gK);h+=o*(smoothstep(.001,-.002,d)*1.3-ln(p.y-.72,.0015)*step(d,0.)*1.6);h-=ln(p.z-.004,.0012)*step(.1,ax)*.8;float kn=bxl(vec2(ax,p.y),vec2(.11,.5),vec2(.05,.075));h+=f*step(1.5,gK)*smoothstep(.001,-.002,kn)*.9;}return h;}
 `;
-const DET = `uniform sampler2D tN;uniform vec3 uTint,uGlow;uniform float uSick;varying vec3 vR,vRn;varying vec4 vOv,vMt;varying vec2 vE;vec2 bW,hX,hY,hG;float gH,gR,gO,gK,gM,gV;
+const DET = `uniform sampler2D tN;uniform vec3 uTint,uGlow;uniform float uSick,uBody;varying vec3 vR,vRn;varying vec4 vOv,vMt;varying vec2 vE;vec2 bW,hX,hY,hG;float gH,gR,gO,gK,gM,gV;
 vec4 bT(vec3 p,float s){return texture2D(tN,vec2(p.x,p.y+p.z*.6)*s)*bW.x+texture2D(tN,vec2(p.z,p.y+p.x*.6)*s+.37)*bW.y;}
 ${FOLD}${HANDGL}
 float bH(vec3 p,float cl){vec4 a=bT(vec3(p.x+p.y*.45,p.y*.5-p.x*.4,p.z+p.y*.3),2.1),b=bT(p,13.);float skin=(b.a-.5)*.0006+(abs(b.b-.5))*.0006+(a.a-.5)*.0003;float cloth=(abs(a.r-.5)*.03+abs(a.g-.5)*.009)*mix(1.,.06,step(-.5,vE.x)*step(vMt.z,.9))+(b.a-.5)*.0012;return gK>.5?mix(skin,hF(p)*.0062+hS(p)*.0016+(sin(p.x*1900.+p.y*1500.+p.z*1700.)*.00006+(b.a-.5)*.0004)*(1.-smoothstep(1.2,3.5,length(vViewPosition))),cl):mix(skin,cloth,cl);}`;
@@ -3122,6 +3123,7 @@ function skinMat(tint) {
  if (tint === -2) uTint.value.setRGB(0, 0, 0);
  m.onBeforeCompile = s => {
   s.uniforms.tN = U.tN;
+  s.uniforms.uBody = U.body;
   s.uniforms.tH = HANDPIC;
   Object.assign(s.uniforms, sick);
   s.uniforms.uTint = uTint;
@@ -3134,7 +3136,7 @@ function skinMat(tint) {
   s.fragmentShader = s.fragmentShader
    .replace(
     '#include <opaque_fragment>',
-    '{float l=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b));if(l>.28)outgoingLight*=pow(l/.28,-.62);if(gV>0.)outgoingLight+=min(gV*reflectedLight.directDiffuse*7.,vec3(2.4));}\n#include <opaque_fragment>'
+    '{float l=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b));if(l>uBody)outgoingLight*=pow(l/uBody,-.62);if(gV>0.)outgoingLight+=min(gV*reflectedLight.directDiffuse*7.,vec3(2.4));}\n#include <opaque_fragment>'
    )
    .replace('#include <common>', '#include <common>\n' + DET)
    .replace(
@@ -4598,6 +4600,7 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
    /* the gun sits where the right hand really got to */
    if (a.tool) gG.copy(l[8]).sub(toWrist(1, gL));
    else gunAt(l[8], holdOf(a, 1), gG);
+   if (a.wall?.st.wb > 0) atWallCheck(a.wall.st, 'wb', a.wall.ol, m1.compose(gG, gQ, t2.set(1, 1, 1)).premultiply(W), a.wall.x, a.wall.z);
   }
   finish(a, dt);
  }
@@ -4629,6 +4632,24 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
   gQ.slerp(q4.setFromEuler(eu.set(lo ? -1.45 : 1.5, aY, 0)), k);
   gD.set(0, 0, -1).applyQuaternion(gQ);
   gU.set(0, 1, 0).applyQuaternion(gQ);
+ }
+ /** in front of a wall: back and up, not into it (atwall.js) */
+ function clear(a) {
+  const w = a.wall;
+  if (!w) return false;
+  // from the middle between the shoulders, level, the way they look
+  mid(t2, l[3], l[6]);
+  m1.makeRotationY(aY).setPosition(t2);
+  q4.setFromRotationMatrix(m1);
+  gG.sub(t2).applyQuaternion(q3.copy(q4).invert());
+  gQ.premultiply(q3);
+  m1.premultiply(W);
+  const k = atWall(w.st, 'wb', w.id, w.kind, w.ol, gG, gQ, m1, w.x, w.z, w.d, w.at);
+  gG.applyQuaternion(q4).add(t2);
+  gQ.premultiply(q4);
+  gD.set(0, 0, -1).applyQuaternion(gQ);
+  gU.set(0, 1, 0).applyQuaternion(gQ);
+  return k > 0;
  }
  // where the gun goes: stock in the right shoulder, or both arms out for a pistol; `low` = ready but not on target
  function holdGun(a, mt) {
@@ -4670,6 +4691,7 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
    if (f < 0.15) gG.add(t3.set(-sin(aY), 0, -cos(aY)).multiplyScalar((0.15 - f) * rk));
   }
   if (a.rack) toRack(a.rack);
+  clear(a);
   onGun(1, gG, holdOf(a, 1), t1);
   t2.copy(t1);
   for (let k = 0; k < 3; k++) outAll(t1, AR[3], true);
@@ -4718,6 +4740,7 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
    gG.addScaledVector(t3, room - near);
    gL.addScaledVector(t3, room - near);
   }
+  if (clear(a)) gL.copy(gG).addScaledVector(gD, -(a.hold2 || 0));
   for (const i of [0, 1]) {
    // knuckles away from the shoulder, across the handle
    t2.subVectors(i ? gG : gL, l[3 + i * 3]);

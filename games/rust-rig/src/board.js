@@ -9,12 +9,17 @@ const v3 = () => new V.Vector3(),
  qt = () => new V.Quaternion(),
  UP = new V.Vector3(0, 1, 0),
  [A, B, C, D, P, Q, h, e, g, r] = Array.from({length: 10}, v3),
- [qa, qb, qc, qd, qi] = Array.from({length: 5}, qt),
+ [qa, qb, qc, qd, qi, qh] = Array.from({length: 6}, qt),
  m = new V.Matrix4(),
  // the hinge of a cab door in the truck, how long it is, and the height of the rail of the bed
  HX = 1.07,
  HZ = -1.08,
- RAIL = 1.84;
+ RAIL = 1.84,
+ // the bar of the handle outside: from the hinge, and how high
+ GRIP_L = 1.47,
+ GRIP_Y = 1.425;
+/** seconds until the hand is on the handle and the door may move */
+export const REACH_IN = 0.2;
 /** where it starts, seen from the truck, so it also works while the truck rolls */
 export function boardStart(p) {
  p.ml = TR.toLocal(p.m0, p.ml || v3());
@@ -56,9 +61,13 @@ export function boardPose(p, d, gy, K) {
  const i = p.seat,
   s = SEATS[i],
   sd = s.side,
-  u = clamp(p.mt, 0, 1),
   inn = p.dir > 0,
   cab = i < 2,
+  // first the hand goes to the handle, the door is still shut. Then everything else
+  t_ = clamp(p.mt, 0, 1),
+  pre = inn && cab ? REACH_IN / p.mT : 0,
+  lead = pre ? min(1, t_ / pre) : 1,
+  u = clamp((t_ - pre) / (1 - pre), 0, 1),
   c = p.cam,
   b = p.body,
   hands = [K.hL, K.hR],
@@ -74,6 +83,9 @@ export function boardPose(p, d, gy, K) {
    B.set(sd * clamp(abs(A.x), 1.78, 2.2), A.y, clamp(A.z, 0.72, 1.3));
    C.set(sd * 1.0, 2.02, 0.26);
    look(qb, B, P.set(sd * 1.1, 1.35, 0.1));
+   // the first third: the eyes are on the handle and on the own hand that pulls it. They follow it half of its way
+   onDoor(i, GRIP_L, GRIP_Y, 0.05, P).lerp(Q.set(sd * (HX + 0.05), GRIP_Y, HZ + GRIP_L), 0.5);
+   look(qh, A, P);
    look(qc, C, P.set(sd * 0.1, 1.45, -1));
   } else {
    B.set(sd * 1.72, 2.35, lerp(A.z, s.eye[2], 0.6));
@@ -102,7 +114,8 @@ export function boardPose(p, d, gy, K) {
  if (inn && cab) A.x -= sd * max(0, abs(A.x) - 1.72) * sin(PI * smooth(0, 0.3, u));
  C.lerp(D, smooth(0.52, 1, u));
  A.lerp(C, w);
- qa.slerp(qb, smooth(0, 0.34, u));
+ if (inn && cab) qa.slerp(qh, smooth(0, 0.75, lead)).slerp(qb, smooth(0.13, 0.36, u));
+ else qa.slerp(qb, smooth(0, 0.34, u));
  qc.slerp(qd, smooth(0.5, 1, u));
  TR.toWorld(A, c.position);
  c.quaternion.copy(TR.q).multiply(qa.slerp(qc, w));
@@ -113,7 +126,7 @@ export function boardPose(p, d, gy, K) {
   const pillar = () => hold(p, rear, P.set(sd * 1.1, 1.66, 0.42), Q.set(0, 1, 0), hands),
    shut = l => hold(p, 1 - rear, onDoor(i, l, 1.46, -0.1, P), Q.set(0, 0.25, 1), hands, inn);
   if (inn) {
-   if (u < 0.34) got[rear] = hold(p, rear, onDoor(i, 1.2, 1.3, 0.05, P), Q.set(0, 0, -1), hands);
+   if (u < 0.34) got[rear] = hold(p, rear, onDoor(i, GRIP_L, GRIP_Y, 0.05, P), Q.set(0, 0, -1), hands);
    else if (u < 0.64) got[rear] = pillar();
    if (!i && u > 0.6) {
     K.wheel(K.hL, K.hR);
