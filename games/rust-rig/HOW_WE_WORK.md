@@ -17,6 +17,21 @@ Every job goes through it. **Nobody reviews their own work.**
 
 A small fix (one line, one word, one wrong size) needs one sentence of plan and one other pair of eyes.
 
+## The owner's way
+Taken over on 29 Dec from the owner's own repositories `Dev-Skill` and `Agentic-dev-alpha`. It makes the loop above stricter:
+
+1. **Written down before it is built:** what was asked, what is in and what is not, and how we will prove it. Then nobody can say afterwards that a smaller version was the plan.
+2. **Look first.** What do we have already? How do others do it? Read the real code and run it, do not trust a description.
+3. **A new test has to be red on the old game.** Then green on the new one, then run twice. When luck is in it: several seeds, not one.
+4. **Take the new piece out again and see the test go red.** A test that stays green without it proves nothing.
+5. **A fresh breaker every round,** who does not know what the builder thought. Every fault with a way to see it again. Rounds go on until one finds nothing serious.
+6. **"All green" is about one state of the game.** After the last change everything runs again. And green tests are not a good game: play it, look at it.
+7. **Every improvement has a number before and after** (`IMPROVEMENTS.md`), and says what it costs: time per picture, size of the download.
+8. **A mistake is written down the first time** (`MISTAKES.md`) and gets a test or a script the second time.
+9. **Honest reports:** what was asked, what was delivered, line by line. What is smaller than asked is named.
+10. **As many helpers as the job needs.** Always: one who builds, another one who checks, a last look. Readers may work side by side. Builders only when their files do not overlap.
+11. **Saved before the limit comes.** `HANDOFF.md` says where we are, `team/notes/` what each helper knows. Nobody starts from zero.
+
 ## The team
 
 | Who | What |

@@ -285,3 +285,11 @@ Goes first. What it means for the work: characters you can read at a glance (who
 | What bugs you the most when you play? | **How it looks. How it feels. Not fun or scary enough** | These three come first. "It lags" was on the list and was not picked |
 | What do you play it on? | **PC or laptop with a graphics card** | The picture may cost more than before. It still has to run on weaker machines on a lower level |
 | Where does the work go? | **Straight into `main`** | Every finished and tested step, like before |
+
+> "As we will run out of credits like crazy, we can't run agents which don't remember, okay, we need to make sure it's actually remembered even after limits are hit and started from there, not from the start"
+
+- **Nobody starts from zero.** `HANDOFF.md` says where we are, `team/notes/` holds what each helper knows, both are saved on GitHub while the work goes on.
+
+> "And write down each decision we make, in depth, and what our goal is"
+
+- **The goal** is in `GOAL.md`. **Every decision with its reasons** is in `DECISION_LOG.md`.
