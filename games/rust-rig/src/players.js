@@ -1568,14 +1568,26 @@ export function shoot(p) {
    d = hypot(dx, dz),
    off = abs(wrap(atan2(-dx, -dz) - yaw));
   if (d > Rg || off > cone + (w.pel ? 0.4 : 0.3) / max(d, 0.5)) continue;
+  // up and down counts too, but kindly: 12 degrees over the head or under the feet are still fine
+  if (m.b && hypot(m.b.p[0].x - m.x, m.b.p[0].z - m.z) < 2) {
+   const hy = v1.y + (sl / Math.sqrt(1 - min(0.98, sl * sl))) * d,
+    B = m.b.p,
+    hi = max(B[2].y, B[0].y) + 0.3,
+    lo = min(B[2].y, B[0].y, B[11].y, B[14].y) - 0.3;
+   if (max(hy - hi, lo - hy) > (cone + 0.21) * max(d, 1)) continue;
+  }
   if (!los(v1.x, v1.z, m.x, m.z)) continue;
   if (w.pel) {
    const k = 1 - d / (Rg * 1.3);
    hit1(m, DM * k, ux * 7 * k, uz * 7 * k, true, struck(m, v1, ux * Math.sqrt(1 - sl * sl), sl, uz * Math.sqrt(1 - sl * sl), 0.25));
-  } else if (off * d < ba) {
-   ba = off * d;
-   best = m;
-   best.sd = d;
+  } else {
+   // of all who stand in the line the nearest one gets it, not the one who is a hair closer to the middle
+   const miss = max(0, off * d - 0.22) + d * 0.004;
+   if (miss < ba) {
+    ba = miss;
+    best = m;
+    best.sd = d;
+   }
   }
  }
  if (best) {

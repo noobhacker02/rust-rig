@@ -8,6 +8,13 @@ The owner asked for it on 29 Dec: "write down each decision we make, in depth, a
 
 ---
 
+## D13. Small bullets slow an infected down, only hard hits stop it, and it warns before it strikes (29 Dec)
+- **The choice:** every hit, even from a nailer, stopped a runner for 0.45 s. With any automatic gun it never moved again: no danger, no fun. At the same time it struck without any warning, which feels unfair.
+- **Decided:** hits have a strength from the damage they do. Under 50 damage: slower by up to half, it keeps coming. Above, or a hit in the head: it stops for a moment, and a strike it was starting is broken off. Before every strike 0.42 s of rearing up and snarling. **By:** us, from the measured report about the feel. The owner can say no.
+- **Why:** it is more dangerous and fairer at once. What kills you is something you saw coming.
+- **What follows:** the game gets a little harder with small guns and easier for those who watch. To be looked at again when real people have played it.
+- **Also:** shots now have to point at the enemy up and down too, with 12 degrees to spare. Before, a shot into the sky hit.
+
 ## D12. Two or three helpers at once, not more (29 Dec)
 - **The choice:** the owner wants several helpers, and the owner wants work that goes on until the limit. Five wide helpers used 42% of the 5-hour limit in twelve minutes.
 - **Decided:** two at the same time, three at most, each with a small job, a clear end and its own notes. **By:** us, told to the owner.

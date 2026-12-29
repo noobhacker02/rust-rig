@@ -87,7 +87,35 @@ L.run(async b => {
      m.s === 'hunt' && m.trip > 0 && h0 - low > 0.15 && went > 0.25,
      [h0 - low, went].map(k => k.toFixed(2)).join(' ')
     );
-   else say('hit in the chest: no stumble, stops for a moment', !(m.trip > 0) && went < 0.5, went.toFixed(2));
+   // until 29 Dec every hit stopped it for 0.45 s, so a submachine gun froze it on the spot. Now: small ones slow it down, hard ones stop it
+   else {
+    say('a scratch in the chest: no stumble, it keeps coming', !(m.trip > 0) && went > 1, went.toFixed(2));
+    /** how far it comes in 0.8 s when it is hit every `every` steps with n */
+    const hp0 = m.hp,
+     comes = (n, every, heavy) => {
+      m.s = 'hunt';
+      m.wait = m.trip = 0;
+      m.hp = 1e5;
+      for (let k = 0; k < 40; k++) step();
+      const x0 = m.x,
+       z0 = m.z;
+      for (let k = 0; k < 48; k++) {
+       if (n && k % every === 0) rig.hurtM(m, n, f[0] * 0.5, f[1] * 0.5, !!heavy, 1, 1);
+       step();
+      }
+      return Math.hypot(m.x - x0, m.z - z0);
+     };
+    const free = comes(0, 1),
+     smg = comes(22, 5),
+     hard = comes(72, 48, true);
+    say(
+     'bullets from a submachine gun slow it down, they do not freeze it',
+     smg > free * 0.35 && smg < free * 0.8,
+     [free, smg].map(k => k.toFixed(2)).join(' ')
+    );
+    say('one hard hit stops it for a moment', hard < free * 0.65, [free, hard].map(k => k.toFixed(2)).join(' '));
+    m.hp = hp0;
+   }
    say('damage is what it was', Math.abs(hp - m.hp - 3) < 0.01, hp - m.hp);
    m.s = 'off';
   }
@@ -114,6 +142,61 @@ L.run(async b => {
    say('a shot with the ' + id + ' hits', m.hp < hp, hp + ' > ' + m.hp.toFixed(0));
    m.s = 'off';
   }
+  // up and down counts: into the sky and into the ground in front of the feet hits nobody
+  const shoot = (id, pitch) => {
+   q.guns = [{id, n: 5, lv: 0}];
+   q.gi = q.cd = 0;
+   q.pitch = pitch;
+   for (let i = 0; i < 12; i++) {
+    const a = rig.none();
+    a.fire = i > 5;
+    q.pitch = pitch;
+    rig.pose((t += 16.7), 1 / 60);
+    rig.tick(
+     1 / 60,
+     P.map((_, k) => (k ? rig.none() : a))
+    );
+   }
+  };
+  for (const [n, pitch] of [
+   ['the sky', 1.1],
+   ['the ground', -1.1]
+  ]) {
+   m = rig.spawn('runner', q.x + f[0] * 8, q.z + f[1] * 8, 0, 'hunt');
+   rig.bindM(m);
+   m.wait = 99;
+   for (let i = 0; i < 20; i++) step();
+   const hp = m.hp;
+   shoot('pistol', pitch);
+   say('a shot into ' + n + ' hits nobody 8 m away', m.hp === hp, hp + ' > ' + m.hp.toFixed(0));
+   m.s = 'off';
+  }
+  // nobody is hit out of nothing: it shows and is heard first
+  m = rig.spawn('runner', q.x + f[0] * 9, q.z + f[1] * 9, 0, 'hunt');
+  rig.bindM(m);
+  let tell = -1,
+   blow = -1;
+  const growl = rig.S.growl;
+  let heard = -1;
+  for (let i = 0; i < 400 && blow < 0; i++) {
+   rig.S.growl = (...a) => ((heard = heard < 0 && Math.hypot(m.x - q.x, m.z - q.z) < 3 ? i : heard), growl(...a));
+   q.safe = 0;
+   q.hp = 100;
+   q.gcd = 0;
+   rig.pose((t += 16.7), 1 / 60);
+   rig.tick(
+    1 / 60,
+    P.map(() => rig.none())
+   );
+   if (tell < 0 && m.wu > 0) tell = i;
+   if (q.hp < 99.5 || q.gr) blow = i;
+  }
+  rig.S.growl = growl;
+  say(
+   'a runner shows it for at least 0.35 s before it strikes, and is heard',
+   blow > 0 && tell >= 0 && blow - tell >= 21 && heard >= 0 && heard < blow,
+   [tell, heard, blow].join(' ')
+  );
   return out;
  });
  for (const [n, ok, v] of r) {

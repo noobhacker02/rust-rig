@@ -345,8 +345,10 @@ export function hurtM(m, n, ix, iz, heavy, up = 1.6, at = -1) {
   S.scream(m.x, m.z, 0.7);
  }
  m.hp -= n;
- blood(m, heavy ? 7 : 2);
- S.thud(m.x, m.z, 0.6);
+ // how hard it was, 0 to 1: a nail is no hunting rifle
+ const st = clamp(n / 110, 0.05, 1);
+ blood(m, heavy ? 7 : st > 0.25 ? 3 : 1);
+ S.thud(m.x, m.z, 0.3 + 0.6 * st);
  const held = m.s === 'grab' || m.s === 'drag';
  if (m.s === 'idle' || m.s === 'hold' || m.s === 'lurk' || (m.s === 'stalk' && m.t !== 'watcher')) m.s = 'hunt';
  m.gt = 9;
@@ -393,9 +395,13 @@ export function hurtM(m, n, ix, iz, heavy, up = 1.6, at = -1) {
   if (at < 0) at = pick([1, 1, 0, 4, 7]);
   // hit in the leg at a run: it goes from under it
   if (at >= 10 && !big && m.spd > 2) stumble(m, 1);
-  m.b.flinch(ix, iz, big ? 0.5 : 1, at);
-  // whoever stumbles keeps going, only slower
-  if (!(m.trip > 0)) m.wait = max(m.wait, big ? 0.25 : 0.45);
+  m.b.flinch(ix, iz, (big ? 0.5 : 1) * (0.35 + 0.95 * st), at);
+  // a hard hit stops it, also in the middle of striking out. Small ones only make it slower: it keeps coming
+  if (heavy || st > 0.45) {
+   // whoever stumbles keeps going, only slower
+   if (!(m.trip > 0)) m.wait = max(m.wait, (big ? 0.25 : 0.45) * (0.6 + 0.4 * st));
+   if (m.wu > 0 && !big) ((m.wu = 0), (m.at = max(m.at, 0.6)));
+  } else m.hz = min(1, (m.hz || 0) + 0.3 + st);
   if (held && big) m.s = 'hunt';
  }
 }
@@ -525,6 +531,7 @@ export function moveTo(m, g, v, d) {
  dx = sin(m.hd) * l0;
  dz = cos(m.hd) * l0;
  m.dt_ = G.t;
+ if (m.hz > 0) v *= 1 - (HULK(m) ? 0.2 : 0.5) * m.hz;
  if (m.nk > 0) v *= 1 - (HULK(m) ? min(0.35, m.nk * 0.07) : min(0.7, m.nk * 0.2));
  if (m.trip > 0) v *= 1 - 0.5 * m.tk * smooth(0, 0.3, m.trip);
  const ox = m.x,
@@ -600,9 +607,10 @@ export function stepM(m, d) {
  if (m.b) {
   const q = m.b;
   if (m.t !== 'digger' || m.dg) dress(q, m.t, m, d);
-  m.lk = (m.lk || rnd() * 0.3) - d;
-  if (m.lk < 0) {
-   m.lk = 0.3;
+  // (its own name: `m.lk` is which clothes it wears, and it lost them here whenever somebody went away and came back)
+  m.dtl = (m.dtl ?? rnd() * 0.3) - d;
+  if (m.dtl < 0) {
+   m.dtl = 0.3;
    const f = eyeD(m) > (q.isFar ? 14 : 17);
    if (f !== q.isFar) {
     q.isFar = f;
@@ -682,6 +690,7 @@ function stepM1(m, d, Y) {
  m.wait -= d;
  m.at -= d;
  m.age += d;
+ if (m.hz > 0) m.hz = max(0, m.hz - d * 2.4);
  m.voice -= d;
  const spd0 = m.spd;
  m.spd = 0;
@@ -1060,7 +1069,34 @@ function stepM1(m, d, Y) {
  if (see && seat < 0 && see.mode === 'foot') {
   if (reachUp(m, see, sd, d)) return;
  } else m.cl = 0;
- if (see && seat < 0 && see.mode === 'foot' && sd < 1.45 && m.at <= 0 && see.safe <= 0) {
+ // nobody is hit out of nothing: it rears up and snarls, then it comes. Whoever steps back or strikes first in that moment gets away
+ const prey = see && seat < 0 && see.mode === 'foot' && see.safe <= 0;
+ if (m.wu > 0) {
+  m.wu -= d;
+  m.reach = 1;
+  m.jaw = 1;
+  if (!prey || sd > 3) ((m.wu = 0), (m.at = 0.5));
+  else if (m.wu > 0) {
+   m.yaw += wrap(atan2(-(see.x - m.x), -(see.z - m.z)) - m.yaw) * ease(9, d);
+   if (sd > 1) moveTo(m, see, Y.v * (m.wu > WU * 0.5 ? 0.3 : 0.95), d);
+   pose(m, d);
+   return;
+  } else if (sd >= 1.6) {
+   // past you, and it needs a moment to turn round
+   m.wu = 0;
+   m.at = 0.7;
+   m.wait = 0.35;
+   pose(m, d);
+   return;
+  }
+ } else if (prey && sd < 2 && m.at <= 0) {
+  m.wu = WU;
+  S.growl(m.x, m.z, 1.2);
+  pose(m, d);
+  return;
+ }
+ if (prey && sd < 1.6 && m.at <= 0) {
+  m.wu = 0;
   m.at = 1.5;
   const bh = abs(wrap(atan2(-(m.x - see.x), -(m.z - see.z)) - see.wyaw)) > 1.6;
   const can = see.gcd <= 0;
@@ -1260,6 +1296,8 @@ function stepWatcher(m, d, p, nd) {
  pose(m, d);
 }
 let stepT = 0;
+/** how long it shows that it is about to strike */
+const WU = 0.42;
 function pose(m, d) {
  if (BEAST(m) || m.t === 'roofer') {
   pose4(m, d);
@@ -1282,6 +1320,9 @@ function pose(m, d) {
   ts = tr * m.ts;
   m.trip -= d;
  }
+ // about to strike: back first, then all of it forward
+ const wk = m.wu > 0 ? 1 - m.wu / WU : -1;
+ m.fo = lerp(m.fo || 0, wk < 0 ? 0 : wk < 0.55 ? -0.34 : 0.42, ease(wk < 0 ? 7 : 16, d));
  m.b.anim({
   x: m.x,
   y: kerb(m, ground(m.x, m.z) + (inside(m.x, m.z) ? 0.05 : 0), d) + (m.yc || 0),
@@ -1301,14 +1342,14 @@ function pose(m, d) {
   twist: (idle ? 0 : 0.14 * sin(m.ph)) + ts * 0.4,
   // a recorded movement has its own lean and sway: what a stumble and a wall in front add to it
   mo: true,
-  fold: tr * 0.62,
+  fold: tr * 0.62 + m.fo,
   turn: ts * 0.4,
   roll: -ts * 0.3,
   upr: m.up_,
-  look: (m.lk = lerp(m.lk || 0, idle ? 0 : 0.85, ease(5, d)))
+  look: (m.gaze = lerp(m.gaze || 0, idle ? 0 : 0.85, ease(5, d)))
  });
  // bare feet and boots on the road: they are heard before they are seen. Not more than fifteen a second, whoever comes
- if (m.b.foot?.() && G.t - stepT > 0.066 && live().some(p => hypot(p.x - m.x, p.z - m.z) < 24)) {
+ if (m.b.foot?.() && abs(G.t - stepT) > 0.066 && live().some(p => hypot(p.x - m.x, p.z - m.z) < 24)) {
   stepT = G.t;
   const big = HULK(m);
   S.step(m.x, m.z, surf(m.x, m.z).n, (big ? 2.6 : 0.9) + min(1.5, m.spd * 0.3));

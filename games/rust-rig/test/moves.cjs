@@ -160,6 +160,59 @@ L.run(async b => {
    out['how far they shamble in 40 s, m'] = far.join(' ') + ', ' + all.map(m => m.s).join(' ');
    if (far.filter(x => x > 0.5).length < 4) bad.push('those who wait stand like posts');
    if (Math.max(...far) > 5) bad.push('one of them wandered off: ' + Math.max(...far) + ' m');
+   // whoever comes close is seen in full detail, and keeps the clothes it had when somebody goes away and comes back
+   rig.clearM();
+   const m = rig.spawn('runner', flat.x, flat.z + 12, 0, 'hunt'),
+    go1 = (n, f) => {
+     for (let i = 0; i < n; i++) {
+      G.spawnT = G.raidT = G.hunt.t = 9999;
+      Object.assign(rig.P[0], {hp: 100, safe: 9});
+      f?.();
+      rig.pose(90000 + i * 17, 1 / 60);
+      rig.tick(1 / 60, [rig.none()]);
+     }
+    };
+   const come = w => Object.assign(w, {goal: {x: rig.P[0].x, z: rig.P[0].z}, gt: 9});
+   come(m);
+   go1(5);
+   const look0 = m.b?.look;
+   let near = 99;
+   go1(500, () => {
+    come(m);
+    const e = hyp(m.x - rig.P[0].x, m.z - rig.P[0].z);
+    if (m.b && m.b.isFar === false) near = Math.max(near === 99 ? 0 : near, e);
+   });
+   out['full detail from, m'] = +near.toFixed(1);
+   if (near < 9 || near > 22) bad.push('full detail comes at the wrong distance: ' + near.toFixed(1) + ' m');
+   const z0 = rig.P[0].z;
+   m.s = 'idle';
+   m.nap = 1;
+   rig.P[0].z = z0 + 260;
+   go1(30, () => (m.s = 'idle'));
+   const gone = !m.b;
+   rig.P[0].z = z0;
+   go1(30, () => (m.s = 'idle'));
+   out['clothes before and after going away'] = [look0, m.b?.look, gone].join(' ');
+   if (gone && m.b?.look !== look0) bad.push('it changed its clothes while nobody looked: ' + look0 + ' -> ' + m.b?.look);
+   // their feet are heard, on the second trip too
+   const steps = [];
+   for (const trip of [1, 2]) {
+    if (trip === 2) {
+     rig.start(0);
+     Object.assign(rig.P[0], {mode: 'foot', seat: -1, x: flat.x, z: flat.z + 45});
+    }
+    rig.clearM();
+    const step = rig.S.step;
+    let n = 0;
+    rig.S.step = (...a) => (n++, step(...a));
+    rig.P[0].vx = rig.P[0].vz = 0;
+    const w = rig.spawn('runner', flat.x, flat.z + 26, 0, 'hunt');
+    go1(150, () => come(w));
+    rig.S.step = step;
+    steps.push(n);
+   }
+   out['steps heard on trip 1 and 2'] = steps.join(' ');
+   if (Math.min(...steps) < 3) bad.push('nobody hears their feet: ' + steps);
   }
   // ---- what it costs: 11 of them, more there cannot be at once
   const many = Array.from({length: 11}, (_, i) => walker(KINDS[i % 5], i, flat.x + i, flat.z));
