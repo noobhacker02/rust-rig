@@ -31,7 +31,8 @@ Open: 1. GitHub's run of the truck build was red, only because `frame.cjs` waite
 **This run (29 Dec, 21:01 to 02:00 UTC), three helpers at work since 21:05 UTC.** Each has its own git worktree and saves patch and notes as it goes; the lead copies them into the repository:
 - actions (A1 step 1, truck wheels): `scratchpad/a1`, patch `a1-step1.patch`, notes `notes/actions.md`
 - light (L1, second half): `scratchpad/l1b`, patch `l1-2.patch`, notes `notes/light.md`
-- the owner's eye checks every "done" in `WISHES.md`: notes `notes/owners-eye-2.md`
+- the owner's eye has checked every "done": `team/notes/owners-eye-2.md`, ten worst in `WISHES.md`
+- **V1** (own view, guns at walls, truck door, throwing, words, raids in the forest): `scratchpad/v1`, patch `v1.patch`, notes `notes/view.md`
 Then: a breaker for the hands and the wheels, the plan for the open desert (O1) with a critic, A1 step 2.
 
 | What | Where | State |

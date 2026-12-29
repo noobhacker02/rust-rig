@@ -4,7 +4,7 @@ What was decided from it is in `DECISIONS.md`. The owner's words are below the t
 
 ## Where every wish stands (29 Dec, 18:20 UTC)
 
-Gone through on the owner's word of 29 Dec ("check all stuff I wanted and what's done and what do we need to do, do it all"). It comes from our lists, the tests and `CHANGES.md`. Somebody who did not build it plays through every line and checks it after the next reset (`rust-rig-owners-eye`), so a "done" here can still turn into "half".
+Gone through on the owner's word of 29 Dec ("check all stuff I wanted and what's done and what do we need to do, do it all"). **Checked on 29 Dec, 21:37 UTC by somebody who built none of it** (table with proof: `team/notes/owners-eye-2.md`): of 58 things called done, 50 are, 8 were only half. The table below says it as it is now.
 
 ### To do, in this order
 
@@ -21,6 +21,21 @@ Gone through on the owner's word of 29 Dec ("check all stuff I wanted and what's
 | 9 | **Everything made again, better:** cars, houses, props, bolder houses, snow that builds up | Pieces of it | After the open desert |
 | 10 | **A real app** (Windows first), Steam, selling | Nothing built | When the owner says so |
 
+### What disappoints most tonight, worst first (found 29 Dec, 21:37 UTC)
+
+| # | What | State |
+|---|---|---|
+| 1 | Every action is still a wait | A1, truck wheel is being built |
+| 2 | Guns and tools go 3 to 58 cm into a wall you stand at | being built (V1) |
+| 3 | A fingertip in the scope of the hunting rifle; the flamethrower fills the picture when aimed | being built (V1) |
+| 4 | The wrench covers the middle of the picture again (since the new hands) | being built (V1) |
+| 5 | You never see your hand open the truck door | being built (V1) |
+| 6 | The motorway is 92 m long, six seconds | comes with the open desert (O1) |
+| 7 | Bombs leave without an arm | being built (V1) |
+| 8 | Dead bodies lie in each other | V1 if there is time |
+| 9 | The car you choose in the yard is finished: nothing to put together, one plough | open: the five fronts for cars, a wheel to fit |
+| 10 | No chase in the whole forest, the first one late | being built (V1) |
+
 ### Half done
 
 | Asked for | What is missing |
@@ -28,8 +43,12 @@ Gone through on the owner's word of 29 Dec ("check all stuff I wanted and what's
 | It must not lag | Fast in our tests. No number yet from the owner's computer ("Test this computer" in the settings) |
 | Keep it scarier | The road worker, quiet between fights, lights that go out are in. The owner has not said yet whether he scares or annoys |
 | A style of its own, people and guns with real detail | Much better than on 27 Dec. Light, cars and houses are what holds it back now |
-| Nothing goes through anything | Bodies, doors, wheels, hands are done and tested. Small rest: an arm 15 cm in a wall in the city (1j) |
-| Real cars like in films, big roads full of them | Two motorways. Buggy, van and tanker were made again, the others wait for 9 |
+| Nothing goes through anything | Bodies, doors, wheels, hands are done and tested. Guns in walls and dead bodies in each other: see above. An arm 15 cm in a wall in the city (1j). The glowing one bursts through walls |
+| Settings for everything | A page for keys and buttons, a page for sound, how hard it is |
+| Controllers | Nobody has tried a real one here. Buttons cannot be changed |
+| Safe yard where you build your vehicle | Only the truck can be put together. Always the same yard ("at some random place") |
+| Anything that looks like loot must be real | A painted can in every pickup, painted goods on shelves |
+| Real cars like in films, big roads full of them | One motorway of 92 m. Only the van was made again |
 | More fronts for cars, more places in the yard | Trucks have the full choice, cars get a plough, side plates and flame pipes |
 | Learn from other games and open code | A list is still open in `REFERENCES.md` |
 | A load to carry (church bell, dynamite, a pig, a huge infected asleep in a cage) | A proposal of ours, waits for the owner's word. Would fit "what you take along" |
