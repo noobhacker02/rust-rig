@@ -61,10 +61,10 @@ What was decided from it is in `DECISIONS.md`. The owner's words are below the t
 ## How to work
 - Write down every wish here, every time.
 - Commit and push to GitHub after every step (`noobhacker02/rust-rig`, branch `main`). Nothing may exist only on the machine.
-- Stop at **85%** of the usage limit ("We stop at 85 universal usage", owner, 28 Dec, about 11:15 UTC; before that 90%, before that 80%). The same number for the 5-hour and the weekly limit, whichever comes first: stop agents, close what was started, push everything.
-- **Paused by the owner on 28 Dec ("Stop the game dev", "stop the automation"): no building and no automatic start until the owner says so.** Before that:
-- When the usage resets, start again by itself and keep building until 85%, over and over. Check the usage automatically if there is any way (a hook or similar).
-- Always keep the list of what is left to do written down in `PLAN3.md`, and keep going down that list until 85%.
+- Stop at **90%** of the usage limit ("run like this until our usage is like 90 percent and then once it resets we start again", owner, 29 Dec; before that 85%, 90%, 80%). The same number for the 5-hour and the weekly limit, whichever comes first: stop agents, close what was started, push everything.
+- **Building goes on again since 29 Dec** (it was paused on 28 Dec).
+- When the usage resets, start again by itself and keep building until 90%, over and over. Check the usage automatically if there is any way (a hook or similar).
+- Always keep the list of what is left to do written down in `PLAN3.md`, and keep going down that list until 90%.
 - Make a plan first. Sonnet agents for ordinary parts, Opus agents for the main things.
 - Test what is made, and show it when it is done. Reply short and plain.
 - Keep building without being asked again, and update the game link when a version is done and tested.
@@ -257,3 +257,18 @@ Goes first. What it means for the work: characters you can read at a glance (who
 - **Open world**: not one road with walls beside it. More ways to go, places to find, your own choice in what order
 - There is still a point to reach
 - The owner asks what we think of it. Our answer: yes, with the long road as the backbone. Every region becomes wide land with side roads, tracks and places off the road; you choose what you visit, and the next checkpoint is the goal. How big, and whether you can drive back, is for the owner to say
+
+## 29 Dec: not good enough yet, so everything in depth
+
+> "See the way we develop stuff from other repo of how we build and make stuff"
+
+> "You need to run like this until our usage is like 90 percent and then once it resets we start again, can you do it, and proper, and fix it in depth"
+
+> "I feel whatever we have made isn't good enough, we gotta spawn multiple agents and make stuff actually better, and check online repos and how, what resources, and what we already have, so we can in depth fix everything"
+
+- **Work the way the owner's own repositories do it.** Read as: `Dev-Skill` (the loop: spec, research, build, gate, verify, report) and `Agentic-dev-alpha` (every improvement with its number, a catalogue of mistakes, a handoff). What we take over is in `HOW_WE_WORK.md` under "The owner's way".
+- **What is there is not good enough.** Not a list of small repairs: go through every part, say honestly how good it is next to a real game, and make it better in depth.
+- **Several agents** at the same time.
+- **Look outside first:** other people's code on GitHub, free resources (models, movements, sounds, surfaces), each with its licence.
+- **Look at what we have** before making something new.
+- **Run until 90%, start again after every reset.**

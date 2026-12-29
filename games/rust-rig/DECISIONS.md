@@ -48,6 +48,9 @@ Only the owner changes these. If two lines disagree, the newer one counts. The f
 | 28 Dec | **Stop at 90% usage, every time** ("90 every time bro"). Replaces the 80% of 27 Dec. Replaced later the same day, see the next line |
 | 28 Dec | **Stop at 85% usage** ("We stop at 85 universal usage"). Taken as: one number for every limit, the 5-hour one and the weekly one, whichever comes first |
 | 28 Dec | **Stop the game development and the automatic restarts** ("Stop the game dev ... and stop the automation"). Nothing starts by itself any more; work goes on only when the owner says so |
+| 29 Dec | **Building goes on again, until 90% usage, and again after every reset** ("run like this until our usage is like 90 percent and then once it resets we start again"). Replaces the 85% and the stop of 28 Dec |
+| 29 Dec | **Work the way the owner's other repositories do it** (`Dev-Skill`, `Agentic-dev-alpha`) |
+| 29 Dec | **What is there is not good enough: several agents, look at other people's code and resources, then fix everything in depth** |
 
 ## Waits for the owner
 - The five ideas in `PLAN3.md` (truck as one of the crew, screens that lie, a load for every trip, nobody just sits there, no trip like the last): proposals, told to the owner on 27 Dec. No answer yet
