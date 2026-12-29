@@ -10,7 +10,7 @@ Gone through on the owner's word of 29 Dec ("check all stuff I wanted and what's
 
 | # | Asked for | Where it stands | Next step |
 |---|---|---|---|
-| 1 | **Hands that look real** (H1) | Built. Goes into the game link as soon as all tests are green | A friend's left hand under the shotgun, a fitted hold for tyre, engine, battery, lamp, saw, extinguisher |
+| 1 | **Hands that look real** (H1) | **Done 29 Dec, in the game link.** What the owner says about them is still open | A friend's left hand under the shotgun, a fitted hold for tyre, engine, battery, lamp, saw, extinguisher |
 | 2 | **Every action is a movement you see, not a wait** (A1) | Plan and review are done (`PLAN_ACTIONS.md`), nothing built | Truck wheel: each nut goes on, turn by turn. Then yard, searching, repairs, cars, generator, people |
 | 3 | **Light:** eyes that get used to the dark, lamps that glow, contrast (L1) | First half built, not in the game | Fix the flaws in `PLAN_LIGHT.md`, second half |
 | 4 | **Open world: 4 big open areas, decisions about people and cargo** (O1) | Nothing built | Plan with the critic, desert first |

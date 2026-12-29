@@ -1,6 +1,6 @@
 # Where we are: read this first after every break
 
-Updated: 29 Dec 2026, 18:20 UTC. **Always two starts are armed**, one minute after the next reset and one after the reset after that (now 21:01 and 02:01 UTC). First thing at every start: arm the one that is missing. The owner's clock is four hours ahead of UTC (they call 21:00 UTC "1 am"): give them times on their clock. A full run costs about 12% of the week, the week starts anew on 5 Jan, 09:00 UTC. **After the hands, the order is the table at the top of `WISHES.md`**, and somebody who did not build it checks every "done" in it (`rust-rig-owners-eye`).
+Updated: 29 Dec 2026, 19:08 UTC. **Always two starts are armed**, one minute after the next reset and one after the reset after that (now 21:01 and 02:01 UTC). First thing at every start: arm the one that is missing. The owner's clock is four hours ahead of UTC (they call 21:00 UTC "1 am"): give them times on their clock. A full run costs about 12% of the week, the week starts anew on 5 Jan, 09:00 UTC. **After the hands, the order is the table at the top of `WISHES.md`**, and somebody who did not build it checks every "done" in it (`rust-rig-owners-eye`).
 
 ## The goal
 `GOAL.md`. In short: first how it looks, how it feels, fun and fear.
@@ -20,11 +20,10 @@ Updated: 29 Dec 2026, 18:20 UTC. **Always two starts are armed**, one minute aft
 | **M1: infected move with movements recorded from real people.** Own walk, own stand, dragged foot, no sliding feet, waiting ones shamble | `PLAN4.md` M1, `src/moves.js`, `tools/moves.mjs` |
 | **First part of G1:** a runner rears up and snarls before it strikes; small bullets slow it, hard ones stop it; aim must be right up and down | `IMPROVEMENTS.md`, D13 in `DECISION_LOG.md` |
 
-## The state that is out (29 Dec, 17:22 UTC)
-`main`, `index.html` and the artifact have the same build (md5 e580fadf...). All 48 test runs green on it (`bash test/all.sh`, 20 minutes when the machine is not full). `frame.cjs` was red once: the page needed more than 30 seconds to open while four browsers were running; run again alone it was green.
-New in it: the truck (F1) and a pause that is really silent.
-
-**GitHub's run of `main` (3efcaac) is red**: only `frame.cjs`, "waitForSelector: Timeout 30000ms" while the page opens. Because of it `menu`, `bench` and `feel` did not run there (all green here on the same build). The work branch waits 150 seconds now and is green here; it reaches `main` with the hands. NOT CHECKED: whether the game opens slower since the truck. Measure the time until the menu, old build (a4aa401) against new, on a quiet machine, before calling it only a short wait.
+## The state that is out (29 Dec, 19:08 UTC)
+`main`, `index.html` and the artifact have the same build (md5 e8306cfb1ec72c94b7a84f68aa68f318). All test runs green on it (`bash test/all.sh`, 15 to 20 minutes when the machine is not full).
+New in it: the truck (F1), a pause that is really silent, new hands, sleeves and grips (H1), helping somebody up with a hand on each shoulder, and pushing for 99 seconds no longer stops the game.
+Open: 1. GitHub's run of the truck build was red, only because `frame.cjs` waited 30 seconds for the page (150 now). NOT CHECKED: whether the game opens slower since the truck; measure the time until the menu, a4aa401 against now, on a quiet machine. 2. `camp.cjs` was red once in six runs, see MISTAKES 20.
 
 **For an update of the game link:** all tests green, `node build.mjs`, `cmp index.html test/out/game.html`, `node test/frame.cjs`, then publish `index.html` to the same artifact (never a new one), so the owner's link stays the same.
 
@@ -32,7 +31,7 @@ New in it: the truck (F1) and a pause that is really silent.
 | What | Where | State |
 |---|---|---|
 | **S1 "keep it scarier"** and **G1b guns kick, hits are felt** | plan `PLAN_SCARES.md` (part 0: what came out differently), reasons D16 to D20 in `DECISION_LOG.md`; code `src/beat.js`, `src/spooks.js`, `src/visit.js`, `recoil()` and `felt()` in `src/players.js`; tests `test/beat.cjs`, `test/shots.cjs`; the breaker's notes `team/notes/breaker-s1.md` | **done, in `main` 29 Dec 13:25 UTC** (index.html md5 dda40298, 46 of 46 test runs green on it), same file behind the game link. Left over: the list NOT CHECKED at the end of `team/notes/breaker-s1.md`, how near fights are with 1 and 4 players in all four areas (`team/notes/feel-scripts/pace.cjs`, old against new), and whether the owner finds it scary |
-| **H1 real hands** (the owner on 29 Dec: "make it real", "finish the hands now") | plan and review `PLAN_HANDS.md`, sheet old against new `team/notes/h1/old-new-final.jpg`, notes `team/notes/hands.md` | **both red tests are fixed (18:12 UTC, build 413cfabb), all tests run on it.** Green: `python3 team/notes/h1/ship-texts.py`, `bash tools/ship.sh team/notes/h1/ship-message.txt main`, game link |
+| **H1 real hands** (the owner on 29 Dec: "make it real") | plan and review `PLAN_HANDS.md`, sheet old against new `team/notes/h1/old-new-final.jpg`, notes `team/notes/hands.md` | **done, in `main` and in the game link 29 Dec 19:08 UTC.** Left over: a friend's left hand lies flat under the shotgun; no fitted hold yet for tyre, engine, battery, lamp, saw, extinguisher (comes with A1); a breaker has not been at it; cost of a turn on a quiet machine; what the owner says about it |
 | **L1 light** | plan with numbers and open flaws `PLAN_LIGHT.md`, notes `team/notes/light.md`, pictures `team/notes/l1/old-new.jpg`. The trial is a patch on `a4aa401`: `team/notes/l1/light.patch` | first half done 29 Dec 17:05 UTC (looks far better; five flaws are listed in the plan). Second half after the reset: move it to today's `main`, take care of the flaws, tests |
 | **F1 the truck** | plan, both reviews and what became of them `PLAN_DRIVE.md`, numbers `IMPROVEMENTS.md`, reasons D21 | **done, in `main` 29 Dec 17:22 UTC.** Open: how the engine sounds (the owner), cost of a turn on a quiet machine, winch, top speed in the city |
 | **A1 actions are movements, not waits** (the owner, 29 Dec: comes first after truck and hands) | `PLAN_ACTIONS.md`: every job in a table, today and then | plan written and read by a critic (seven points at its end win over the text). Nothing built. Next: step 1, wheels of the truck |

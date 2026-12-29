@@ -8,7 +8,8 @@ s=s[:i]+f"| **H1 real hands** (the owner on 29 Dec: \"make it real\") | plan and
 i=s.index("## The state that is out (29 Dec, 17:22 UTC)"); j=s.index("**For an update of the game link:**",i)
 s=s[:i]+f"""## The state that is out (29 Dec, {now} UTC)
 `main`, `index.html` and the artifact have the same build (md5 {md}). All test runs green on it (`bash test/all.sh`, 15 to 20 minutes when the machine is not full).
-New in it: the truck (F1), a pause that is really silent, new hands, sleeves and grips (H1), and pushing for 99 seconds no longer stops the game.
+New in it: the truck (F1), a pause that is really silent, new hands, sleeves and grips (H1), helping somebody up with a hand on each shoulder, and pushing for 99 seconds no longer stops the game.
+Open: 1. GitHub's run of the truck build was red, only because `frame.cjs` waited 30 seconds for the page (150 now). NOT CHECKED: whether the game opens slower since the truck; measure the time until the menu, a4aa401 against now, on a quiet machine. 2. `camp.cjs` was red once in six runs, see MISTAKES 20.
 
 """+s[j:]
 open(p,'w').write(s)

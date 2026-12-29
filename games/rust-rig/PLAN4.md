@@ -15,7 +15,7 @@ It is built on five reports of the same day: `team/notes/player.md` (marks for p
 |---|---|---|---|
 | **M1** | Infected move like recorded people: drag a leg, sway, claw, get up from the ground. No two alike | looks, fear | **built 29 Dec**, broken twice by the breaker, fixed. Left for later: claw, scream, getting up from lying as recorded movements |
 | **M2** | Raiders and friends walk, run, step sideways, duck and reload with recorded movements | looks, feel | after M1 |
-| **H1** | Own arms and hands: sleeves with folds, real hands | looks, said 5 times | |
+| **H1** | Own arms and hands: sleeves with folds, real hands | looks, said 6 times | **done 29 Dec**, `PLAN_HANDS.md` |
 | **G1** | Every gun kicks in its own way, hits are felt (sound, small mark, the hit one stops for a blink) | feel | rules built 29 Dec (small hits slow, hard ones stop, a warning before a strike, aiming up and down counts). Second part built 29 Dec: kick with weight, sounds for head and kill, mark on the screen, nailer and flare gun. Open: somebody has to feel it with a real controller |
 | **L1** | Eyes get used to light and dark, lamps glow, headlights light what they hit, contrast in forest and city | looks, fear | |
 | **F1** | Truck: a stronger start, sound and shake that go with it | feel | **done 29 Dec**, `PLAN_DRIVE.md` |
