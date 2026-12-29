@@ -302,3 +302,15 @@ Goes first. What it means for the work: characters you can read at a glance (who
 - **An artifact:** the game as a page that opens from a link, so nobody has to download anything. It is the game link from now on, and gets every finished round.
 - **The code we can run:** `index.html` is the whole game in one file for a double click; the README says how to build it from the source.
 - **Make sure it is actually good:** every test on exactly the file that goes out, and somebody looks at it before the owner does.
+
+> "Okay bro keep going and update my link when done" (29 Dec, 17:03 UTC, after a picture with the light, the truck and the new hands at the wheel)
+
+- Goes on as planned: the truck into `main` and into the game link as soon as every test is green, then the hands, then the light.
+
+> "Bro the hand, like, make it real" (29 Dec, 17:03 UTC)
+
+- **The hands have to look real.** Said after the first picture of the new ones (small and dark, at the wheel). So the hands (H1) go before everything else that is about looks. What it means for the work: judged from close up and in bright light, not only in the dark; skin, nails, knuckles, glove, wrist and sleeve like on a photo; the fingers really hold what they hold. The owner gets a close picture, before and after, and says whether it is real enough.
+
+> "The map, make it open world with decisions" (29 Dec, 17:04 UTC)
+
+- **Open world, said for the second time** (first on 28 Dec, see above and `PLAN3.md` 4g). So it moves up: it is the next big job after the hands and the light. New is **"with decisions"**: not only more ways to go, also choices that change something. How big, whether you can drive back, and which kind of decisions: asked on 29 Dec, the answer goes here and into `DECISIONS.md`.
