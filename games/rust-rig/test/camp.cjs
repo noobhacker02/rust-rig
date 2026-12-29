@@ -301,13 +301,17 @@ L.run(async b => {
   // ---- ammunition ends, and so does courage
   out.dry = ten(i => {
    const r = one(open.x, open.z, i);
-   let n = 0;
+   let n = 0,
+    empty = 0;
    r.mags = 1;
-   for (let k = 0; k < 60 * 60 && r.s !== 'flee' && r.s !== 'surrender'; k++) {
+   // some shoot slowly, from behind cover: up to two minutes until the last bullet is gone, and then ten seconds to make up their mind
+   for (let k = 0; k < 60 * 120 && empty < 600 && r.s !== 'flee' && r.s !== 'surrender'; k++) {
     const m = r.mag;
     step(1, foot(open.x, open.z + 12));
     if (r.mag < m) n++;
+    if (r.mag <= 0 && r.mags <= 0) empty++;
    }
+   if (empty >= 600) bad.push('nothing left to shoot for ten seconds, and still there: ' + r.s);
    if (n > r.w.mag * 2) bad.push('two magazines, ' + n + ' shots');
    return (r.s === 'flee' || r.s === 'surrender') && n > r.w.mag;
   });

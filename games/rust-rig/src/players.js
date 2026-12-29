@@ -5264,8 +5264,20 @@ function pose_(p, n, d) {
  p.gun.position.set(0.165 + sw * 0.012 + bx, -0.15 - r * 0.13 - by + sh * 0.03, -0.33 + k * 0.1 - sh * 0.16);
  p.gun.rotation.set(k * 0.32 - r * 0.8 + sh * 0.3, 0.045 + sw * 0.02, r * 0.5);
  if (W0.melee && p.bp) {
-  p.gun.position.set(p.bp.h.x + sw * 0.012 + bx + dn * 0.1, p.bp.h.y - by - dn * 0.42 + sh * 0.03, p.bp.h.z - sh * 0.16);
-  lay(p.gun.quaternion, p.bp.d, p.bp.n);
+  const own = p.bp.own;
+  p.gun.position.set(
+   p.bp.h.x + sw * 0.012 + bx + dn * 0.1 + own * 0.025,
+   p.bp.h.y - by - dn * 0.42 + sh * 0.03 + own * 0.118,
+   p.bp.h.z - sh * 0.16 - own * 0.07
+  );
+  lay(
+   p.gun.quaternion,
+   v1
+    .copy(p.bp.d)
+    .addScaledVector(v2.set(-0.12, 0.42, 0.1), own)
+    .normalize(),
+   p.bp.n
+  );
  }
  if (tl) {
   p.gun.position.x += tl[3] * rh;

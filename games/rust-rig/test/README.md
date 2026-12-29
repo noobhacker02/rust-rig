@@ -6,6 +6,7 @@ Then from `games/rust-rig`. Each run takes about a minute.
 
 | Command | What it proves |
 |---|---|
+| `bash test/all.sh` | **Every test that GitHub runs, on one build.** Before anything goes into `main` or the game link. About 12 minutes |
 | `node test/page.cjs` | The page as a player gets it: loads, menu, start, no errors. Pictures in `test/out/` |
 | `node test/frame.cjs` | The same inside a locked-down page, as an artifact is: other origin, strict rules, no memory, no controllers. It starts, and asks for nothing from outside |
 | `node test/trip.cjs '[[2,0,45],[4,3,40]]'` | A bot plays whole pieces of the trip: `[players, stage 0 to 3, seconds]`.  |

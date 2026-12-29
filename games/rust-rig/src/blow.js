@@ -197,6 +197,9 @@ export function blowPose(p, d, now) {
   lean: v[10],
   view: [v[11], v[12], v[13]],
   two: b.two,
+  // for the own view: so low the hand is under the edge of the picture and the tool seems to float.
+  // How far to lift it: all the way when it is carried low, a little when it is held ready, not at all in a blow
+  own: (b.ow = lerp(b.ow ?? 1, busy ? 0 : 1, ease(busy ? 18 : 6, d))) * (1 - 0.72 * b.up),
   // for the others: how far the knees give, and how far the left foot goes ahead
   sink: (b.sk = lerp(b.sk || 0, b.up * 0.12 + max(0, v[10]), ease(7, d))),
   step: (b.st = lerp(b.st || 0, busy ? 1 : b.up * 0.4, ease(busy ? 11 : 5, d))),
