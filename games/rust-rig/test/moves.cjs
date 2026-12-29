@@ -216,16 +216,23 @@ L.run(async b => {
   }
   // ---- what it costs: 11 of them, more there cannot be at once
   const many = Array.from({length: 11}, (_, i) => walker(KINDS[i % 5], i, flat.x + i, flat.z));
+  // turn by turn and the best of nine each: a machine that is shared stops for a moment now and then, and one such stop in one of
+  // the two was a red test (29 Dec on GitHub: 0.91 against 0.39)
   const cost = () => {
    const t = performance.now();
-   for (let n = 0; n < 150; n++) many.forEach(w => go(w, 2.4));
-   return (performance.now() - t) / 150;
+   for (let n = 0; n < 50; n++) many.forEach(w => go(w, 2.4));
+   return (performance.now() - t) / 50;
   };
-  cost();
-  const c1 = cost();
-  rig.MOVES.on = false;
-  cost();
-  const c0 = cost();
+  let c1 = 99,
+   c0 = 99;
+  for (let r = 0; r < 9; r++) {
+   rig.MOVES.on = true;
+   cost();
+   c1 = Math.min(c1, cost());
+   rig.MOVES.on = false;
+   cost();
+   c0 = Math.min(c0, cost());
+  }
   out['ms for 11'] = {now: +c1.toFixed(2), formula: +c0.toFixed(2)};
   if (c1 > c0 + 0.4) bad.push('the movements cost ' + (c1 - c0).toFixed(2) + ' ms more for 11');
   return {out, bad};
