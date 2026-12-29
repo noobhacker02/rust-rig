@@ -6,6 +6,7 @@ import {V, G, sin, cos, atan2, hypot, min, max, abs, PI, sqrt, floor, exp, clamp
 import {scene, U} from './look.js';
 import {ground, near, segHit} from './world.js';
 import {hatMesh, gearMesh} from './hats.js';
+import {MOVES, WIDE, HIP, ANK, SOLE, KNEE, UARM, FARM, mover} from './moves.js';
 import {FN, WRIST, KNUCKLE, BONE, THICK, THUMB, SLEEVE, BIND, FIST, LOOSE, HALF, frames, bend, wrist, skinAt, openPose, hold} from './fingers.js';
 const v3 = (x = 0, y = 0, z = 0) => new V.Vector3(x, y, z),
  lin = h => {
@@ -3338,6 +3339,7 @@ function rig(J, K, kind) {
  pose(B, J, H, o);
  return {C: C.map(c => Float64Array.from(c)), rad, inv: B.map(m => m.clone().invert()), H, hq0, len: LIMB.map(L => [D(L[0], L[1]), D(L[1], L[2])]), o};
 }
+let NOBODY = 0;
 const IM = [0.45, 0.45, 0.8, 0.8, 1, 1.2, 0.8, 1, 1.2, 0.6, 0.8, 1.1, 0.6, 0.8, 1.1, 1.3, 1.3];
 // ---------------------------------------------------------------- how each kind moves
 const MV = {
@@ -3376,7 +3378,8 @@ function gait(ph, du) {
  }
  return gt;
 }
-const l = Array.from({length: 17}, () => v3()),
+const ID_ = new V.Quaternion(),
+ l = Array.from({length: 17}, () => v3()),
  HL = [v3(), v3(), v3(), v3()],
  W = new V.Matrix4(),
  WI = new V.Matrix4(),
@@ -3722,6 +3725,12 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
   jaw = 0,
   npin = 0;
  const st = {rig: R, O, gy};
+ // recorded movements: for those who have some, everybody their own
+ const REC = hum ? null : mover(kind, (NOBODY += 1)),
+  CQ = [0, 1, 2].map(() => new V.Quaternion()),
+  cq = new V.Quaternion(),
+  HM = v3().addVectors(J[9], J[12]).multiplyScalar(0.5).sub(J[0]);
+ let CL = null;
  // ---- keeping limbs out of the body: squashed capsules for chest, belly, head, thighs, shins, the other forearm
  const CP_ = Array.from({length: 8}, () => ({a: v3(), u: v3(), s: v3(), L: 0, rs: 0, rf: 0, on: true})),
   pc = v3(),
@@ -4099,6 +4108,24 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
    hr = a.headRoll || 0;
   const pr = o.pr,
    fxx = o.fx;
+  // a recorded movement has its own lean, sway and twist: only what comes from outside is put on top
+  CL = null;
+  if (REC && a.mo && MOVES.on && !crawl && !sit && !fly && !a.quad && !a.mv && !mt && !(rise > 0)) {
+   const ahead = mv < 1 ? -dx * s - dz * c : 0,
+    turns = abs(MO.w);
+   CL = REC.step(dt, (ahead + turns * dt * 0.12) / LEG, (abs(MO.v) + turns * 0.12) / LEG);
+   for (let i = 0; i < 3; i++) CQ[i].fromArray(CL.q, i * 4);
+   // whoever is after somebody looks at them, whatever the chest does. Whoever stands lets it hang
+   eu.setFromQuaternion(CQ[2]);
+   eu.x = lerp(eu.x, 0.04, a.look || 0);
+   eu.y = lerp(eu.y, 0, (a.look || 0) * 0.7);
+   CQ[2].setFromEuler(eu);
+   // no room in front: upright
+   if (a.upr > 0.01) CQ[1].slerp(ID_, a.upr * 0.75);
+   lean = (a.fold || 0) + clamp(MO.a * 0.02, -0.16, 0.16);
+   tw = a.turn || 0;
+   hr = a.roll || 0;
+  }
   // nervous system of each kind
   if (kind === 'runner') {
    const j1 = pulse(t * 5, seed),
@@ -4198,6 +4225,57 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
    l[0].set(0, 0, 0);
    lean += -0.1;
    rollP = 0;
+  } else if (CL) {
+   const G = CL.o;
+   let g0 = 0,
+    g1 = 0;
+   px = G[HIP] * LEG + flR * 0.24;
+   py = J[11].y + LEG * (1 + G[HIP + 1]) - 0.012 * k0 - (abs(flR) + abs(flF)) * 0.13;
+   pz = G[HIP + 2] * LEG - flF * 0.24;
+   if (legH > 0) {
+    py -= 0.13 * legH * sin(min(1, legH * 1.4) * PI * 0.5);
+    rollP += (hit[5] - hit[4]) * 0.16;
+   }
+   rollP += bank;
+   rollC += bank * 0.5;
+   hr -= bank * 0.8;
+   for (let i = 0; i < 2; i++) {
+    const sd = i ? 1 : -1,
+     E = l[11 + i * 3],
+     T = l[15 + i],
+     j = J[11 + i * 3],
+     n = ANK + i * 3,
+     f = SOLE + i * 3,
+     x = j.x * A.wid + (G[n] - WIDE * sd) * LEG,
+     z = G[n + 2] * LEG;
+    wv.set(x, 0, z - 0.08 * k0).applyMatrix4(W);
+    let gr = ground(wv.x, wv.z);
+    wv.set(x, 0, z).applyMatrix4(W);
+    gr = clamp(max(gr, ground(wv.x, wv.z) - 0.05) - a.y, -0.42 * k0, 0.42 * k0);
+    i ? (g1 = gr) : (g0 = gr);
+    E.set(x, j.y + G[n + 1] * LEG + gr, z);
+    // the foot turns as the recorded sole does
+    eu.set(Math.asin(clamp(G[f + 1], -1, 1)), atan2(-G[f], -G[f + 2]), 0);
+    T.subVectors(J[15 + i], j)
+     .applyEuler(eu)
+     .add(E);
+    const deep = J[15 + i].y + gr - T.y;
+    if (deep > 0) {
+     E.y += deep;
+     T.y += deep;
+    }
+   }
+   py += min(g0, g1) * 0.85 + max(g0, g1) * 0.05;
+   const mn = K.leg[2] + 0.014;
+   for (let i = 0; i < 2; i++) {
+    const sd = i ? 1 : -1,
+     gap = (l[11 + i * 3].x - px) * sd;
+    // feet may cross a little, that is how they stagger, but no shin goes through the other
+    if (gap < mn * 0.4) {
+     l[11 + i * 3].x += (mn * 0.4 - gap) * sd;
+     l[15 + i].x += (mn * 0.4 - gap) * sd;
+    }
+   }
   } else {
    const SM = LEG * 0.95,
     dut = clamp(min(lerp(kind === 'watcher' ? 0.66 : 0.62, HULK(kind) ? 0.5 : 0.37, run), SM / (hypot(perF, perR) * PI * 2 + 1e-6)), 0.2, 0.7);
@@ -4321,6 +4399,12 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
    leanC = lean + cr * 0.55 + flF * (sit ? -0.55 : 0.95) + (hum ? 0.0 : 0.03 * breath * 0.4);
   q1.setFromEuler(eu.set(-leanP, yawP + tw * 0.3, rollP));
   q2.setFromEuler(eu.set(-leanC, yawP * 0.3 + yawC + tw, rollC - flR * (sit ? 0.55 : 1.05)));
+  if (CL) {
+   q1.multiply(CQ[0]);
+   q2.multiply(CQ[1]);
+   cq.copy(q2);
+   l[0].set(px, py, pz).sub(t1.copy(HM).applyQuaternion(q1));
+  }
 
   for (const i of [0, 9, 12]) {
    if (i) l[i].subVectors(J[i], J[0]).applyQuaternion(q1).add(l[0]);
@@ -4334,7 +4418,8 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
    }
    l[i].applyQuaternion(q2).add(l[0]);
   }
-  headTo(q2, hy + tw * 0.3 + yawP * 0.2, hp + flF * -0.5, hr + flR * -0.6);
+  if (CL) headAt(q2, q3.setFromEuler(eu.set(clamp(hp + flF * -0.5, -1.2, 1.2), clamp(hy + tw * 0.3, -1.5, 1.5), hr + flR * -0.6)).multiply(CQ[2]));
+  else headTo(q2, hy + tw * 0.3 + yawP * 0.2, hp + flF * -0.5, hr + flR * -0.6);
   // legs
   for (let i = 0; i < 2; i++) {
    const hIx = 9 + i * 3,
@@ -4345,7 +4430,8 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
     if (a.pedal && i) t1.set(0.11, F ? F[0] + 0.03 : -0.33 * k0, F ? F[1] * k0 - 0.05 : -0.66 * k0);
     l[11 + i * 3].copy(t1);
     t3.set(sd * 0.12, 0.9, -0.6);
-   } else t3.set(sd * (0.12 + (HULK(kind) ? 0.12 : 0)), 0.02, -1);
+   } else if (CL) t3.fromArray(CL.o, KNEE + i * 3);
+   else t3.set(sd * (0.12 + (HULK(kind) ? 0.12 : 0)), 0.02, -1);
    ik(l[hIx], l[hIx + 1], l[hIx + 2], TH, SHN, t3, HL[2 + i], true);
    if (sit) {
     l[15 + i]
@@ -4374,8 +4460,9 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
   }
   finish(a, dt);
  }
- const headTo = (qc, yw, pt, rl) => {
-  q3.setFromEuler(eu.set(clamp(pt, -1.2, 1.2), clamp(yw, -1.5, 1.5), rl));
+ const headTo = (qc, yw, pt, rl) => headAt(qc, q3.setFromEuler(eu.set(clamp(pt, -1.2, 1.2), clamp(yw, -1.5, 1.5), rl)));
+ /** the head looks as q3 says, the neck goes half of the way */
+ const headAt = qc => {
   q4.copy(qc).slerp(q3, 0.5);
   mid(t1, J[3], J[6]).sub(J[0]);
   t2.copy(t1).applyQuaternion(qc).add(l[0]);
@@ -4581,7 +4668,8 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
     ab = 0.08;
    }
    // arms hang on the body: they trail behind when it starts, swing past when it stops, and never stand still at once
-   if (!sit && !mt) {
+   if (CL) MO.arm[i].on = false;
+   else if (!sit && !mt) {
     const f = hum ? 26 : kind === 'watcher' ? 9 : 14.5,
      z = hum ? 0.75 : 0.36,
      A3 = MO.arm[i],
@@ -4602,8 +4690,20 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
    } else MO.arm[i].on = false;
    t1.set(sd * sin(ab) * UA, -cos(ab) * cos(th) * UA, -cos(ab) * sin(th) * UA);
    t2.set(sd * sin(ab * 0.6) * FA, -cos(ab * 0.6) * cos(th + be) * FA, -cos(ab * 0.6) * sin(th + be) * FA);
+   if (CL) {
+    t1.fromArray(CL.o, UARM + i * 3).applyQuaternion(cq);
+    t2
+     .fromArray(CL.o, FARM + i * 3)
+     .applyQuaternion(cq)
+     .multiplyScalar(FA);
+    // the elbow stays where it was seen, and a straight arm bends to the back
+    t3
+     .set(sd * 0.4, -0.15, 1)
+     .multiplyScalar(0.06)
+     .add(t1);
+    t1.multiplyScalar(UA);
+   } else t3.set(sd * 0.4, -0.15, 1);
    E.copy(Sp).add(t1).add(t2);
-   t3.set(sd * 0.4, -0.15, 1);
    if (rch > 0) {
     const q = kind === 'brute' ? 0.72 : 0.9;
     RS.set(
@@ -5386,6 +5486,8 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
   height: K.H,
   eye: J[2].y,
   hip: J[0].y,
+  /** for tests: which walk it has and where in it it is */ move: () => REC && REC.walk + ' ' + (((REC.round % 1) + 1) % 1).toFixed(2),
+  /** how high ankle and ball of the foot are when it just stands */ sole: [J[11].y, J[15].y],
   tris: S.tris,
   buildMs: S.ms,
   /** infected only: `sick.uGlow` colour, `sick.uSwell` metres */ sick: own.userData.sick,

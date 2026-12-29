@@ -1,6 +1,7 @@
 import {TABS, tabs, invHtml, pair, pic, css as invCss} from './inv.js';
 import {BOX, all, have, mine, words, hand, layout as bagLayout, used, fits, put, use, gain, unpack, roomOf} from './bag.js';
 import {stepChase, CH, resetChase} from './chase.js';
+import {MOVES} from './moves.js';
 import {V, G, T, smooth, sin, cos, hypot, min, max, abs, floor, clamp, lerp, ease, PI} from './core.js';
 import {buildWorld, root, FIRES, LAMPS, roadX, ground, BLD, HOT, log, gate, route, NAV, CHECK, los, inside} from './world.js';
 import {stepPuffs, liveBig, glareStart, glareEnd, fireLights} from './fx.js';
@@ -1792,6 +1793,7 @@ if (location.hash.startsWith('#debug')) {
  menu();
  G.dress = dress;
  window.rig = {
+  MOVES,
   gunCopy,
   S,
   WR,

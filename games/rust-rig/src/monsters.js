@@ -1277,7 +1277,14 @@ function pose(m, d) {
   headYaw: 0,
   headPitch: -tr * 0.5,
   low: tr * 0.45,
-  twist: (idle ? 0 : 0.14 * sin(m.ph)) + ts * 0.4
+  twist: (idle ? 0 : 0.14 * sin(m.ph)) + ts * 0.4,
+  // a recorded movement has its own lean and sway: what a stumble and a wall in front add to it
+  mo: true,
+  fold: tr * 0.62,
+  turn: ts * 0.4,
+  roll: -ts * 0.3,
+  upr: m.up_,
+  look: (m.lk = lerp(m.lk || 0, idle ? 0 : 0.85, ease(5, d)))
  });
 }
 // face to face

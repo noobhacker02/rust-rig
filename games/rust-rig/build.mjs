@@ -8,7 +8,7 @@ const r = await build({
  target: 'es2022',
  write: false,
  legalComments: 'none',
- loader: {'.webp': 'dataurl'}
+ loader: {'.webp': 'dataurl', '.bin': 'binary'}
 });
 const js = r.outputFiles[0].text.replaceAll('</script', '<\\/script'),
  font = n =>

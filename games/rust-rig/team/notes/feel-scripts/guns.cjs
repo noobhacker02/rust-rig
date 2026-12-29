@@ -22,7 +22,7 @@ run(async b => {
   const load = id => { p.guns = [{id, n: WPN[id].mag, lv: 0}]; p.gi = 0; p.cd = p.rel = p.sw = 0; p.kick = 0; for (const a of ['shells', 'bullets', 'rifle', 'scrap', 'bolts', 'flares', 'fuel', 'nails']) try { rig.give(p, a, 90); } catch {} };
   const foe = (t, d = 6) => {
    // a dead one gives its body back only when it is dropped
-   m = null; for (const x of M) if (x.b) { x.b.show(false); x.b.pin(11, null); x.b.by = null; x.b = null; } M.length = 0;
+   m = null; rig.start(0); rig.resetTruck(-190, {keep: true}); H.foot(p, X, Z, 0); H.quiet(null); step(false);
    m = rig.spawn(t, X, Z - d, Math.PI, 'hunt'); rig.bindM(m); let c = 0; while (!m.b && c++ < 40) { step(false, d); rig.bindM(m); } if (!m.b) throw Error('no body for ' + t); return m;
   };
   const TYPES = ['runner', 'stray', 'crawler', 'roofer', 'caller', 'watcher', 'brute', 'hauler'];
@@ -39,7 +39,7 @@ run(async b => {
     K[t] = m.s === 'dead' || m.hp <= 0 ? shots + ' / ' + H.r(Math.max(0, shots - 1) * w.rate + rel * w.rel, 1) + ' s' : 'no (' + Math.round(m.hp) + ' left)';
    }
    // one shot at somebody who cannot die: when does what happen
-   foe('runner', 8); m.hp = 1e5; load(id); p.yaw = 0; p.pitch = -0.06; for (let k = 0; k < 40; k++) step(true, 8);
+   foe('runner', 8); m.hp = 1e5; load(id); p.yaw = 0; p.pitch = -0.06; for (let k = 0; k < 40; k++) step(true, 8); if (!m.b) { out.one[id] = 'no body'; continue; }
    const eul = () => { const f = p.cam.position.clone().set(0, 0, -1).applyQuaternion(p.cam.quaternion), a = p.cam.position.clone().set(1, 0, 0).applyQuaternion(p.cam.quaternion); return [H.deg(Math.asin(f.y)), H.deg(Math.atan2(-f.x, -f.z)), H.deg(Math.asin(a.y))]; };
    const e0 = eul(), hp = m.hp, B = m.b.p.map(v => v.clone()), c0 = p.cam.position.clone(); for (const n in snd) delete snd[n]; count = true;
    let hitF = 0, seenF = 0, peak = 0, pf = 0, backF = 0, side = 0, far = 0, sh = 0, eye = 0, last;
