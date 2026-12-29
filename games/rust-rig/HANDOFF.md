@@ -29,7 +29,8 @@ Updated: 29 Dec 2026, 11:30 UTC. The next start by itself is set for 16:02 UTC (
 | What | Where | State |
 |---|---|---|
 | **S1 "keep it scarier"** and **G1b guns kick, hits are felt** | plan `PLAN_SCARES.md` (part 0: what came out differently), reasons D16 to D20 in `DECISION_LOG.md`; code `src/beat.js`, `src/spooks.js`, `src/visit.js`, `recoil()` and `felt()` in `src/players.js`; tests `test/beat.cjs`, `test/shots.cjs`; the breaker's notes `team/notes/breaker-s1.md` | **done, in `main` 29 Dec 13:25 UTC** (index.html md5 dda40298, 46 of 46 test runs green on it), same file behind the game link. Left over: the list NOT CHECKED at the end of `team/notes/breaker-s1.md`, how near fights are with 1 and 4 players in all four areas (`team/notes/feel-scripts/pace.cjs`, old against new), and whether the owner finds it scary |
-| **H1 real hands** | plan `PLAN_HANDS.md`, pictures `team/notes/h1/old-new.jpg`, notes `team/notes/hands.md`. The trial is a patch: `git apply -3 games/rust-rig/team/notes/h1/hands.patch` from the top folder | step 1 done: from 3 to about 7 of 10. **Reviewed and approved by whoever leads (29 Dec):** the artist's hand on our bones, yes; friends' sleeves are a job of their own; 22 MB on the graphics card is fine, 6 on Low. Next is step 2 in the plan: make `grip.cjs` green on the 3 guns (flare gun, sniper, sawn-off on a body), then own sleeve, friends and raiders |
+| **H1 real hands** | plan and its review `PLAN_HANDS.md`, pictures `team/notes/h1/old-new.jpg`, notes `team/notes/hands.md`. The trial is a patch on `a4aa401`: `git apply -3 games/rust-rig/team/notes/h1/hands.patch` from the top folder | step 1 done (3 to about 7 of 10). A helper builds steps 2 to 6 since 29 Dec 16:10 UTC; its patch is saved here after every step |
+| **L1 light** | plan `PLAN_LIGHT.md` (being written), notes `team/notes/light.md`; where it comes from: `team/notes/code.md` (Light), `team/notes/player.md` (marks L and C) | a helper measures today's light and writes the plan since 29 Dec 16:10 UTC |
 
 **Found on the way, a big one:** `TR.flick` was set in five places and read nowhere. The headlights that "drop out" at the first fright and before every hunt have never gone out, since the first version. It is part of S1.
 
@@ -38,7 +39,7 @@ Not measured yet (`team/notes/breaker-m1.md`): two players at once, bullets of r
 At most three browsers at the same time on this machine, all helpers together: with five the memory was full and one was killed ("Target crashed").
 
 ## Next, in this order
-1. **H1** (in work, see above): step 2 of `PLAN_HANDS.md`.
+1. **H1** and **L1** (both in work, see above).
 2. **M2:** raiders and friends with recorded movements. The mixer in `src/moves.js` can do it already; needed: more movements in `tools/moves.mjs` (`LIST`), and a hook for them in `anim()` like the one for infected.
 3. **G1** rest: somebody has to feel the kick with a real controller. If it is too much: `recoil()` in `players.js`.
 4. **L1** light, **F1** truck (0 to 50 in 6.2 s is flat, camera is bolted on), then S2, E1.

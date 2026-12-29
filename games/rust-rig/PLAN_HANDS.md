@@ -1,6 +1,6 @@
 # Plan H1: own arms and hands, hands of friends and raiders
 
-Goal: from 3 of 10 to 7 or more. Real hands, chunky, worn, a bit like a cartoon. **State: trial done, plan waits for its review.** The trial runs in this copy; `OLDHANDS = true` before loading shows today's hands. Pictures: `test/out/hands-old-new.jpg` (8 views, same light, same pose).
+Goal: from 3 of 10 to 7 or more. Real hands, chunky, worn, a bit like a cartoon. **State: trial done, plan reviewed (see the end), step 2 begins 29 Dec 16:10 UTC.** The trial runs in this copy; `OLDHANDS = true` before loading shows today's hands. Pictures: `test/out/hands-old-new.jpg` (8 views, same light, same pose).
 
 ## What is wrong today, and why (lines of `src/body.js` as it is on `main`)
 
@@ -64,3 +64,13 @@ Turned down, after looking at pictures:
 4. Friends and raiders: gloves for each gang, no stump. `limbs`, `blow`, `racks`, `give`, `clothes`.
 5. A watch on the left wrist, only if triangles are left.
 6. Old code and switch out. Smaller pictures on Low. Speed before and after, `bench`, all tests, `node tools/names.mjs`, pictures, then the review.
+
+## Review (29 Dec, by the lead, who has not built any of it)
+**Go.** The artist's hand on our bones with our own surface is the right way; pictures of old and new next to each other: from 3 to 7. What must be better before it is done:
+1. **Pistol, the picture everybody sees most:** the two thumbs lie across each other behind the slide and look like one lump. A real grip: both thumbs forward along the left side, the right one above the left one, the backs of the hands to the sides. Same check for every gun held with two hands.
+2. **Sleeve:** the folds are too even, like a quilted jacket. Few folds, none like the next: close together at the cuff and in the bend of the elbow, the forearm between them nearly smooth with one or two long slanting ones.
+3. **Nothing comes through:** wrench (a finger tip in the rubber), can, wheel, bandage, door handle. Close the fingers on the thing itself, and measure those too, not only the 13 guns.
+4. **`grip.cjs` green on all 13 guns** without a softer limit.
+5. Friends' sleeves (balloons) and bodies of raiders are not part of this job.
+6. Memory: 22 MB is fine, 6 MB on Low. Painting while loading at most 0.5 s here.
+7. Speed: the arms alone, drawn some hundred times, old against new, turn by turn. Not more than a tenth more for the whole picture of one player.
