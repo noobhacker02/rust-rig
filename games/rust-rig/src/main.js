@@ -29,6 +29,8 @@ import {
 import './rig.js';
 import {notesInit, readCount, NOTES} from './notes.js';
 import {stepTracks, clearTracks} from './tracks.js';
+import {motor, puffs, puffHz, loudOf, NOTE} from './motor.js';
+import {gears, box} from './drive.js';
 import {stepPrints, clearPrints} from './prints.js';
 import {HP_, stepHarpoon, drawHarpoon, resetHarpoon} from './harpoon.js';
 import {stepHaul, resetHaul, HAUL} from './haul.js';
@@ -44,6 +46,7 @@ import {TR, SEATS, ENG, RIG, showRigs, W, stepTruck, drawTruck, stepLog, resetTr
 import {poseCargo, stepCargo, CAN, litres} from './cargo.js';
 import {stepLumps} from './lumps.js';
 import {
+ neckView,
  dress,
  P,
  ZOOM,
@@ -585,6 +588,16 @@ G.finish = won => {
  for (const k of ['wind', 'rain', 'roll', 'fire', 'radio']) S.set(k, 0);
 };
 // ---- truck events ----
+/** a wheel ran over something: everybody in there feels it, k 0 to 1. c: a car, else the truck */
+const kerb = (k, x, z, c) => {
+ for (const p of live())
+  if (c ? p.car === c : p.seat >= 0) {
+   if (p.sk) ((p.sk.vy -= k * 1.5), (p.sk.vz += k * 0.45));
+   rumble(p, 70 + 110 * k, 0.2 + 0.5 * k);
+  }
+ S.kerb(x, z, k, !c);
+};
+TR.ev.kerb = CARS.ev.kerb = kerb;
 Object.assign(TR.ev, {
  crash(v, p) {
   S.metal(p.x, p.z, min(1.8, v / 6));
@@ -916,7 +929,12 @@ function cabView(ps) {
   j = G.calm ? 0 : (G.shake * 0.022 * OPT.shake) / 100;
  cab.quaternion
   .copy(TR.q)
-  .multiply(qa.setFromEuler(e1.set(-0.14 + 0.02 * near_ + l.lookP * 0.7 + (Math.random() - 0.5) * j, l.look * 0.75 + (Math.random() - 0.5) * j, 0)));
+  .multiply(
+   qa.setFromEuler(e1.set(-0.14 + 0.02 * near_ + l.lookP * 0.7 + (Math.random() - 0.5) * j, l.look * 0.75 + (l.bend || 0) + (Math.random() - 0.5) * j, 0))
+  );
+ // the head of whoever drives
+ neckView(cab, l.sk, TR.q);
+ cab.rotateX((G.calm ? 0.3 : 1) * (G.jx || 0));
  cab.updateMatrixWorld(true);
  return cab;
 }
@@ -1403,7 +1421,7 @@ export function render(n, d) {
   for (let i = 0; i < 6; i++) {
    const c = CARS[i],
     on = !!c && c.on;
-   if (on || carOn[i]) S.car(i, on, c?.gb?.r || 0, c ? c.p.x : 0, c ? c.p.z : 0);
+   if (on || carOn[i]) S.car(i, on, c?.gb?.r || 0, c ? c.p.x : 0, c ? c.p.z : 0, c?.gb?.duty, NOTE[c?.type]);
    carOn[i] = on;
   }
   drawViews([{cam: filmCam, x: 0, y: 0, cw: W0, ch: H0, fx: fxM.set(0, 0, 0, 0)}]);
@@ -1417,12 +1435,12 @@ export function render(n, d) {
  S.set('roll', min(0.32, abs(TR.spd) * 0.02), 130 + abs(TR.spd) * 22);
  S.set('fire', 0.12 / (1 + fd * 0.35));
  if (G.mode === 'play') radio(P.filter(p => p.on));
- S.engine(TR.on, REV(), TR.parts.engine < 40 ? 0.7 : 0, ENG[TR.eng].hz, ENG[TR.eng].loud);
+ S.engine(TR.on, REV(), TR.parts.engine < 40 ? 0.7 : 0, TR.eng, ENG[TR.eng].loud, TR.duty || 0, muff, TR.p.x, TR.p.z);
  S.storm(G.mode === 'play' ? G.storm || 0 : 0);
  for (let i = 0; i < 6; i++) {
   const c = CARS[i],
    on = !!c && c.on && !c.dead && G.mode === 'play';
-  if (on || carOn[i]) S.car(i, on, c?.gb?.r || 0, c ? c.p.x : 0, c ? c.p.z : 0);
+  if (on || carOn[i]) S.car(i, on, c?.gb?.r || 0, c ? c.p.x : 0, c ? c.p.z : 0, c?.gb?.duty, NOTE[c?.type]);
   carOn[i] = on;
  }
  if (!(S.skT > n)) {
@@ -1797,6 +1815,13 @@ if (location.hash.startsWith('#debug')) {
  menu();
  G.dress = dress;
  window.rig = {
+  gears,
+  box,
+  cabView,
+  motor,
+  puffs,
+  puffHz,
+  loudOf,
   MOVES,
   gunCopy,
   S,

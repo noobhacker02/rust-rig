@@ -35,7 +35,7 @@ jobs:
           - name: raiders and hunters
             run: node test/raiders.cjs && node test/acts.cjs && node test/hunts.cjs
           - name: guns kick, hits are felt
-            run: node test/shots.cjs
+            run: node test/shots.cjs && node test/drive.cjs && node test/motor.cjs
           - name: quiet, waves and the one who follows you
             run: node test/beat.cjs
           - name: raiders in a camp

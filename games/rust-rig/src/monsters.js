@@ -2256,7 +2256,8 @@ function rideTruck(m, d) {
  m.y0 = w.y - 0.02;
  m.yaw = TR.yaw + PI;
  m.spd = 0.0;
- const ac = abs(TR.spd - m.lv) / d + (abs(wrap(TR.yaw - m.ly)) / d) * abs(TR.spd);
+ // pulling away only presses it against the glass
+ const ac = max(0, abs(m.lv) - abs(TR.spd)) / d + (abs(wrap(TR.yaw - m.ly)) / d) * abs(TR.spd);
  m.lv = TR.spd;
  m.ly = TR.yaw;
  m.thr = lerp(m.thr, ac, ease(7, d));

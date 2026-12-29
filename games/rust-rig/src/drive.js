@@ -47,16 +47,20 @@ export function tyre(w, vl, vs, cap, me, h, Fd, Fb) {
  w.spin = !w.lock && d > 0.8 && d > S.sr * 1.6 * av;
  w.slip = w.lock ? av : w.spin ? d : r > 1 ? min(4, abs(vs)) : min(0.6, abs(vs) * 0.5);
 }
-/** Engine and automatic gearbox. top = wheel speed (m/s) at full revs in each gear, F = pull in first gear, back = [speed, pull] in reverse */
-export const box = o => ({g: 1, r: 0.16, t: 0, out: 0, brake: 0, ...o});
+/** Engine and automatic gearbox. top = wheel speed (m/s) at full revs in each gear, F = pull in first gear, back = [speed, pull] in reverse,
+ *  gap = how much it still pulls while it changes gear, hold = how much the engine slows it when nobody gives gas, m = what it has to move */
+export const box = o => ({g: 1, r: 0.16, t: 0, out: 0, brake: 0, duty: 0, gap: 0.08, hold: 1, m: 1500, a: 0, was: 0, down: 0, ...o});
 const pull = r => (r > 1 ? max(0, 0.75 * (1 - (r - 1) * 16)) : 1 - 1.25 * (r - 0.55) ** 2);
 export function gears(b, d, gas, v, wv, on, k = 1, vk = 1) {
  const n = b.top.length,
   s = abs(v),
   back = gas < 0 || (!gas && v < -0.6);
- b.out = b.brake = 0;
+ b.a += ((s - b.was) / d - b.a) * min(1, d * 7);
+ b.was = s;
+ b.down -= d;
  if (b.t > 0) b.t -= d;
  if (!on) {
+  b.out = b.duty = 0;
   b.r = max(0, b.r - d * 2);
   b.brake = b.F * 0.05;
   return;
@@ -68,21 +72,46 @@ export function gears(b, d, gas, v, wv, on, k = 1, vk = 1) {
   w = max(s, min(abs(wv), s + 3 + 0.35 * T(b.g)));
  if (b.g && b.t <= 0) {
   const r = s / T(b.g);
-  if (b.g < n && r > (ga > 0.05 ? 0.58 + 0.35 * ga : 0.7)) {
+  // up only if the next gear can still pull it: on a hill it would come straight back down. Never right after going down
+  const more = b.g < n && r > (ga > 0.05 ? 0.58 + 0.35 * ga : 0.7),
+   next = more ? (T(b.g) / T(b.g + 1)) * (pull(s / T(b.g + 1)) / max(0.1, pull(min(r, 1)))) : 0,
+   e = abs(b.out) / b.m;
+  if (more && (r > 1 || ga <= 0.05 || (b.down <= 0 && b.a > e * (1 - next) + 0.1))) {
    b.g++;
-   b.t = 0.3;
+   b.t = 0.26;
   } else if (b.g > 1 && r < 0.28 + 0.2 * ga) {
    b.g--;
    b.t = 0.18;
+   b.down = 1;
   }
  }
+ b.out = b.brake = b.duty = 0;
  const top = T(b.g),
   F = b.g ? (b.F * b.top[0]) / b.top[b.g - 1] : b.back[1],
   r = w / top,
   idle = 0.16 + 0.26 * ga;
  b.r += (max(idle * (1 - min(1, r) * 0.6), r) - b.r) * ease(b.t > 0 ? 9 : 14, d);
- if (ga > 0.04) b.out = sign(gas) * ga * F * k * pull(max(r, 0.2 + 0.2 * ga)) * (b.t > 0 ? 0.4 : 1);
- else b.brake = F * (0.05 + 0.17 * min(1.2, r));
+ // how hard the engine works, for the ear
+ if (b.t <= 0) b.duty = ga;
+ if (ga > 0.04) b.out = sign(gas) * ga * F * k * pull(max(r, 0.2 + 0.2 * ga)) * (b.t > 0 ? b.gap : 1);
+ else b.brake = F * (0.05 + 0.17 * min(1.2, r)) * b.hold;
+}
+/** What a wheel ran over in this picture, if it stands out from the ground before it: 0 nothing, up to 1. N0 = what a wheel carries when standing.
+ *  Each wheel needs w.pk, the most it carried since the last call. Rough ground gets used to itself, so it is no drum roll */
+export function bumps(st, wh, N0, d) {
+ let k = 0;
+ st.kt = (st.kt || 0) - d;
+ for (const w of wh) {
+  const q = (w.pk || 0) / N0,
+   e = w.av ?? 1;
+  k = max(k, q - max(e, 0.8) - 0.75 - 1.6 * (w.ru || 0));
+  w.ru = (w.ru || 0) + (abs(q - e) - (w.ru || 0)) * min(1, d * 1.5);
+  w.av = e + (q - e) * min(1, d * 4);
+  w.pk = 0;
+ }
+ if (k <= 0 || st.kt > 0) return 0;
+ st.kt = 0.32;
+ return min(1, 0.16 + k * 0.3);
 }
 /** How far the wheels may turn: full lock when slow, about what the tyres can hold when fast */
 export const steerLimit = (lock, L, v, mu) => min(lock, Math.atan((L * mu * GRAV * 1.35) / max(1, v * v) + 0.035));

@@ -1,5 +1,6 @@
 // All sound is synthesised, so there are no files to load.
 import {G, sin, cos, hypot, max, min, exp, clamp, rnd, lerp} from './core.js';
+import {motor, loudOf, loopsOf, KIND as MOTORS} from './motor.js';
 let ac,
  B,
  out,
@@ -263,21 +264,9 @@ export const S = {
    L.fire = loop('bandpass', 900, 0.5);
    L.breath = loop('bandpass', 1100, 2);
    L.radio = loop('bandpass', 1900, 3);
-   const o1 = ac.createOscillator(),
-    o2 = ac.createOscillator(),
-    f = ac.createBiquadFilter(),
-    g = ac.createGain();
-   o1.type = 'sawtooth';
-   o2.type = 'square';
-   f.type = 'lowpass';
-   f.frequency.value = 260;
-   g.gain.value = 0;
-   o1.connect(f);
-   o2.connect(f);
-   f.connect(g).connect(out);
-   o1.start();
-   o2.start();
-   L.eng = {o1, o2, f, g};
+   L.eng = {m: null, boost: 0, was: 0, t: 0};
+   // (one after the other, so that the first key press does not wait for all of them)
+   Object.keys(MOTORS).forEach((k, i) => setTimeout(() => loopsOf(ac, k), 60 + i * 90));
   } catch {}
  },
  set(k, v, f) {
@@ -290,15 +279,52 @@ export const S = {
   level(l, v, 0.12);
   if (f && l.b) l.b.frequency.setTargetAtTime(f, ac.currentTime, 0.2);
  },
- engine(on, rev, rough, hz = 1, loud = 1) {
+ /** the truck. gas 0 to 1, muff 1 outside, under 1 when everybody sits in the cab with the doors shut. x, z: where it is, for whoever is out on foot */
+ engine(on, rev, rough, kind = 'old', loud = 1, gas = 0, muff = 1, x, z) {
   const e = L.eng;
-  if (!e) return;
+  if (!e || (!on && !e.m)) return;
   const t = ac.currentTime,
-   f = (34 + rev * 62) * hz + (rough ? Math.random() * 14 * rough : 0);
-  e.o1.frequency.setTargetAtTime(f, t, 0.06);
-  e.o2.frequency.setTargetAtTime(f * 0.5 + 0.4, t, 0.06);
-  e.f.frequency.setTargetAtTime(170 + rev * 520, t, 0.08);
-  level(e, on ? (0.13 + rev * 0.09) * (0.6 + 0.4 * loud) * S.ke : 0, 0.07);
+   d = min(0.1, max(0, t - e.t));
+  e.t = t;
+  if (e.m && e.m.kind !== kind) (e.m.stop(t), (e.m = null));
+  if (!e.p) (e.p = ac.createStereoPanner()).connect(out);
+  e.m ??= motor(ac, e.p, kind);
+  const K = MOTORS[kind] || MOTORS.old,
+   r = clamp((rev - 0.15) / 0.85, 0, 1),
+   far = S.far(x, z),
+   // before a hunt everything holds its breath, the engine too
+   hush = 1 - 0.55 * S.hq,
+   vol = far.v * hush * S.ke;
+  e.p.pan.setTargetAtTime(far.p * 0.8, t, 0.08);
+  // a worn out engine misses: a puff or two stay away, then one too many
+  if (rough && (e.miss = (e.miss ?? 1) - d) < 0) e.miss = 0.12 + Math.random() * (1.3 - rough);
+  const gap = rough && e.miss < 0.09 ? 0.25 : 1;
+  e.m.set(t, rev - (gap < 1 ? 0.04 : 0), gas * gap, clamp(1.6 * (1 - muff) + 0.8 * (1 - far.top), 0, 1));
+  level(e.m, on ? loudOf(rev, gas) * (0.6 + 0.4 * loud) * gap * vol : 0, 0.07);
+  // the foot goes up at high revs: bangs in the exhaust, or the turbo lets off
+  if (on && gas < 0.1 && e.was > 0.55 && r > 0.4 && S.hq < 0.2) {
+   if (K.pop && t > (e.next || 0))
+    for (let i = 0, w = 0.06; i < 4; i++, w += 0.05 + Math.random() * 0.16)
+     if (Math.random() < K.pop) {
+      S.noise(0.07, 1300, 0.2 * r * vol * muff, 0, 'lowpass', 140, w);
+      S.tone(120, 46, 0.09, 0.22 * r * vol * muff, 0, 'sine', 600, w);
+     }
+   if (K.turbo && e.boost > 0.4) S.noise(0.34, 3600, 0.16 * e.boost * vol * muff, 0, 'bandpass', 6500);
+   e.next = t + 1.2;
+  }
+  e.was += (gas - e.was) * min(1, d * 9);
+  if (K.turbo) {
+   e.boost += ((on ? gas * (0.25 + 0.75 * r) : 0) - e.boost) * min(1, d * (gas > 0.1 ? 1.3 : 5));
+   if (!e.w) {
+    e.w = ac.createOscillator();
+    e.wg = ac.createGain();
+    e.wg.gain.value = 0;
+    e.w.connect(e.wg).connect(out);
+    e.w.start();
+   }
+   e.w.frequency.setTargetAtTime(1500 + 4600 * e.boost, t, 0.08);
+   e.wg.gain.setTargetAtTime(0.011 * e.boost * e.boost * vol * muff, t, 0.1);
+  } else if (e.wg) e.wg.gain.setTargetAtTime(0, t, 0.05);
  },
  node(v, pan) {
   const g = ac.createGain(),
@@ -403,6 +429,15 @@ export const S = {
  },
  whisper(pan) {
   for (let i = 0; i < 6; i++) S.noise(0.13 + rnd() * 0.12, 1500 + rnd() * 2600, 0.1 + rnd() * 0.07, pan, 'bandpass', 0, i * 0.17 + rnd() * 0.06);
+ },
+ /** a wheel goes over something: the spring hits, and what lies about in the back jumps */
+ kerb(x, z, k, loose) {
+  const [v, p] = S.at(x, z),
+   e = v * k * S.ke;
+  S.tone(92, 40, 0.15, 0.5 * e, p, 'sine', 400);
+  S.noise(0.09, 640, 0.4 * e, p, 'lowpass', 150);
+  if (loose)
+   for (let i = 0, w = 0.05; i < 1 + k * 4; i++, w += 0.04 + Math.random() * 0.1) S.noise(0.035, 1900 + Math.random() * 2600, 0.09 * e, p, 'bandpass', 0, w);
  },
  step(x, z, s, k = 1) {
   const [v, p] = S.at(x, z),
@@ -627,45 +662,22 @@ export const S = {
   }
  },
  // ---- other engines, up to six ----
- car(i, on, rev, x, z) {
+ car(i, on, rev, x, z, gas = 0.5, kind = 'van') {
   if (!ac || !L.eng || i < 0 || i > 5) return;
   let e = CARS_[i];
-  if (!e) {
+  if (!e || (on && e.kind !== kind)) {
    if (!on) return;
-   const o1 = ac.createOscillator(),
-    o2 = ac.createOscillator(),
-    am = ac.createOscillator(),
-    ag = ac.createGain(),
-    mix = ac.createGain(),
-    f = ac.createBiquadFilter(),
-    g = ac.createGain(),
-    p = ac.createStereoPanner();
-   o1.type = 'sawtooth';
-   o2.type = 'square';
-   am.type = 'square';
-   f.type = 'lowpass';
-   f.Q.value = 4;
-   g.gain.value = 0;
-   mix.gain.value = 0.7;
-   ag.gain.value = 0.3;
-   am.connect(ag).connect(mix.gain);
-   o1.connect(mix);
-   o2.connect(mix);
-   mix.connect(f).connect(g).connect(p).connect(out);
-   o1.start();
-   o2.start();
-   am.start();
-   e = CARS_[i] = {o1, o2, am, f, g, p};
+   e?.m.stop(ac.currentTime);
+   const p = e?.p || ac.createStereoPanner();
+   p.connect(out);
+   e = CARS_[i] = {p, kind, m: motor(ac, p, kind, true)};
   }
   const t = ac.currentTime,
    {v, p, top} = S.far(x, z),
-   r = clamp(rev || 0, 0, 1.4),
-   hz = 41 + i * 5.3 + r * (78 + i * 4);
-  e.o1.frequency.setTargetAtTime(hz, t, 0.07);
-  e.o2.frequency.setTargetAtTime(hz * 0.5 + 0.7 + i * 0.2, t, 0.07);
-  e.am.frequency.setTargetAtTime(hz * 0.25, t, 0.07);
-  e.f.frequency.setTargetAtTime((200 + r * 900) * (0.3 + 0.7 * top), t, 0.09);
-  level(e, on ? (0.075 + r * 0.06) * v * S.ke : 0, 0.09);
+   // no two cars at the same revs
+   r = clamp(rev || 0, 0, 1.2) * (0.94 + i * 0.025);
+  e.m.set(t, max(0.13, r), gas, 0.7 * (1 - top));
+  level(e.m, on ? (0.13 + r * 0.06 + gas * 0.03) * v * S.ke : 0, 0.09);
   e.p.pan.setTargetAtTime(p, t, 0.08);
  },
  // ---- using things ----
@@ -1101,7 +1113,7 @@ sample('click', 'Switch click', () => S.click(1));
 sample('clk', 'Metal click', () => S.clk(2000));
 sample('thunder', 'Thunder', () => S.thunder(1, 0));
 sample('storm', 'Sandstorm', () => S.storm(0.9));
-sample('engine', 'Truck engine', () => S.engine(true, 0.65, 0));
+sample('engine', 'Truck engine', () => S.engine(true, 0.65, 0, 'old', 1, 0.8));
 sample('car', 'Car engine', () => S.car(0, true, 0.65));
 for (const [key, gain] of Object.entries({wind: 0.1, rain: 0.2, roll: 0.25, fire: 0.15, breath: 0.2, radio: 0.1})) {
  sample('loop-' + key, {wind: 'Wind', rain: 'Rain', roll: 'Tyres rolling', fire: 'Fire', breath: 'Breathing', radio: 'Radio static'}[key], () =>

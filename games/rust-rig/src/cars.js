@@ -8,7 +8,7 @@ import {glare} from './fx.js';
 import {coachMat, dentGeo, dentable, bake} from './coach.js';
 import {TR, ATLAS, flatBox, knock, IY} from './truck.js';
 import {T} from './core.js';
-import {tyre, box, gears, steerLimit, steady, WHEEL, GRAV} from './drive.js';
+import {tyre, box, gears, bumps, steerLimit, steady, WHEEL, GRAV} from './drive.js';
 import {carModel, carKit, GANG, HINGE} from './carbody.js';
 import {SPEC, winOf, lampOf} from './bodies.js';
 import {stepDoors, resetDoors, fling, NAME} from './doors.js';
@@ -17,7 +17,7 @@ const v3 = (x = 0, y = 0, z = 0) => new V.Vector3(x, y, z),
  S0 = WD.START ?? 0,
  S1 = WD.END ?? 1010;
 export const CARS = [];
-CARS.ev = {crash() {}, boom() {}, hitBreakable() {}, sound() {}, ranOver() {}};
+CARS.ev = {crash() {}, boom() {}, hitBreakable() {}, sound() {}, ranOver() {}, kerb() {}};
 const ev = CARS.ev;
 // seats: pelvis x,y,z, eye, where you get out, which side
 const seat = (x, y, z, out, stand) => ({x, y, z, eye: [x, y + 0.73, z - 0.1], out: [sign(x) * out[0], out[1]], side: sign(x), stand: !!stand});
@@ -330,7 +330,7 @@ for (const k in CAR) {
  q.L = W1[1][1] - W1[0][1];
  const f = (W1[1][1] - q.com[1]) / q.L;
  q.sh = [(f * q.m * GRAV) / 2, ((1 - f) * q.m * GRAV) / 2];
- q.gb = {top: q.v, F: q.F, back: [6.5, q.F * 0.75]};
+ q.gb = {top: q.v, F: q.F, back: [6.5, q.F * 0.75], m: q.m};
  q.hull = [];
  for (const s of [-1, 1]) {
   for (const z of [q.z0 + 0.12, 0, q.z1 - 0.12]) q.hull.push([s * q.x * 0.92, 0.42, z, 0.45]);
@@ -1085,6 +1085,7 @@ function sub(c, h) {
   if (cm > 0.2) N += K.k * 5 * (cm - 0.2) - K.dmp * 0.6 * min(0, rt);
   N = clamp(N, 0, K.m * 30);
   q.n = N;
+  q.pk = max(q.pk || 0, N);
   touch++;
   if (!N) continue;
   if (q.f) c.mu = sf.mu;
@@ -1210,6 +1211,7 @@ function sub(c, h) {
   c.init(TR.p.x + 6, TR.p.z + 20, 0, {fuel: c.fuel});
  }
 }
+/** the engine of a car. Raiders press harder: they have to keep up with the truck, which pulls away stronger since F1 */
 function motor(c, d) {
  const K = c.K,
   s = c.spd,
@@ -1219,7 +1221,7 @@ function motor(c, d) {
  c.brk = 0;
  if (c.fuel <= 0 || c.hp <= 0) c.on = false;
  const run = c.on && !c.dead;
- gears(c.gb, d, press && !rev ? gas : 0, s, (c.wh[2].sp + c.wh[3].sp) / 2, run, c.hp < 30 ? 0.75 : 1);
+ gears(c.gb, d, press && !rev ? gas : 0, s, (c.wh[2].sp + c.wh[3].sp) / 2, run, (c.hp < 30 ? 0.75 : 1) * (c.who[0]?.t === 'raider' ? 1.35 : 1));
  c.drv = c.gb.out;
  if (press && rev) c.brk = K.m * 10.5 * abs(gas);
  else if (!press && abs(s) < 0.8) c.brk = K.m * 6;
@@ -1275,6 +1277,7 @@ function runOver(c) {
   }
  }
 }
+const vWas = v3();
 export function stepCars(d) {
  d = min(d, 0.1);
  if (!(d > 0) || !CARS.length) return;
@@ -1297,7 +1300,9 @@ export function stepCars(d) {
   }
   solid.length = 0;
   near(c.p.z - 5, c.p.z + 5, gather);
-  const s0 = c.spd;
+  const s0 = c.spd,
+   own = c.who.some(Boolean);
+  if (own) vWas.copy(c.v);
   for (let i = 0; i < n; i++) sub(c, h);
   if (c.dr) {
    const D = c.dr;
@@ -1315,6 +1320,13 @@ export function stepCars(d) {
   basis(c);
   c.spd = -c.v.dot(ez);
   c.acc = lerp(c.acc, (c.spd - s0) / d, ease(12, d));
+  // how it pushes whoever sits in it, and what the wheels ran over
+  if (own) {
+   vWas.sub(c.v).multiplyScalar(-1 / d);
+   (c.jog ??= v3()).lerp(vWas.set(vWas.dot(ex), vWas.dot(ey), vWas.dot(ez)), ease(18, d));
+   const k = bumps(c, c.wh, (c.K.m * GRAV) / 4, d);
+   if (k && abs(c.spd) > 1.5) CARS.ev.kerb(k, c.p.x, c.p.z, c);
+  }
   if (!busy && c.v.lengthSq() < 0.006 && c.w.lengthSq() < 0.006 && !(c.tip > 1.4 && c.who.some(Boolean) && ey.y < 0.9)) {
    c.zz += d;
    if (c.zz > 0.5) {

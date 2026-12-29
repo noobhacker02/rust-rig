@@ -8,7 +8,7 @@ import * as LK from './look.js';
 import {glare} from './fx.js';
 import {M, U, scene, spot, beam, puff, burst, DUST, tyreSmoke} from './look.js';
 import {Coach, coachMat, glassMat, atlas, bake, dentGeo, dentable as mkDent, undentGeo, envLevel, DIRT} from './coach.js';
-import {tyre, box, gears, steerLimit, steady, GRAV} from './drive.js';
+import {tyre, box, gears, bumps, steerLimit, steady, GRAV} from './drive.js';
 import {truckBody, upgradeParts, smallParts, PANE} from './truckbody.js';
 const S0 = WD.START ?? 0,
  S1 = WD.END ?? 1010; // how far the road runs
@@ -71,12 +71,12 @@ export const TR = {
  bot: 1,
  bOn: 0
 };
-// engines that can be found, carried and fitted. pull, top speed, petrol used, how loud, weight, note of the sound
+// engines that can be found, carried and fitted. pull, top speed, petrol used, how loud, weight. How they sound: motor.js
 export const ENG = {
- old: {n: 'the old engine', pull: 1, top: 1, fuel: 1, loud: 1, m: 0, hz: 1, d: 'tired but steady'},
- van: {n: 'the van engine', pull: 0.88, top: 0.97, fuel: 0.6, loud: 0.6, m: -60, hz: 1.25, d: 'weak and quiet, uses little petrol'},
- diesel: {n: 'the bus diesel', pull: 1.42, top: 0.86, fuel: 0.8, loud: 1.35, m: 130, hz: 0.72, d: 'slow but strong, pulls through mud and snow'},
- v8: {n: 'the V8', pull: 1.38, top: 1.2, fuel: 1.5, loud: 1.5, m: 40, hz: 1.1, d: 'fast, loud and thirsty'}
+ old: {n: 'the old engine', pull: 1, top: 1, fuel: 1, loud: 1, m: 0, d: 'tired but steady'},
+ van: {n: 'the van engine', pull: 0.88, top: 0.97, fuel: 0.6, loud: 0.6, m: -60, d: 'weak and quiet, uses little petrol'},
+ diesel: {n: 'the bus diesel', pull: 1.42, top: 0.86, fuel: 0.8, loud: 1.35, m: 130, d: 'slow but strong, pulls through mud and snow'},
+ v8: {n: 'the V8', pull: 1.38, top: 1.2, fuel: 1.5, loud: 1.5, m: 40, d: 'fast, loud and thirsty'}
 };
 // three trucks on the same frame. pull, top, how hard hits land, petrol used, tank, extra weight, how easily it sinks in mud
 export const RIG = {
@@ -140,7 +140,7 @@ export const UPMAX = {
  pipes: 1
 };
 const UP = TR.up;
-export const ev = {crash() {}, broke() {}, hitBreakable() {}, sound() {}};
+export const ev = {crash() {}, broke() {}, hitBreakable() {}, sound() {}, kerb() {}};
 const g = TR.g,
  P_ = TR.parts;
 scene.add(g);
@@ -175,7 +175,7 @@ const DRUM = v3(0, 0.8, -3.6),
   lock: false,
   spin: false
  }));
-const GEAR = box({top: [5, 9, 14, T.top + 0.9], F: 18500, back: [6.4, 13000]}),
+const GEAR = box({top: [6.2, 10.8, 15.4, T.top + 0.9], F: 21500, back: [6.4, 14500], hold: 2.1, m: T.mass}),
  SPLIT = [0.38, 0.62],
  LOAD = {m: 0, p: v3()}; // four gears, all wheels driven, more at the back
 WH_.push(...WH);
@@ -920,6 +920,7 @@ function sub(h) {
    snd('thud', -rate);
   }
   q.n = N;
+  q.pk = max(q.pk || 0, N);
   touch++;
   if (!N) continue;
   const a = (q.i < 2 ? steerA + pull * min(1, sp / 3) : 0) + (hp < 45 ? sin(time * (6 + abs(sp) * 1.9) + q.i) * 0.0014 * (45 - hp) * min(1, abs(sp) / 5) : 0);
@@ -942,7 +943,8 @@ function sub(h) {
   let Fb = brk * (q.i < 2 ? 0.3 : 0.2);
   if (hold) Fb = min(Fb, lerp(Fb, cap * 0.8, hold));
   if (q.i > 1 && TR.hand) Fb += 16000;
-  Fb += GEAR.brake / max(1, acts);
+  // (never more than half of what the tyre can hold: the engine alone does not lock a wheel on ice)
+  Fb += min(GEAR.brake / max(1, acts), cap * 0.5);
   const nx_ = q.i < 2 ? n0 : n1,
    Fd = drv * (q.i < 2 ? s0 : 1 - s0) * (nx_ > 50 && q.ln ? clamp(q.ln / nx_, 0.12, 0.88) : 0.5);
   tyre(q, vl, vs, cap, me, h, Fd, Fb);
@@ -1096,6 +1098,7 @@ function systems(d) {
   TR.nod = GEAR.g > TR.gear ? 1 : 0.5;
  }
  drv = GEAR.out;
+ TR.duty = GEAR.duty;
  TR.gear = GEAR.g;
  if (press && rev) brk = BRAKE * abs(gas);
  else if (!press) {
@@ -1268,6 +1271,10 @@ export function stepTruck(d) {
    .sub(pv)
    .multiplyScalar(1 / d);
   TR.acc.lerp(t3.set(t2.dot(ex), t2.dot(ey), t2.dot(ez)), ease(18, d));
+  if (!quiet) {
+   const k = bumps(TR, WH, (T.mass * GRAV) / 4, d);
+   if (k && abs(TR.v.dot(ez)) > 1.5) ev.kerb(k, TR.p.x, TR.p.z);
+  }
   if (!busy && TR.v.lengthSq() < 0.004 && TR.w.lengthSq() < 0.003 && tip <= 0 && ey.y > 0.6) {
    sleep += d;
    if (sleep > 0.45) TR.asleep = true;

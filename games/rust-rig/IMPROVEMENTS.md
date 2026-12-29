@@ -2,6 +2,24 @@
 
 Newest on top. Every line was measured before and after with the same script. "Asked" is what the owner said, "delivered" is what is really there, also when it is less.
 
+## 29 Dec 2026: the truck feels strong and heavy (F1)
+
+`test/drive.cjs` (red on the build before: 6 things wrong) and `test/motor.cjs`.
+
+| | Before | Now |
+|---|---|---|
+| 0 to 50 km/h, Hauler | 6.2 s | **4.3 s** (Sand Runner 3.7, Breaker 4.1) |
+| Top speed | 74 | 74, on purpose |
+| A gear change | nobody feels it | a quarter of a second without pull, then a push |
+| Foot off the pedal, from 50 to 25 | 17 s | **8 s** |
+| Head of the driver when braking: truck, cars | 2.3 cm, 0 cm | 2.8 cm, **3.3 cm** |
+| A kerb | nothing | a jolt, a thud, things rattle in the back |
+| Engine | two plain tones | puffs from 4, 6 or 8 cylinders, bright with the pedal down, dull with it up |
+| Loudness for the ear, idling to full | 3 dB apart | **13 to 16 dB apart**, idling 4 dB quieter than before |
+| A step behind you beside the idling truck | | stands out by 6 to 7 dB (2 dB in the first try) |
+| Gear changes in ten seconds, half the pedal up a hill | up to 16 (worked out by the critic) | at most 3 |
+| A raider's pickup when you floor it at 20 km/h | falls 12 m behind the stronger truck | stays with you |
+
 ## 29 Dec 2026: quiet, waves, and one who follows you (S1)
 **Asked:** "Not fun or scary enough", "keep it scarier". **Delivered:** the beat, the road worker, the gate. Not yet: scares for people in other cars than the truck beyond the road ones, music that follows danger (S2).
 

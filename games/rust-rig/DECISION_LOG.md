@@ -8,6 +8,13 @@ The owner asked for it on 29 Dec: "write down each decision we make, in depth, a
 
 ---
 
+## D21. A stronger start, a real engine, a head that moves (29 Dec)
+- **The choice:** the truck was flat to drive (0 to 50 in 6.2 s, no gear change to be felt), the engine was two plain tones, and in every other car the camera was bolted on.
+- **Decided:** 0 to 50 in 4.3 s, but the same top speed, because the whole road is only 1.7 km long. A gear change is a gap of a quarter of a second. With the foot off the pedal it slows down by itself. The engine is built from puffs of exhaust, one for each cylinder, with four characters (old, van, bus diesel, V8). The head goes forward when braking and to the side in a bend, in cars too. A kerb is felt and heard. **By:** us, from the measured list in `team/notes/feel.md`; the owner had said "how it feels".
+- **Possible, not taken:** recorded engines (free ones are single recordings at one speed, stretched they sound like a toy); a higher top speed; more dive of the whole truck (it changes the grip of the wheels).
+- **After the review of the plan (8 points, all taken):** raiders at the wheel pull 35 % harder, else they never get near again; the gearbox looks whether the next gear can pull it (on a hill it changed 10 to 16 times in ten seconds); the engine alone never locks a wheel on ice; whoever hangs on the bonnet is only shaken off by braking and turning; the engine gets quieter with the distance and before a hunt; the picture that two in front share moves too.
+- **What follows:** idling is 4 dB quieter than before, on purpose: whoever stops hears the night, and a step behind you stands out by 6 dB or more. "Less movement" takes the head movement away. The owner has to say how the engine sounds, we can only measure it: `node test/motor.cjs wav` writes sound files.
+
 ## D20. Guns climb and stay up, and a mark says that you hit (29 Dec)
 - **The choice:** every gun kicked straight up and came back by itself, 90 % of it within a quarter of a second, the eye did not move at all. And one thud for every hit.
 - **Decided:** a shot throws the head back, a little to one side, with some roll. A part of the climb stays, and you pull it down yourself: about 1 degree for a shotgun shell, 6 for twenty rounds from the submachine gun. A small mark in the middle: pale a hit, yellow the head, red it is over. **By:** us.

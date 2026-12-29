@@ -1084,6 +1084,26 @@ function thrown(p, n, from) {
  if (v > 4.5) ((o.vx *= 4.5 / v), (o.vz *= 4.5 / v));
  if (p.mode === 'foot' || p.mode === 'seat') p.body.flinch(dx, dz, k * 1.9, n > 9 ? pick([1, 3, 6, 0]) : -1);
 }
+/** the head on its neck: forward when they brake, back when they pull away, to the side in a bend. A = how the vehicle is pushed, in its own axes */
+function neck(p, A, q, c, d, k) {
+ const sk = p.sk || (p.sk = {x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0}),
+  dd = min(d, 0.033);
+ for (const a of 'xyz') {
+  const f = clamp(-(A[a] || 0), -26, 26) * k;
+  sk['v' + a] += (f - sk[a] * 190 - sk['v' + a] * 15) * dd;
+  sk[a] = clamp(sk[a] + sk['v' + a] * dd, -0.16, 0.16);
+ }
+ neckView(c, sk, q);
+ return sk;
+}
+/** where the neck is now, put into a camera. Also for the picture that two in the front share */
+export function neckView(c, sk, q) {
+ if (G.calm || !sk) return;
+ v1.set(sk.x * 0.8, sk.y * 0.6, sk.z * 0.8).applyQuaternion(q);
+ c.position.add(v1);
+ c.rotateZ(-sk.x * 0.4);
+ c.rotateX(sk.z * 0.36);
+}
 /** the head swings back from the blow, with a little roll towards the side it came from */
 function jolt(p, c, d) {
  const o = p.ow;
@@ -4792,24 +4812,11 @@ function pose_(p, n, d) {
     q2.setFromEuler(e1.set(lp - (s ? 0 : 0.13) + k * T.kick * (s > 1 ? 1 : 0.3) + (rnd() - 0.5) * j, look + (rnd() - 0.5) * j, g ? sin(n * 0.03) * 0.05 : 0))
    );
   p.yaw = wrap(TR.yaw + look);
-  const A = TR.acc,
-   sk = p.sk || (p.sk = {x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0}),
-   dd = min(d, 0.033);
-  for (const k of ['x', 'y', 'z']) {
-   const f = clamp(-(A[k] || 0), -26, 26) * (s > 1 ? 1.15 : 0.9);
-   sk['v' + k] += (f - sk[k] * 190 - sk['v' + k] * 15) * dd;
-   sk[k] = clamp(sk[k] + sk['v' + k] * dd, -0.16, 0.16);
-  }
   if (TR.nod && s === 0) {
    for (const q of P) if (q.on && q.sk && q.mode === 'seat') q.sk.vz += TR.nod * 0.55;
    TR.nod = 0;
   }
-  if (!G.calm) {
-   v1.set(sk.x * 0.6, sk.y * 0.5, sk.z * 0.6).applyQuaternion(TR.q);
-   c.position.add(v1);
-   c.rotateZ(-sk.x * 0.35);
-   c.rotateX(sk.z * 0.3);
-  }
+  const sk = neck(p, TR.acc, TR.q, c, d, s > 1 ? 1.15 : 0.9);
   c.rotateX((G.calm ? 0.3 : 1) * (G.jx || 0));
   jolt(p, c, d);
 
@@ -4920,14 +4927,13 @@ function pose_(p, n, d) {
    s = C.seats[p.cs];
   c.position.set(...s.eye);
   if (!p.cs) c.position.z += 0.07;
+  p.bend = (p.bend || 0) + ((!p.cs && !G.calm && C.spd > 2 ? -clamp(C.steer || 0, -1, 1) * 0.15 * smooth(2, 9, C.spd) : 0) - (p.bend || 0)) * ease(3.2, d);
   C.toWorld(c.position, c.position);
   c.quaternion
    .setFromRotationMatrix(C.mat)
-   .multiply(
-    q2.setFromEuler(
-     e1.set(p.lookP - (p.cs ? 0 : 0.15) + (G.calm ? 0.3 : 1) * (G.jx || 0) + k * T.kick * 0.6 + (rnd() - 0.5) * j, p.look + (rnd() - 0.5) * j, 0)
-    )
-   );
+   .multiply(q2.setFromEuler(e1.set(p.lookP - (p.cs ? 0 : 0.15) + k * T.kick * 0.6 + (rnd() - 0.5) * j, p.look + p.bend + (rnd() - 0.5) * j, 0)));
+  if (C.jog) neck(p, C.jog, C.q, c, d, s.stand ? 1.15 : 0.9);
+  jolt(p, c, d);
   gliding(p, d);
   p.yaw = wrap(C.yaw + p.look);
   /* standing up, the feet follow when the head turns far */ if (s.stand) {

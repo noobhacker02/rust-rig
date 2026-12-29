@@ -33,6 +33,7 @@
 | `events.js` | Things that happen on the road (empty so far) |
 | `lies.js` | Scares, and what only bitten people see |
 | `sound.js` | `S`: all sounds, made by calculation |
+| `motor.js` | The engines: puffs of exhaust through ringing pipes, four kinds (`KIND`), which car has which (`NOTE`), how loud (`loudOf`) |
 | **World and picture** | |
 | `layers.js` | Clothes with thickness: cuts a pocket, flap, cuff or patch out of the body along an exact line and lifts it. `jacket()` is what the players wear, `scav()` what raiders wear |
 | `fingers.js` `grips.js` | The hand: 17 bones, poses, where the wrist is. `grips.js` is a table for every gun, written by `tools/grips.cjs` (which closes the fingers on the real shape of the gun): run that after you change a gun or the hand, then `test/grip.cjs` |
