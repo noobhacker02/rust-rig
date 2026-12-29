@@ -1,0 +1,53 @@
+# critic A1 notes, started 17:09
+- hands.js WORK table = 12 (ratchet knock tape twist spray stroke lift cord saw push lever rummage) + 3 for carried things in poseHands (pour fit sink) = 15 + none; HEALS 4 more
+- WRONG in plan: pour does NOT know its level: hands.js poseHands uses W.w and W.t only; W.done is 0 for h>=90 (hands.js:196). Only fit, sink, lift use done. In HEALS bandage, food, antidote use u, medkit does not
+- WRONG in plan: fw today = 'fit' (wheel in the hands to the end, no wrench at all). cw = 'ratchet' but carry => howOf gives 'none' => NOTHING moves. check gear.js cw needs carry
+- idea: fw ends when wheel sits (carry=null), then existing need 'tighten' job ti does nuts: two existing jobs chain, nuts count on TR.wheels[i]
+- players.js:3834-3857: hold reset if key changes / button up / no c. p.hold also beat.js:200 (hold > .6 = busy, for scares), inside.js, bot?
+- name clash: src/beat.js + test/beat.cjs exist already (scare beats?) => plan's test/beats.cjs one letter apart
+- CORRECTION: cw needs NO wheel in the hands (gear.js ~1465: only when !can i.e. carry null): uses 1 'part' from the bag, c.fixWheel(w). So today ratchet loop in the air where no wheel is; plan's beat "lift it on" has no wheel to lift for cw: it must be made (wheel from the bag 'part'?)
+- 'cf' (repair a car body, gear.js 1484, 2.4 s, 1 scrap) is NOT in the plan's table. also self-bandage when down (players.js:3066 p.sb 2.4), dog 'dg' (stroke/feed), 'wt'/'ws'/'hk'/'uh' winch hook presses, in-fire etc.
+- truck.js fix() 318: wheel: P_[part]=max(was,to); wheels[i].g.visible=true; loose removed. need 'tighten' = 0<h<70 (partNear 1731). fw -> could do TR.fix(part, 20..) => then need tighten appears by itself => job ti. Two jobs chain!
+- BUT step truck: P_<22 && speed>5 hurts wheel by speed (truck.js ~1150) => driving with loose wheel throws it off. GOOD = natural risk
+- yard.js: TR.stand falls when every wheel parts>0 (yard.js stepYard)
+- nuts baked: truckbody.js:217 nb=o.nuts||6, k.bolt in the merged wheel; truck wheel 6 or 8 nuts (3974/3975 = 8), cars 5 or 8. "five nuts" not right on the truck
+- nuts:0 gives 6 (|| not ??) truckbody.js:217, carbody.js:1579 low passes nuts:0
+- TRUCK WHEEL: each wheel is its own Group wheels[i].g with ONE mesh (geo.wheel shared by 4 + 4 looseG + idle truck) truck.js:1928-1946; nuts baked in that geometry: truckbody.js:217-221 (k.bolt, rr*.245 = 7.3 cm from the middle, 8 nuts; 1.35 cm radius). wheel spins by o.s.rotation.x
+- wobble exists: truck.js ~2457 hp<45 => tilts (45-hp) — only while driving much (min(1,|s|+.4)): standing there is a bit
+- so for step 1: wheel geometry without nuts + 1 nut mesh (instanced 4x8 or 5 per hub). Smallest: nuts:0 variant + separate InstancedMesh parented to wheels[i].s
+- carbody wheelGeo cached by type, Coach baked; car nuts 5 or 8
+- hands.cjs: JOBS 90 frames (1.5 s) with use; jump limit 20 cm per frame; 'wheel' = ti hp 40 "must stay loose for as long as somebody turns it"
+- THERE IS NO BOT IN THE SOURCE src/ (grep): bots are test/bot.js + botride.js + first.js. They hold when prompt text matches /Hold/ and !p.lock. They think wheel is done when TR.parts[k] > 0 (bot.js 'bad', first.js jobs()) => if fw leaves the wheel loose (parts 20) both bots drive off with loose wheel => wheel falls off at >5 m/s (truck.js P_<22)
+- first.cjs LIM gate 240 s, station 420 : yard building has many jobs; total time matters
+- main.js:1132 HUD warns "wheel loose" when parts<42: fits a half tightened wheel for free
+- "ring" is really a BAR in the prompt box: main.js:1022-1023 told.show width %. Plan says ring everywhere
+- cars.js:617 fixWheel sets everything at once; w.o own Object3D per wheel (scene.add/remove), geometry shared per type (carbody.js:1576) nuts baked too
+- save() gear.js:1594 keeps NO parts, no loose wheels: job state need not be saved. Resets needed: resetTruck (truck.js:1310, only !o.keep), setGhost 1190, strip 1370, swapRig 2270-2300, car reset cars.js:551, new trip INTER used=false, goDown for rev, drop Object.assign
+- TRAP crash: jobs with tick and h:99 have NO do(): players.js:3849-3853 calls c.do() when p.hold >= c.h. Today hold resets on release. If progress is kept with the thing, 99 s of pouring/pumping/winching add up => TypeError. Jobs po wr pu gen cp cs fu2 (99), pw pc (1e9)
+- TRAP log: players.js:2537 h = 11/7/5 by number of people AND each has own hold. Shared store + each adds => 3.5 s with 2, 1.7 s with 3. Fix: h 11 fixed, everybody adds
+- TRAP lock: players.js:3851 p.lock = true at the end of a job => chain fw -> ti needs a new press. (bots do !p.lock so they are fine)
+- TRAP partNear truck.js:1733: need 'scrap' for doors/lamps only when h<=10, glass <=40, bonnet 0. If each blow raises parts, the job disappears after blow 1
+- TRAP pay: sc/cw/cf pay at the end, and are only offered to who has scrap/part. Friend without scrap cannot go on
+- wheel: state = TR.parts[k] itself. fix(part, 10) at 'sits' then ti: each nut +. No store needed
+- beat.js:200 uses p.hold > .6 as busy (scare)
+- WRONG in plan: `sw` is NOT "take a part off": players.js:2189-2217 = take another TRUCK (swapRig). No job "take a part off" exists. Row must go
+- WRONG: fd0/1, fl0/1 (carry door/lamp) => howOf 'none', NOT rummage/fingers. cs and fu2 with can => 'none' too. So 4 jobs show nothing at all; rummage today = se, ry, cl, dp, sw
+- beat.js:200: p.hold > 0.6 for 1.2 s => wave comes ("hands full"). If p.hold becomes a timer per beat (0..0.5) this never fires. KEEP p.hold = seconds of the whole job, start from stored beats
+- smallest store: one number of seconds per thing+job: of.pg[c.k] += d by each who works; p.hold = that; on release floor to whole beat. resets gear.js:1579 + yard.js:28 (o.used=false), resetTruck, setGhost, strip, swapRig, car reset cars.js:551, raider spawn, goDown, drop
+- beats list order: yard first (fw ti fe fb fd fl po), then search (se most often), gen/fuse come only late in the trip
+- engine smoke already follows parts.engine (truck.js:2591) => less smoke per beat is free
+- broken lamp = shader value EM (truck.js:2516), lamp not a mesh of its own; doors, bonnet, wheels ARE own groups; bay, filler, winch merged
+- truck wheels all have 8 nuts (truckbody.js:3974-75), on a 7 cm circle, behind wrench+fist? => not checked if seen
+- wheel mapping idea: P_ = n<N ? 10+60*n/N : 100 => 'tighten' (h<70) stays offered to the last nut, HUD "loose" <42 free, 0 nuts => 10 <22 falls off when driving. No store, no save, no reset, friends can go on. Only one press: no p.lock after fw
+- undent all or nothing: coach.js:1140 undentGeo copies p0; lerp by fraction is 1 line. But partNear offers sc on bonnet only at h<=0 and doors <=10 => panel is GONE (doorG visible hp>0) => "dent goes out" has nothing to hit
+- rule clash: 3-8 beats x 0.5 s vs "total time stays" : se .8, ry 1, sw/fu/cl/food 1.2, wk/bandage 1.6. se is done dozens of times => would double
+- ring gone in step 1 for all while only wheel has beats => 26 jobs with neither. Per job.
+- test: hands at 20/80 % differ today by loop phase => not red; compare the thing only + pixels from the eye
+- missing in table: cf, self-bandage p.sb (players.js:3060), press jobs (get/wh/lo/st/tk/wt/ws/hk/uh/ra) one generic reach
+- confirmed: bonG/doorG visible = hp>0 (truck.js:2475-2481). sc bonnet only when gone
+- keep only where a job is >= 2 s and on a machine (sc fe fb fd fl cw cf log); not rev (danger goes), not se/ry/cl/dp (<=1.8 s). "stays done" is the planner's idea, not the owner's words
+- owner words: see yourself do it, shows on the thing, also for others
+- others: body arms follow p.dh by themselves (players.js:4603)
+- boxes: 8 kinds have a real lid/door that opens (places.js:3773-3958 use(...open)), but isOpen is set only at the end (gear.js:1390): set it at beat 1 = free
+- no battery model in the bay; keep the carried item's own mesh there
+- players.js jobs(): order: items 'get' and loose wheel 'wh' (2322) come BEFORE partNear (2397) when hands are empty => after the wheel sits (carry null) a thing within 1.8 m takes the prompt, nuts not offered. Job must stick while the button is held

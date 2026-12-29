@@ -1,6 +1,6 @@
 # A1: every action is a movement you see, not a wait
 
-**State 29 Dec 17:15 UTC: plan, not reviewed yet. Nothing built.** The owner's order: first after the truck and the hands. Next step: a critic reads this, then step 1.
+**State 29 Dec 17:20 UTC: plan, read by a critic (notes: `team/notes/critic-a1.md`). Seven points must change: they stand at the end and win over the text above them. Nothing built.** The owner's order: first after the truck and the hands. Next step: step 1 as it stands at the end.
 
 ## Why it feels like waiting (looked up in the code, `src/hands.js`, `src/players.js` 3827, `src/gear.js`, `src/inside.js`)
 - There are 28 jobs you hold a button for on foot, 4 from the seat of the truck, 4 ways to heal. They share **14 movements**.
@@ -76,3 +76,21 @@ New test `test/beats.cjs`, for each job in the table:
 
 ## Possible, not taken
 Little games with buttons for each nut (press at the right moment): the owner asked for movement, not for tests of skill. Recorded hand movements from a pack: they never fit our things.
+
+## Review (a critic, 29 Dec). These points win over everything above
+1. **Mistakes in the table.** `sw` is changing over to another truck, no part comes off: out of the table. A door or bonnet is mostly repaired by hanging a NEW one (`truck.js` 1732, 2475): so the beats of `fd`. `cw` starts with empty hands. Missing in the table: repairing a car (`cf`), bandaging yourself while you lie on the ground (`players.js` 3067), and what is done with one press (hook of the winch, radio).
+2. **Counted again:** 29 jobs, 15 movements. Only `fit` and `sink` know how far the job is, `lift` partly, `pour` not (it asks a number that is always 0 for jobs without an end). **Nothing at all moves** when you hang a door, fit a lamp, or siphon with a can in your hand.
+3. **"What is done stays done", the smallest way.** For the wheel of the truck the health of the wheel itself (`TR.parts`) is the store: once it sits, 10 and empty hands; then each nut +7.5, the last one makes it 100. No new store, nothing to reset, nothing to save, and a friend can simply go on. For other jobs of two seconds and more, later: the seconds are kept with the thing and copied into `p.hold`; they are cleared where things are made new (`gear.js` 1579, `yard.js` 28, `truck.js` 1175, 1312, 1372, 2263, `cars.js` 552). Not for helping somebody up.
+4. **Traps in the code.**
+   - Jobs without an end (`h: 99`: push, winch, petrol) have nothing to do at the end, and after 99 seconds without a break the game stops with an error (`players.js` 3853). **A mistake that is there today; the lead looked it up, goes out with the next build.**
+   - The tree gets shorter with more people: fixed 11 if two share the work.
+   - `p.lock` and the thing in the hands cut "put the wheel on" from "nuts": the job must go on while the button is down.
+   - `p.hold > 0.6` tells the beat of the night that somebody is busy: keep the seconds of the whole job.
+5. **Short jobs (`se`, `ry`, `fu`, `cl`, about a second) get two beats,** not three to eight.
+6. **The ring goes job by job,** only where the thing itself already shows how far it is.
+7. **Step 1 is only `fw` and `ti`** (wheels of the truck). Needed: a wheel drawn without nuts (`truckbody.js` 217, a 0 there becomes 6) and eight nuts, not five, as one instanced mesh that turns with the wheel (`wheels[i].s`). Careful: `test/first.cjs`, the bot and `yard.js` 124 take any wheel above 0 as done.
+
+**Order after that:** the rest of the yard (battery, door, lamp, fuse), searching (lids that open are there already, `gear.js` 1391), repairs, cars, generator, people, the rest.
+**The test** must look at the thing only (the hands move today as well), as pixels from the eye, with the total seconds and a new trip.
+**To make:** hose, clamps, lamp. **There already:** bonnet, lids, smoke.
+**Nobody has looked yet:** whether nuts 7 cm from the hub can be seen past the fist and the wrench. So first a picture, then the rest.
