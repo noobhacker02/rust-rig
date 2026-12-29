@@ -31,7 +31,7 @@ A small fix (one line, one word, one wrong size) needs one sentence of plan and 
 - Reviewers change nothing. They report, with proof: a file and a line, a test result or a picture.
 - Builders work in their own copy (a git worktree or a branch) and only in the files the job names.
 - Helpers can be wrong. Whoever started them checks what they say, looks at the pictures and runs the tests before anything goes in.
-- Simple jobs go to a quick helper, the important ones to the strongest.
+- Every helper runs on the strongest model (the owner, 29 Dec).
 - Three helpers at once at most, and two browsers at once at most, because the pictures are drawn by the processor.
 - At the usage limit all helpers are closed and everything is pushed.
 

@@ -65,7 +65,7 @@ What was decided from it is in `DECISIONS.md`. The owner's words are below the t
 - **Building goes on again since 29 Dec** (it was paused on 28 Dec).
 - When the usage resets, start again by itself and keep building until 90%, over and over. Check the usage automatically if there is any way (a hook or similar).
 - Always keep the list of what is left to do written down in `PLAN3.md`, and keep going down that list until 90%.
-- Make a plan first. Sonnet agents for ordinary parts, Opus agents for the main things.
+- Make a plan first. No weaker helpers for ordinary parts any more: all of them run on the strongest model we have (owner, 29 Dec).
 - Test what is made, and show it when it is done. Reply short and plain.
 - Keep building without being asked again, and update the game link when a version is done and tested.
 - Web version first for testing, later a real app (Godot, .exe, Play Store). Keep parts portable.
@@ -272,3 +272,7 @@ Goes first. What it means for the work: characters you can read at a glance (who
 - **Look outside first:** other people's code on GitHub, free resources (models, movements, sounds, surfaces), each with its licence.
 - **Look at what we have** before making something new.
 - **Run until 90%, start again after every reset.**
+
+> "And don't constrain the model, [the strong one] is good okay, but keep the same [way] of making stuff"
+
+- All helpers run on the strong model. The way of working stays: plan, review, build, review.

@@ -51,6 +51,7 @@ Only the owner changes these. If two lines disagree, the newer one counts. The f
 | 29 Dec | **Building goes on again, until 90% usage, and again after every reset** ("run like this until our usage is like 90 percent and then once it resets we start again"). Replaces the 85% and the stop of 28 Dec |
 | 29 Dec | **Work the way the owner's other repositories do it** (`Dev-Skill`, `Agentic-dev-alpha`) |
 | 29 Dec | **What is there is not good enough: several agents, look at other people's code and resources, then fix everything in depth** |
+| 29 Dec | **All helpers run on the strongest model**, the way of making things stays the same. Replaces "quick agents for ordinary parts" of 26 Dec |
 
 ## Waits for the owner
 - The five ideas in `PLAN3.md` (truck as one of the crew, screens that lie, a load for every trip, nobody just sits there, no trip like the last): proposals, told to the owner on 27 Dec. No answer yet
