@@ -25,7 +25,7 @@ jobs:
       matrix:
         include:
           - name: page
-            run: node test/page.cjs
+            run: node test/list.cjs && node test/page.cjs && node test/menu.cjs && node test/bench.cjs && node test/feel.cjs
           - name: first time player
             run: node test/first.cjs 1,4
           - name: other roads
@@ -34,6 +34,18 @@ jobs:
             run: node test/gates.cjs && node test/weight.cjs && node test/clothes.cjs && node test/wall.cjs && node test/sounds.cjs && node test/grip.cjs
           - name: raiders and hunters
             run: node test/raiders.cjs && node test/acts.cjs && node test/hunts.cjs
+          - name: raiders in a camp
+            run: node test/camp.cjs && node test/camp.cjs 11 && node test/camp.cjs 23
+          - name: hands and bodies
+            run: node test/hands.cjs && node test/limbs.cjs && node test/jumps.cjs
+          - name: blows, hits, new guns
+            run: node test/blow.cjs && node test/hit.cjs && node test/newguns.cjs && node test/racks.cjs && node test/bag.cjs
+          - name: doors, climbing, friends
+            run: node test/doors.cjs && node test/climb.cjs 200 1 && node test/friends.cjs && node test/give.cjs
+          - name: what bitten people see
+            run: node test/lies.cjs && node test/cablies.cjs
+          - name: joining, trying again, photos
+            run: node test/join.cjs && node test/again.cjs && node test/photos.cjs && node test/dog.cjs && node test/desert.cjs
           - name: desert and forest
             run: node test/trip.cjs '[[2,0,45],[1,1,40]]'
           - name: snow and city

@@ -1443,9 +1443,10 @@ export function render(n, d) {
         : p.mode === 'car' && p.car
           ? smooth(7, 24, hypot(p.car.v.x, p.car.v.z))
           : 0;
-    p.sv = (p.sv || 0) + (sv - (p.sv || 0)) * 0.05;
-    cam.fov += 7 * p.sv;
-    if (p.mode === 'seat' && p.seat < 2) ((p.bv = (p.bv || 0) + ((TR.bOn && !G.calm ? 1 : 0) - (p.bv || 0)) * 0.09), (cam.fov += 9 * p.bv));
+    // a name of its own: p.sv is the scanner in the hand, and that pulled this back in every picture
+    p.wide = (p.wide || 0) + (sv - (p.wide || 0)) * ease(3, d);
+    cam.fov += 7 * p.wide;
+    if (p.mode === 'seat' && p.seat < 2) ((p.bv = (p.bv || 0) + ((TR.bOn && !G.calm ? 1 : 0) - (p.bv || 0)) * ease(5.7, d)), (cam.fov += 9 * p.bv));
     if (A > 0) {
      const g = curGun(p).id,
       u = g === 'sniper' ? smooth(0.55, 1, A) : A;

@@ -5,7 +5,9 @@
 - **Asked:** find out with numbers why driving, moving, shooting, fighting and the pace of a trip do not feel as good as in good games. Change nothing in the repository, report only. Owner's three complaints: how it LOOKS, how it FEELS, NOT FUN OR SCARY enough. So pace (how long nothing happens, how often a real scare or a decision comes) counts as much as driving and shooting.
 - **Where:** own copy of the game in `/tmp/claude-0/s/931595994763/scratchpad/feel` (never touch /home/user/rust-rig). Scripts: `/tmp/claude-0/s/931595994763/scratchpad/notes/feel-scripts/`. Run: `NB=1 node <script>` (NB=1 = use the built page test/out/game.html). One browser at a time.
 - **Done:** `drive.cjs` (acceleration, top speed, braking, circles, slide, lean, steering step for 3 trucks and 4 cars).
-- **Next:** `drivecam.cjs` (what the driver's camera does: accelerating, braking, bends, kerb, crash into a wall, field of view with speed, rough ground).
+- **Done too:** `drivecam.cjs` (driver's camera, kerb, rough ground, field of view with speed).
+- **Next:** `guns.cjs`, then `foot.cjs` (on foot + warning before an attack), then `pace.cjs` (dull stretches, scares, attacks per ten minutes, 1 and 4 players).
+- **Skipped because of the usage limit:** crash into a wall (drivecam.cjs says "no wall found": the box it wants to move is not at s 1200; read from code instead).
 - **Not sure:** nothing yet.
 
 
@@ -34,3 +36,15 @@
 | full lock + full pedal at 50: back steps out | **3 deg (never)** | 2 | 4 | 5 | 7 | 6 | 9 |
 
 Speed each second, Hauler: 18 27 33 40 46 49 53 57 61 64 67 70 72 73 74. By chance also: 65 km/h into a parked raider car = 15 km/h left at once.
+
+### Driver's camera (measured with drivecam.cjs)
+
+| | Hauler | pickup (all cars) |
+|---|---|---|
+| eye moves in the cab: launch / braking at 50 / full lock at 50 | 2.1 / 2.3 / 2.4 cm | **0 / 0 / 0 cm (bolted to the car)** |
+| eye turns in the cab: braking / bend | 0.7 deg down / 9.7 deg into the bend | **0 / 0** |
+| horizon tips in a full-lock bend at 50 | 6.0 deg | 5.2 deg |
+| field of view at 0 / 30 / 50 / 70 / 85 km/h | 67.8 / 67.8 / 68.0 / **68.2** / - | 67.8 / 67.8 / 67.9 / 68.1 / **68.2** |
+| field of view the code wants at 70 | **+6.8 deg, the player gets +0.4** (bug: `p.sv` is used twice, by the speed stretch in main.js and by the scanner in players.js pose_, which pulls it back by 0.052 every frame) | same |
+| 13 cm kerb at 40 | eye jolt 6.7 m/s2, no G.jx, no shake, no speed lost | 10.3 m/s2, same |
+| shaking of the eye at 40: asphalt / sand / forest road / snow | 0.23 / 1.5 / 0.84 / 0.82 m/s2, quick pitch only 0.02-0.06 deg | 0.2 / 1.1 / 0.76 / 0.98, 0.01-0.08 deg |

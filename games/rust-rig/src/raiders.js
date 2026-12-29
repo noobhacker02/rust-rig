@@ -260,7 +260,6 @@ export function spawnRaider(x, z, o = {}) {
    spd: 0,
    ph: rnd() * 6,
    b: null,
-   gun,
    gm: null,
    looted: false,
    look: rank === 'heavy' ? 1 : rank === 'boss' ? 2 : rank === 'thrower' ? 3 : [0, 1, 3][n % 3],
@@ -306,6 +305,8 @@ export function spawnRaider(x, z, o = {}) {
    pt: 0,
    hush: 0,
    ...o,
+   // after o: heavy ones and bosses have a gun of their own, whatever the post says
+   gun,
    w,
    gang,
    rank
@@ -402,7 +403,7 @@ export function stageRaiders(s0 = -1e9) {
      cs,
      gang,
      rank: ['normal', 'boss', 'thrower', 'heavy', 'normal', 'normal', 'thrower', 'normal'][i % 8],
-     gun: c.kind === 'block' ? ['shotgun', 'rifle', 'pistol', 'smg', 'revolver', 'turner', 'sawn', 'smg'][i % 8] : GUNS[(i * 3 + 1) % 8]
+     gun: c.kind === 'block' ? ['shotgun', 'rifle', 'pistol', 'shotgun', 'smg', 'turner', 'sawn', 'smg'][i % 8] : GUNS[(i * 3 + 1) % 8]
     })
    );
   }
@@ -2967,20 +2968,17 @@ function startFight(cs, x = TR.p.x, z = TR.p.z) {
   }
  roles(cs);
 }
+/** how well a gun keeps somebody down: long bursts first, then range. Shotguns cannot */
+const KEEP = {lmg: 5, smg: 4, rifle: 3, turner: 2, revolver: 1, pistol: 1};
 function roles(cs) {
- const a = cs.squad.filter(r => downable(r) && r.s !== 'surrender' && r.s !== 'flee');
+ const a = cs.squad.filter(r => downable(r) && r.s !== 'surrender' && r.s !== 'flee'),
+  n = a.length,
+  // whoever keeps you down goes on with it. If there is nobody, the one with the best gun for it
+  keep = a.find(r => r.role === 'sup' && KEEP[r.gun]) || a.filter(r => KEEP[r.gun]).sort((p, q) => KEEP[q.gun] - KEEP[p.gun])[0];
  let fl = 0,
   pu = 0;
- const n = a.length;
  for (const r of a) {
-  r.role =
-   r.w.rg < 20 && pu < 1 + (n > 5)
-    ? (pu++, 'push')
-    : (r.gun === 'smg' || r.gun === 'rifle') && !a.some(q => q !== r && q.role === 'sup')
-      ? 'sup'
-      : n > 2 && fl < 1 + (n > 5)
-        ? (fl++, 'flank')
-        : 'hold';
+  r.role = r === keep ? 'sup' : r.w.rg < 20 && pu < 1 + (n > 5) ? (pu++, 'push') : n > 2 && fl < 1 + (n > 5) ? (fl++, 'flank') : 'hold';
  }
 }
 const LINES = {stop: ['"Stop the truck!"', '"Stop! Engine off!"', '"You! Stop right there!"'], back: ['"Stay back!"', '"Not one more step!"']};

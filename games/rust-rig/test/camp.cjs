@@ -1,9 +1,9 @@
 // Raiders in a camp: the deal is kept, a refusal is answered, who comes back is shot at, and what they shout is true.
-//   node test/camp.cjs
+//   node test/camp.cjs          node test/camp.cjs 7 for other luck
 const L = require('./lib.cjs');
 L.run(async b => {
  L.build();
- const p = await L.page(b, 160, 100, 5);
+ const p = await L.page(b, 160, 100, +process.argv[2] || 5);
  const r = await p.evaluate(() => {
   const {P, G, M, TR, RA} = rig,
    bad = [],
@@ -39,6 +39,12 @@ L.run(async b => {
    rig.start(0);
    return RA.camps.filter(c => c.camp.kind === 'block');
   };
+  // ---- the gun in the hand is the gun that shoots
+  const guns = new Map();
+  for (const r of RA) {
+   if (guns.has(r.gun) && guns.get(r.gun) !== r.w) bad.push(r.rank + ' has a ' + r.gun + ' in the hand and shoots with something else');
+   guns.set(r.gun, r.w);
+  }
   // ---- a deal is a deal
   for (const answer of ['pay', 'refuse']) {
    cs = blocks()[0];
@@ -107,6 +113,7 @@ L.run(async b => {
    const rel = new Map(),
     lastRel = {t: -99};
    for (let i = 0; i < 60 * 45; i++) {
+    const knew = new Map(cs.squad.map(r => [r, r.goal ? r.goal.x + ' ' + r.goal.z : '']));
     // in the open, then behind something far off, then from the other side
     const a = i / 60;
     x = c.x + (a < 14 ? 9 : a < 22 ? 9 + (a - 14) * 4 : a < 30 ? -10 : 9);
@@ -141,6 +148,8 @@ L.run(async b => {
        const e = Math.hypot(o.x - r.x, o.z - r.z);
        if (o === r || !o.goal || o.tgt || !o.b) continue;
        const same = Math.hypot(o.goal.x - q.x, o.goal.z - q.z) < 0.01;
+       // they may know the place already, because they saw you there themselves
+       if (knew.get(o) === o.goal.x + ' ' + o.goal.z) continue;
        if (e > 26 && same) bad.push('heard from ' + e.toFixed(0) + ' m');
        if (same) n.heard = (n.heard || 0) + 1;
       }
@@ -149,14 +158,14 @@ L.run(async b => {
     // the one who keeps you down dies: somebody else has the job soon
     if (!killed && a > 9 && cs.st === 'fight') {
      const s = cs.squad.find(r => r.role === 'sup' && r.b && r.s !== 'dead' && r.s !== 'rag');
-     if (s && cs.squad.some(r => r !== s && r.b && r.s !== 'dead' && (r.gun === 'smg' || r.gun === 'rifle'))) {
+     if (s && cs.squad.some(r => r !== s && r.b && r.s !== 'dead' && r.w.rg > 20)) {
       rig.hurtRaider(s, 999, 0, 0);
       killed = G.t;
      }
     }
     if (killed > 0 && G.t - killed > 3) {
      // unless those who could have run away
-     const can = cs.squad.filter(r => r.b && !['dead', 'flee', 'surrender'].includes(r.s) && (r.gun === 'smg' || r.gun === 'rifle'));
+     const can = cs.squad.filter(r => r.b && !['dead', 'flee', 'surrender'].includes(r.s) && r.w.rg > 20);
      if (can.length) jobs.push(can.some(r => r.role === 'sup'));
      killed = -1;
     }
