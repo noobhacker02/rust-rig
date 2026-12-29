@@ -743,13 +743,28 @@ function handAt(p, i, t, elbow, grip) {
  h.matrixWorldNeedsUpdate = true;
  h.visible = true;
 }
+/** a hand on a handle as tools/grips.cjs has closed it round that very thing: o a place in the middle of the handle, `along` exactly the way it runs
+ * (towards the thumb). The hand follows the handle and the wrist bends for the arm, not the other way round: nothing goes through the fingers */
+function holdAt(p, i, o, elbow, along, id) {
+ const h = p.dh[i];
+ h.hold(id) || h.open(0);
+ wy.copy(along).normalize();
+ wz.subVectors(elbow, o);
+ wz.addScaledVector(wy, -wz.dot(wy)).normalize();
+ wx.crossVectors(wy, wz);
+ h.matrix.makeBasis(wx, wy, wz);
+ h.matrix.setPosition(o.x, o.y, o.z);
+ h.elbow(wx.copy(elbow).applyMatrix4(wM.copy(h.matrix).invert()));
+ h.matrixWorldNeedsUpdate = true;
+ h.visible = true;
+}
 const setL = (o, n) =>
  o.traverse(q => {
   if (!q.isLight) q.layers.set(n);
  });
 export function makePlayer(i) {
  const p = {i, on: false, src: null, mode: 'dead', q: none(), pr: none()};
- lendHands({handAt, hL, hR, sleeveEnd, upperArm});
+ lendHands({handAt, holdAt, hL, hR, sleeveEnd, upperArm});
  if (!i) warmHands();
  p.body = makeBody('human', {tint: i, who: i});
  p.body.layer(5 + i);
@@ -3846,7 +3861,8 @@ function walk(p, q, d, hit) {
      p.gs = 0.28;
      c.snd === 1 ? S.ratchet() : S.noise(0.22, 500 + rnd() * 300, 0.16, 0, 'bandpass');
     }
-    if (p.hold >= c.h) {
+    // (pushing, the winch and petrol never end by themselves: after 99 seconds without a break the game stopped here with an error)
+    if (c.do && p.hold >= c.h) {
      p.hold = 0;
      p.lock = true;
      const seen = reaching(p, c);
@@ -4118,7 +4134,7 @@ const wx = new V.Vector3(),
  wy = new V.Vector3(),
  wz = new V.Vector3(),
  wM = new V.Matrix4();
-function driverHands(p, mat, l, r, cx, cy, cz) {
+function driverHands(p, mat, l, r, cx, cy, cz, rim = 'rim') {
  for (let i = 0; i < 2; i++) {
   const h = p.dh[i],
    t = i ? r : l,
@@ -4129,6 +4145,7 @@ function driverHands(p, mat, l, r, cx, cy, cz) {
   wx.crossVectors(wy, wz);
   wM.makeBasis(wx, wy, wz);
   wM.setPosition(t.x, t.y, t.z);
+  h.hold(rim) || h.open(0);
   h.matrix.multiplyMatrices(mat, wM);
   h.elbow(v1.set(cx + sd * 0.38, cy - 0.3, cz + 0.5).applyMatrix4(wM.invert()));
   h.matrixWorldNeedsUpdate = true;
@@ -4188,13 +4205,15 @@ function holdPose(p, c, at) {
  if (can) {
   at(hR, f, 0.27, -0.27 + pc * 0.4 + bob);
   const sw = sin(p.bob) * 0.07 + (p.vx || 0) * 0.0;
-  hQ.setFromAxisAngle(UPV, p.yaw);
+  // turned a little, so that the forearm comes to the bar from the side and the wrist stays straight
+  hQ.setFromAxisAngle(UPV, p.yaw - 0.7);
   hQ2.setFromAxisAngle(aH.set(1, 0, 0), sw - 0.06);
   g.quaternion.copy(hQ).multiply(hQ2);
   aH.set(0, -0.285, -0.02).applyQuaternion(g.quaternion);
   g.position.copy(hR).add(aH);
-  at(aE, 0.16, 0.5, -0.2);
-  handAt(p, 1, hR, aE, aT.copy(fw));
+  at(aE, 0.14, 0.42, -0.285);
+  // on the bar itself, which runs the way the can hangs
+  holdAt(p, 1, aH.set(0, 0.26, 0.02).applyQuaternion(g.quaternion).add(g.position), aE, aT.set(0, 0, -1).applyQuaternion(g.quaternion), 'can');
   hL.copy(p.body.p[5]);
   return;
  }
@@ -4690,7 +4709,7 @@ function toolArms(p, id, d) {
   tH.applyMatrix4(mw);
   tE.applyMatrix4(mw);
   tS.applyMatrix4(mw);
-  handAt(p, i, tH, tE, v1.copy(tD).transformDirection(mw));
+  holdAt(p, i, tH, tE, v1.copy(tD).transformDirection(mw), id);
   p.dh[i].matrix.setPosition(tH);
   if (!i) (p.toolL ||= new V.Matrix4()).multiplyMatrices(p.cam.matrixWorldInverse, p.dh[0].matrix);
   v1.copy(sleeveEnd(p, i));
@@ -4976,7 +4995,7 @@ function pose_(p, n, d) {
    a.handR = hR;
    a.barL = RIM[0];
    a.barR = p.hl?.t0 ? null : RIM[1];
-   driverHands(p, C.mat, hL, hR, w.x, w.y, w.z);
+   driverHands(p, C.mat, hL, hR, w.x, w.y, w.z, 'carrim');
   } else {
    if (!aimArgs(p, a, 0)) a.knees = true;
    const w = seatHands(p, d);
@@ -5359,7 +5378,8 @@ function pose_(p, n, d) {
   p.gun.rotation.y = lerp(p.gun.rotation.y, sw * 0.004, AM);
   p.gun.rotation.z = lerp(p.gun.rotation.z, 0, AM);
  }
- if (W0.melee && p.bp && vis && p.gun.visible) toolArms(p, gid, d);
+ // not while both hands are busy with something else: the tool is out of sight then, and the right hand would be with it
+ if (W0.melee && p.bp && p.vm.visible && p.gun.visible) toolArms(p, gid, d);
  p.gun.visible = p.gun.visible && !(gid === 'sniper' && (p.aim || 0) > 0.8);
  // two-handed guns: the left hand is on the gun and the meter rides on the back of that wrist
  // a pistol too, as long as the other hand has nothing else to do

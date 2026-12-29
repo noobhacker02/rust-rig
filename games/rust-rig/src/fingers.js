@@ -6,7 +6,7 @@ import {GRIPS} from './grips.js';
 
 /** bones: 0 forearm, 1 palm, 2-13 the fingers from the knuckle out, 14-16 the thumb */
 export const FN = 17;
-const {min, max, hypot} = Math;
+const {min} = Math;
 export const WRIST = [0.0265, -0.012, 0.092];
 export const KNUCKLE = [
  [0.034, 0.031, -0.01],
@@ -139,57 +139,6 @@ export function wrist(el, side, out, most = 1.15) {
  b.copy(a).applyQuaternion(q);
  out.compose(a.sub(b), q, ONE);
  if (side < 0) out.premultiply(MIR).multiply(MIR);
-}
-// ---- which bone a point of the shape belongs to
-const CAPS = (() => {
- const F = frames(
-   BIND,
-   Array.from({length: FN}, () => new V.Matrix4())
-  ),
-  o = [],
-  A = new V.Vector3(),
-  B = new V.Vector3(),
-  add = (k, l, r0, r1) => {
-   A.set(0, 0, 0).applyMatrix4(F[k]);
-   B.set(0, 0, -l).applyMatrix4(F[k]);
-   o.push([k, ...A, ...B, r0, r1]);
-  };
- for (let i = 0; i < 4; i++) {
-  for (let j = 0; j < 3; j++) add(2 + i * 3 + j, BONE[i][j], THICK[i][j], THICK[i][j + 1]);
-  o.push([1, 0.0275, KNUCKLE[i][1] * 0.45, 0.07, ...KNUCKLE[i], 0.0175, 0.0125]);
- }
- for (let j = 0; j < 3; j++) add(14 + j, THUMB.len[j], THUMB.r[j], THUMB.r[j + 1]);
- o.push([1, 0.027, 0, 0.04, ...WRIST, 0.027, 0.026]);
- o.push([0, ...WRIST, ...SLEEVE, 0.026, 0.06]);
- return o;
-})();
-const near = (c, x, y, z) => {
- const bx = c[4] - c[1],
-  by = c[5] - c[2],
-  bz = c[6] - c[3],
-  t = max(0, min(1, ((x - c[1]) * bx + (y - c[2]) * by + (z - c[3]) * bz) / (bx * bx + by * by + bz * bz)));
- return hypot(x - c[1] - bx * t, y - c[2] - by * t, z - c[3] - bz * t) - c[7] - (c[8] - c[7]) * t;
-};
-const W = new Float64Array(FN);
-/** the four strongest bones at a point (right hand): [weights, bones] */
-export function skinAt(x, y, z) {
- let lo = 9;
- for (const c of CAPS) lo = min(lo, near(c, x, y, z));
- W.fill(0);
- for (const c of CAPS) W[c[0]] = max(W[c[0]], Math.exp(-(near(c, x, y, z) - lo) / (c[0] ? 0.0034 : 0.008)));
- const w = [0, 0, 0, 0],
-  bo = [0, 0, 0, 0];
- let s = 0;
- for (let n = 0; n < 4; n++) {
-  let k = 0;
-  for (let i = 1; i < FN; i++) if (W[i] > W[k]) k = i;
-  if (W[k] < 0.02) break;
-  w[n] = W[k];
-  bo[n] = k;
-  s += W[k];
-  W[k] = 0;
- }
- return [w.map(v => v / s), bo];
 }
 // ---- the holds: src/grips.js is written by tools/grips.cjs from the real shape of every gun
 const holds = {};

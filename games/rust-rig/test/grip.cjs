@@ -1,9 +1,14 @@
-// Do the hands hold the guns? Every point of both hands against the real shape of every gun, in the running game:
+// Do the hands hold what they hold? Every point of both hands against the real shape of every gun, in the running game:
 // in your own view and on the body that your friends see. A hand must lie on the gun, and nothing may go into it.
-//   node test/grip.cjs [ids]     e.g. node test/grip.cjs rifle,smg
+// Then the same for everything else in your own hands: wrench, can, steering wheels, bandage and so on (tools/things.cjs).
+//   node test/grip.cjs [ids]     e.g. node test/grip.cjs rifle,smg   or   node test/grip.cjs wrench,can
 const L = require('./lib.cjs'),
- {solid, triangles} = require('../tools/solid.cjs');
-const IDS = (process.argv[2] || 'pistol,revolver,flaregun,sawn,shotgun,smg,rifle,sniper,crossbow,lmg,flamer,nailer,turner').split(',');
+ {solid, triangles} = require('../tools/solid.cjs'),
+ {THINGS, open} = require('../tools/things.cjs');
+const ALL = process.argv[2]
+  ? process.argv[2].split(',')
+  : ['pistol', 'revolver', 'flaregun', 'sawn', 'shotgun', 'smg', 'rifle', 'sniper', 'crossbow', 'lmg', 'flamer', 'nailer', 'turner', ...Object.keys(THINGS)],
+ IDS = ALL.filter(i => !THINGS[i]);
 const DEEP = 0.006, // how deep skin may be pressed in
  NEAR = 0.004, // this close counts as touching
  TOUCH = {left: 0.03, right: 0.05}; // so much of the hand has to touch. On a pistol the left hand mostly lies on the right one
@@ -68,7 +73,8 @@ L.run(async b => {
    };
    q.vg[id].updateWorldMatrix(true, false);
    inv.copy(q.vg[id].matrixWorld).invert();
-   const own = (g, n) => g && see(g) && g.traverse(o => o.isMesh && add(o, inv, (r[n] ||= []), k => k > 0));
+   // only what is drawn: the meter hangs on the left hand too and is hidden while a gun is up
+   const own = (g, n) => g && see(g) && g.traverse(o => o.isMesh && see(o) && add(o, inv, (r[n] ||= []), k => k > 0));
    own(q.hr, 'own right');
    own(q.lh, 'own left');
    q.wg[id].updateWorldMatrix(true, false);
@@ -202,6 +208,37 @@ L.run(async b => {
      t = `${name} ${w}: ${(q.deep * 1000).toFixed(1)} mm in (${q.when} ${q.at}), touches with ${(q.touch * 100).toFixed(0)}% (${q.loose})`;
     console.log(t);
     if (q.deep > DEEP || q.touch < (/left/.test(w) && /pistol|revolver|flaregun/.test(id) ? 0.012 : TOUCH[w.split(' ')[1]])) bad.push(t);
+   }
+  }
+ // everything that is no gun, in every moment of its job
+ const T = ALL.filter(i => THINGS[i]);
+ if (T.length) await open(p);
+ for (const id of T)
+  for (let k = 0; k < THINGS[id][1]; k++) {
+   const r = await p.evaluate(([id, k]) => thing(id, k), [id, k]);
+   for (const h of THINGS[id][0]) {
+    const o = r?.[h];
+    if (!o) {
+     bad.push(`${id} ${k}: no ${h === 'L' ? 'left' : 'right'} hand on it`);
+     continue;
+    }
+    const S = solid(o.T, [-0.13, -0.15, -0.16], [0.13, 0.15, 0.14], 0.003),
+     N = o.H.length / 3;
+    let deep = 0,
+     near = 0,
+     at = null;
+    for (let i = 0; i < o.H.length; i += 3) {
+     const c = [o.H[i] / 1e4, o.H[i + 1] / 1e4, o.H[i + 2] / 1e4],
+      d = S(...c);
+     if (d < NEAR) near++;
+     if (-d > deep) {
+      deep = -d;
+      at = c;
+     }
+    }
+    const t = `${id} ${k} ${h === 'L' ? 'left' : 'right'}: ${(deep * 1000).toFixed(1)} mm in (${at}), touches with ${((near / N) * 100).toFixed(0)}%`;
+    console.log(t);
+    if (deep > DEEP || near / N < 0.03) bad.push(t);
    }
   }
  // raiders, thin and thick, hold them too

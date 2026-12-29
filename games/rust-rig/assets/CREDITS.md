@@ -35,3 +35,11 @@ Fetched on 2026-12-26 from two npm packages: `@nice2dev/assets-2d` 1.2.0 (its TH
 | `assets/moves.bin` (13 movements of the infected: four walks, two runs, four ways to stand, clawing, screaming, getting up) | Mesh2Motion, animations for the human figure, files in `static/assets/human/animations` | Scott Petrovic and helpers, github.com/scottpetrovic/mesh2motion-app, state 342da14 of 29 Nov 2026. CC0 1.0, see `LICENSE-CC0.MD` there. Read on 29 Dec 2026: may be sold, no name needed. We name them anyway |
 
 Only the movements were taken, no figures. `tools/moves.mjs` turns them into our own format and says how to do it again.
+
+# Hand source
+
+| Used as | What | Author, source, licence |
+|---|---|---|
+| `assets/hands.bin` (the shape of one hand, 1441 points: own hands, friends and raiders) | "Modular Character Outfits - Fantasy" (Standard), the right hand of `Male_Ranger.gltf` | Quaternius, taken from github.com/Mesh2Motion/mesh2motion-assets, folder `CC0-packs/Quaternius` (state 5f5b234), `License_Standard.txt` there: CC0 1.0 |
+
+Only the shape of one hand was taken, none of the pictures and no code. `tools/hands.mjs` fits it to our own bones and says how to do it again. Glove, skin and sleeve are painted by the game itself (`src/handskin.js`).

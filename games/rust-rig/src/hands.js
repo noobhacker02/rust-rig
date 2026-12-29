@@ -149,8 +149,8 @@ function tool(p, id) {
  return g;
 }
 const LINE = new V.CylinderGeometry(0.004, 0.004, 1, 6).rotateX(PI / 2);
-/** a cord or a hose from a to b */
-function line(p, a, b, thick = 1) {
+/** a cord or a hose from a to b. wide: a strip of cloth instead, this is the way its width goes */
+function line(p, a, b, thick = 1, wide) {
  const H = p.H;
  if (!H.line) {
   H.line = new V.Mesh(LINE, M.rubber);
@@ -158,9 +158,12 @@ function line(p, a, b, thick = 1) {
   scene.add(H.line);
  }
  H.line.visible = true;
+ H.line.material = wide ? M.gauze : M.rubber;
+ if (wide) H.line.up.subVectors(b, a).cross(wide);
+ else H.line.up.copy(UP);
  H.line.position.copy(a).add(b).multiplyScalar(0.5);
  H.line.lookAt(b);
- H.line.scale.set(thick, thick, max(0.01, a.distanceTo(b)));
+ H.line.scale.set(thick, wide ? 0.25 : thick, max(0.01, a.distanceTo(b)));
 }
 export const state = p =>
  (p.H ??= {
@@ -448,8 +451,14 @@ const hand = (p, i, h, el, grip, open = 0) => {
 export function put(p, i, h, el, grip, open) {
  hand(p, i, h, el, grip, open);
 }
+/** a hand closed round a thing that tools/grips.cjs knows: o the middle of its handle, `along` exactly the way that runs, towards the thumb */
+const grab = (p, i, o, el, along, id) => {
+ K.holdAt(p, i, o, el, along, id);
+ (i ? K.hR : K.hL).copy(o);
+};
 /** the tool lies in the fist, its head towards the thumb */
 const inFist = (p, i, g) => {
+ p.dh[i].hold('wrench');
  g.matrix.multiplyMatrices(p.dh[i].matrix, RX);
  g.matrixWorldNeedsUpdate = true;
 };
@@ -731,25 +740,32 @@ const HEALS = {
   mid.copy(arm0).addScaledVector(armD, 0.1 + 0.11 * w);
   T.copy(UP).addScaledVector(armD, -UP.dot(armD)).normalize();
   B.crossVectors(armD, T);
+  // with room between it and the arm for the fingers that hold it
   h0
    .copy(mid)
-   .addScaledVector(T, 0.078 * cos(a))
-   .addScaledVector(B, -0.078 * sin(a));
+   .addScaledVector(T, 0.1 * cos(a))
+   .addScaledVector(B, -0.1 * sin(a));
   h1.copy(h0);
   const g = tool(p, 'wrap'),
    n = max(0.05, w);
   lay(g, h0.copy(arm0).addScaledVector(armD, 0.1 + 0.055 * n), armD, UP);
   g.matrix.scale(A.set(1, n, 1));
   lay(tool(p, 'roll'), h1, armD, UP);
-  line(p, A.copy(mid).addScaledVector(T, 0.044), B.copy(h1), 6);
-  h0.copy(h1).addScaledVector(F, -0.035).addScaledVector(R, 0.02);
-  hand(p, 1, h0, elbow(E, 0.36, -0.42, -0.42).add(h0), A.copy(armD).negate(), 0.35);
+  // the strip comes off the roll where that is round and lies down on the arm a quarter turn behind it
+  A.copy(T)
+   .multiplyScalar(cos(a - 1.39))
+   .addScaledVector(B, -sin(a - 1.39));
+  B.copy(A).multiplyScalar(0.025).add(h1);
+  line(p, A.multiplyScalar(0.046).add(mid), B, 6, armD);
+  grab(p, 1, h1, elbow(E, 0.36, -0.42, -0.42).add(h1), A.copy(armD).negate(), 'roll');
  },
  medkit(p, t, u) {
   const e = p.cam.position;
   h1.copy(e).addScaledVector(F, 0.42).addScaledVector(R, -0.1).addScaledVector(UP, -0.36);
   lay(tool(p, 'box'), A.copy(h1).addScaledVector(R, 0.03).addScaledVector(UP, 0.05), UP, F);
-  hand(p, 0, h0.copy(h1).addScaledVector(R, -0.02), elbow(E, -0.32, -0.6, -0.36).add(h0), A.copy(R).addScaledVector(F, 0.4), 0.8);
+  // it stands on the open left hand
+  h0.copy(h1).addScaledVector(R, -0.01).addScaledVector(UP, 0.0275);
+  grab(p, 0, h0, elbow(E, -0.4, -0.45, -0.3).add(h0), A.copy(F).addScaledVector(R, -0.6), 'box');
   // out of the box, onto the ribs, and again
   const k = 0.5 - 0.5 * cos(t * 5.2),
    s = smooth(0.1, 0.9, k);
@@ -759,15 +775,18 @@ const HEALS = {
    .addScaledVector(UP, 0.12 + 0.07 * sin(PI * s));
   A.copy(e).addScaledVector(F, 0.24).addScaledVector(R, 0.17).addScaledVector(UP, -0.42);
   h0.lerp(A, s);
-  hand(p, 1, h0, elbow(E, 0.4, -0.45, -0.32).add(h0), A.copy(R).negate().addScaledVector(UP, 0.4), s > 0.8 ? 1 : 0.35);
-  if (s > 0.12 && s < 0.85) lay(tool(p, 'roll'), A.copy(h0).addScaledVector(F, 0.05), R, UP);
+  elbow(E, 0.4, -0.45, -0.32).add(h0);
+  if (s > 0.12 && s < 0.85) {
+   lay(tool(p, 'roll'), h0, R, UP);
+   grab(p, 1, h0, E, A.copy(R).negate(), 'roll');
+  } else hand(p, 1, h0, E, A.copy(R).negate().addScaledVector(UP, 0.4), s > 0.8 ? 1 : 0.35);
  },
  food(p, t, u) {
   const e = p.cam.position;
   h1.copy(e).addScaledVector(F, 0.36).addScaledVector(R, -0.07).addScaledVector(UP, -0.3);
   const tilt = A.copy(UP).addScaledVector(F, -0.25).normalize();
   lay(tool(p, 'tin'), h1, tilt, F);
-  hand(p, 0, h0.copy(h1).addScaledVector(R, -0.045), elbow(E, -0.3, -0.5, -0.42).add(h0), UP, 0.25);
+  grab(p, 0, h1, elbow(E, -0.3, -0.5, -0.42).add(h1), tilt, 'tin');
   // three spoons
   const k = 0.5 - 0.5 * cos(u * PI * 6),
    s = smooth(0.1, 0.95, k);
@@ -779,7 +798,7 @@ const HEALS = {
    .addScaledVector(UP, lerp(-0.75, 0.1, s))
    .addScaledVector(F, -0.25 * s);
   mid.copy(A);
-  hand(p, 1, h0, elbow(E, 0.4, -0.4, -0.45).add(h0), A, 0.15);
+  grab(p, 1, h0, elbow(E, 0.4, -0.4, -0.45).add(h0), A, 'spoon');
   lay(tool(p, 'spoon'), h1.copy(h0), mid, UP);
  },
  antidote(p, t, u) {
@@ -794,8 +813,10 @@ const HEALS = {
   h0.lerp(B, s);
   A.lerp(h1, s).normalize();
   mid.copy(A);
-  hand(p, 1, h0, elbow(E, 0.4, -0.35, -0.35).add(h0), A, 0.15);
   lay(tool(p, 'needle'), h1.copy(h0), mid, F);
+  // the fist round the glass, not round the thin rod behind it
+  h0.addScaledVector(mid, 0.072);
+  grab(p, 1, h0, elbow(E, 0.4, -0.35, -0.35).add(h0), A.copy(mid), 'needle');
  }
 };
 /** the held thing goes from where it was to where it is held, and the hands stay on it */
@@ -1032,7 +1053,12 @@ export function poseHands(p, d) {
   elbow(E, -0.3, -0.6, -0.3).add(h0);
   if (c.flat) palm(p, 0, h0, 1);
   else {
-   hand(p, 0, h0, E, c.dir, c.off ? 1 : 1 - smooth(c.w * 0.55, c.w, c.t));
+   // open on its way there and when it lets go, closed round the lever in between
+   const o = c.off ? 1 : 1 - smooth(c.w * 0.55, c.w, c.t);
+   // the thumb of a left hand lies to the right, from whichever side one opens it
+   h0.addScaledVector(c.dir, -0.045);
+   grab(p, 0, h0, E, A.copy(c.dir).multiplyScalar(c.dir.dot(R) < 0 ? -1 : 1), 'latch');
+   if (o > 0.3) p.dh[0].open(o);
    H.bar = c.dir;
   }
   H.key = 'leaf';

@@ -41,7 +41,7 @@ jobs:
           - name: raiders in a camp
             run: node test/camp.cjs && node test/camp.cjs 11 && node test/camp.cjs 23
           - name: hands and bodies
-            run: node test/hands.cjs && node test/limbs.cjs && node test/jumps.cjs
+            run: node test/hands.cjs && node test/arms.cjs && node test/limbs.cjs && node test/jumps.cjs
           - name: infected move like living things
             run: node test/moves.cjs && node test/limbs.cjs infected
           - name: blows, hits, new guns

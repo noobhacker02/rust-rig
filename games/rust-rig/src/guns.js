@@ -5507,7 +5507,8 @@ Object.assign(GUNS, {
   trig(b, 0.032, 0.0, BRIGHT, 1);
   notch(b, -0.012, 0.078, 1);
   post(b, 0.386, 0.05, 0.026);
-  b.mark(2, '#e0b483', -0.0226, 0.012, -0.2, 0.07, 0.035);
+  // on the flat of the stock, behind the hand: below it the wood goes in, and the strokes would hang in the air
+  b.mark(2, '#e0b483', -0.0204, 0.0205, -0.11, 0.036, 0.018);
   const N = [
    [-0.335, 0.032, -0.283],
    [-0.012, 0.056, -0.045],

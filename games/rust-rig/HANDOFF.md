@@ -1,6 +1,6 @@
 # Where we are: read this first after every break
 
-Updated: 29 Dec 2026, 17:22 UTC. The next start by itself is set for 21:01 UTC (one minute after the limit resets).
+Updated: 29 Dec 2026, 17:32 UTC. The next start by itself is set for 21:01 UTC (one minute after the limit resets).
 
 ## The goal
 `GOAL.md`. In short: first how it looks, how it feels, fun and fear.
@@ -30,7 +30,7 @@ New in it: the truck (F1) and a pause that is really silent.
 | What | Where | State |
 |---|---|---|
 | **S1 "keep it scarier"** and **G1b guns kick, hits are felt** | plan `PLAN_SCARES.md` (part 0: what came out differently), reasons D16 to D20 in `DECISION_LOG.md`; code `src/beat.js`, `src/spooks.js`, `src/visit.js`, `recoil()` and `felt()` in `src/players.js`; tests `test/beat.cjs`, `test/shots.cjs`; the breaker's notes `team/notes/breaker-s1.md` | **done, in `main` 29 Dec 13:25 UTC** (index.html md5 dda40298, 46 of 46 test runs green on it), same file behind the game link. Left over: the list NOT CHECKED at the end of `team/notes/breaker-s1.md`, how near fights are with 1 and 4 players in all four areas (`team/notes/feel-scripts/pace.cjs`, old against new), and whether the owner finds it scary |
-| **H1 real hands** | plan and its review `PLAN_HANDS.md`, pictures `team/notes/h1/old-new.jpg`, notes `team/notes/hands.md`. The trial is a patch on `a4aa401`: `git apply -3 games/rust-rig/team/notes/h1/hands.patch` from the top folder | step 1 done (3 to about 7 of 10). A helper builds steps 2 to 6 since 29 Dec 16:10 UTC; its patch is saved here after every step |
+| **H1 real hands** (the owner on 29 Dec: "make it real", goes first) | plan and review `PLAN_HANDS.md`, sheet old against new `team/notes/h1/old-new-final.jpg`, notes with everything that is open `team/notes/hands.md` (end of the file) | **built, and put together with the truck on the work branch (not in `main`).** Open: 1. the door lever in `grip.cjs latch` is red (6.9 and 6.3 mm, limit 6; the cause is described in the notes, do not soften the limit); 2. all tests on hands and truck together (started 29 Dec 17:30 UTC, result in `test/out/all.txt` or run `bash test/all.sh`); 3. somebody else looks at it (breaker, player); 4. cost of a turn and painting time; then `main` and the game link, and a close picture for the owner |
 | **L1 light** | plan with numbers and open flaws `PLAN_LIGHT.md`, notes `team/notes/light.md`, pictures `team/notes/l1/old-new.jpg`. The trial is a patch on `a4aa401`: `team/notes/l1/light.patch` | first half done 29 Dec 17:05 UTC (looks far better; five flaws are listed in the plan). Second half after the reset: move it to today's `main`, take care of the flaws, tests |
 | **F1 the truck** | plan, both reviews and what became of them `PLAN_DRIVE.md`, numbers `IMPROVEMENTS.md`, reasons D21 | **done, in `main` 29 Dec 17:22 UTC.** Open: how the engine sounds (the owner), cost of a turn on a quiet machine, winch, top speed in the city |
 | **A1 actions are movements, not waits** (the owner, 29 Dec: comes first after truck and hands) | `PLAN_ACTIONS.md`: every job in a table, today and then | plan written and read by a critic (seven points at its end win over the text). Nothing built. Next: step 1, wheels of the truck |

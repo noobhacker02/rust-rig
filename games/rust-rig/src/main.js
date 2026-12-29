@@ -117,7 +117,7 @@ import {DOOR} from './doors.js';
 import {startBench, stepBench, stopBench} from './bench.js';
 import {OPT, setOpt, loadOpt, initSettings, stepTab} from './settings.js';
 import {read, none, keys, mouse, pads, nm, inp, rumble, NAME} from './input.js';
-import {makeBody} from './body.js';
+import {makeBody, paintSkin} from './body.js';
 const $ = i => document.getElementById(i),
  v1 = new V.Vector3();
 buildWorld();
@@ -373,6 +373,7 @@ function people() {
   }
  });
  setQuality(qual, [...TR.spots, ...spots]);
+ paintSkin(qual, true);
 }
 let seen = false,
  goalT = 0;
@@ -1716,6 +1717,7 @@ initSettings(k => {
   qual = OPT.q;
   auto = 1;
   setQuality(qual, [...TR.spots, ...spots]);
+  paintSkin(qual);
  }
  if (['q', '*', 'res', 'lens'].includes(k)) size();
 }, testPC);

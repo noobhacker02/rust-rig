@@ -278,6 +278,26 @@ L.run(async b => {
     if (kerbs > 8) bad.push(n + ': a drum roll, ' + kerbs + ' jolts in 90 metres');
    }
   }
+  // ---- pushing the truck for more than 99 seconds without a break: it stopped the game with an error once
+  {
+   rig.start(1);
+   P.forEach(a => Object.assign(a, {car: null, mode: 'foot', seat: -1}));
+   TR.ghost = null;
+   const w = TR.toWorld(TR.p.clone().set(0, 0, 5.3), TR.p.clone());
+   Object.assign(P[0], {mode: 'foot', seat: -1, carry: null, x: w.x, z: w.z, y: rig.ground(w.x, w.z), yaw: TR.yaw, pitch: 0, lock: false});
+   const h = Object.assign(rig.none(), {use: true}),
+    go = n => {
+     for (let i = 0; i < n; i++) rig.tick(1 / 60, [h, rig.none(), rig.none(), rig.none()]);
+    };
+   go(20);
+   if (P[0].key !== 'pu' || !(P[0].hold > 0.1)) bad.push('nobody pushes the truck, the test measures nothing: ' + P[0].key);
+   P[0].hold = 98.9;
+   try {
+    go(20);
+   } catch (e) {
+    bad.push('99 seconds of pushing stop the game: ' + e.message);
+   }
+  }
   // ---- the pause and the last screen are silent, also after the next pictures
   {
    const S = rig.S,

@@ -4,10 +4,12 @@ import {lay} from './blow.js';
 import {jacket, scav} from './layers.js';
 import {V, G, sin, cos, atan2, hypot, min, max, abs, PI, sqrt, floor, exp, clamp, lerp, smooth, ease, wrap, vn, rng} from './core.js';
 import {scene, U} from './look.js';
+import {ren} from './stage.js';
 import {ground, near, segHit} from './world.js';
 import {hatMesh, gearMesh} from './hats.js';
 import {MOVES, WIDE, HIP, ANK, SOLE, KNEE, UARM, FARM, mover} from './moves.js';
-import {FN, WRIST, KNUCKLE, BONE, THICK, THUMB, SLEEVE, BIND, FIST, LOOSE, HALF, frames, bend, wrist, skinAt, openPose, hold} from './fingers.js';
+import {HD, HANDGL, finer, sleeve, paintHands} from './handskin.js';
+import {FN, WRIST, BONE, SLEEVE, FIST, LOOSE, HALF, frames, bend, wrist, openPose, hold} from './fingers.js';
 const v3 = (x = 0, y = 0, z = 0) => new V.Vector3(x, y, z),
  lin = h => {
   const c = new V.Color(h);
@@ -917,7 +919,8 @@ function bodyShape(K, kind) {
   ell(mixP(E, W, 0.24, [s * a2 * 0.12, 0, 0]), [a2 * 1.12, K.fa * 0.27, a2 * 1.12], {b: fa, k: 0.02, mat: AM});
   if (hum) cap(mixP(E, W, 0.86), mixP(E, W, 1.04), a3 * 1.12, a3 * 1.2, {b: fa, b2: ua + 2, m: 0.3, k: 0.006, mat: K.bare ? STRAP : CLOTH});
   if (K.bare) cap(mixP(E, W, 0.45), mixP(E, W, 0.86), a2 * 0.98, a3 * 1.12, {b: fa, k: 0.006, mat: SCARF});
-  cap(W, mixP(E, W, 1.1), a3 * 0.98, a3 * 0.95, {s: [0.86, 1, 1.12], b: ua + 2, b2: fa, m: 0.35, k: 0.015, mat: SKIN});
+  // a bare stump of the arm: only where no glove with its own end is put on
+  if (!hum || LOW) cap(W, mixP(E, W, 1.1), a3 * 0.98, a3 * 0.95, {s: [0.86, 1, 1.12], b: ua + 2, b2: fa, m: 0.35, k: 0.015, mat: SKIN});
   ell([H[0] * 0.95, H[1] + 0.015, H[2] - K.hipR[2] * 0.3], [l0 * 1, l0 * 1.15, l0 * 0.95], {b: PEL, b2: tb, m: 0.4, k: 0.045, mat: CLOTH});
   cap([H[0], H[1] + 0.03, H[2]], N, l0, l1, {b: tb, k: 0.035, mat: CLOTH});
   ell(mixP(H, N, 0.4, [0, 0, l0 * 0.22]), [l0 * 0.98, (H[1] - N[1]) * 0.32, l0 * 0.95], {b: tb, k: 0.03, mat: CLOTH});
@@ -2497,7 +2500,7 @@ function buildKind(kind, low = 0) {
  );
  for (const i of [0, 1]) {
   if (hum && !low) {
-   giveHand(out, handAtRest(J, i), i ? 1 : -1, paint);
+   giveHand(out, handAtRest(J, i), i ? 1 : -1, K);
    continue;
   }
   const L = K.hand[0] * 0.215 + 0.02,
@@ -2792,6 +2795,8 @@ function gangGeo(v, gang, rank, low) {
   const j = i * 3,
    y = P[j + 1],
    cl = MT[i * 4];
+  // hands have their own leather, not the colour of the gang
+  if (MT[i * 4 + 2] < -0.5) continue;
   if (cl > 0.5) {
    const lum = clamp((C[j] + C[j + 1] + C[j + 2]) / (ot[0] + ot[1] + ot[2]), 0.25, 1.5),
     q = y > hemOf(K) ? top : leg;
@@ -3092,10 +3097,22 @@ float hS(vec3 p){float ax=abs(p.x),f=step(p.z,0.),h=0.;
 if(p.y>.87&&ax<.2){float z=f*step(p.y,1.47);h-=z*ln(p.x,.0022)*1.4;h+=z*(ln(ax-.011,.004)*.5);h-=ln(p.y-1.375-ax*.1,.0012)*step(ax,.17);h-=ln(p.y-.9,.0012);if(gK>2.5){float d=bxl(vec2(ax,p.y),vec2(.09,1.27),vec2(.042,.055));h+=f*(smoothstep(.001,-.002,d)*1.1-ln(p.y-1.297,.0014)*step(d,0.)*1.6);}}
 if(p.y<.84){float d=bxl(p.zy,vec2(.0,.68),vec2(.055,.075));float o=step(.13,ax)*step(1.5,gK);h+=o*(smoothstep(.001,-.002,d)*1.3-ln(p.y-.72,.0015)*step(d,0.)*1.6);h-=ln(p.z-.004,.0012)*step(.1,ax)*.8;float kn=bxl(vec2(ax,p.y),vec2(.11,.5),vec2(.05,.075));h+=f*step(1.5,gK)*smoothstep(.001,-.002,kn)*.9;}return h;}
 `;
-const DET = `uniform sampler2D tN;uniform vec3 uTint,uGlow;uniform float uSick;varying vec3 vR,vRn;varying vec4 vOv,vMt;varying vec2 vE;vec2 bW;float gH,gR,gO,gK,gM,gV;
+const DET = `uniform sampler2D tN;uniform vec3 uTint,uGlow;uniform float uSick;varying vec3 vR,vRn;varying vec4 vOv,vMt;varying vec2 vE;vec2 bW,hX,hY,hG;float gH,gR,gO,gK,gM,gV;
 vec4 bT(vec3 p,float s){return texture2D(tN,vec2(p.x,p.y+p.z*.6)*s)*bW.x+texture2D(tN,vec2(p.z,p.y+p.x*.6)*s+.37)*bW.y;}
-${FOLD}
+${FOLD}${HANDGL}
 float bH(vec3 p,float cl){vec4 a=bT(vec3(p.x+p.y*.45,p.y*.5-p.x*.4,p.z+p.y*.3),2.1),b=bT(p,13.);float skin=(b.a-.5)*.0006+(abs(b.b-.5))*.0006+(a.a-.5)*.0003;float cloth=(abs(a.r-.5)*.03+abs(a.g-.5)*.009)*mix(1.,.06,step(-.5,vE.x)*step(vMt.z,.9))+(b.a-.5)*.0012;return gK>.5?mix(skin,hF(p)*.0062+hS(p)*.0016+(sin(p.x*1900.+p.y*1500.+p.z*1700.)*.00006+(b.a-.5)*.0004)*(1.-smoothstep(1.2,3.5,length(vViewPosition))),cl):mix(skin,cloth,cl);}`;
+// hands and the own sleeves wear a painted picture (handskin.js): there `uv` is the place in it, aMt.z -1 the hand, -2 the sleeve, aOver the colour of the second leather
+const HANDPIC = {value: null},
+ HANDCO = `hX=dFdx(vE);hY=dFdy(vE);if(vMt.z<-.5){float q=step(vMt.z,-1.5);vec4 h0=textureGrad(tH,vec3(vE,q*2.),hX,hY),h1=textureGrad(tH,vec3(vE,q*2.+1.),hX,hY);hG=h0.xy*2.-1.;co=mix(vColor+uTint*vMt.w*q,vOv.rgb+uTint*vMt.w*(1.-q),h0.z)*h1.rgb*h1.rgb*4.;gR=h0.w;gM=0.;cl=1.;}`;
+let painted = null;
+/** paint them: once while loading (first), and again when somebody picks another level. A quarter of the size on Low (q 0) */
+export function paintSkin(q, first) {
+ const n = q ? 1024 : 512;
+ if (painted && (first || painted.width === n)) return;
+ painted?.dispose();
+ painted = paintHands(ren, n);
+ HANDPIC.value = painted.texture;
+}
 function skinMat(tint) {
  const m = new V.MeshStandardMaterial({vertexColors: true, roughness: 0.7, envMapIntensity: 0.9, side: V.DoubleSide, shadowSide: V.BackSide}),
   uTint = {value: new V.Color(1, 1, 1)};
@@ -3105,6 +3122,7 @@ function skinMat(tint) {
  if (tint === -2) uTint.value.setRGB(0, 0, 0);
  m.onBeforeCompile = s => {
   s.uniforms.tN = U.tN;
+  s.uniforms.tH = HANDPIC;
   Object.assign(s.uniforms, sick);
   s.uniforms.uTint = uTint;
   s.vertexShader = s.vertexShader
@@ -3123,7 +3141,7 @@ function skinMat(tint) {
     '#include <color_fragment>',
     `
 bW=pow(abs(vRn.zx),vec2(4.))+1e-4;bW/=bW.x+bW.y;vec4 a=bT(vR,2.6),b=bT(vR,13.);
-gK=vMt.z<.9?vE.x:0.;float jk=step(.01,vMt.w)*(1.-uSick);float ed=vOv.a+((a.a-.5)*.022+(b.b-.5)*.016)*(1.-.9*jk),ov=smoothstep(-.0012,.0012,ed);float cl=mix(vMt.x,1.,ov);float met=step(vMt.x,-.5);gM=met;cl=max(cl,0.);vec3 un=vColor+uTint*vMt.w;gR=mix(vMt.y,.9,ov);if(met>.5){float w=smoothstep(.36,.78,a.r*.6+b.g*.4)*.8;un=mix(un,vec3(.09,.04,.02)*(.6+b.a),w*.75);gM=1.-w*.8;gR=mix(.42,.85,w);}
+gK=vMt.z<.9&&vMt.z>-.5?vE.x:0.;float jk=step(.01,vMt.w)*(1.-uSick);float ed=vOv.a+((a.a-.5)*.022+(b.b-.5)*.016)*(1.-.9*jk),ov=smoothstep(-.0012,.0012,ed);float cl=mix(vMt.x,1.,ov);float met=step(vMt.x,-.5);gM=met;cl=max(cl,0.);vec3 un=vColor+uTint*vMt.w;gR=mix(vMt.y,.9,ov);if(met>.5){float w=smoothstep(.36,.78,a.r*.6+b.g*.4)*.8;un=mix(un,vec3(.09,.04,.02)*(.6+b.a),w*.75);gM=1.-w*.8;gR=mix(.42,.85,w);}
 float sk=(1.-cl)*(1.-step(.05,vMt.z))*(1.-met);{float v=1.-smoothstep(.0,.035,abs(a.r-.5+.12*(b.r-.5)));float bl=smoothstep(.52,.75,a.g*.7+b.r*.3);float hm=step(-.5,vE.x)*step(vMt.z,.9);un=mix(un,un*vec3(.62,.6,.8),v*.42*sk*(1.-.85*hm));un=mix(un,un*vec3(1.05,.5,.42),bl*(.5-.3*uSick)*sk*(1.-.75*hm));un*=mix(1.,.72+.56*b.b,sk);gR=mix(gR,gR*.72,bl*sk);
 if(uSick>.5&&sk>0.){float fd=1.-.75*smoothstep(3.,12.,length(vViewPosition)),c1=abs(a.r-a.b+.05*(b.g-.5)),c2=abs(b.r-b.b),cr=max(1.-smoothstep(.0,.03,c1),.6*(1.-smoothstep(.0,.05,c2))*fd);float gy=dot(un,vec3(.35,.45,.2));un=mix(un,vec3(gy)*vec3(1.12,1.,.8),.42*(1.-.5*hm));un*=1.-.6*cr*sk*(1.-.6*hm);un*=mix(vec3(1.),vec3(1.16,1.1,.96)*(.72+.6*a.b),sk*.8);float pe=smoothstep(.6,.66,b.g*.55+a.b*.45);un=mix(un,un*1.4+.01,pe*.45*sk*fd);gR=mix(gR,.93,(.55+.45*cr)*sk*step(vMt.z,.6));}}
 if(gK>.5){float gr=smoothstep(.38,.72,a.g*.6+b.r*.25+a.a*.2)*.6+smoothstep(.55,.05,vR.y)*.55+smoothstep(.42,.7,a.b)*smoothstep(.12,.0,abs(vR.y-.88))*.4;gr=clamp(gr*(.55+.9*b.g),0.,.85)*cl*(1.-met)*.45;un=mix(un,un*vec3(.42,.36,.3)+vec3(.012,.009,.005),gr);float wr=smoothstep(.56,.8,b.a*.6+a.r*.5)*cl*(1.-met);un=mix(un,un*1.35+.012,wr*.2);}
@@ -3136,7 +3154,7 @@ if(vMt.z>1.5){co=vec3(.006,.008,.009)+vec3(.03,.018,.006)*(b.r);gR=.07+.3*smooth
 else if(vMt.z>1.1){float r=length(vE),an=atan(vE.y,vE.x);vec3 sc=mix(vec3(.34,.29,.24),vec3(.27,.13,.1),smoothstep(.55,1.,r)*.7);vec3 ir=mix(vec3(.075,.042,.02),vec3(.15,.1,.055),abs(sin(an*19.+b.b*5.))*.6)*(1.-.7*smoothstep(.36,.45,r));co=mix(ir,sc,smoothstep(.4,.45,r));co=mix(vec3(.003),co,smoothstep(.17,.2,r));co*=(1.-.7*smoothstep(.62,1.,r))*mix(1.,.45,smoothstep(.1,.6,vE.y));gR=.1;cl=0.;}
 else if(vMt.z>.9){float r=length(vE);float an=atan(vE.y,vE.x);vec3 sc=mix(vec3(.4,.34,.26),vec3(.36,.1,.07),smoothstep(.45,.95,r)*.75);float vn=smoothstep(.07,0.,abs(fract(an*2.9+b.r*.9+r*.7)-.5))*smoothstep(.3,.8,r);sc=mix(sc,vec3(.3,.03,.02),vn*.7);vec3 ir=mix(vec3(.4,.42,.4),vec3(.3,.33,.32),abs(sin(an*17.+b.b*5.))*.6);ir*=1.-.4*smoothstep(.3,.42,r);co=mix(ir,sc,smoothstep(.38,.43,r));co=mix(mix(vec3(.004),co,smoothstep(.085,.125,r)),vec3(.42,.43,.4)*(.8+.4*b.g),uSick*.72);co*=1.-.75*smoothstep(.62,1.,r);co*=mix(1.,.3,smoothstep(.0,.62,vE.y));co=mix(co,vec3(.9,.72,.45),smoothstep(3.,8.,length(vViewPosition))*(1.-smoothstep(.45,.6,r)));gR=.09;cl=0.;}
 gV=0.;if(vE.y>.5&&vE.x<-.5&&vMt.z<.9){float ax=abs(vR.x),v=max(1.-smoothstep(.02,.024,abs(vR.y-1.07)),1.-smoothstep(.02,.024,abs(vR.y-1.24)));v=max(v,(1.-smoothstep(.02,.024,abs(ax-.088)))*step(1.24,vR.y));gV=v*ov*(.35+.65*smoothstep(.3,.62,a.g*.6+b.r*.4));co=mix(co,vec3(.42,.43,.4)*(.6+.5*b.a),v*ov);}
-gO=cl;diffuseColor.rgb=co;`
+${HANDCO}gO=cl;diffuseColor.rgb=co;`
    )
    .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=gR;')
    .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=gM;')
@@ -3146,7 +3164,7 @@ gO=cl;diffuseColor.rgb=co;`
    )
    .replace(
     '#include <normal_fragment_maps>',
-    `if(vMt.z<.9){vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition);float h0=bH(vR,gO),hx=bH(vR+dFdx(vR),gO)-h0,hy=bH(vR+dFdy(vR),gO)-h0;vec3 r1=cross(py,normal),r2=cross(normal,px);float det=dot(px,r1)*faceDirection;vec3 gr=sign(det)*(hx*r1+hy*r2)*(1.-smoothstep(9.,24.,length(vViewPosition)));normal=normalize(abs(det)*normal-gr);}`
+    `if(vMt.z<-.5)normal=handN(normal,hG*faceDirection,hX,hY,dFdx(-vViewPosition),dFdy(-vViewPosition));else if(vMt.z<.9){vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition);float h0=bH(vR,gO),hx=bH(vR+dFdx(vR),gO)-h0,hy=bH(vR+dFdy(vR),gO)-h0;vec3 r1=cross(py,normal),r2=cross(normal,px);float det=dot(px,r1)*faceDirection;vec3 gr=sign(det)*(hx*r1+hy*r2)*(1.-smoothstep(9.,24.,length(vViewPosition)));normal=normalize(abs(det)*normal-gr);}`
    );
  };
  return m;
@@ -5667,206 +5685,88 @@ export const warmBodies = () => {
  return t;
 };
 // ---------------------------------------------------------------- hands with joints (fingers.js knows how they bend)
-const HAND = {};
-/** the right hand, open and spread: skin, glove, and a short wrist. {n,p,nr,mat,ao,w,b,i} */
-/** h: how fine, in metres */
-function handMesh(h = 0.0049) {
- if (HAND[h]) return HAND[h];
- const keep = [PR, DISP],
-  F = frames(BIND),
-  at = (k, l) => {
-   const v = v3(0, 0, -l).applyMatrix4(F[k]);
-   return [v.x, v.y, -v.z];
-  },
-  q = (x, y, z) => [x, y, -z];
- PR = [];
- for (let i = 0; i < 4; i++) {
-  const R = THICK[i],
-   L = BONE[i],
-   [x, y, z] = KNUCKLE[i],
-   b = 2 + i * 3;
-  cap(q(0.0275, y * 0.45, 0.068), q(x, y, z), 0.0165, 0.0122, {k: 0.014, mat: DARK});
-  cap(at(b, 0), at(b, L[0] * 0.62), R[0], (R[0] + R[1]) / 2, {k: 0.007, mat: DARK});
-  // the edge of the glove
-  cap(at(b, L[0] * 0.56), at(b, L[0] * 0.64), R[0] * 1.02, R[0] * 1.0, {k: 0.002, mat: DARK});
-  cap(at(b, L[0] * 0.6), at(b, L[0]), (R[0] + R[1]) / 2, R[1] * 1.03, {k: 0.002, mat: SKIN});
-  cap(at(b + 1, 0), at(b + 1, L[1]), R[1] * 1.02, R[2], {k: 0.004, mat: SKIN});
-  cap(at(b + 2, 0), at(b + 2, L[2] - R[3]), R[2] * 1.02, R[3], {k: 0.004, mat: SKIN});
- }
- const T = THUMB.r,
-  l = THUMB.len;
- cap(at(14, 0), at(14, l[0]), T[0], T[1], {k: 0.014, mat: DARK});
- cap(at(15, 0), at(15, l[1] * 0.35), T[1] * 1.05, T[1] * 1.02, {k: 0.003, mat: DARK});
- cap(at(15, 0), at(15, l[1]), T[1] * 0.98, T[2], {k: 0.004, mat: SKIN});
- cap(at(16, 0), at(16, l[2] - T[3]), T[2], T[3], {k: 0.004, mat: SKIN});
- // the palm: a thick heel, hollow in the middle
- cap(q(0.031, 0.001, 0.012), q(0.029, -0.003, 0.05), 1, 1, {s: [0.0165, 0.034, 0.03], k: 0.012, mat: DARK});
- cap(q(0.024, -0.021, 0.03), q(0.024, -0.016, 0.064), 0.0145, 0.0155, {k: 0.012, mat: DARK});
- cap(q(0.028, -0.003, 0.06), q(...WRIST), 0.026, 0.0245, {s: [0.82, 1.08, 1], k: 0.014, mat: DARK});
- cap(q(...WRIST), q(0.0275, -0.017, 0.13), 0.0245, 0.026, {k: 0.006, mat: DARK});
- DISP = (x, y, z, d) => (abs(d) > 0.02 ? d : d - (n3(x * 70, y * 70, z * 70) - 0.5) * 0.0011);
- const out = {n: 0, p: [], nr: [], c: [], c2: [], mt: [], uv: [], w: [], b: [], i: []},
-  mat = [],
-  ao = [],
-  nail = [],
-  I4 = F.map(m => m.clone().invert()),
-  v = v3();
- net(
-  axis(-0.085, 0.075, () => h),
-  axis(-0.085, 0.115, () => h),
-  axis(-0.115, 0.118, z => (z < 0.075 ? h : 0.009)),
-  (x, y, z) => z < 0.112,
-  out,
-  (o, x, y, z, m, a) => {
-   let n = 0;
-   if (m === SKIN)
-    for (let i = 0; i < 5; i++) {
-     const k = i < 4 ? 4 + i * 3 : 16,
-      L = i < 4 ? BONE[i][2] : l[2],
-      r = i < 4 ? THICK[i][3] : T[3];
-     v.set(x, y, z).applyMatrix4(I4[k]);
-     if (v.x > r * 0.45 && v.z < -L * 0.35 && v.z > -L * 1.2 && abs(v.y) < r * 0.85) n = 1;
-    }
-   mat.push(m);
-   ao.push(a);
-   nail.push(n);
-  },
-  0.004,
-  0.014
- );
- const w = [],
-  b = [];
- for (let i = 0; i < out.n; i++) {
-  const [a, c] = skinAt(out.p[i * 3], out.p[i * 3 + 1], out.p[i * 3 + 2]);
-  w.push(...a);
-  b.push(...c);
- }
- [PR, DISP] = keep;
- return (HAND[h] = {n: out.n, p: out.p, nr: out.nr, i: out.i, mat, ao, nail, w, b});
-}
 /** the bones of the fingers in a body come after the others: the left hand, then the right */
-const FB = FN - 2,
- NOW = new Float64Array(NB + 1);
+const FB = FN - 2;
+/** what a hand is made of: skin, glove, strap, the leather over the knuckles, and how much of that is the player's own colour */
+const LEATHER = [
+ [0.112, 0.066, 0.038],
+ [0.05, 0.042, 0.036],
+ [0.12, 0.085, 0.05],
+ [0.07, 0.035, 0.025]
+];
+function dress(out, D, i, K, own) {
+ const m = D.mat[i],
+  man = !!K.man,
+  c = m === 0 ? lin(K.skin) : m === 1 ? LEATHER[man ? K.v || 0 : 0] : [0.045, 0.043, 0.038];
+ out.c.push(...c);
+ out.c2.push(...(man ? [0.045, 0.038, 0.032] : [0.02, 0.016, 0.013]), -0.06);
+ out.mt.push(1, 0.7, -1, man ? 0 : own ? 0.3 : 0.3);
+ out.uv.push(D.uv[i * 2], D.uv[i * 2 + 1]);
+}
 /** put a hand on the end of an arm of the body: `T` hand frame to body, side -1 left */
-function giveHand(out, T, side, paint) {
- const M = handMesh(0.0066),
+function giveHand(out, T, side, K) {
+ const D = HD,
   o = out.n,
   v = v3(),
   n = v3(),
   h = side < 0 ? 6 : 9;
- for (let i = 0; i < M.n; i++) {
-  v.set(M.p[i * 3] * side, M.p[i * 3 + 1], M.p[i * 3 + 2]).applyMatrix4(T);
-  n.set(M.nr[i * 3] * side, M.nr[i * 3 + 1], M.nr[i * 3 + 2]).transformDirection(T);
+ for (let i = 0; i < D.mat.length; i++) {
+  v.set(D.p[i * 3] * side, D.p[i * 3 + 1], D.p[i * 3 + 2]).applyMatrix4(T);
+  n.set(D.n[i * 3] * side, D.n[i * 3 + 1], D.n[i * 3 + 2]).transformDirection(T);
   out.p.push(v.x, v.y, v.z);
   out.nr.push(n.x, n.y, n.z);
-  paint(out, v.x, v.y, v.z, M.mat[i], M.ao[i], NOW, n.x, n.y, n.z);
+  dress(out, D, i, K);
   for (let k = 0; k < 4; k++) {
-   const b = M.b[i * 4 + k];
-   out.w.push(M.w[i * 4 + k]);
-   out.b.push(!M.w[i * 4 + k] ? 0 : b === 0 ? h - 1 : b === 1 ? h : NB + b - 2 + (side < 0 ? 0 : FB));
+   const b = D.b[i * 4 + k];
+   out.w.push(D.w[i * 4 + k]);
+   out.b.push(!D.w[i * 4 + k] ? 0 : b === 0 ? h - 1 : b === 1 ? h : NB + b - 2 + (side < 0 ? 0 : FB));
   }
   out.n++;
  }
- for (let i = 0; i < M.i.length; i += 3)
-  side < 0 ? out.i.push(o + M.i[i], o + M.i[i + 2], o + M.i[i + 1]) : out.i.push(o + M.i[i], o + M.i[i + 1], o + M.i[i + 2]);
+ for (let i = 0; i < D.i.length; i += 3) out.i.push(o + D.i[i], o + D.i[i + (side < 0 ? 2 : 1)], o + D.i[i + (side < 0 ? 1 : 2)]);
+}
+let FINE;
+/** the own arm: hand and sleeve, or the upper arm (2) */
+function newArm(side) {
+ const out = {n: 0, p: [], nr: [], c: [], c2: [], mt: [], uv: [], w: [], b: [], i: []},
+  up = side === 2,
+  sd = side < 0 ? -1 : 1,
+  S = sleeve(up);
+ for (let i = 0; i < S.p.length; i += 3) {
+  out.p.push(S.p[i] * sd, S.p[i + 1], S.p[i + 2]);
+  out.nr.push(S.n[i] * sd, S.n[i + 1], S.n[i + 2]);
+  out.c.push(0, 0, 0);
+  out.c2.push(0.06, 0.036, 0.022, -0.06);
+  out.mt.push(1, 0.9, -2, 0.27);
+  out.uv.push(S.uv[(i / 3) * 2], S.uv[(i / 3) * 2 + 1]);
+  out.w.push(1, 0, 0, 0);
+  out.b.push(0, 0, 0, 0);
+  out.n++;
+ }
+ const add = (I, o) => {
+  for (let i = 0; i < I.length; i += 3) out.i.push(o + I[i], o + I[i + (sd < 0 ? 2 : 1)], o + I[i + (sd < 0 ? 1 : 2)]);
+ };
+ add(S.i, 0);
+ if (up) return out;
+ const D = (FINE ??= finer(HD)),
+  o = out.n;
+ for (let i = 0; i < D.mat.length; i++) {
+  out.p.push(D.p[i * 3] * sd, D.p[i * 3 + 1], D.p[i * 3 + 2]);
+  out.nr.push(D.n[i * 3] * sd, D.n[i * 3 + 1], D.n[i * 3 + 2]);
+  dress(out, D, i, KD.human, 1);
+  out.n++;
+ }
+ for (const x of D.w) out.w.push(x);
+ for (const x of D.b) out.b.push(x);
+ add(D.i, o);
+ return out;
 }
 const FPG = {};
 /** the own view: hand and sleeve (side 1 right, -1 left), or the upper arm (2) */
 function fpGeo(side) {
  if (FPG[side]) return FPG[side];
  const up = side === 2,
-  out = {n: 0, p: [], nr: [], c: [], c2: [], mt: [], uv: [], w: [], b: [], i: []},
-  skin = lin(KD.human.skin),
-  paint = (o, x, y, z, mat, ao) => {
-   const a = n3(x * 40, y * 40, z * 40),
-    b = n3(x * 110, y * 110, z * 110);
-   let c = skin,
-    cl = 0,
-    r = 0.55,
-    t = 0;
-   if (mat === DARK) {
-    c = [0.032, 0.027, 0.022];
-    cl = 0.8;
-    r = 0.75;
-   } else if (mat === CLOTH) {
-    c = [0, 0, 0];
-    cl = 1;
-    r = 0.87;
-    t = 0.27;
-   } else if (mat === STRAP) {
-    c = [0, 0, 0];
-    cl = 1;
-    r = 0.9;
-    t = 0.14;
-   } else if (mat === NAIL) c = [skin[0] * 1.12, skin[1] * 1.15, skin[2] * 1.12];
-   const g = (0.72 + 0.45 * a) * (mat === SKIN ? lerp(1, 0.6, smooth(0.6, 0.85, b)) : 1) * ao;
-   c = c.map(v => v * g);
-   t *= g;
-   o.c.push(...c);
-   o.c2.push(...c, -0.06);
-   o.mt.push(cl, r, 0, t);
-   o.uv.push(0, 0);
-  };
- PR = [];
- if (up) {
-  cap([0, 0, 0], [0, 0, -0.27], 0.06, 0.078, {k: 0.006, mat: CLOTH});
-  DISP = (x, y, z, d) => (abs(d) > 0.03 ? d : d - 0.005 * sin(z * 58 + n3(x * 9, y * 9, z * 9) * 7));
-  net(
-   axis(-0.1, 0.1, () => 0.012),
-   axis(-0.1, 0.1, () => 0.012),
-   axis(-0.08, 0.37, () => 0.014),
-   () => true,
-   out,
-   paint,
-   0.01,
-   0.02
-  );
- } else {
-  const q = (x, y, z) => [x * side, y, -z],
-   [x1, y1, z1] = SLEEVE,
-   k0 = 0.075;
-  // the sleeve, its turned-up end, and the strap of the glove
-  cap(q(0.0268, -0.0135, 0.099), q(0.0274, -0.0155, 0.111), 0.0285, 0.0295, {k: 0.003, mat: STRAP});
-  cap(q(lerp(WRIST[0], x1, k0), lerp(WRIST[1], y1, k0), lerp(WRIST[2], z1, k0)), q(x1, y1, z1), 0.0365, 0.06, {k: 0.004, mat: CLOTH});
-  cap(
-   q(lerp(WRIST[0], x1, k0), lerp(WRIST[1], y1, k0), lerp(WRIST[2], z1, k0)),
-   q(lerp(WRIST[0], x1, 0.17), lerp(WRIST[1], y1, 0.17), lerp(WRIST[2], z1, 0.17)),
-   0.0405,
-   0.0425,
-   {k: 0.003, mat: CLOTH}
-  );
-  DISP = (x, y, z, d) =>
-   abs(d) > 0.03 || z < 0.12 ? d : d - 0.0042 * sin(z * 62 + n3(x * 9, y * 9, z * 9) * 7) * smooth(0.15, 0.2, z) * (1 - 0.5 * smooth(0.22, 0.34, z));
-  net(
-   axis(-0.13, 0.13, () => 0.0095),
-   axis(-0.165, 0.065, () => 0.0095),
-   axis(0.055, 0.52, z => (z < 0.16 ? 0.0075 : 0.02)),
-   () => true,
-   out,
-   paint,
-   0.01,
-   0.02
-  );
-  for (let i = 0; i < out.n; i++) {
-   out.w.splice(i * 4, 4, 1, 0, 0, 0);
-   out.b.splice(i * 4, 4, 0, 0, 0, 0);
-  }
-  const M = handMesh(),
-   o = out.n;
-  for (let i = 0; i < M.n; i++) {
-   const x = M.p[i * 3] * side,
-    y = M.p[i * 3 + 1],
-    z = M.p[i * 3 + 2];
-   out.p.push(x, y, z);
-   out.nr.push(M.nr[i * 3] * side, M.nr[i * 3 + 1], M.nr[i * 3 + 2]);
-   paint(out, x, y, z, M.nail[i] ? NAIL : M.mat[i], M.ao[i]);
-   out.n++;
-  }
-  for (const v of M.w) out.w.push(v);
-  for (const v of M.b) out.b.push(v);
-  for (let i = 0; i < M.i.length; i += 3) out.i.push(o + M.i[i], o + M.i[i + (side < 0 ? 2 : 1)], o + M.i[i + (side < 0 ? 1 : 2)]);
- }
- DISP = null;
+  out = newArm(side);
  const g = new V.BufferGeometry();
  for (const [k, a, n, T] of [
   ['position', 'p', 3],
@@ -5894,6 +5794,7 @@ export const fpUpper = (tint = 0) => {
  m.frustumCulled = false;
  return m;
 };
+const ONE1 = new V.Vector3(1, 1, 1);
 /** the own hand. As a fist it is closed round a vertical handle at the origin, sleeve towards +z. side -1 left, 1 right */
 export function fpHand(side = 1, tint = 0) {
  const g = new V.Group(),
@@ -5921,9 +5822,33 @@ export function fpHand(side = 1, tint = 0) {
  g.add(m);
  bend(is, sd, B);
  let snap = true;
+ // how the hand lies on what it holds, on top of where it is put: place and turn, where they are and where they go
+ const oP = new V.Vector3(),
+  oQ = new V.Quaternion(),
+  toP = new V.Vector3(),
+  toQ = new V.Quaternion(),
+  O = new V.Matrix4(),
+  OI = new V.Matrix4(),
+  el = new V.Vector3(SLEEVE[0] * sd, SLEEVE[1], SLEEVE[2]),
+  ev = new V.Vector3(),
+  arm = () => {
+   wrist(ev.copy(el).applyMatrix4(OI), sd, B[0]);
+   B[0].premultiply(O);
+  };
  /** the joints go there from now on: 0 a fist .. 1 wide open */
  g.open = o => {
   openPose(o, to);
+  toP.set(0, 0, 0);
+  toQ.identity();
+ };
+ /** closed round a thing of grips.js, as tools/grips.cjs has fitted it. false: that thing is not in there */
+ g.hold = id => {
+  const h = hold(id, sd < 0 ? 0 : 1);
+  if (!h) return false;
+  to.set(h.pose);
+  toP.copy(h.p);
+  toQ.copy(h.q);
+  return true;
  };
  /** a pose from fingers.js, for a while mixed with a fist that opens and closes */
  g.pose = (p, k = 1) => {
@@ -5942,11 +5867,23 @@ export function fpHand(side = 1, tint = 0) {
    far = max(far, abs(q));
    is[i] += q * k;
   }
-  if (far > 1e-4 || snap) bend(is, sd, B);
+  far = max(far, oP.distanceTo(toP) * 10, 1 - abs(oQ.dot(toQ)));
+  if (far > 1e-4 || snap) {
+   oP.lerp(toP, k);
+   oQ.slerp(toQ, k);
+   OI.copy(O.compose(oP, oQ, ONE1)).invert();
+   bend(is, sd, B);
+   for (let i = 1; i < FN; i++) B[i].premultiply(O);
+   arm();
+  }
   snap = false;
  };
  /** the elbow, seen from the hand: the wrist bends for it. Nothing: straight */
- g.elbow = e => (e ? wrist(e, sd, B[0]) : B[0].identity());
+ g.elbow = e => {
+  if (e) el.copy(e);
+  else el.set(SLEEVE[0] * sd, SLEEVE[1], SLEEVE[2]);
+  arm();
+ };
  /** where the sleeve ends, in the hand's frame */
  g.end = v => v.set(SLEEVE[0] * sd, SLEEVE[1], SLEEVE[2]).applyMatrix4(B[0]);
  g.now = is;
