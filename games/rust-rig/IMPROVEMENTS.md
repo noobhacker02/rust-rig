@@ -15,8 +15,8 @@ Newest on top. Every line was measured before and after with the same script. "A
 | Head of the driver when braking: truck, cars | 2.3 cm, 0 cm | 2.8 cm, **3.3 cm** |
 | A kerb | nothing | a jolt, a thud, things rattle in the back |
 | Engine | two plain tones | puffs from 4, 6 or 8 cylinders, bright with the pedal down, dull with it up |
-| Loudness for the ear, idling to full | 3 dB apart | **13 to 16 dB apart**, idling 4 dB quieter than before |
-| A step behind you beside the idling truck | | stands out by 6 to 7 dB (2 dB in the first try) |
+| Loudness for the ear, idling to full | 3 dB apart | **14 to 17 dB apart**, idling 5 dB quieter than before |
+| A step behind you beside the idling truck | | stands out by 9 dB (2 dB in the first try) |
 | Gear changes in ten seconds, half the pedal up a hill | up to 16 (worked out by the critic) | at most 3 |
 | A raider's pickup when you floor it at 20 km/h | falls 12 m behind the stronger truck | stays with you |
 

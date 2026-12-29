@@ -278,6 +278,26 @@ L.run(async b => {
     if (kerbs > 8) bad.push(n + ': a drum roll, ' + kerbs + ' jolts in 90 metres');
    }
   }
+  // ---- the pause and the last screen are silent, also after the next pictures
+  {
+   const S = rig.S,
+    {set, engine} = S,
+    heard = {};
+   let n = 9e5,
+    now = 'play';
+   S.set = (k, v) => void (v > 0 && (heard[now] ??= new Set()).add(k));
+   S.engine = on => void (on && (heard[now] ??= new Set()).add('engine'));
+   TR.on = true;
+   for (const k of ['play', 'pause', 'end']) {
+    now = k;
+    if (k === 'pause') rig.pause();
+    if (k === 'end') ((G.mode = 'play'), G.finish(false));
+    for (let i = 0; i < 3; i++) rig.render((n += 16), 1 / 60);
+    if (k !== 'play' && heard[k]) bad.push(`${k}: still to be heard: ${[...heard[k]].join(', ')}`);
+   }
+   if (!heard.play?.has('engine')) bad.push('no engine while playing: the test of the pause measures nothing');
+   Object.assign(S, {set, engine});
+  }
   return {out, bad};
  }, WHO);
  console.log(JSON.stringify(r.out, null, 1).replace(/\n\s{3,}/g, ' '));

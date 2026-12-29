@@ -4,7 +4,7 @@ Newest on top, in plain words. Pictures are in `pictures/`.
 
 ## 29 Dec
 
-**The truck has power and a voice.** It pulls away hard: 0 to 50 in 4.3 seconds instead of 6.2. You feel every gear change, and with your foot off it slows down by itself. The engine is no longer two plain tones: you hear every cylinder. The old one is tired, the bus diesel knocks and whistles, the V8 burbles and bangs when you let go. Your head moves when you brake and in bends, in every car. Kerbs are felt.
+**The truck has power and a voice.** It pulls away hard: 0 to 50 in 4.3 seconds instead of 6.2. You feel every gear change, and with your foot off it slows down by itself. The engine is no longer two plain tones: you hear every cylinder. The old one is tired, the bus diesel knocks and whistles, the V8 burbles and bangs when you let go. Your head moves when you brake and in bends, in every car. Kerbs are felt. And the pause is silent now: engine, wind and rain used to go on.
 
 **Somebody follows you.** A tall road worker in a jacket whose stripes shine in your headlights. First he bangs on the yard gate. Open it, and he stands in the road and looks at you. Later he runs through your light, or stands beside the road, or your lamps die and he is in front of you. Park, and he may climb on the bonnet and press both hands on the windscreen. You can shoot him. Look away, and he does not lie there any more. The third time he stays down.
 

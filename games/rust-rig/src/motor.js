@@ -181,7 +181,7 @@ export function motor(ac, out, kind, small = false) {
    for (const s of src) s.playbackRate.setTargetAtTime(max(0.16, k), t, 0.045);
    hard.gain.setTargetAtTime(K.hit * g * (0.55 + 0.45 * min(1, max(0, r))), t, 0.05);
    soft.gain.setTargetAtTime(0.8 - 0.4 * g, t, 0.07);
-   low.frequency.setTargetAtTime((430 + 1000 * max(0, r) + g * (1250 + 2100 * max(0, r))) * (1 - 0.6 * dull), t, 0.06);
+   low.frequency.setTargetAtTime((330 + 1100 * max(0, r) + g * (1250 + 2100 * max(0, r))) * (1 - 0.6 * dull), t, 0.06);
   },
   stop(t) {
    end.gain.setTargetAtTime(0, t, 0.06);

@@ -46,3 +46,20 @@
 - **16:34 grip.cjs:** rifle, sniper, crossbow, nailer, turner, pistol, revolver, flaregun GREEN with the new grips. sawn, shotgun, smg ran into my 75 s limit (not tested yet, run them in twos). flamer was RED with 8.4 mm: measured with h1-work/tools/whodeep.cjs, it is the METER on the left hand (p.met), which is hidden while a gun is up. The test counted hidden things. Fixed in grip.cjs (`see(o)` for every mesh), no limit changed. The real left hand on the flamer: 5.6 mm (limit 6).
 - **Sleeve rewritten** (FOLDS in handskin.js: 13 + 6 folds instead of 17 + 8, each with its own bow and a steep side, creases without order instead of the even ripple). Not looked at yet.
 - **Holds for things, in the code but without data yet:** `g.hold(id)` in fpHand (body.js) = fitted pose AND a small place and turn on all bones; `holdAt` in players.js = hand exactly along the handle, wrist bends for the arm (handAt did it the other way round, so every tool ran skew through the fist: that is the finger in the rubber). Without an entry in grips.js everything is as before. toolArms uses it. Next: tools/things.cjs (scenes of wrench, bat, machete, can, wheels, roll, box, tin, spoon, needle, door handle from the running game), fit in grips.cjs, measure in grip.cjs.
+
+## 16:50 UTC, step 4: things that are no guns
+Done:
+- tools/things.cjs reads the real shape of a thing from the running game, in the frame of the hand: wrench, bat, machete, can, rim (truck), carrim, roll, box, tin, spoon, needle. tools/grips.cjs fits the hand on them like on a gun (`node tools/grips.cjs can,rim`). `READ=1` only reads the shapes, `NEW=1` reads them again. The door lever (`latch`) is a shape written down in grips.cjs, because the scene has no door.
+- src/players.js `holdAt`: the handle runs exactly along y of the hand, the wrist does the bending. Before, the tool ran skew through the fist: that was the finger tip in the rubber.
+- A fault that was there before: while healing with the wrench in the hand there was NO right hand (roll and spoon hovered). `toolArms` ran after the healing hands and took the right hand back to the lowered wrench. Fixed (players.js, line with `W0.melee && p.bp`), it now needs `p.vm.visible`.
+- The lever of house doors (places.js) stands 15 mm further off on a neck now, leaves.js follows (0.058 to 0.07), so that fingers fit behind it.
+- Marks people left on guns (decals, `aS` 7) are no longer part of the solid: a hand must not lie on them.
+Fit (mm in, touch): wrench 2.3 19 %, bat L 2.2 28 % R 2.7 17 %, machete 1.8 29 %, can 2.7 17 %, rim L 2.9 21 % R 3.6 14 %, carrim 3.5 13 %, roll 2.7 13 %, box 2.3 17 %, tin 3.1 20 %, spoon 0.7 5 %, needle 3.1 18 %, latch 4.0 18 %.
+Known and not from the hands: the pale strokes left of the crossbow stock are a mark that floats 3 to 18 mm off the wood (guns.js 5510), it was so before.
+Next: look at the pictures (test/out/step4), crossbow again without the marks, measure the things in test/grip.cjs, then sleeve in plain light, then old code out.
+- **17:00 step 5:** test/grip.cjs now measures the things too (wrench, bat, machete, can, both wheels, roll, box, tin, spoon, needle in every moment): GREEN, deepest 5.8 mm (machete), limit 6 for all, touch at least 3 %.
+- Old hands and the OLDHANDS switch are out (body.js, fingers.js `skinAt`, arms.cjs, handview.cjs). Old pictures only from h1-work/game-trial.html (GAME=).
+- Bandage: the strip between roll and arm was a black rubber tube, now gauze that comes off the roll. Can turned 40 degrees so that the wrist stays straight (players.js, p.yaw - 0.7). Nail edge softer (was a drawn ring). Submachine gun: wrist below the knuckles, hand visible (HOLD.smg in grips.cjs).
+- Painting: `paintSkin(q, first)` in body.js, 1024 or 512 on Low, called from main.js `people()` and when a level is picked.
+- CREDITS.md, workflow (arms.cjs in "hands and bodies"), list.cjs (handview.cjs is no test): done. names.mjs: no name used twice.
+- Next: look at step5 pictures, sleeve in plain light, all tests, final sheet, report.

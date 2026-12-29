@@ -1430,12 +1430,15 @@ export function render(n, d) {
  layout(d);
  const in0 = p => inCab(p) || p.mode === 'move';
  const muff = P.some(p => p.on) && P.every(p => !p.on || in0(p)) ? 0.45 + 0.35 * clamp(max(TR.doorA[0], TR.doorA[1]) * 2, 0, 1) : 1;
- S.set('wind', 0.05 * G.wind * muff, 240 + G.wind * 110 + 90 * sin(n * 0.0006));
- S.set('rain', G.rain * 0.2 * muff, muff < 1 ? 1500 : 2600);
- S.set('roll', min(0.32, abs(TR.spd) * 0.02), 130 + abs(TR.spd) * 22);
- S.set('fire', 0.12 / (1 + fd * 0.35));
- if (G.mode === 'play') radio(P.filter(p => p.on));
- S.engine(TR.on, REV(), TR.parts.engine < 40 ? 0.7 : 0, TR.eng, ENG[TR.eng].loud, TR.duty || 0, muff, TR.p.x, TR.p.z);
+ // the pause and the last screen are silent: pause() and finish() turn this off, and the next picture used to turn it on again
+ if (G.mode === 'play') {
+  S.set('wind', 0.05 * G.wind * muff, 240 + G.wind * 110 + 90 * sin(n * 0.0006));
+  S.set('rain', G.rain * 0.2 * muff, muff < 1 ? 1500 : 2600);
+  S.set('roll', min(0.32, abs(TR.spd) * 0.02), 130 + abs(TR.spd) * 22);
+  S.set('fire', 0.12 / (1 + fd * 0.35));
+  radio(P.filter(p => p.on));
+  S.engine(TR.on, REV(), TR.parts.engine < 40 ? 0.7 : 0, TR.eng, ENG[TR.eng].loud, TR.duty || 0, muff, TR.p.x, TR.p.z);
+ }
  S.storm(G.mode === 'play' ? G.storm || 0 : 0);
  for (let i = 0; i < 6; i++) {
   const c = CARS[i],

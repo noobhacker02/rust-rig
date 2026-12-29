@@ -145,23 +145,28 @@ L.run(async b => {
   }
   // a step of an infected right behind somebody who stands four metres from the idling truck: it has to stand out where steps are, 500 to 4000 Hz
   {
-   const ac = new OfflineAudioContext(1, SR, SR),
-    n = ac.createBufferSource(),
-    lp = ac.createBiquadFilter(),
-    g = ac.createGain(),
-    B = ac.createBuffer(1, SR, SR),
+   // twenty steps, each out of other noise: a single one is louder or softer by luck, 2 dB up or down
+   const N = 20,
+    ac = new OfflineAudioContext(1, SR * (0.3 + N * 0.2), SR),
+    B = ac.createBuffer(1, SR * 5, SR),
     w = B.getChannelData(0);
-   for (let i = 0; i < SR; i++) w[i] = Math.random() * 2 - 1;
-   n.buffer = B;
-   lp.type = 'lowpass';
-   lp.frequency.setValueAtTime(620, 0.1);
-   lp.frequency.exponentialRampToValueAtTime(248, 0.19);
-   // (like step() in sound.js on earth, two metres away)
-   g.gain.setValueAtTime(0.0001, 0.1);
-   g.gain.linearRampToValueAtTime(0.22 * 0.75, 0.104);
-   g.gain.exponentialRampToValueAtTime(0.0001, 0.19);
-   n.connect(lp).connect(g).connect(ac.destination);
-   n.start(0.1);
+   for (let i = 0; i < w.length; i++) w[i] = Math.random() * 2 - 1;
+   for (let i = 0; i < N; i++) {
+    const n = ac.createBufferSource(),
+     lp = ac.createBiquadFilter(),
+     g = ac.createGain(),
+     t = 0.1 + i * 0.2;
+    n.buffer = B;
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(620, t);
+    lp.frequency.exponentialRampToValueAtTime(248, t + 0.09);
+    // (like step() in sound.js on earth, two metres away)
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.22 * 0.75, t + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+    n.connect(lp).connect(g).connect(ac.destination);
+    n.start(t, i * 0.2, 0.11);
+   }
    const s = (await ac.startRendering()).getChannelData(0),
     // only what lies between 500 and 4000
     band = async a => {
@@ -178,10 +183,11 @@ L.run(async b => {
      q.start();
      return (await x.startRendering()).getChannelData(0);
     },
-    step = rms(await band(s), 0.1, 0.15);
+    of = await band(s),
+    step = Math.sqrt(Array.from({length: N}, (_, i) => rms(of, 0.1 + i * 0.2, 0.15 + i * 0.2) ** 2).reduce((a, b) => a + b) / N);
    for (const k of ['old', 'van', 'diesel', 'v8']) {
     // four metres away
-    const e = rms(await band(await draw(1.5, 'big', k, idle)), 0.6, 1.4) * 0.6,
+    const e = rms(await band(await draw(3, 'big', k, idle)), 0.6, 2.9) * 0.6,
      dB = db(step / e);
     out[k]['a step stands out by, dB'] = +dB.toFixed(1);
     if (dB < 6) bad.push(k + ': the idling engine hides the steps behind you, ' + dB.toFixed(1) + ' dB');
