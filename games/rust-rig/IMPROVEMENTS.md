@@ -21,7 +21,7 @@ Newest on top. Every line was measured before and after with the same script. "A
 
 | | Before | After | Script |
 |---|---|---|---|
-| A runner shows that it is about to strike | not at all | 0.43 s: it rears up, arms out, and snarls. Step back or hit it first and you get away | `hit.cjs` |
+| A runner shows that it is about to strike | not at all | 0.43 s: it rears up, arms out, and snarls. Run or hit it first and you get away. **Still wrong:** walking backwards is enough too (`hit.cjs` is red there) | `hit.cjs` |
 | A runner under fire from a submachine gun, in 2 s | 0 m: frozen on the spot | comes 4.2 m (without fire 7.7 m) | `feel-scripts/guns.cjs` |
 | How far a hit pushes the body | 16 cm, whatever the gun | nailer 8, submachine gun 13, machine gun 18, rifle and shotgun 21 to 23 cm | `feel-scripts/guns.cjs` |
 | Pistol fired into the sky, enemy 8 m away | hits (35 damage) | misses | `hit.cjs` |
