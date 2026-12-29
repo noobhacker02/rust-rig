@@ -8,6 +8,14 @@ The owner asked for it on 29 Dec: "write down each decision we make, in depth, a
 
 ---
 
+## D25. The hands past the stop, two starts always armed, all wishes in one list (29 Dec)
+- **The choice:** at 89% usage two tests on the hands were red. Stop as ordered and finish after the reset, or go on past 90%.
+- **Decided:** finish the hands now, then stop. **By:** the owner, we had asked.
+- **What the two red tests were:** the left arm of somebody who carries one of three guns (cannon, mounted, sawn-off) went into the belly: those guns were held so close to the chest that the elbow had no room. The gun is held further out now, as far as the arm needs (`body.js`, "room for the other hand as well"). The bundle that "hung in the air" lay on something solid, which is right: the test had put the player beside it. It looks for a free place now, the limit is the same.
+- **Restarts:** by the owner after every refresh. By us: always two armed, the next and the one after it, and the first thing a start does is to arm another. One that fails no longer ends everything.
+- **What it costs:** a full run of five hours takes about 12% of the weekly limit. On 29 Dec at 18:10 UTC 24% are used, so about five more full runs fit until the week starts anew on 5 Jan, 09:00 UTC. That is why the order of the list matters.
+- **Look at it again:** when the weekly number passes 70%.
+
 ## D24. What comes in which order now (29 Dec)
 - **The choice:** the owner named five things within four minutes: real hands, open world with decisions, actions that are movements, better and more guns, smarter enemies and real aiming.
 - **Decided:** truck (finished) and hands (nearly finished), then the actions, then the open world, then the guns. The light goes in between when it is ready, its first half is done. **By:** the owner, except the place of the light, that is ours.

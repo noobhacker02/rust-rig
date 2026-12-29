@@ -275,9 +275,18 @@ L.run(async b => {
    if (b.y - rig.ground(b.x, b.z) < 0.25 && rig.collide(q, 0.15) && Math.hypot(b.x - P[0].x, b.z - P[0].z) > 0.05)
     (inIt++, (where = [o.k, o.x, o.z, b.x - P[0].x, b.z - P[0].z, b.y - rig.ground(b.x, b.z), q.x - b.x, q.z - b.z].join(' ')));
   }
-  // from a jump or the roof of a car it does not stay in the air
+  // from a jump or the roof of a car it does not stay in the air. In a free place: at the old one something 1.4 m high stands,
+  // and by the luck of the world the bundle lay on top of that (which is right) or beside it
+  const free = (x, z) => {
+   let near = 9;
+   rig.near(z - 5, z + 5, c => (near = Math.min(near, c.box ? Math.max(c.x0 - x, x - c.x1, c.z0 - z, z - c.z1) : Math.hypot(c.x - x, c.z - z) - c.r)));
+   return near > 2;
+  };
+  let zf = 120;
+  while (!free(x0 + 9, zf) && zf > 20) zf -= 2;
+  if (!free(x0 + 9, zf)) bad.push('no free place, the test measures nothing');
   empty();
-  put(P[0], x0 + 9, 120);
+  put(P[0], x0 + 9, zf);
   P[0].y = rig.ground(P[0].x, P[0].z) + 1;
   P[0].bag = {};
   P[0].bag.shells = 24 * 8;

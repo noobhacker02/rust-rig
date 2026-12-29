@@ -4896,6 +4896,15 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
      t3.set(sd * 0.6, -0.8, 0.3);
      if (i || a.tool.two > 0.6) FTO[i] = FIST;
     } else if (i) {
+     // room for the other hand as well: where its wrist would be in the chest or the belly, the gun is held that much further in front.
+     // 6 cm more than touching: the forearm behind the wrist needs a place too (with 3 cm the elbow was still in the belly when running)
+     const rl = a.reload ?? -1;
+     if (gun.two && !(rl > 0.02 && rl < 0.98)) {
+      onGun(0, gG, holdOf(a, 0), gL, a.slide);
+      const z = gL.z;
+      for (let k = 0; k < 5; k++) gL.z -= out1(0, gL, AR[3] + 0.06, false) + out1(1, gL, AR[3] + 0.06, false);
+      gG.z -= min(0.26, z - gL.z);
+     }
      onGun(1, gG, holdOf(a, 1), E);
      FTO[1] = holdOf(a, 1).pose;
      t3.set(a.long === false ? 0.45 : 0.75, -0.7, 0.35);

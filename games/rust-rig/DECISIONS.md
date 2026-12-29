@@ -49,6 +49,9 @@ Only the owner changes these. If two lines disagree, the newer one counts. The f
 | 28 Dec | **Stop at 85% usage** ("We stop at 85 universal usage"). Taken as: one number for every limit, the 5-hour one and the weekly one, whichever comes first |
 | 28 Dec | **Stop the game development and the automatic restarts** ("Stop the game dev ... and stop the automation"). Nothing starts by itself any more; work goes on only when the owner says so |
 | 29 Dec | **Building goes on again, until 90% usage, and again after every reset** ("run like this until our usage is like 90 percent and then once it resets we start again"). Replaces the 85% and the stop of 28 Dec |
+| 29 Dec | **The hands are finished past the 90% stop, this once** ("yes bro finish the hands now"; we asked). Then the stop at 90% counts again |
+| 29 Dec | **Start again at 1 am on the owner's clock (21:00 UTC) and after every refresh after that**, keep working and fixing |
+| 29 Dec | **Everything the owner asked for gets done.** The list with the order is at the top of `WISHES.md` |
 | 29 Dec | **Work the way the owner's other repositories do it** (`Dev-Skill`, `Agentic-dev-alpha`) |
 | 29 Dec | **What is there is not good enough: several agents, look at other people's code and resources, then fix everything in depth** |
 | 29 Dec | **All helpers run on the strongest model**, the way of making things stays the same. Replaces "quick agents for ordinary parts" of 26 Dec |

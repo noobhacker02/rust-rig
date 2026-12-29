@@ -2,61 +2,47 @@
 
 What was decided from it is in `DECISIONS.md`. The owner's words are below the table. Newest first inside each part. If two lines disagree, the newer one wins.
 
-## Where every wish stands (27 Dec)
+## Where every wish stands (29 Dec, 18:20 UTC)
 
-**Done** works and was tested. **Partly** works, but is not good enough yet. **Open** is not made. Numbers point to `PLAN3.md`, C numbers to `TEAM.md`.
+Gone through on the owner's word of 29 Dec ("check all stuff I wanted and what's done and what do we need to do, do it all"). It comes from our lists, the tests and `CHANGES.md`. Somebody who did not build it plays through every line and checks it after the next reset (`rust-rig-owners-eye`), so a "done" here can still turn into "half".
 
-| Asked for | Stands | What is left |
-|---|---|---|
-| **Playing together** | | |
-| One screen for one to four people, controllers | Done | Nobody has tried it with a real controller here |
-| Easy aim, aiming down the guns | Done | |
-| Everybody has something to do | Partly | The front passenger repairs from inside, whoever died is back at the next stop (1h, done). C6 measures it |
-| **The start** | | |
-| New menu, settings for everything | Partly | Runs off small and low screens (1a) |
-| Safe place, put together vehicle, parts, guns, clothes | Partly | Works, looks poor (1e). Car or pickup with lamps and looks in the yard, more places (4d) |
-| Gate, then the goal on the screen | Done | |
-| Film before the name | Done | A car in the first picture seems to float (1g) |
-| **Truck and cars** | | |
-| Real driving, damage, repair, winch | Done | How it feels is for the owner to say |
-| Doors that open, shut, lock and break off | Partly | Only the truck can be locked, cars cannot (1h) |
-| Three trucks, change on the way, change the engine, stripes, paint | Done | |
-| Raiders' cars to drive, with guns on them, upgrades for cars too | Done | |
-| More body types with real shapes, a bus | Partly | Buggy, van and tanker still have old bodies (1h). All made again when the owner's assets are here (4b) |
-| Front parts, side parts, spikes, three guns for the back | Partly | Full choice for the truck. Cars get a plough and side plates. Flame pipes (1f), more fronts (4d) |
-| Tank size for each vehicle, real cans, siphon only with an empty jug | Done | |
-| Bigger roads with left cars like in the films | Partly | One motorway in the desert and the big street in the city. More of it, and longer (2c) |
-| **How everything moves** | | |
-| Fluid animation for everything: picking up, fixing, grabbing, infected running | Done, the owner has not looked at it yet | Picking up, repairs, running, jumps, grabs, getting in and out, changing guns, handing over, being hit, stumbling, the dog (1k). Since 28 Dec also healing, helping up and climbing as friends see it. **29 Dec: infected move with movements recorded from real people** (M1 in `PLAN4.md`): each has its own walk and way to stand, drags a foot, no foot slides, waiting ones shamble about. Next: raiders and friends the same way (M2), hands (H1). Whatever still looks stiff goes into 1j |
-| **Enemies** | | |
-| Infected of many kinds, truly scary, hunts with signs | Done | Senses you can play with (C3) |
-| Runners and huge mutants on the road, ramming, the jerk | Done | |
-| Raiders in gangs, roadblocks, chases, boarding, raids | Done | Fight as a team (C2), a boss with a big gun (C7) |
-| Raiders and cars like in Mad Max | Partly | Desert gang looks like lifeguards (1d) |
-| Scares with a button to escape | Done | |
-| Things that are not there only after a bite, antidotes, a meter that never lies | Done | Much more of it (round 3, C8) |
-| **World** | | |
-| Desert, forest, snow, city, buildings, garages, camps, loot, crafting | Done | Bolder houses, far trees, plants (4d) |
-| Storm, rain, snow, fog, lightning, wind | Done | Snow that builds up (4d) |
-| Haze and darkness cut the view, for enemies too | Done | |
-| **Physics** | | |
-| Jump, slide, climb, kick, throw | Partly | Two climbs fail (1g) |
-| Loose things that stay where they are, stored in the truck | Done | |
-| Dead cars give way, pushing by hand | Done | |
-| Physics proper everywhere, nothing overlaps | Partly | Buses, people against things and doors, bodies under wheels, things on bonnets (1f), hands and legs through things (1h) |
-| Getting in and out, changing seats, being dragged out, seen as movements | Done | |
-| Big, good explosions | Done | Sound of it (C4) |
-| **Looks** | | |
-| A style of its own, high detail where it counts | Partly | Calmer since 1i: less grain, no pepper in the snow; more in round 4 |
-| People | Partly | Heads, necks, hands, sleeves (1d) |
-| Guns with many real parts, several to switch between, scanner or gun | Done | Made again with what we learn (4b) |
-| Realistic light, torch and headlights | Done | One more pass over the whole trip (4d) |
-| Better materials (Fab) | Partly | Free photos are in. Waits for the owner's assets (4a) |
-| **It must not lag** | Partly | Much faster in our tests, but no number from a real computer yet (1b) |
-| **Words** in the menus and the game: clear, simple | Done | Checked again with every new thing |
-| **Look and learn:** other games, films, open code | Partly | A list is still open in `REFERENCES.md` (4a) |
-| **Sound** | Partly | Made, but nobody has listened to it (C4, 4c) |
-| **Later:** a real app (Windows, Godot, Play Store), selling | Open | Round 5 |
+### To do, in this order
+
+| # | Asked for | Where it stands | Next step |
+|---|---|---|---|
+| 1 | **Hands that look real** (H1) | Built. Goes into the game link as soon as all tests are green | A friend's left hand under the shotgun, a fitted hold for tyre, engine, battery, lamp, saw, extinguisher |
+| 2 | **Every action is a movement you see, not a wait** (A1) | Plan and review are done (`PLAN_ACTIONS.md`), nothing built | Truck wheel: each nut goes on, turn by turn. Then yard, searching, repairs, cars, generator, people |
+| 3 | **Light:** eyes that get used to the dark, lamps that glow, contrast (L1) | First half built, not in the game | Fix the flaws in `PLAN_LIGHT.md`, second half |
+| 4 | **Open world: 4 big open areas, decisions about people and cargo** (O1) | Nothing built | Plan with the critic, desert first |
+| 5 | **All guns better, more guns, real aiming. Enemies and friends smarter** (G2, E1) | 16 guns, kick, hits you feel, raiders who run out of bullets and courage | Plan |
+| 6 | **Sound you are afraid of:** music that follows danger, echo, recorded voices (S2) | Plan written (`PLAN_SOUND.md`) | Critic, then build |
+| 7 | **Raiders and friends move like recorded people** (M2) | The infected do already (M1) | Plan |
+| 8 | **Clouds with depth, motion blur with a switch** (from the list of ten) | Nothing built | With the light |
+| 9 | **Everything made again, better:** cars, houses, props, bolder houses, snow that builds up | Pieces of it | After the open desert |
+| 10 | **A real app** (Windows first), Steam, selling | Nothing built | When the owner says so |
+
+### Half done
+
+| Asked for | What is missing |
+|---|---|
+| It must not lag | Fast in our tests. No number yet from the owner's computer ("Test this computer" in the settings) |
+| Keep it scarier | The road worker, quiet between fights, lights that go out are in. The owner has not said yet whether he scares or annoys |
+| A style of its own, people and guns with real detail | Much better than on 27 Dec. Light, cars and houses are what holds it back now |
+| Nothing goes through anything | Bodies, doors, wheels, hands are done and tested. Small rest: an arm 15 cm in a wall in the city (1j) |
+| Real cars like in films, big roads full of them | Two motorways. Buggy, van and tanker were made again, the others wait for 9 |
+| More fronts for cars, more places in the yard | Trucks have the full choice, cars get a plough, side plates and flame pipes |
+| Learn from other games and open code | A list is still open in `REFERENCES.md` |
+| A load to carry (church bell, dynamite, a pig, a huge infected asleep in a cage) | A proposal of ours, waits for the owner's word. Would fit "what you take along" |
+
+### Done and tested
+
+- **Playing together:** 1 to 4 on one screen, join at any time, controllers, easy aim, something to do for everybody
+- **The start:** menu that fits every screen, settings for everything, film, safe yard where you build your vehicle, gate, goal
+- **Truck and cars:** strong start, engine sound, real driving, damage, repairs, winch, doors that lock and break off, tanks and siphoning, changing trucks and engines, paint, raiders' cars to drive with their guns
+- **Moving:** jump, slide, climb, kick, throw, doors you open with your hand, bat and wrench blows with weight, infected that move like real people
+- **Things:** a bag for everybody, a real inventory, several guns you see on people's backs, handing over, storing in the truck, crafting
+- **Enemies:** many infected, hunts with signs, runners, huge mutants, gangs, chases, roadblocks, lies only after a bite, antidotes
+- **World:** desert, forest, snow, city, buildings, storms, rain, snow, fog, explosions, tyre smoke and skid marks
 
 ## How to work
 - Write down every wish here, every time.
@@ -335,3 +321,9 @@ Goes first. What it means for the work: characters you can read at a glance (who
 | Which decisions should really change something? | **People you meet. What you take along** | Help, trade, rob or leave people; they remember it and come back as friends or enemies. Little room in the truck: fuel, guns or a wounded friend. Not picked: which way you go, how the story ends (both may still happen, they do not come first) |
 | "Realism of ain": AI or aim? | **Both** | Enemies and friends act smarter, and guns aim and handle like real ones |
 | What first, after the truck and the hands? | **Actions animated** | Then the open world, then better and more guns |
+
+> "Yes bro finish the hands now and then restart, like, next is 1 am so start then, and then next whenever it refreshes after that, like 5-6 hours later, and keep working and fixing stuff okay. And check all stuff I wanted and what's done and what do we need to do, okay, all do it" (29 Dec, 18:05 UTC)
+
+- **The hands are finished now**, past the stop at 90% (we asked, the owner said yes, for this one job).
+- **Start again at 1 am on the owner's clock (21:00 UTC), and after every refresh after that.** Two starts are always armed, so that one that fails does not break the chain. Times for the owner always on their clock.
+- **Every wish was gone through:** the table at the top of this file is new. All of it gets done, in that order.
