@@ -27,7 +27,7 @@ What was decided from it is in `DECISIONS.md`. The owner's words are below the t
 | Tank size for each vehicle, real cans, siphon only with an empty jug | Done | |
 | Bigger roads with left cars like in the films | Partly | One motorway in the desert and the big street in the city. More of it, and longer (2c) |
 | **How everything moves** | | |
-| Fluid animation for everything: picking up, fixing, grabbing, infected running | Done, the owner has not looked at it yet | Picking up, repairs, running, jumps, grabs, getting in and out, changing guns, handing over, being hit, stumbling, the dog (1k). Since 28 Dec also healing, helping up and climbing as friends see it. Whatever still looks stiff goes into 1j |
+| Fluid animation for everything: picking up, fixing, grabbing, infected running | Done, the owner has not looked at it yet | Picking up, repairs, running, jumps, grabs, getting in and out, changing guns, handing over, being hit, stumbling, the dog (1k). Since 28 Dec also healing, helping up and climbing as friends see it. **29 Dec: infected move with movements recorded from real people** (M1 in `PLAN4.md`): each has its own walk and way to stand, drags a foot, no foot slides, waiting ones shamble about. Next: raiders and friends the same way (M2), hands (H1). Whatever still looks stiff goes into 1j |
 | **Enemies** | | |
 | Infected of many kinds, truly scary, hunts with signs | Done | Senses you can play with (C3) |
 | Runners and huge mutants on the road, ramming, the jerk | Done | |
