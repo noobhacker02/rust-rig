@@ -1,6 +1,6 @@
 # Where we are: read this first after every break
 
-Updated: 29 Dec 2026, 21:18 UTC. **Always two starts are armed**, one minute after the next reset and one after the reset after that (now 30 Dec, 02:01 and 07:01 UTC). First thing at every start: arm the one that is missing. The owner's clock is four hours ahead of UTC (they call 21:00 UTC "1 am"): give them times on their clock. A full run costs about 12% of the week, the week starts anew on 5 Jan, 09:00 UTC. **After the hands, the order is the table at the top of `WISHES.md`**, and somebody who did not build it checks every "done" in it (`rust-rig-owners-eye`).
+Updated: 29 Dec 2026, 23:27 UTC. **Always two starts are armed**, one minute after the next reset and one after the reset after that (now 30 Dec, 02:01 and 07:01 UTC). First thing at every start: arm the one that is missing. The owner's clock is four hours ahead of UTC (they call 21:00 UTC "1 am"): give them times on their clock. A full run costs about 12% of the week, the week starts anew on 5 Jan, 09:00 UTC. **After the hands, the order is the table at the top of `WISHES.md`**, and somebody who did not build it checks every "done" in it (`rust-rig-owners-eye`).
 
 ## The goal
 `GOAL.md`. In short: first how it looks, how it feels, fun and fear.
@@ -20,18 +20,18 @@ Updated: 29 Dec 2026, 21:18 UTC. **Always two starts are armed**, one minute aft
 | **M1: infected move with movements recorded from real people.** Own walk, own stand, dragged foot, no sliding feet, waiting ones shamble | `PLAN4.md` M1, `src/moves.js`, `tools/moves.mjs` |
 | **First part of G1:** a runner rears up and snarls before it strikes; small bullets slow it, hard ones stop it; aim must be right up and down | `IMPROVEMENTS.md`, D13 in `DECISION_LOG.md` |
 
-## The state that is out (29 Dec, 19:08 UTC)
-`main`, `index.html` and the artifact have the same build (md5 e8306cfb1ec72c94b7a84f68aa68f318). All test runs green on it (`bash test/all.sh`, 15 to 20 minutes when the machine is not full).
-New in it: the truck (F1), a pause that is really silent, new hands, sleeves and grips (H1), helping somebody up with a hand on each shoulder, and pushing for 99 seconds no longer stops the game.
-Open: 1. GitHub's run of the truck build was red, only because `frame.cjs` waited 30 seconds for the page (150 now). NOT CHECKED: whether the game opens slower since the truck; measure the time until the menu, a4aa401 against now, on a quiet machine. 2. `camp.cjs` was red once in six runs, see MISTAKES 20.
+## The state that is out (29 Dec, 23:27 UTC)
+`main`, `index.html` and the artifact have the same build (md5 1497a3348c7bce8c817d881fe5dda311). 52 of 52 runs green on it (`bash test/all.sh`, about 20 minutes).
+New in it: the light (L1), the truck wheel nut by nut (A1 step 1), clear own view, guns pulled back at walls, hand on the truck door, throwing with the arm, raiders who wait in the dark in the forest (V1).
+Open: `camp.cjs 11` was red in two of nine runs on this build, not understood (MISTAKES 24). NOT CHECKED: whether the game opens slower since the truck (measure the time until the menu, a4aa401 against now, on a quiet machine).
 
 **For an update of the game link:** all tests green, `node build.mjs`, `cmp index.html test/out/game.html`, `node test/frame.cjs`, then publish `index.html` to the same artifact (never a new one), so the owner's link stays the same.
 
 ## In work right now
-**This run (29 Dec, 21:01 to 02:00 UTC).** Light (L1), own view (V1) and the truck wheel (A1 step 1) are put together in the source, build bf0c9abb: 52 of 52 green at 22:49 UTC. Then the breaker (`team/notes/breaker-30dec.md`): five findings, one stops the game; all five put right by the lead with new scenes in `work.cjs` and `view.cjs`, build 1497a334. `test/all.sh` runs on that one since 22:54 UTC. Green: `ship.sh ... main`, then the link. Not green: look at `test/out/all.txt`, put right, only that test again, then ship.
+**This run (29 Dec, 21:01 to 02:00 UTC).** Light (L1), own view (V1) and the truck wheel (A1 step 1) are put together in the source, build bf0c9abb: 52 of 52 green at 22:49 UTC. Then the breaker (`team/notes/breaker-30dec.md`): five findings, one stops the game; all five put right by the lead with new scenes in `work.cjs` and `view.cjs`, build 1497a334, all green at 23:24 UTC, in `main` and in the link.
 Notes with all traps: `team/notes/light.md`, `view.md`, `actions.md`. Pictures: `team/notes/l1/old-new-final.jpg`, `v1/old-new.jpg`, `a1/step1.jpg`. The check of every "done": `team/notes/owners-eye-2.md`.
 **Left over from the three, small:** others still see a gun up to 7 cm in a wall when somebody stands turned or looks down (lmg, pistol, shotgun); own sleeve with a tool at a wall on the right up to 17 cm; the crossbow's limb crosses the picture at a wall; the left hand sinks 23 mm into the tread for three frames when it lets go of the wheel; in one of three forest chases a car stood beside the road for 5 seconds; infected in snow stand out least; dead bodies lie in each other (`body.js` about 3927). Raiders' cars cannot keep up with a truck in the forest (50 to 160 m behind after 10 s at 11 m/s, `team/notes/breaker-30dec.md` 3): belongs to E1. The own body throws a shadow in the own torch for players 2 to 4 (MISTAKES 23): solve it for all jobs before A1 step 2. The breaker did not get to: somebody leaves in the middle of a wheel, guns at walls from the truck bed or in the cab, four people far apart, pause, "Less movement".
-Then: a breaker for the hands and the wheels, the plan for the open desert (O1) with a critic, A1 step 2.
+**Next start (02:01 UTC): "Next, in this order" below, from 2 on.** The breaker has done light, wheel and own view, not the hands of H1.
 
 | What | Where | State |
 |---|---|---|

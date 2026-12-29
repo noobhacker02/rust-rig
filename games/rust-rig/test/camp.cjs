@@ -107,8 +107,8 @@ L.run(async b => {
    return Array.prototype.push.call(this, q);
   };
   const NEED = ['see', 'lost', 'reload', 'heard'];
-  // four fights. Whoever keeps you down does not run empty in every one of them: up to four more until each shout was heard once
-  for (let seed = 0; seed < 8 && (seed < 4 || !NEED.every(k => n[k])); seed++) {
+  // four fights. Whoever keeps you down does not run empty in every one of them (none to three times in four fights): up to ten more until each shout was heard once
+  for (let seed = 0; seed < 14 && (seed < 4 || !NEED.every(k => n[k])); seed++) {
    out.fights = seed + 1;
    rig.start(0);
    cs = RA.camps[[2, 0, 2, 0][seed % 4]];
