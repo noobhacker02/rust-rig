@@ -1,0 +1,7 @@
+# Finds of the scanner that were looked at and are no secrets. One regex per line, it is tried on the whole line of the find.
+#
+# 29 Dec 2026: games/rust-rig/index.html is the finished game in one file, with the pictures packed into the text (base64).
+# The packed concrete texture (assets/concrete.webp) has the letters of a "Google API key" in it by chance, 40676 letters deep.
+# The line with it is nearly the whole game, so this lets it through only while that one place is the only find in it:
+# a second "AIza" key or a key of any other kind in the same line is still stopped (tried with made-up keys of every kind).
+^(?!(?:.*AIza[0-9A-Za-z_-]{35}){2})(?!.*(?:AKIA[0-9A-Z]{16}|ASIA[0-9A-Z]{16}|(?i:aws_secret_access_key)|BEGIN [A-Z ]*PRIVATE KEY|xox[baprs]-[0-9A-Za-z-]{10}|hooks\.slack\.com/services|gh[pousr]_[0-9A-Za-z]{30}|github_pat_[0-9A-Za-z_]{20}|sk-ant-[A-Za-z0-9-]{20}|sk-proj-[A-Za-z0-9_-]{20}|sk_live_[A-Za-z0-9]{16}|sk-[A-Za-z0-9]{20}|eyJ[A-Za-z0-9_-]{5,}\.eyJ|(?i:://[^\s:/'"]+:[^\s@/'"]+@)|(?i:(?:api|access|secret|client)[_-]?(?:key|token|secret)["']?\s*[:=]\s*["']?[A-Za-z0-9/+_.=-]{12})|(?i:password["']?\s*[:=]\s*["']?[^"'\s]{6}))).*G77g717\+mV3FUIAIzaUo3mt

@@ -10,23 +10,33 @@ run(async b => {
    await p.evaluate(fs.readFileSync(GAME + '/test/bot.js', 'utf8'));
    const r = await p.evaluate(([n, st, lim]) => {
     const {P, G, M, TR, RA} = rig, D = Math.hypot, a = [], atS = [], tk = rig.tick;
+    // where an enemy comes from: there from the start, or sent by one of the clocks
+    const src = new Map(), from = {}, pre = new Set(M), preR = new Set(RA);
+    const who = m => { let k = src.get(m); if (!k) { k = m.by_ || (m.ch ? 'road' : m.hu ? 'hunt' : m.blk ? 'big' : pre.has(m) ? 'placed' : G.stand ? 'last stand' : G.power && G.gateK < 1 ? 'power' : 'ambient'); src.set(m, k); } return k; };
+    const whoR = r => { let k = src.get(r); if (!k) { k = r.car ? 'raid' : r.cs ? 'camp' : preR.has(r) ? 'placed raider' : 'raider on foot'; src.set(r, k); } return k; };
+    let top20 = 0, hp0 = 0, inTr = 0, scTr = 0; const phs = {};
     let f = 0, sc = 0, lastHp = {}, lastMsg = '', msgT = -9, scT = -9, hitT = -9, hits = 0, idle = 0, seen = 0, near3 = 0, most3 = 0, fightS = 0;
     for (const k of ['jump', 'sting', 'omen', 'scream', 'under', 'erupt', 'swell', 'whisper', 'gurgle']) if (rig.S[k]) { const o = rig.S[k]; rig.S[k] = (...q) => { sc = k === 'gurgle' ? sc : 1; return o.apply(rig.S, q); }; }
     rig.tick = (...q) => {
      const r = tk(...q);
      if (f++ % 6) return r;
      const t = f / 60, on = P.filter(p => p.on && p.mode !== 'dead');
-     let foe = false, c3 = 0;
+     let foe = false, c3 = 0, c20 = 0, now = null;
      for (const m of M) {
       if (!m.b || !['hunt', 'grab', 'drag', 'door'].includes(m.s)) continue;
       const d = Math.min(99, ...on.map(p => D(p.x - m.x, p.z - m.z)));
+      if (d < 25) (now ??= new Set()).add(who(m)); if (d < 20) c20++;
       if (d < 25) { foe = true; seen++; if ((m.spd || 0) < 0.3 && !(m.wait > 0) && m.at <= 0 && m.s === 'hunt') idle++; if (d < 3) c3++; }
      }
-     for (const x of RA) if (x.b && !x.dead && x.hp > 0 && x.s !== 'surrender' && (!x.cs || x.cs.st === 'fight' || x.cs.st === 'deal') && Math.min(...on.map(p => D(p.x - x.x, p.z - x.z))) < 45) foe = true;
+     for (const x of RA) if (x.b && !x.dead && x.hp > 0 && x.s !== 'surrender' && (!x.cs || x.cs.st === 'fight' || x.cs.st === 'deal') && Math.min(...on.map(p => D(p.x - x.x, p.z - x.z))) < 45) { foe = true; (now ??= new Set()).add(whoR(x)); }
+     if (now) for (const k of now) from[k] = (from[k] || 0) + 1;
+     if (G.beat?.ph) phs[G.beat.ph] = (phs[G.beat.ph] || 0) + 1;
+     top20 = Math.max(top20, c20);
+     if (on.some(p => p.mode === 'seat')) inTr++;
      if (foe) { fightS++; near3 += c3; most3 = Math.max(most3, c3); }
-     for (const p of on) { const h = lastHp[p.i ?? P.indexOf(p)]; if (h !== undefined && p.hp < h - 0.5) { hitT = t; hits++; } lastHp[p.i ?? P.indexOf(p)] = p.hp; }
+     for (const p of on) { const h = lastHp[p.i ?? P.indexOf(p)]; if (h !== undefined && p.hp < h - 0.5) { hitT = t; hits++; hp0 += h - p.hp; } lastHp[p.i ?? P.indexOf(p)] = p.hp; }
      const msg = document.getElementById('obj').textContent.replace(/\d+/g, ''); if (msg !== lastMsg) { lastMsg = msg; msgT = t; }
-     if (sc) { scT = t; sc = 0; }
+     if (sc) { if (t - scT > 8 && !foe && on.some(p => p.mode === 'seat' && !p.bite)) scTr++; scT = t; sc = 0; }
      const drv = P.find(p => p.on && p.mode === 'seat' && p.seat === 0), moving = Math.abs(TR.spd) > 2;
      const job = on.some(p => p.mode === 'foot') || on.some(p => p.gr || p.mode === 'down'), road = moving && (drv?.clear ?? 99) < 26;
      a.push(foe || t - hitT < 1 ? 'F' : t - scT < 3 ? 'S' : job ? 'J' : road ? 'R' : t - msgT < 4 ? 'T' : '.');
@@ -38,7 +48,7 @@ run(async b => {
     // fights: apart when 5 s without. Scares: apart when 8 s without
     const ep = (c, gap) => (s.replace(new RegExp(`(${c})[^${c}]{0,${gap}}(?=${c})`, 'g'), '$1').match(new RegExp(c + '+', 'g')) || []).length, len = [...s.matchAll(/F(?:[^F]{0,49}F)*/g)].map(m => m[0].length / 10);
     const min = s.length / 600;
-    return {who: n + ' players, area ' + st, sec: Math.round(s.length / 10), end: o.mode, to: o.s, 'fight %': part('F'), 'scare %': part('S'), 'job on foot %': part('J'), 'obstacle %': part('R'), 'new text %': part('T'), 'NOTHING %': part('.'), 'longest nothing': long('\\.+'), 'longest without enemy or scare': long('[^FS]+'), 'fights/10min': +((len.length / min) * 10).toFixed(1), 'fight lengths s': len.map(x => Math.round(x)).join(' '), 'scares/10min': +((ep('S', 79) / min) * 10).toFixed(1), 'first enemy at s': s.indexOf('F') < 0 ? 'never' : Math.round(s.indexOf('F') / 10), 'hits taken': hits, kills: o.kills, shots: o.shots, 'enemy stands still, no reason %': seen ? Math.round((100 * idle) / seen) : '-', 'within 3 m: mean/most': fightS ? (near3 / fightS).toFixed(2) + ' / ' + most3 : '-', line: s.replace(/(.)\1{9}/g, '$1').slice(0, 260)};
+    return {who: n + ' players, area ' + st, sec: Math.round(s.length / 10), end: o.mode, to: o.s, 'fight %': part('F'), 'scare %': part('S'), 'job on foot %': part('J'), 'obstacle %': part('R'), 'new text %': part('T'), 'NOTHING %': part('.'), 'longest nothing': long('\\.+'), 'longest without enemy or scare': long('[^FS]+'), 'fights/10min': +((len.length / min) * 10).toFixed(1), 'fight lengths s': len.map(x => Math.round(x)).join(' '), 'scares/10min': +((ep('S', 79) / min) * 10).toFixed(1), 'first enemy at s': s.indexOf('F') < 0 ? 'never' : Math.round(s.indexOf('F') / 10), 'quiet of 20 s or more, per 3 min': +(([...s.matchAll(/[^F]{200,}/g)].length / min) * 3).toFixed(1), 'who is near, % of the time': Object.entries(from).sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ' ' + Math.round((100 * v) / s.length)).join(', '), 'most hunters within 20 m': top20, 'scares in the truck, nobody near, per 10 min of sitting': inTr ? +((scTr / (inTr / 600)) * 10).toFixed(1) : '-', 'phases %': Object.entries(phs).map(([k, v]) => k + ' ' + Math.round((100 * v) / s.length)).join(', '), 'health lost': Math.round(hp0), 'hits taken': hits, kills: o.kills, shots: o.shots, 'enemy stands still, no reason %': seen ? Math.round((100 * idle) / seen) : '-', 'within 3 m: mean/most': fightS ? (near3 / fightS).toFixed(2) + ' / ' + most3 : '-', line: s.replace(/(.{10})/g, q => (q.includes('F') ? 'F' : q.includes('S') ? 'S' : q[5])).slice(0, 260)};
    }, [n, st, lim]).catch(e => ({who: n + ' players, area ' + st, error: String(e.message).slice(0, 300)}));
    res.push(r); console.log('== ' + r.who); for (const k in r) if (k !== 'who') console.log('  ' + k.padEnd(34) + r[k]);
    await p.close();

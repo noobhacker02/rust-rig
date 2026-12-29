@@ -8,6 +8,12 @@ The owner asked for it on 29 Dec: "write down each decision we make, in depth, a
 
 ---
 
+## D15. One known picture may pass the key scanner, nothing else (29 Dec)
+- **The choice:** the scanner from the owner's own way of working stops every new `index.html`: the packed concrete texture has the letters of a "Google API key" in it by chance (looked at: 40676 letters deep in `assets/concrete.webp`, and it has been on GitHub since 28 Dec).
+- **Possible:** (a) skip the scanner: never. (b) Pack that picture differently, so that the letters disappear: the scanner would not see it, but nobody could read why. (c) The scanner's own list for finds that were looked at, `.devskill-allowlist`.
+- **Decided:** (c), as narrow as it goes. **By:** us. The owner can say no.
+- **What follows:** the line is let through only while that one place is the only find in it. Tried with 51 made-up keys of 17 kinds in the same line: all 51 are still stopped.
+
 ## D14. Hiding in the dark is no longer safe (29 Dec)
 - **The choice:** since those who wait drag themselves about (D11), one of them finds a player who crouches in the dark 4 m away in 7 of 14 tries within 40 s, at 5 m in 2, at 6.5 m never. Before, nobody was ever found. Either that stays, or they are kept away from whoever hides.
 - **Decided:** it stays. **By:** the owner: "keep it scarier bro".

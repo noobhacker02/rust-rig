@@ -256,7 +256,8 @@ L.run(async b => {
   out.dodge = {
    bombEarly: ten(bomb(1.6)),
    bombLate: ten(bomb(0.7)),
-   fast: ten(ram(12), 20),
+   // (sixty tries and not twenty: 55 of 100 get hit, and with twenty tries the limits were crossed by luck alone)
+   fast: ten(ram(12), 60),
    slow: ten(ram(6), 20),
    fire: ten(i => {
     const r = one(open.x, open.z, i);
@@ -269,7 +270,7 @@ L.run(async b => {
   const D = out.dodge;
   if (D.bombEarly < 7) bad.push('a bomb at 2 m, 1.6 s left: only ' + D.bombEarly + ' of 10 live');
   if (D.bombLate > 2) bad.push('a bomb at 2 m, 0.7 s left: ' + D.bombLate + ' of 10 live');
-  if (D.fast < 6 || D.fast > 15) bad.push('truck at 12 m/s hits ' + D.fast + ' of 20');
+  if (D.fast < 20 || D.fast > 46) bad.push('truck at 12 m/s hits ' + D.fast + ' of 60');
   if (D.slow > 5) bad.push('truck at 6 m/s hits ' + D.slow + ' of 20');
   if (D.fire < 8) bad.push('out of the fire: ' + D.fire + ' of 10');
   // ---- they take cover, also in the second game on the same page
@@ -322,9 +323,10 @@ L.run(async b => {
    for (let k = 1; k <= dead; k++) (rig.hurtRaider(R[k], 999, 0, 0), step(20, foot(open.x, open.z + 24)));
    return R[0].s === 'flee' || R[0].s === 'surrender';
   };
-  out.courage = [ten(fall(4, 3)), ten(fall(8, 2))];
+  // 60 of 100 and 10 of 100, measured: forty tries each, so that luck alone does not make it red
+  out.courage = [ten(fall(4, 3), 40), ten(fall(8, 2), 40)];
   if (out.dry < 8) bad.push('nothing left to shoot, and only ' + out.dry + ' of 10 stop');
-  if (out.courage[0] < 5 || out.courage[0] > 9 || out.courage[1] > 2) bad.push('courage, the last of four, one of eight: ' + out.courage);
+  if (out.courage[0] < 14 || out.courage[0] > 34 || out.courage[1] > 10) bad.push('courage, the last of four, one of eight, of 40: ' + out.courage);
   // ---- a fire that lies about does not end a deal
   cs = blocks()[0];
   rig.resetTruck(cs.camp.s - 17, {keep: true});

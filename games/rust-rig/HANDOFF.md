@@ -1,6 +1,6 @@
 # Where we are: read this first after every break
 
-Updated: 29 Dec 2026, 09:50 UTC, at 95% of the limit. The next start is set for 11:02 UTC.
+Updated: 29 Dec 2026, 11:30 UTC. The next start by itself is set for 16:02 UTC (one minute after the limit resets).
 
 ## The goal
 `GOAL.md`. In short: first how it looks, how it feels, fun and fear.
@@ -20,21 +20,27 @@ Updated: 29 Dec 2026, 09:50 UTC, at 95% of the limit. The next start is set for 
 | **M1: infected move with movements recorded from real people.** Own walk, own stand, dragged foot, no sliding feet, waiting ones shamble | `PLAN4.md` M1, `src/moves.js`, `tools/moves.mjs` |
 | **First part of G1:** a runner rears up and snarls before it strikes; small bullets slow it, hard ones stop it; aim must be right up and down | `IMPROVEMENTS.md`, D13 in `DECISION_LOG.md` |
 
-## The state that went out on 29 Dec (about 10:00 UTC)
-Asked by the owner at 09:35: keep it scarier, make an artifact, and code that runs, "make sure it's actually good". **The artifact has the new build; `main` and `index.html` do not yet** (`main` is at `21304ad`). 40 test runs were green on exactly that file. One was not, twice, with two different faults, so nothing went into `main`: `camp.cjs` with its normal luck (seeds 11 and 23 are green). First "nobody ever shouts: reload" (four fights were too few, it now goes on for up to eight), then **"nothing left to shoot, and only 7 of 10 stop"**. Not known yet whether that is luck or a real fault of raiders without bullets.
+## The state that is out (29 Dec, 11:30 UTC)
+`main`, `index.html` and the artifact have the same build. All 44 test runs green (`bash test/all.sh`, about 25 minutes). One was red once by luck: `camp.cjs`, "truck at 12 m/s hits 16 of 20". Measured with 80 tries, twice: 44 and 43 hits, so 55 of 100, and the limit of 15 in 20 was crossed by luck alone. The test now takes 60 tries (40 for courage) and is green with three different lucks. The two older faults of `camp.cjs` were the test as well (see `MISTAKES.md`).
 
-**The game link is an artifact.** Address and slug: last lines of this file. For an update: all tests green, `node build.mjs`, `cmp index.html test/out/game.html`, `node test/frame.cjs`, then publish `index.html` to the same artifact (never a new one), so the owner's link stays the same.
+**For an update of the game link:** all tests green, `node build.mjs`, `cmp index.html test/out/game.html`, `node test/frame.cjs`, then publish `index.html` to the same artifact (never a new one), so the owner's link stays the same.
 
-## First things after the break
-0. **The red `camp.cjs`:** print what the raiders do who have no bullets left and go on (weapon, `r.s`, `r.fear`, on foot or on a car). Fix the game or the test, whichever is wrong. Then `/scratchpad/finish.sh` does it by hand: all green, `node build.mjs`, `cmp index.html test/out/game.html`, push to `main`, look at GitHub.
-1. **The first thing a new player sees is a wrench without a hand** (picture: `test/out/frame-play.png` of `frame.cjs`). It is held so low that the hand is outside the picture: `LOW` in `src/blow.js`, hand at y -0.3 with z -0.36, the lower edge of the picture is about y -0.25 there. Try y -0.235, z -0.42. Before and after with `team/notes/feel-scripts/view.cjs` (copy it into `test/` for that), then `blow`, `hands`, `grip`, `page`.
-2. Then the list below, S1 first: "keep it scarier" is the owner's newest word.
-3. Not measured yet (`team/notes/breaker-m1.md`): two players at once, bullets of raiders at infected, 20 pictures a second for other kinds than runner and brute. The fixes after the breaker are covered by `hit.cjs` and `moves.cjs`, but nobody else has looked at them.
+## In work right now
+| What | Where | State |
+|---|---|---|
+| **S1 "keep it scarier"**: quiet between fights, scares in the truck, somebody at the yard gate | plan `PLAN_SCARES.md`; code on the branch `claude/intelligent-curie-gffrrs`, not in `main`: `src/beat.js`, `src/signs.js`, `src/visit.js` | the critic is attacking the plan, code is being written |
+| **H1 real hands** | plan `PLAN_HANDS.md` when it is there | a helper is making pictures of today and a trial with free hands made by an artist (Quaternius, CC0) |
+
+**Found on the way, a big one:** `TR.flick` was set in five places and read nowhere. The headlights that "drop out" at the first fright and before every hunt have never gone out, since the first version. It is part of S1.
+
+Not measured yet (`team/notes/breaker-m1.md`): two players at once, bullets of raiders at infected, 20 pictures a second for other kinds than runner and brute.
+
+At most three browsers at the same time on this machine, all helpers together: with five the memory was full and one was killed ("Target crashed").
 
 ## Next, in this order
-1. **S1 before the pretty things?** The feel report puts it at the top: no rest between fights (an enemy is near 60 to 96% of the time, one fight took 166 s; `chase.js:163`, `HU` in `monsters.js`), and the first enemy comes only after 141 to 209 s (`yard.js:100`). It is small work with a big effect. Plan it, have the critic attack it.
+1. **S1**, then **H1** (both in work, see above).
 2. **M2:** raiders and friends with recorded movements. The mixer in `src/moves.js` can do it already; needed: more movements in `tools/moves.mjs` (`LIST`), and a hook for them in `anim()` like the one for infected.
-3. **H1** hands and arms, said five times by the owner. **G1** rest: kick with weight (`players.js`, recoil; `core.js` `fpSpring`), sounds for a hit in the head and a kill, a small mark on the screen, nailer and flare gun are useless.
+3. **G1** rest: kick with weight (`players.js`, recoil; `core.js` `fpSpring`), sounds for a hit in the head and a kill, a small mark on the screen, nailer and flare gun are useless.
 4. **L1** light, **F1** truck (0 to 50 in 6.2 s is flat, camera is bolted on), then S2, E1.
 5. Claw, scream and getting up from lying as recorded movements (left over from M1).
 

@@ -20,6 +20,8 @@ Newest on top, in plain words. Pictures are in `pictures/`.
 
 **Speed is felt.** The picture gets wider the faster you drive. That was built long ago and never arrived, because another line cancelled it.
 
+**Your hand is in the picture.** Wrench, bat and machete used to float in front of you, the hand that holds them was below the edge of the screen. Now you see it, and the sleeve. (Better hands are the next job.)
+
 **Small things:** "Tap to break free" no longer stays on the screen after a new start. The painted petrol can on a car's bed no longer stands inside the real one. The glowing infected no longer hurts you through a wall.
 
 ## 28 Dec
