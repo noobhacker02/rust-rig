@@ -29,7 +29,7 @@ Updated: 29 Dec 2026, 11:30 UTC. The next start by itself is set for 16:02 UTC (
 | What | Where | State |
 |---|---|---|
 | **S1 "keep it scarier"**: quiet between fights, one who follows you, somebody at the yard gate | plan `PLAN_SCARES.md` (part 0: what came out differently), reasons D16 to D19 in `DECISION_LOG.md`; code `src/beat.js`, `src/spooks.js`, `src/visit.js`, test `test/beat.cjs`, pictures `team/notes/feel-scripts/spooks.cjs`. On the branch `claude/intelligent-curie-gffrrs`, not in `main` | built; all tests are running; a breaker is attacking it (`team/notes/breaker-s1.md`) |
-| **H1 real hands** | plan `PLAN_HANDS.md` when it is there | a helper is making pictures of today and a trial with free hands made by an artist (Quaternius, CC0) |
+| **H1 real hands** | plan `PLAN_HANDS.md`, pictures `team/notes/h1/old-new.jpg`, notes `team/notes/hands.md`. The trial is a patch: `git apply -3 games/rust-rig/team/notes/h1/hands.patch` from the top folder | step 1 done: from 3 to about 7 of 10. **Reviewed and approved by whoever leads (29 Dec):** the artist's hand on our bones, yes; friends' sleeves are a job of their own; 22 MB on the graphics card is fine, 6 on Low. Next is step 2 in the plan: make `grip.cjs` green on the 3 guns (flare gun, sniper, sawn-off on a body), then own sleeve, friends and raiders |
 
 **Found on the way, a big one:** `TR.flick` was set in five places and read nowhere. The headlights that "drop out" at the first fright and before every hunt have never gone out, since the first version. It is part of S1.
 

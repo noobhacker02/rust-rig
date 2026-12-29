@@ -1366,7 +1366,7 @@ function recoil(p, w) {
 /** whoever shoots feels what the shot did: a hit, a hit in the head, a kill. A mark in the middle, a sound of its own, and the controller */
 function felt(p, m, was, head) {
  const k = m.hp <= 0 && was > 0 ? 3 : head ? 2 : 1;
- if (!(p.hm > 0) || k >= p.hk) ((p.hk = k), (p.hm = k > 2 ? 0.34 : 0.16));
+ if (!(p.htT > 0) || k >= p.htK) ((p.htK = k), (p.htT = k > 2 ? 0.34 : 0.16));
  if (k > 1) S.felt(m.x, m.z, k > 2, head);
  if (k > 2) rumble(p, 110, 0.55);
 }
@@ -3002,7 +3002,7 @@ export function stepPlayer(p, d, act) {
  p.shove -= d;
  p.gcd -= d;
  p.kick = max(0, p.kick - d * 3.2);
- p.hm = max(0, (p.hm || 0) - d);
+ p.htT = max(0, (p.htT || 0) - d);
  p.sc = max(0, p.sc - d * 0.9);
  p.show = 0;
  p.job = false;

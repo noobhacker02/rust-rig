@@ -92,9 +92,18 @@ function hunt(m, gt, L) {
  S.scream(m.x, m.z, 1);
  if (L) fear(L, 0.6, 260);
 }
+/** is he in anybody's picture? (watched() in monsters.js asks who notices him: that is narrower, and on foot it needs the torch) */
+const seen = m =>
+ live().some(p => {
+  p.cam.getWorldPosition(hL);
+  p.cam.getWorldDirection(hR);
+  const e = hypot(m.x - hL.x, m.z - hL.z),
+   half = Math.atan(Math.tan((p.cam.fov * PI) / 360) * p.cam.aspect) + 0.15;
+  return e < 70 && (e < 2 || abs(wrap(atan2(hL.x - m.x, hL.z - m.z) - atan2(-hR.x, -hR.z))) < half) && los(hL.x, hL.z, m.x, m.z);
+ });
 /** he goes. As long as somebody looks he runs, and as soon as nobody does he is gone. side: which way */
 function leave(m, d, side = m.lr || 1) {
- if (!watched(m)) return letGo(m, true);
+ if (!seen(m)) return letGo(m, true);
  m.stare = 0;
  m.jaw = 0.4;
  const e = nearest(m),
@@ -234,12 +243,15 @@ export const SPOOKS = {
     m.jaw = 0.5;
     if (moveTo(m, to, 7.2, d) < 0.7 && l.z < -4.1 && abs(l.x) < 2) {
      m.onto = m.st;
+     // he takes off from where he stands
+     TR.toLocal(v.set(m.x, TR.p.y, m.z), v);
+     m.from = [v.x, v.z];
      S.thud(m.x, m.z, 1.1);
     }
     return;
    }
    const u = m.st - m.onto;
-   TR.toWorld(v.set(x, 0, lerp(-4.2, -1.9, smooth(0, 0.5, u))), v);
+   TR.toWorld(v.set(lerp(m.from[0], x, smooth(0, 0.4, u)), 0, lerp(m.from[1], -1.9, smooth(0, 0.5, u))), v);
    m.x = v.x;
    m.z = v.z;
    m.yaw = TR.yaw + PI;
@@ -264,23 +276,23 @@ export const SPOOKS = {
     knockM(m, TR.v.x * 0.4 + rnd() - 0.5, 1.5, TR.v.z * 0.4, 1.2);
     return;
    }
+   // and off again, over the wing. He is not done with you
    if (u > 2.7) {
-    TR.toWorld(v.set(m.lr * 2.1, 0, -3.4), v);
-    m.x = v.x;
-    m.z = v.z;
     m.onto = 0;
     m.gone_ = m.st;
+    TR.toWorld(v.set(m.lr * 2.4, 0, -0.6), v).sub(TR.p);
+    knockM(m, v.x, 1.6, v.z, 1.1);
    }
   },
   pose(m) {
    if (!m.onto) return false;
-   const x = SEATS[m.seat].x * 0.8,
-    u = m.st - m.onto,
+   const u = m.st - m.onto,
+    x = lerp(m.from[0], SEATS[m.seat].x * 0.8, smooth(0, 0.4, u)),
     on = u > 0.42;
    m.b.anim({
     x,
-    y: lerp(0.9, 1.57, smooth(0, 0.4, u)),
-    z: lerp(-4.2, -1.78, smooth(0, 0.5, u)),
+    y: lerp(0.7, 1.57, smooth(0, 0.35, u)),
+    z: lerp(m.from[1] + 0.3, -1.78, smooth(0, 0.5, u)),
     yaw: PI,
     crawl: true,
     palm: true,
@@ -399,7 +411,7 @@ export function stepSpooks(d) {
  } else if (m.s === 'dead') {
   FOL.t += d;
   const e = min(99, ...live().map(p => hypot(p.x - m.x, p.z - m.z)));
-  if (FOL.t > 3.5 && FOL.n + 1 < LIVES && e > 5 && (!watched(m) || e > 45)) {
+  if (FOL.t > 3.5 && FOL.n + 1 < LIVES && e > 5 && !seen(m)) {
    letGo(m, true);
    m.fol = false;
    FOL.m = null;

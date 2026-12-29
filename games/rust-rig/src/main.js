@@ -1064,7 +1064,7 @@ function hud() {
    const A = gun ? p.aim || 0 : 0,
     sc = cg.id === 'sniper' && A > 0.8;
    c[0].className = sc ? 'dot scope' : A > 0.5 ? 'dot off' : 'dot';
-   c[8].className = p.hm > 0 && OPT.mark ? 'hm k' + p.hk : 'hm';
+   c[8].className = p.htT > 0 && OPT.mark ? 'hm k' + p.htK : 'hm';
   }
   const g = p.gr,
    q = c[4],

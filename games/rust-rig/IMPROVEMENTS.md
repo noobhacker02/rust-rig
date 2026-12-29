@@ -7,7 +7,9 @@ Newest on top. Every line was measured before and after with the same script. "A
 
 | | Before | After | Script |
 |---|---|---|---|
-@@S1ROWS@@
+| Every clock runs out at the same moment, 50 seconds long: seconds with two or more kinds of trouble at once | 49 | 0 | `beat.cjs` |
+| The road worker leaves while you look at him | (new) at first gone in the middle of the picture, 16 of 21 times | never, he runs off | breaker, `beat.cjs` |
+| His leap onto the windscreen, the furthest his body moves in one step | (new) at first 2.4 m | 0.2 m | `beat.cjs` |
 | Headlights when the game says "out" | 1700, as bright as ever, since the first version | 0 | `beat.cjs` |
 | An infected at the roadside when the truck passes, in the quiet | wakes, 4 of 4 | stays and turns its head, 4 of 4 | `beat.cjs` |
 | Scares for people who sit in the truck | none, unless bitten | six kinds, all by somebody who is really there | `beat.cjs`, pictures `feel-scripts/spooks.cjs` |

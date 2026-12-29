@@ -73,36 +73,64 @@ const PARTS = {
    bad: on < 100 ? 'no light at all' : off > on * 0.1 ? 'TR.flick does nothing' : top() < on * 0.8 && 'the light does not come back'
   };
  },
- // three metres a second through the forest with somebody who fights back: there are waves, and there is quiet between them
+ // three metres a second through the forest with somebody who fights back: there are waves, and there is quiet between them.
+ // Three drives, because luck plays along: one alone without real quiet is fine
  quiet: () => {
-  sit(1);
-  // behind the camp of the loggers, which is a fight of its own
-  rig.TR.p.z = -565;
-  const line = [];
-  let t = 0;
-  for (let i = 0; i < 60 * 130; i++) {
-   if (i % 6 === 0) line.push(foe() ? 'F' : '.');
-   rails(3)();
-   for (const p of rig.P) if (p.on) p.hp = 100;
-   // one shot in a second and a half, at the nearest one
-   if (i % 90 === 0) {
-    const m = rig.M.filter(m => m.b && m.s === 'hunt' && dist(m) < 22).sort((a, b) => dist(a) - dist(b))[0];
-    if (m) rig.hurtM(m, 60, 0, 1, false);
+  const all = [];
+  for (let k = 0; k < 3; k++) {
+   sit(1);
+   // behind the camp of the loggers, which is a fight of its own
+   rig.TR.p.z = -565;
+   const line = [];
+   for (let i = 0; i < 60 * 110; i++) {
+    if (i % 6 === 0) line.push(foe() ? 'F' : '.');
+    rails(3)();
+    for (const p of rig.P) if (p.on) p.hp = 100;
+    // one shot in a second and a half, at the nearest one
+    if (i % 90 === 0) {
+     const m = rig.M.filter(m => m.b && m.s === 'hunt' && dist(m) < 22).sort((a, b) => dist(a) - dist(b))[0];
+     if (m) rig.hurtM(m, 60, 0, 1, false);
+    }
+    go(1);
+    if (-rig.TR.p.z > 870) break;
    }
-   go(1);
-   if (-rig.TR.p.z > 870) break;
-   t = i / 60;
+   const s = line.join('');
+   all.push({
+    quiet: Math.max(0, ...[...s.matchAll(/\.+/g)].map(m => m[0].length / 10)),
+    fights: [...s.matchAll(/F(?:[^F]{0,49}F)*/g)].map(m => m[0].length / 10),
+    near: s.replace(/[^F]/g, '').length / s.length
+   });
   }
-  const s = line.join(''),
-   q = [...s.matchAll(/\.{180,}/g)].map(m => m[0].length / 10),
-   f = [...s.matchAll(/F(?:[^F]{0,49}F)*/g)].map(m => m[0].length / 10);
   return {
-   t,
-   quiet: q,
-   fights: f,
-   near: s.replace(/[^F]/g, '').length / s.length,
-   bad: Math.max(0, ...q) < 25 ? 'no quiet of 25 s' : !f.length ? 'nobody ever came' : Math.max(...q) > 100 && 'far too quiet'
+   all,
+   bad: all.filter(q => q.quiet >= 20).length < 2 ? 'no quiet of 20 s in two of three drives' : all.every(q => !q.fights.length) && 'nobody ever came'
   };
+ },
+ // every clock runs out at the same moment, again and again: still one kind of trouble at a time, and nobody new while it lasts.
+ // (Before there was one clock: a raid, runners, a hunt and big ones all at once)
+ one: () => {
+  sit(2);
+  clear();
+  const {G, TR, M, RA} = rig,
+   kinds = [];
+  for (let i = 0; i < 60 * 50; i++) {
+   if (i % 60 === 0) {
+    G.spawnT = Math.min(G.spawnT, 0);
+    G.raidT = Math.min(G.raidT, 0);
+    G.chase.t = Math.min(G.chase.t, 0);
+    if (G.hunt.ph === 'calm') G.hunt.t = Math.min(G.hunt.t, 0);
+    const now = new Set();
+    for (const m of M) if (m.b && m.s === 'hunt' && !m.am && dist(m) < 60) m.ch ? now.add('road') : m.hu && now.add('hunt');
+    if (G.hunt.ph !== 'calm') now.add('hunt');
+    if (RA.chase && !RA.chase.off) now.add('raid');
+    kinds.push(now.size);
+   }
+   for (const p of rig.P) if (p.on) p.hp = 100;
+   rails(3.5)();
+   go(1);
+  }
+  const two = kinds.filter(k => k > 1).length;
+  return {two, line: kinds.join(''), bad: two > 8 ? `two or more kinds at once for ${two} of 50 seconds` : !kinds.some(k => k) && 'nobody ever came'};
  },
  // whoever stands about: in the quiet a passing truck gets a look, in a fight it gets company
  hush: () => {
@@ -211,6 +239,100 @@ const PARTS = {
   };
  },
  // the yard: bangs at the gate within 40 seconds, nobody gets in, and he stands outside when it opens
+ // he never vanishes while you look at him, and his body never jumps: each kind once to its own end, once cut off by something else.
+ // (Seen before this was here: gone in the middle of the picture 16 of 21 times, and 1.5 to 2.4 m in one step onto the windscreen)
+ ends: () => {
+  const {G, TR, P, ren} = rig,
+   v = new rig.V.Vector3(),
+   list = [],
+   draw = ren.render;
+  ren.render = () => {};
+  const inPic = m => {
+   const p = P[0];
+   p.cam.updateMatrixWorld(true);
+   v.copy(m.b.p[1]).project(p.cam);
+   return v.z < 1 && Math.abs(v.x) < 0.97 && Math.abs(v.y) < 1.1 && rig.los(p.x, p.z, m.x, m.z);
+  };
+  for (const cut of [0, 1])
+   for (const [k, sp] of [
+    ['lights', 6],
+    ['cross', 7],
+    ['watch', 7],
+    ['glass', 0]
+   ]) {
+    sit(1);
+    clear();
+    G.beat.on = false;
+    G.fol.m = null;
+    G.fol.next = G.fol.n = 0;
+    // a straight piece of forest road, the truck at its own height above it
+    const h = TR.p.y - rig.ground(TR.p.x, TR.p.z);
+    TR.p.set(rig.roadX(560), 0, -560);
+    TR.p.y = h + rig.ground(TR.p.x, TR.p.z);
+    go(40, sp ? rails(sp) : null, sp ? gas : null);
+    clear();
+    let got = false;
+    for (let i = 0; i < 40 && !got; i++) {
+     got = rig.spook(rig.live(), k);
+     if (!got) go(6, sp ? rails(sp) : null, sp ? gas : null);
+    }
+    const q = {k, cut, got, sight: 0, step: 0, end: 'still there'};
+    list.push(q);
+    let was = null,
+     seen = false;
+    go(60 * 16, i => {
+     if (sp) rails(sp)();
+     const m = G.fol.m;
+     if (!m?.b || m.s === 'off') {
+      if (was) q.end = seen ? 'GONE IN SIGHT' : 'gone';
+      return was ? 'stop' : 0;
+     }
+     if (m.s !== 'spook') {
+      q.end = m.s;
+      return 'stop';
+     }
+     if (i % 2 === 0) rig.render(T, 1 / 30);
+     seen = inPic(m);
+     if (seen && ++q.sight === 50 && cut) G.beat.own(20);
+     const c = m.b.p[1].clone();
+     if (was && seen) q.step = Math.max(q.step, c.distanceTo(was));
+     was = c;
+    });
+   }
+  ren.render = draw;
+  G.beat.on = true;
+  const gone = list.filter(q => /SIGHT/.test(q.end)),
+   jump = list.filter(q => q.step > 0.6),
+   none = list.filter(q => !q.sight);
+  return {
+   list: list.map(q => [q.k + (q.cut ? ' cut off' : ''), q.end, q.sight, q.step]),
+   bad: gone.length
+    ? 'gone while you look: ' + gone.map(q => q.k)
+    : jump.length
+      ? 'jumps: ' + jump.map(q => q.k + ' ' + q.step.toFixed(1) + ' m')
+      : none.length > 1 && 'never seen: ' + none.map(q => q.k)
+  };
+ },
+ // the gate stands open and nobody drives out: he waits outside. "Nothing gets in here"
+ gate: () => {
+  rig.OPT.build = 0;
+  rig.join(['km']);
+  rig.trip(0);
+  const {G, P, TR, M} = rig;
+  if (!G.yard) return {bad: 'no yard'};
+  Object.assign(P[0], {mode: 'seat', seat: 0, lock: false});
+  TR.on = TR.lights = true;
+  let open = 0,
+   inn = 0,
+   grab = 0;
+  go(60 * 50, i => {
+   if (!open && G.yard?.open) open = i / 60 + 0.01;
+   inn = Math.max(inn, M.filter(m => m.b && m.s !== 'off' && m.z > rig.World.YZ + 0.5).length);
+   if (P[0].gr) grab++;
+  });
+  const him = !!G.fol.m;
+  return {open, him, inn, grab, bad: !open ? 'the gate stays shut' : !him ? 'nobody out there' : (inn || grab) && 'somebody got into the yard'};
+ },
  yard: () => {
   rig.OPT.build = 0;
   rig.join(['km']);

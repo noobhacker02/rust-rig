@@ -105,7 +105,7 @@ L.run(async b => {
    pull();
    go(2);
    rig.render(T, 1 / 60);
-   out.marks[name] = [q.hk || 0, mark(), Math.round(h0 - m.hp)];
+   out.marks[name] = [q.htK || 0, mark(), Math.round(h0 - m.hp)];
   }
   // how many nails for a runner, how long does a flare need
   {
@@ -133,6 +133,28 @@ L.run(async b => {
    });
    out.flare = {t, s: m.s, hp: Math.round(m.hp)};
   }
+  // somebody who has just hit something picks up a can: the models in the hands and the mark must not share a name.
+  // (They did, for an hour: every picture with a can in the hands threw an error)
+  {
+   const can = rig.items.find(o => o.k === 'can' && !o.gone);
+   if (!can) out.can = 'no can to be found';
+   else
+    try {
+     const m = target(6, 400);
+     hold('pistol');
+     go(25);
+     aim(m, 1);
+     pull();
+     go(2);
+     q.carry = can;
+     can.by = q;
+     go(30);
+     rig.render(T, 1 / 60);
+     out.can = q.htT >= 0 ? 'fine' : 'no mark';
+    } catch (e) {
+     out.can = String(e.message).slice(0, 90);
+    }
+  }
   return out;
  });
  console.log(JSON.stringify(r, (_, v) => (typeof v === 'number' ? Math.round(v * 100) / 100 : v)));
@@ -143,5 +165,6 @@ L.run(async b => {
  if (r.marks.body[0] !== 1 || r.marks.head[0] !== 2 || r.marks.kill[0] !== 3) L.fail('wrong marks: ' + JSON.stringify(r.marks));
  if (!/k3/.test(r.marks.kill[1])) L.fail('the mark of a kill does not reach the screen');
  if (!(r.nails <= 14)) L.fail(`${r.nails} nails for one runner`);
+ if (r.can !== 'fine') L.fail('a hit and then a can in the hands: ' + r.can);
  if (r.flare.s !== 'dead' || r.flare.t > 8) L.fail('a flare that sticks in it does not kill it: ' + JSON.stringify(r.flare));
 });

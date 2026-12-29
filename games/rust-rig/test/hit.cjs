@@ -241,7 +241,17 @@ L.run(async b => {
   };
   const home = {x: q.x, z: q.z};
   let run0 = false;
-  const back = meet(4.5, () => ({my: -1})),
+  // it is only 0.6 m a second faster than somebody who walks backwards: from 9 m that takes 12 s, so it starts close by.
+  // (From 9 m this was only ever red or green by what stood in the way behind the player: 1 of 3 red on a build that was fine)
+  const back = meet(
+    4.5,
+    () => ({my: -1}),
+    'runner',
+    m => {
+     m.x = q.x + f[0] * 4;
+     m.z = q.z + f[1] * 4;
+    }
+   ),
    run = meet(4.5, (i, m) => {
     // turns round and runs when it is 5 m away
     if (Math.hypot(m.x - q.x, m.z - q.z) < 5) run0 = true;
