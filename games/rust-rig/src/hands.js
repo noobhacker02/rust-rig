@@ -1043,7 +1043,7 @@ export function poseHands(p, d) {
   return (H.busy = 2);
  }
  if (c?.leaf) {
-  const k = smooth(0, c.w * 0.95, c.t) * (c.off ? 1 - 0.35 * smooth(0, 0.1, c.t - c.off) : 1);
+  const k = smooth(0, c.w * 0.78, c.t) * (c.off ? 1 - 0.35 * smooth(0, 0.1, c.t - c.off) : 1);
   A.copy(p.cam.position).addScaledVector(R, -0.2).addScaledVector(F, 0.2).addScaledVector(UP, -0.52);
   B.copy(c.s);
   if (!c.flat) B.addScaledVector(c.dir, 0.045);
@@ -1053,8 +1053,8 @@ export function poseHands(p, d) {
   elbow(E, -0.3, -0.6, -0.3).add(h0);
   if (c.flat) palm(p, 0, h0, 1);
   else {
-   // open on its way there and when it lets go, closed round the lever in between
-   const o = c.off ? 1 : 1 - smooth(c.w * 0.55, c.w, c.t);
+   // open on its way there and when it lets go, closed round the lever in between. The fingers follow about 60 ms late (settle in body.js)
+   const o = c.off ? 1 : 1 - smooth(c.w * 0.3, c.w * 0.7, c.t);
    // the thumb of a left hand lies to the right, from whichever side one opens it
    h0.addScaledVector(c.dir, -0.045);
    grab(p, 0, h0, E, A.copy(c.dir).multiplyScalar(c.dir.dot(R) < 0 ? -1 : 1), 'latch');

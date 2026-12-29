@@ -113,7 +113,7 @@ export function onLeaf(o, x, z, u, out, dir) {
   s = sin(w),
   k = (x - o.hx) * s + (z - o.hz) * c >= 0 ? 1 : -1,
   l = u ?? o.w - 0.1,
-  n = u === undefined ? 0.07 : 0.03;
+  n = u === undefined ? 0.073 : 0.03;
  // lx, lz: the house may lean, and the door with it (places.js)
  out.set(o.hx + c * l + s * n * k + (o.lx || 0), o.y + 0.12, o.hz - s * l + c * n * k + (o.lz || 0));
  // seen from in front of it the wall runs to the right, from behind to the left

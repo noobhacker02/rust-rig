@@ -3999,8 +3999,8 @@ export const I = {
     }
     for (const e of [-1, 1]) {
      // the lever stands off on a neck, so that fingers go round it (tools/grips.cjs, latch)
-     a.cb(X.chrome, '#8b8570', w - 0.1, 1.12, e * 0.07, 0.12, 0.022, 0.022, 0.007);
-     a.cb(X.chrome, '#8b8570', w - 0.055, 1.12, e * 0.049, 0.02, 0.02, 0.042, 0.005);
+     a.cb(X.chrome, '#8b8570', w - 0.1, 1.12, e * 0.073, 0.12, 0.022, 0.022, 0.007);
+     a.cb(X.chrome, '#8b8570', w - 0.055, 1.12, e * 0.0505, 0.02, 0.02, 0.045, 0.005);
      a.cb(X.chrome, '#8b8570', w - 0.07, 1.12, e * 0.03, 0.05, 0.16, 0.015, 0.004);
     }
    });
