@@ -58,6 +58,11 @@ Only the owner changes these. If two lines disagree, the newer one counts. The f
 | 29 Dec | Finished and tested steps go **straight into `main`** |
 | 29 Dec | **Keep it scarier:** infected who drag themselves about may find you while you crouch in the dark |
 | 29 Dec | **The game goes out as an artifact** (a page behind a link) and as code that runs, checked before the owner gets it |
+| 29 Dec | **The hands must look real.** Goes before the other work on looks |
+| 29 Dec | **Every action is a movement you see, not a wait.** Comes first after the truck and the hands |
+| 29 Dec | **Open world: four big open areas**, one after the other, gates between them, free inside each one |
+| 29 Dec | **Decisions that count: the people you meet, and what you take along** |
+| 29 Dec | **Better guns and more guns; enemies act smarter AND guns aim like real ones** |
 
 ## Waits for the owner
 - The five ideas in `PLAN3.md` (truck as one of the crew, screens that lie, a load for every trip, nobody just sits there, no trip like the last): proposals, told to the owner on 27 Dec. No answer yet

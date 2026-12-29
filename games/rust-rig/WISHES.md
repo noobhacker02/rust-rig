@@ -326,3 +326,12 @@ Goes first. What it means for the work: characters you can read at a glance (who
 - **More guns**: each with its own job.
 - **More freedom**: goes with the open world: go where you want, do what you want, in any order.
 - **More realism of AI or aim**: see the answer below.
+
+**Four questions about it, answered by the owner on 29 Dec, 17:06 UTC (they picked from a list):**
+
+| Asked | Answer | What it means for us |
+|---|---|---|
+| Which kind of open world? | **4 big open areas** | Desert, forest, snow and city each become wide land to roam: side roads, camps, places to find, driving back inside the area. A gate leads to the next one. One area at a time, so that it can be played early. Not one giant map, and not only a road with more branches |
+| Which decisions should really change something? | **People you meet. What you take along** | Help, trade, rob or leave people; they remember it and come back as friends or enemies. Little room in the truck: fuel, guns or a wounded friend. Not picked: which way you go, how the story ends (both may still happen, they do not come first) |
+| "Realism of ain": AI or aim? | **Both** | Enemies and friends act smarter, and guns aim and handle like real ones |
+| What first, after the truck and the hands? | **Actions animated** | Then the open world, then better and more guns |

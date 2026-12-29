@@ -8,6 +8,24 @@ The owner asked for it on 29 Dec: "write down each decision we make, in depth, a
 
 ---
 
+## D24. What comes in which order now (29 Dec)
+- **The choice:** the owner named five things within four minutes: real hands, open world with decisions, actions that are movements, better and more guns, smarter enemies and real aiming.
+- **Decided:** truck (finished) and hands (nearly finished), then the actions, then the open world, then the guns. The light goes in between when it is ready, its first half is done. **By:** the owner, except the place of the light, that is ours.
+- **Why in this order:** the actions use the new hands. The open world touches nearly everything, so it gets a plan and a critic while the actions are being built.
+- **What follows:** sound (S2) and the recorded movements of raiders (M2) come later. Smarter enemies come with the open world, because there they need to know what to do off the road.
+
+## D23. Every action is a movement you see, not a wait (29 Dec)
+- **The choice:** today you hold a button, a ring fills up, and for many actions little moves. Said on 27 Dec, done for a part (step 1k), and the owner still sees waits.
+- **Decided:** no action without its own movement, and how far it is shows on the thing itself. **By:** the owner.
+- **What follows:** first a list of every action: how long, what moves in your own view, what the others see. The ones that are only a wait come first. The ring goes where the thing itself shows it.
+
+## D22. Open world: four big open areas, and decisions about people and about what you take (29 Dec)
+- **The choice:** one giant map, four open areas one after the other, or the road with more branches.
+- **Decided:** four areas: desert, forest, snow, city. Free inside each one, also back; a gate leads on. What you decide counts in two things: how you treat the people you meet (they remember it and come back), and what you take along when there is not room for everything. **By:** the owner, from a list; we had recommended the four areas.
+- **Why we recommended it:** one area can be finished, tested and played before the next is begun; each one can be dense, and fear needs dense places; four people on one screen need every bit of speed, and only one area has to be there at a time.
+- **Possible, not taken:** one giant map (long empty at first, everything must run at once); more branches only (not free enough).
+- **What follows:** a plan of its own with a critic before anything is built, because ground, collision, enemies, story and nearly all tests count in metres of road. Desert first.
+
 ## D21. A stronger start, a real engine, a head that moves (29 Dec)
 - **The choice:** the truck was flat to drive (0 to 50 in 6.2 s, no gear change to be felt), the engine was two plain tones, and in every other car the camera was bolted on.
 - **Decided:** 0 to 50 in 4.3 s, but the same top speed, because the whole road is only 1.7 km long. A gear change is a gap of a quarter of a second. With the foot off the pedal it slows down by itself. The engine is built from puffs of exhaust, one for each cylinder, with four characters (old, van, bus diesel, V8). The head goes forward when braking and to the side in a bend, in cars too. A kerb is felt and heard. **By:** us, from the measured list in `team/notes/feel.md`; the owner had said "how it feels".

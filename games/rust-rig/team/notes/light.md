@@ -27,3 +27,31 @@
 - **16:57** final trial (new.html rebuilt 16:54, only menu lamps changed). Menu again: lit 57.6 / unlit 24.2 = 5.5x, lit share 37.6 %, no blue ball. WALK new: eye -0.47 inside, unlit middle 15.6 at once, 17.6 after 1 s, 20.3 after 4 s (+30 %), eye +0.52. FRIGHT new (lamps out in the wood, through the window): middle 37 with lamps, 23 at once, 24.1 after 1 s, 25.1 after 3 s. TIME (best of 5, busy machine, load 12): forest-cab High old 2320 new 2138 ms, Medium 1186 / 1186, Low 813 / 982 = +21 % (must be looked at). city-4 not timed: the job ran out of its time.
 - **16:59** old: WALK unlit middle 20.6 all the time (no eyes). FRIGHT old 32.1, then 25 / 24.8 / 24.6. So the trial is darker at once (23) but after 3 s a hair brighter than today (25.1), bright end 82 against 65. LOW works (forest-torch 8.9x, city-cab 2.1x, no errors). Now cost2.cjs runs (Low twice, Medium picture, High with four), log test/out/cost2.log.
 - **17:01** PLAN_LIGHT.md rewritten with the measured numbers. Open findings: infected at 8 m stands out less (3.6 to 2.3), after 3 s without lamps the picture is brighter than today (bright end 82 against 65), shafts ignore the weather, Low may be slower. Missing in the plan: TIMELINE and TIMES (wait for cost2.log).
+- **17:03** times second run (best of 12 and 10): forest-cab Low 1.04, city-4 Low 0.89. First run (best of 5): forest-cab High 0.92, Medium 1.00, Low 1.21 (noise). Medium picture fine (light-medium-forest-torch.jpg, 8.9x). In PLAN_LIGHT.md only HIGH4 is missing (cost2.log, city-4 High).
+
+## HAND IN OF THE FIRST HALF, 29 Dec 17:06 UTC (the lead asked for it; no browser until the lead writes again, after 21:00 UTC)
+**Saved:** patch `/tmp/claude-0/s/931595994763/scratchpad/l1-light.patch` (git diff --binary against a4aa401, 12 files, goes onto a clean a4aa401, checked). Nothing is committed, nothing is in the real game. Workbench and time measurement are closed, no browser of mine runs.
+**In the source of this copy (= patch = test/out/new.html, compared byte by byte):** A light budget (look.js PL, mood, envs[3]; mats.js wet ground; stage.js fog glow), B headlights by distance, light thrown back, torch (stage.js, players.js, truck.js), C light in the air (look.js mAir, gatherAir; `low` in truck, cars, raiders), D eyes (look.js mEye), E bloom up again (look.js mUpB; glass truck.js; bulbs main.js), F menu lamps (main.js ML), test scripts lightview.cjs, lightsheet.py, GAME in lib.cjs.
+**Trial quality:** all numbers set by eye on 12 pictures. rig.LK, rig.PL, rig.eyesOf are handles for tuning and tests (eyesOf reads back from the card, never use it in the game). 11 pictures come from trial-1640.html, which differs from the source only in the menu lamps; menu, walk, fright, Low and Medium come from new.html.
+**Not in the source, only in the plan:** test/light.cjs; shafts by weather (U.haze); torch that falls off faster; eye held while the lamps are out; old number of G.vis for the rules; fading when more than 14 lamps; mirrors, scanner; the flash and the eye.
+**Never run on this source:** any other test of the game (page, trip, hunts, raiders, beat, lamps, bench, photos). lightview.cjs from the command line after the last edit (its page part ran through the workbench; the command line part only had a syntax check).
+
+**Flaws in order of weight**
+1. First fright: 3 s after the lamps go out the picture is brighter than today (bright end 82 against 65, middle 25.1 against 24.6). Already at once the bright end is 71.5 against 64.3, because the eye stands at +0.3 in the dark wood. So holding it is not enough, it has to go to 0 while the lamps are out.
+2. Infected at 8 m stands out less than today (2.3 against 3.6): the torch lights the tree and wall behind too.
+3. G.vis grows with the thinner fog, city up to 25 %: enemies see further, the game gets harder without anybody wanting it.
+4. Shafts ignore the weather: as strong in clear desert as in fog.
+5. City from the cab only 2.3 times (I wanted 3), left walls still brown. On Low 2.1.
+6. No gain: forest without torch (3.4 to 3.3), lit house looking out (3.8 to 3.8, and the room gets darker), forest cab hardly (4.3 to 4.7, unlit part +1.0).
+7. Not looked at: mirrors, scanner, Less movement, many shots in a row, lamps dropping out with four people far apart.
+
+**Second half, step by step**
+0. Is main still a4aa401? If not: put the patch onto the new main first. `node build.mjs test/out/new.html`. old.html = today's game, keep it or build it from main.
+1. `node test/lightview.cjs walk fright` once from the command line, then write test/light.cjs with the nine rows of PLAN_LIGHT.md. GAME=old.html has to be red in rows 1 to 4 and 6, GAME=new.html red in 7 and 8 only.
+2. Row 8, look.js where e.k is set (LK.eye): while TR.flick is on, most open = 0 and the way there slow. Row 7: torch falls off faster behind about 8 m (players.js, stage.js torch branch), measure infected-torch and forest-torch together.
+3. G.vis (look.js, `G.vis = clamp`): reckon it from the old density of each region, so the rules stay as they are.
+4. gatherAir: times U.haze.value (about 0.6 clear to 2.4 fog), set LK.shaft again on desert-cab, raider-25m, city-4.
+5. City walls from the cab. Then lamps that fade when there are more than 14, flash and eye, Less movement, mirrors, scanner.
+6. Tests one after the other: page, trip, hunts, raiders, beat, lamps, bench, photos. Low and Medium pictures. Times on a quiet machine.
+7. 12 pictures again, test/lightsheet.py, sheet for the owner.
+- **17:06** plan row 8 made complete, patch saved again (12 files). Handed in.
