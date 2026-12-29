@@ -314,3 +314,7 @@ Goes first. What it means for the work: characters you can read at a glance (who
 > "The map, make it open world with decisions" (29 Dec, 17:04 UTC)
 
 - **Open world, said for the second time** (first on 28 Dec, see above and `PLAN3.md` 4g). So it moves up: it is the next big job after the hands and the light. New is **"with decisions"**: not only more ways to go, also choices that change something. How big, whether you can drive back, and which kind of decisions: asked on 29 Dec, the answer goes here and into `DECISIONS.md`.
+
+> "Make the actions you do actually animated instead of a wait, for all actions, fix it bro" (29 Dec, 17:05 UTC; typed fast, this is how we read it)
+
+- **No action may be a wait any more.** Today you hold a button, a ring fills up, and often little or nothing moves. From now on you SEE yourself do it: the hands take the thing, do the work step by step, and how far it is shows on the thing itself (nuts come off one after the other, petrol runs and the can gets lighter, the bandage winds round the arm). All actions, in your own view and for the others who watch. Said before on 27 Dec ("make animation for everything"), done then for a part (1k), so first a list of every action: how long, what moves, what is only a wait.
