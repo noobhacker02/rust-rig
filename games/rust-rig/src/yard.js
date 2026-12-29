@@ -121,8 +121,11 @@ export function endYard() {
 const ENOUGH = 38;
 const missing = () => {
  const a = [],
-  w = WHEEL.filter(k => TR.parts[k] <= 0).length;
+  w = WHEEL.filter(k => TR.parts[k] <= 0).length,
+  l = WHEEL.filter(k => TR.parts[k] > 0 && TR.nutsOn(k) < 8).length;
  if (w) a.push(w > 1 ? w + ' wheels' : '1 wheel');
+ // it hangs there, but nobody can drive on it
+ if (l) a.push(l > 1 ? 'the nuts of ' + l + ' wheels' : 'its wheel nuts');
  if (TR.gone.engine) a.push('engine');
  if (TR.noB) a.push('battery');
  if (TR.gone.doorL && TR.gone.doorR) a.push('2 doors');
@@ -271,7 +274,8 @@ export function stepYard(d) {
    p.rads = 0;
    p.calm = max(p.calm, 20);
   }
- if (TR.stand && WHEEL.every(k => TR.parts[k] > 0)) {
+ // the stands go when every wheel is tight, not when it only hangs there
+ if (TR.stand && WHEEL.every(k => TR.nutsOn(k) > 7)) {
   TR.stand = false;
   S.thud(TR.p.x, TR.p.z, 1.6);
   S.metal(TR.p.x, TR.p.z, 1);

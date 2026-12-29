@@ -28,11 +28,9 @@ Open: 1. GitHub's run of the truck build was red, only because `frame.cjs` waite
 **For an update of the game link:** all tests green, `node build.mjs`, `cmp index.html test/out/game.html`, `node test/frame.cjs`, then publish `index.html` to the same artifact (never a new one), so the owner's link stays the same.
 
 ## In work right now
-**This run (29 Dec, 21:01 to 02:00 UTC).** Light (L1) and own view (V1) are handed in and stand in the source on the session branch, NOT yet tested as a whole (22:18 UTC); the wheels (A1 step 1) come on top, then `test/all.sh`, then main and the link. Each has its own git worktree and saves patch and notes as it goes; the lead copies them into the repository:
-- actions (A1 step 1, truck wheels): `scratchpad/a1`, patch `a1-step1.patch`, notes `notes/actions.md`
-- light (L1, second half): `scratchpad/l1b`, patch `l1-2.patch`, notes `notes/light.md`
-- the owner's eye has checked every "done": `team/notes/owners-eye-2.md`, ten worst in `WISHES.md`
-- **V1** (own view, guns at walls, truck door, throwing, words, raids in the forest): `scratchpad/v1`, patch `v1.patch`, notes `notes/view.md`
+**This run (29 Dec, 21:01 to 02:00 UTC).** Light (L1), own view (V1) and the truck wheel (A1 step 1) are put together in the source, build bf0c9abb: 52 of 52 green at 22:49 UTC. Then the breaker (`team/notes/breaker-30dec.md`): five findings, one stops the game; all five put right by the lead with new scenes in `work.cjs` and `view.cjs`, build 1497a334. `test/all.sh` runs on that one since 22:54 UTC. Green: `ship.sh ... main`, then the link. Not green: look at `test/out/all.txt`, put right, only that test again, then ship.
+Notes with all traps: `team/notes/light.md`, `view.md`, `actions.md`. Pictures: `team/notes/l1/old-new-final.jpg`, `v1/old-new.jpg`, `a1/step1.jpg`. The check of every "done": `team/notes/owners-eye-2.md`.
+**Left over from the three, small:** others still see a gun up to 7 cm in a wall when somebody stands turned or looks down (lmg, pistol, shotgun); own sleeve with a tool at a wall on the right up to 17 cm; the crossbow's limb crosses the picture at a wall; the left hand sinks 23 mm into the tread for three frames when it lets go of the wheel; in one of three forest chases a car stood beside the road for 5 seconds; infected in snow stand out least; dead bodies lie in each other (`body.js` about 3927). Raiders' cars cannot keep up with a truck in the forest (50 to 160 m behind after 10 s at 11 m/s, `team/notes/breaker-30dec.md` 3): belongs to E1. The own body throws a shadow in the own torch for players 2 to 4 (MISTAKES 23): solve it for all jobs before A1 step 2. The breaker did not get to: somebody leaves in the middle of a wheel, guns at walls from the truck bed or in the cab, four people far apart, pause, "Less movement".
 Then: a breaker for the hands and the wheels, the plan for the open desert (O1) with a critic, A1 step 2.
 
 | What | Where | State |

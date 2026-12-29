@@ -1,7 +1,7 @@
 // The truck: rigid body, tyres, damage, doors, winch, the fallen tree, and how it all looks.
 // Model space: ground at y 0, nose towards -z. TR.p is the centre of mass, TR.g.position the model origin.
 import {stepDoors, resetDoors} from './doors.js';
-import {V, T, G, sin, cos, atan2, hypot, min, max, abs, PI, sqrt, exp, sign, clamp, lerp, ease, smooth, vn, rng, rnd} from './core.js';
+import {V, T, G, sin, cos, atan2, hypot, min, max, abs, PI, sqrt, exp, sign, clamp, lerp, ease, smooth, vn, rng, rnd, floor} from './core.js';
 import * as WD from './world.js';
 import {ground, normal, surf, near, collide, ANCH, log, LOG_S, roadX, roadYaw} from './world.js';
 import * as LK from './look.js';
@@ -9,7 +9,7 @@ import {glare} from './fx.js';
 import {M, U, scene, spot, beam, puff, burst, DUST, tyreSmoke} from './look.js';
 import {Coach, coachMat, glassMat, atlas, bake, dentGeo, dentable as mkDent, undentGeo, envLevel, DIRT} from './coach.js';
 import {tyre, box, gears, bumps, steerLimit, steady, GRAV} from './drive.js';
-import {truckBody, upgradeParts, smallParts, PANE} from './truckbody.js';
+import {truckBody, upgradeParts, smallParts, PANE, NUT} from './truckbody.js';
 const S0 = WD.START ?? 0,
  S1 = WD.END ?? 1010; // how far the road runs
 const v3 = (x = 0, y = 0, z = 0) => new V.Vector3(x, y, z),
@@ -315,7 +315,16 @@ export function hurt(part, n, at) {
  } else throwOff(part);
  ev.broke(part);
 }
-export function fix(part, to = 100) {
+/** a wheel is held by eight nuts and its health says how many are on: at 10 it only hangs on its studs, each nut adds 7.5, the last one makes it 100 */
+export const nutsOn = k => (P_[k] >= 70 ? NUT.n : clamp(floor((P_[k] - 10) / 7.5 + 0.01), 0, NUT.n - 1));
+/** one more nut is tight */
+export function nut(k) {
+ const n = nutsOn(k) + 1;
+ P_[k] = n < NUT.n ? max(P_[k], 10 + 7.5 * n) : 100;
+ return n;
+}
+/** still: whoever does it makes its own sounds, and the truck stands on something. turn: how far round the wheel was when it went on */
+export function fix(part, to = 100, still = 0, turn = 0) {
  if (P_[part] === undefined) return;
  const i = KEYS.indexOf(part),
   was = P_[part];
@@ -329,7 +338,10 @@ export function fix(part, to = 100) {
    TR.loose.splice(k, 1);
   }
   wheels[i].g.visible = true;
-  TR.v.y += 0.6;
+  wheels[i].out.fill(-1);
+  // (the left ones are turned round, for them the other way is forwards)
+  WH[i].a += WH[i].x * turn;
+  if (!still) TR.v.y += 0.6;
  }
  delete TR.gone[part];
  if (deb[part]) deb[part].on = deb[part].g.visible = false;
@@ -344,7 +356,7 @@ export function fix(part, to = 100) {
   }
  }
  wake();
- snd('fixed');
+ if (!still) snd('fixed');
 }
 const zone = (p, n) => {
  // where on the truck (model space) and how hard decides what breaks
@@ -834,6 +846,19 @@ function hull(h) {
  }
  TR.p.y += min(0.009, deep * 0.25);
 }
+/** how far a wheel is off the ground on a stand */
+const LIFT = 0.045;
+/** a stand goes under that corner and stays for as long as this is called: nobody pushes a wheel on where the axle lies on the road. put: not only keep it */
+export function prop(k, put) {
+ const w = WH[KEYS.indexOf(k)];
+ if (!w || TR.stand || TR.ghost || abs(TR.spd) > 0.5) return;
+ if (!(w.jack > 0)) {
+  if (!put) return;
+  wake();
+  snd('thud', 2);
+ }
+ w.jack = 0.8;
+}
 // ---- one physics step ----
 function sub(h) {
  const v = TR.v,
@@ -875,8 +900,9 @@ function sub(h) {
   q.n = 0;
   q.lock = q.spin = false;
   const hp = P_[q.k];
-  if (hp <= 0) continue;
-  q.R = hp < 30 ? RAD - 0.09 : RAD;
+  if (hp <= 0 && !(q.jack > 0)) continue;
+  // on a stand that corner is held up a little higher than on its wheel
+  q.R = q.jack > 0 ? RAD + LIFT : RAD;
   ra.set(q.x, SUS, q.z).sub(COM).applyQuaternion(TR.q);
   const mx = TR.p.x + ra.x,
    my = TR.p.y + ra.y,
@@ -921,6 +947,14 @@ function sub(h) {
   }
   q.n = N;
   q.pk = max(q.pk || 0, N);
+  if (q.jack > 0) {
+   imp(ra, J.copy(nn).multiplyScalar(N * h));
+   if (hp <= 0) q.n = 0;
+   // it does not slide about on it
+   v.x *= 1 - 3 * h;
+   v.z *= 1 - 3 * h;
+   continue;
+  }
   touch++;
   if (!N) continue;
   const a = (q.i < 2 ? steerA + pull * min(1, sp / 3) : 0) + (hp < 45 ? sin(time * (6 + abs(sp) * 1.9) + q.i) * 0.0014 * (45 - hp) * min(1, abs(sp) / 5) : 0);
@@ -1244,6 +1278,8 @@ export function stepTruck(d) {
  const busy = drv || abs(TR.gas) > 0.08 || (W.st === 'fixed' && (W.reeling || W.tension > 300)) || TR.fire > 0.9 || (log.free && hypot(log.vx, log.vz) > 0.05);
  if (busy) wake();
  if (TR.stand) TR.asleep = true;
+ // the stand goes when nobody works there any more, and the corner comes down
+ for (const w of WH) if (w.jack > 0 && (w.jack -= d) <= 0) wake();
  TR.qi = qI.copy(TR.q).conjugate();
  if (TR.asleep) {
   solid.length = 0;
@@ -1361,8 +1397,12 @@ export function resetTruck(s = 0, o = {}) {
  GEAR.t = 0;
  for (const q of WH) {
   q.L = FREE - 0.1;
-  q.sp = q.a = q.ln = 0;
+  q.sp = q.a = q.ln = q.jack = 0;
+  q.hy = undefined;
   q.R = RAD;
+  const o = wheels[q.i];
+  o.out.fill(-1);
+  o.rk = o.rv = o.ry = o.yv = o.busy = 0;
  }
  for (let i = 0; i < 50; i++) stepTruck(1 / 40);
  quiet = false;
@@ -1372,6 +1412,8 @@ export function resetTruck(s = 0, o = {}) {
 /** a truck that still has to be put together: it stands on four stands, its wheels lie at `spots` */
 export function strip(w, spots, doors) {
  TR.stand = true;
+ TR.p.y += LIFT;
+ place();
  w.forEach((k, j) => {
   const i = KEYS.indexOf(k),
    q = spots[j];
@@ -1829,10 +1871,23 @@ let crack,
  antenna,
  ropeP,
  needles,
- wheelM = [];
+ wheelM = [],
+ bareM = [];
 export const spots = [];
 const undent = k => {
  for (const m of dentable) if (!k || m.k === k) undentGeo(m);
+};
+/** a nut with the end of its stud in it, along +x, its seat at the origin */
+const nutShape = () => {
+ const k = new WD.Kit(),
+  {w, h} = NUT;
+ k.cyl(M.zinc, h * 0.42, 0, 0, w, w, h * 0.84, 0, 0, -PI / 2, 6);
+ k.cyl(M.zinc, h * 0.92, 0, 0, w, w * 0.8, h * 0.16, 0, 0, -PI / 2, 6);
+ k.cyl(M.zinc, 0.0015, 0, 0, w * 1.12, w * 1.12, 0.003, 0, 0, -PI / 2, 18);
+ const g = k.done(new V.Group())[0].geometry;
+ // flat sides, or it looks like a round knob
+ g.computeVertexNormals();
+ return g;
 };
 const mesh = (geo, par, o = {}) => {
  const m = new V.Mesh(geo, o.mat || paintwork);
@@ -1871,12 +1926,12 @@ export const STAT = {};
   }
   bake([B.b, B.n, B.e, B.h, B.dR, B.dL, ...wh.map(u => u.c), P]);
  }
- bake([S.wheel], {cell: 0.03, len: 0.25});
- bake([S.wheel2], {cell: 0.03, len: 0.25});
+ for (const k of ['wheel', 'wheel2', 'bare', 'bare2', 'hub']) bake([S[k]], {cell: 0.03, len: 0.25});
  for (const k of ['axle', 'steer', 'winch', 'search']) bake([S[k]], {cell: 0.03, len: 0.2});
  const geo = {};
  for (const k in S) geo[k] = S[k].geo();
  wheelM = [geo.wheel, geo.wheel2];
+ bareM = [geo.bare, geo.bare2];
  STAT.tris = 0;
  for (const k of ['b', 'n', 'e', 'h', 'dR', 'dL', 'g']) STAT.tris += STAT[k] = B[k].tris;
  STAT.wheel = S.wheel.tris;
@@ -1927,18 +1982,27 @@ export const STAT = {};
   crack.visible = false;
   glassG.add(crack);
  }
+ const nutG = nutShape();
  for (const w of WH) {
   const o = new V.Group(),
-   m = mesh(geo.wheel, o);
-  m.scale.x = w.x;
-  g.add(o);
-  wheels.push({g: o, s: m});
+   h = new V.Group(),
+   m = mesh(geo.wheel, o),
+   u = mesh(geo.hub, h),
+   n = new V.InstancedMesh(nutG, M.zinc, NUT.n);
+  // on the left it is the same wheel, only turned round: any wheel goes on any hub
+  if (w.x < 0) m.rotation.y = u.rotation.y = PI;
+  n.receiveShadow = true;
+  n.frustumCulled = false;
+  m.add(n);
+  g.add(o, h);
+  // out: how far each nut is from its seat, metres, -1 not there. turn: how it is turned. rk, rv: how the loose wheel rocks, its top in and out, ry, yv: its side. busy: hands are at it
+  wheels.push({g: o, s: m, h, u, n, out: new Float32Array(NUT.n), turn: new Float32Array(NUT.n), rk: 0, rv: 0, ry: 0, yv: 0, busy: 0});
  }
  TR.wheels = wheels;
  TR.shape = g;
  for (let i = 0; i < 4; i++) {
   const o = new V.Group();
-  mesh(geo.wheel, o);
+  mesh(geo.bare, o);
   o.visible = false;
   scene.add(o);
   looseG.push(o);
@@ -2207,12 +2271,22 @@ export function showRigs(d) {
 }
 // ---- stands under a truck without wheels: three legs, a screw and a saddle under the frame ----
 let SM = null;
+/** as high as the frame above a road */
+const SADDLE = 0.53;
 const sm = new V.Matrix4(),
  sq = new V.Quaternion(),
  s1 = v3(1, 1, 1);
+const CORNERS = [
+ [-0.5, -2],
+ [0.5, -2],
+ [-0.5, 3],
+ [0.5, 3]
+];
 function standsAt() {
  const L = [];
  if (TR.stand) L.push([TR.p.x, TR.p.z, TR.yaw, 0]);
+ // on the road one alone, under the corner where somebody works
+ else if (WH.some(w => w.jack > 0)) L.push([TR.p.x, TR.p.z, TR.yaw, 2]);
  for (const o of PARKED) if (o.bare) L.push([o.x, o.z, o.yaw, 1]);
  if (!L.length) {
   if (SM) SM.visible = false;
@@ -2240,19 +2314,19 @@ function standsAt() {
  }
  SM.visible = true;
  let n = 0;
- for (const [x, z, y] of L)
-  for (const [a, b] of [
-   [-0.5, -2],
-   [0.5, -2],
-   [-0.5, 3],
-   [0.5, 3]
-  ]) {
-   const cx = TR.stand && n < 4 ? t1.copy(COM).applyQuaternion(TR.q) : t1.set(0, 0, 0),
+ for (const [x, z, y, own] of L)
+  for (const [i, [a, b]] of CORNERS.entries()) {
+   if (own === 2 && !(WH[i].jack > 0)) continue;
+   const mine = own !== 1,
+    cx = mine ? t1.copy(COM).applyQuaternion(TR.q) : t1.set(0, 0, 0),
     ox = x - cx.x,
     oz = z - cx.z,
     X = ox + a * cos(y) + b * sin(y),
-    Zz = oz - a * sin(y) + b * cos(y);
-   sm.compose(t2.set(X, ground(X, Zz), Zz), sq.setFromAxisAngle(t3.set(0, 1, 0), y + n), s1);
+    Zz = oz - a * sin(y) + b * cos(y),
+    gy = ground(X, Zz);
+   // its screw goes up to the frame
+   s1.y = mine ? clamp((wl(a, SADDLE, b, t3).y - gy) / SADDLE, 0.5, 1.3) : 1;
+   sm.compose(t2.set(X, gy, Zz), sq.setFromAxisAngle(t3.set(0, 1, 0), y + n), s1);
    for (const m of SM.children) m.setMatrixAt(n, sm);
    n++;
   }
@@ -2287,7 +2361,11 @@ export function swapRig(o) {
  undent();
  TR.setRig(o.k);
  TR.setLook(o.look);
- if (st) TR.stand = false;
+ // it settles on all its wheels, then the stands are under it: without them it lay on the ground with its axles
+ if (st) {
+  TR.stand = false;
+  for (const n of KEYS) P_[n] = 100;
+ }
  resetTruck(0, {keep: true, at: o});
  if (!st) for (const n of PARTS) TR.fix?.(n, 85);
  TR.fire = 0;
@@ -2299,6 +2377,8 @@ export function swapRig(o) {
   TR.noB = noB;
   TR.fuel = fuel;
   TR.stand = true;
+  TR.p.y += LIFT;
+  place();
   WH.forEach((w, i) => (wheels[i].g.visible = P_[w.k] > 0));
  }
 }
@@ -2317,8 +2397,7 @@ export function setUp(k, level = 1) {
   on('engine1', l === 1);
   on('engine2', l > 1 || TR.eng === 'v8');
  } else if (k === 'tyres') {
-  for (const w of wheels) w.s.geometry = wheelM[l];
-  for (const o of looseG) o.children[0].geometry = wheelM[l];
+  for (const o of looseG) o.children[0].geometry = bareM[l];
  } else if (k === 'tank') {
   on('tank1', l > 0);
   TR.tank = RIG[TR.rig].tank + (l ? 50 : 0);
@@ -2433,6 +2512,71 @@ function weathering(d) {
  envLevel(h ? clamp(h.intensity * (h.color.r + h.color.g + h.color.b) * 0.42, 0.12, 1.2) + U.flash.value * 4 : 0.4);
  CHAR.value = max(TR.fire > 0 ? min(0.75, CHAR.value + d * 0.02 * TR.fire) : CHAR.value, 0);
 }
+/** crosswise, as one does it: a wheel that is pulled on from one side only sits crooked */
+export const ORDER = [0, 4, 2, 6, 1, 5, 3, 7];
+const nuM = new V.Matrix4(),
+ nuQ = new V.Quaternion(),
+ nuP = v3(),
+ nuS = v3(),
+ OUTW = v3(1, 0, 0);
+/** where nut j is on its wheel, in the wheel's own axes: out metres from its seat, turned by `a` */
+function nutM(j, out, a) {
+ const b = ((j + 0.5) / NUT.n) * PI * 2;
+ return nuM.compose(nuP.set(NUT.x + out, cos(b) * NUT.r, sin(b) * NUT.r), nuQ.setFromAxisAngle(OUTW, a), nuS.setScalar(out < 0 ? 0 : 1));
+}
+/** a hand sets or turns nut j of wheel i. at: it is still between the fingers, there. For the picture only: which ones are tight says the health of the wheel */
+export function nutAt(i, j, out, turn, at) {
+ const o = wheels[i],
+  m = nutM(j, out, turn);
+ o.out[j] = at ? -1 : out;
+ o.turn[j] = turn;
+ if (at) {
+  o.s.worldToLocal(nuP.copy(at));
+  m.setPosition(nuP);
+ }
+ o.n.setMatrixAt(j, m);
+ o.n.instanceMatrix.needsUpdate = true;
+}
+/** the wheel on its hub: what is missing in nuts it leans and rocks */
+function drawWheel(w, o, hp, s, d) {
+ const n = nutsOn(w.k),
+  lo = 1 - n / NUT.n,
+  roll = hp < 45 ? ((45 - hp) / 45) * 0.13 * sin(w.a) * min(1, abs(s)) : 0;
+ o.busy = max(0, o.busy - d);
+ for (let t = d; t > 0; t -= 0.01) {
+  const h = min(t, 0.01);
+  o.rv += (-260 * o.rk - 9 * o.rv) * h;
+  o.yv += (-260 * o.ry - 9 * o.yv) * h;
+  o.rk = clamp(o.rk + o.rv * h, -0.05, 0.05);
+  o.ry = clamp(o.ry + o.yv * h, -0.05, 0.05);
+ }
+ const st = w.i < 2 ? -steerA : 0;
+ o.g.rotation.set(0, st + o.ry * lo, roll + w.x * (0.075 * lo ** 1.4 + o.rk * lo), 'YXZ');
+ o.s.rotation.x = o.u.rotation.x = w.a;
+ o.h.position.copy(o.g.position);
+ // the holes are wider than the studs: it hangs a little low and jumps to and fro
+ o.g.position.y -= lo * (0.004 - 0.07 * o.rk);
+ o.g.position.z -= lo * w.x * 0.07 * o.ry;
+ o.h.rotation.set(0, st, 0);
+ // from further away the same shape in one piece does
+ let near_ = n < NUT.n || o.busy > 0;
+ if (!near_ && !TR.ghost) for (const p of G.P) if (p.on && p.mode === 'foot' && hypot(p.x - TR.p.x, p.z - TR.p.z) < 9) near_ = true;
+ o.h.visible = near_ || hp <= 0;
+ o.n.visible = near_;
+ // the blades sit where the nuts are
+ if (o.fin) o.fin.visible = TR.up.hub > 0 && n === NUT.n;
+ const m = (near_ ? bareM : wheelM)[UP.tyres];
+ if (o.s.geometry !== m) o.s.geometry = m;
+ if (!near_) return;
+ for (let k = 0; k < NUT.n; k++) {
+  const j = ORDER[k];
+  // tight, or gone with the health it stood for. One that is only set on stays where it is
+  if (k < n) o.out[j] = 0;
+  else if (o.out[j] === 0 || hp <= 0) o.out[j] = -1;
+  o.n.setMatrixAt(j, nutM(j, o.out[j], o.turn[j]));
+ }
+ o.n.instanceMatrix.needsUpdate = true;
+}
 let wipT = 0,
  wipK = 0;
 let hood = 0;
@@ -2457,14 +2601,14 @@ export function drawTruck(n, d) {
    hp = P_[w.k];
   w.a = (w.a - (w.sp / w.R) * d) % (PI * 2);
   w.y = SUS - w.L;
-  o.g.position.set(w.x, w.y, w.z);
-  const wob = hp < 45 ? ((45 - hp) / 45) * 0.13 * sin(w.a * 1.0) * min(1, abs(s) + 0.4) : 0;
-  o.g.rotation.set(0, w.i < 2 ? -steerA : 0, wob + (hp < 45 ? (45 - hp) * 0.0016 * w.x : 0), 'YXZ');
-  o.s.rotation.x = w.a;
+  // nothing under it: the axle hangs down
+  w.hy = lerp(w.hy ?? w.y, hp > 0 || TR.stand || w.jack > 0 ? w.y : 0.42, hp > 0 ? 1 : ease(9, d));
+  o.g.position.set(w.x, w.hy, w.z);
+  drawWheel(w, o, hp, s, d);
  }
  axles.forEach((o, i) => {
-  const a = P_[KEYS[i * 2]] > 0 ? WH[i * 2].y : 0.42,
-   b = P_[KEYS[i * 2 + 1]] > 0 ? WH[i * 2 + 1].y : 0.42;
+  const a = WH[i * 2].hy,
+   b = WH[i * 2 + 1].hy;
   o.position.y = (a + b) / 2;
   o.rotation.z = atan2(b - a, 2);
  });

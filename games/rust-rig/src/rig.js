@@ -15,6 +15,10 @@ Object.assign(TR, {
  pushOut: K.pushOut,
  pushPoint: K.pushPoint,
  partNear: K.partNear,
+ nutsOn: K.nutsOn,
+ nut: K.nut,
+ nutAt: K.nutAt,
+ prop: K.prop,
  setUp: K.setUp,
  near(x, z, r) {
   if (TR.ghost) return false;

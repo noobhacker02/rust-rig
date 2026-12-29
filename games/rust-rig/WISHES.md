@@ -11,8 +11,8 @@ Gone through on the owner's word of 29 Dec ("check all stuff I wanted and what's
 | # | Asked for | Where it stands | Next step |
 |---|---|---|---|
 | 1 | **Hands that look real** (H1) | **Done 29 Dec, in the game link.** What the owner says about them is still open | A friend's left hand under the shotgun, a fitted hold for tyre, engine, battery, lamp, saw, extinguisher |
-| 2 | **Every action is a movement you see, not a wait** (A1) | Plan and review are done (`PLAN_ACTIONS.md`), nothing built | Truck wheel: each nut goes on, turn by turn. Then yard, searching, repairs, cars, generator, people |
-| 3 | **Light:** eyes that get used to the dark, lamps that glow, contrast (L1) | First half built, not in the game | Fix the flaws in `PLAN_LIGHT.md`, second half |
+| 2 | **Every action is a movement you see, not a wait** (A1) | **The truck wheel is done** (30 Dec): lift it on, eight nuts one by one, what is done stays done. 27 more jobs to go | Battery, door, lamp, fuse. Then searching, repairs, cars, generator, people |
+| 3 | **Light:** eyes that get used to the dark, lamps that glow, contrast (L1) | **Done 30 Dec.** Not seen on a real graphics card yet | Infected in snow stand out least (2.4). A breaker |
 | 4 | **Open world: 4 big open areas, decisions about people and cargo** (O1) | Nothing built | Plan with the critic, desert first |
 | 5 | **All guns better, more guns, real aiming. Enemies and friends smarter** (G2, E1) | 16 guns, kick, hits you feel, raiders who run out of bullets and courage | Plan |
 | 6 | **Sound you are afraid of:** music that follows danger, echo, recorded voices (S2) | Plan written (`PLAN_SOUND.md`) | Critic, then build |
@@ -25,16 +25,16 @@ Gone through on the owner's word of 29 Dec ("check all stuff I wanted and what's
 
 | # | What | State |
 |---|---|---|
-| 1 | Every action is still a wait | A1, truck wheel is being built |
-| 2 | Guns and tools go 3 to 58 cm into a wall you stand at | being built (V1) |
-| 3 | A fingertip in the scope of the hunting rifle; the flamethrower fills the picture when aimed | being built (V1) |
-| 4 | The wrench covers the middle of the picture again (since the new hands) | being built (V1) |
-| 5 | You never see your hand open the truck door | being built (V1) |
+| 1 | Every action is still a wait | the truck wheel is done, 27 jobs to go (A1) |
+| 2 | Guns and tools go 3 to 58 cm into a wall you stand at | **done** straight on. Turned or looking down, others still see up to 7 cm of a gun in it |
+| 3 | A fingertip in the scope of the hunting rifle; the flamethrower fills the picture when aimed | **done** |
+| 4 | The wrench covers the middle of the picture again (since the new hands) | **done**, bat and machete too |
+| 5 | You never see your hand open the truck door | **done** |
 | 6 | The motorway is 92 m long, six seconds | comes with the open desert (O1) |
-| 7 | Bombs leave without an arm | being built (V1) |
-| 8 | Dead bodies lie in each other | V1 if there is time |
+| 7 | Bombs leave without an arm | **done** |
+| 8 | Dead bodies lie in each other | open, next |
 | 9 | The car you choose in the yard is finished: nothing to put together, one plough | open: the five fronts for cars, a wheel to fit |
-| 10 | No chase in the whole forest, the first one late | being built (V1) |
+| 10 | No chase in the whole forest, the first one late | **done**: they wait in the dark between the trees. First chase after about 80 s. Open: raiders' cars cannot keep up in the forest |
 
 ### Half done
 
@@ -43,7 +43,7 @@ Gone through on the owner's word of 29 Dec ("check all stuff I wanted and what's
 | It must not lag | Fast in our tests. No number yet from the owner's computer ("Test this computer" in the settings) |
 | Keep it scarier | The road worker, quiet between fights, lights that go out are in. The owner has not said yet whether he scares or annoys |
 | A style of its own, people and guns with real detail | Much better than on 27 Dec. Light, cars and houses are what holds it back now |
-| Nothing goes through anything | Bodies, doors, wheels, hands are done and tested. Guns in walls and dead bodies in each other: see above. An arm 15 cm in a wall in the city (1j). The glowing one bursts through walls |
+| Nothing goes through anything | Bodies, doors, wheels, hands are done and tested. Guns in walls: done straight on. Dead bodies in each other: see above. An arm 15 cm in a wall in the city (1j). The glowing one bursts through walls |
 | Settings for everything | A page for keys and buttons, a page for sound, how hard it is |
 | Controllers | Nobody has tried a real one here. Buttons cannot be changed |
 | Safe yard where you build your vehicle | Only the truck can be put together. Always the same yard ("at some random place") |
@@ -58,7 +58,7 @@ Gone through on the owner's word of 29 Dec ("check all stuff I wanted and what's
 - **Playing together:** 1 to 4 on one screen, join at any time, controllers, easy aim, something to do for everybody
 - **The start:** menu that fits every screen, settings for everything, film, safe yard where you build your vehicle, gate, goal
 - **Truck and cars:** strong start, engine sound, real driving, damage, repairs, winch, doors that lock and break off, tanks and siphoning, changing trucks and engines, paint, raiders' cars to drive with their guns
-- **Moving:** jump, slide, climb, kick, throw, doors you open with your hand, bat and wrench blows with weight, infected that move like real people
+- **Moving:** jump, slide, climb, kick, throw (your arm throws bombs too), doors you open with your hand, bat and wrench blows with weight, infected that move like real people
 - **Things:** a bag for everybody, a real inventory, several guns you see on people's backs, handing over, storing in the truck, crafting
 - **Enemies:** many infected, hunts with signs, runners, huge mutants, gangs, chases, roadblocks, lies only after a bite, antidotes
 - **World:** desert, forest, snow, city, buildings, storms, rain, snow, fog, explosions, tyre smoke and skid marks

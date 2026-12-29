@@ -709,7 +709,7 @@ export function stepStory(d) {
  // raiders come for the truck now and then
  if ((G.raidT -= d * (abs(TR.spd) > 3 ? 1 : 0.35)) < 0 && G.beat.may('raid') && raidFits()) {
   G.raidT = (95 + rnd() * 70) * G.mod.raid;
-  // the forest has its own: they come out of the trees behind you, without lamps until they are close
+  // the forest has its own: they wait in the dark between the trees and put their lamps on when you are there
   if (!CARS.some(c => c.who.some(w => w?.t === 'raider'))) raidCars((n > 2 ? 2 : 1) + G.mod.raidN, G.stage === 1 ? {dark: true, behind: true} : {});
  }
  if (s > END - 6 && !G.over) {

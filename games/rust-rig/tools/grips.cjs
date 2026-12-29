@@ -7,7 +7,7 @@ const L = require('../test/lib.cjs'),
  fs = require('fs'),
  path = require('path'),
  {execFileSync} = require('child_process'),
- {fit, look, mirror, handTris, turned, posed, HD} = require('./fit.cjs'),
+ {fit, look, mirror, handTris, turned, posed, HD, V} = require('./fit.cjs'),
  {solid, field, triangles} = require('./solid.cjs'),
  {THINGS, open} = require('./things.cjs');
 const OUT = path.join(__dirname, '../src/grips.js'),
@@ -177,6 +177,22 @@ function post(d, at, side = 1, o = {}) {
   )
  );
 }
+// ---- a small round thing between two finger tips and the thumb, the palm down, the other fingers out of the way
+const PINCH = [0.03, 0.55, 0.75, 0.42, 0, 0.6, 0.8, 0.45, -0.02, 0.95, 1.3, 0.7, -0.05, 1.05, 1.3, 0.7, 0.35, -0.05, 0.35, 0.3];
+function pinch(d, at, side = 1) {
+ const f = side < 0 ? flip(d) : d;
+ return best(grid([0.9, 1.1, 1.3, 1.6], [1.6, 1.8, 2]), ([lift, roll]) => {
+  // the sleeve rises away from the wheel, or the knuckles are in the tyre
+  const q = turned([0, lift, 1], [cos(roll) * hypot(lift, 1), sin(roll), -sin(roll) * lift]),
+   // where the tips meet, in the hand
+   c = new V.Vector3(-0.037, 0.046, -0.012).applyQuaternion(new V.Quaternion(...q));
+  return fit(
+   f,
+   {p: [at[0] - c.x, at[1] + 0.012 - c.y, at[2] - c.z], q, pose: PINCH},
+   {touch: {4: 2, 7: 1, 16: 2}, stiff: 4, alike: 4, first: 2, move: 0.02, turn: 20, steps: 60}
+  );
+ });
+}
 // ---- everything that is no gun: the handle runs along y through the middle of the hand (tools/things.cjs)
 /** the lever of a house door (places.js `door`), in the frame of the left hand: along it y (to the right), n from the door to whoever opens it, a up. The
  * elbow is behind and a little below. The plate and the neck are at one end or the other, wherever one stands: at both here */
@@ -191,11 +207,29 @@ const LATCH = (x, y, z) => {
    n + 0.04
   );
  },
- SHAPES = {latch: {L: LATCH}};
+ /** a wheel nut on its stud (truckbody.js NUT), y from the wheel to whoever fits it, the forearm comes along z. The wheel itself is there too, and all
+  * round what sticks out of it: the cap in the middle and the other nuts, wherever they are */
+ NUTS = (x, y, z) => {
+  const o = hypot(x, z),
+   both = (p, q) => min(max(p, q), 0) + hypot(max(p, 0), max(q, 0)),
+   pin = (r, a, b) => both(o - r, max(a - y, y - b));
+  return min(pin(0.0185, 0, 0.02), pin(0.0105, 0, 0.033), y + 0.001, both(0.041 - o, y - 0.033));
+ },
+ /** the wheel brace (hands.js TOOL.brace): a wrapped grip, then the bare bar up to where it bends */
+ BRACE = (x, y, z) => {
+  const pin = (r, a, b) => {
+   const p = hypot(x, z) - r,
+    q = max(a - y, y - b);
+   return min(max(p, q), 0) + hypot(max(p, 0), max(q, 0));
+  };
+  return min(pin(0.0165, -0.075, 0.165), pin(0.0115, -0.08, 0.28));
+ },
+ SHAPES = {latch: {L: LATCH}, nut: {L: NUTS, how: pinch}, brace: {R: BRACE, L: BRACE}};
 const FLAT = [0.12, 0.12, 0.2, 0.12, 0.03, 0.1, 0.2, 0.12, -0.04, 0.12, 0.22, 0.13, -0.12, 0.15, 0.25, 0.15, -0.1, -0.1, 0.1, 0.05],
  HOLD = {
   // a real fist, the tool a little slanting through it as in any workshop
   wrench: {pitch: [-0.05, 0.2]},
+  brace: {pitch: [-0.05, 0.2]},
   bat: {pitch: [-0.05, 0.2]},
   machete: {pitch: [-0.05, 0.2]},
   // the forearm comes from below: the wrist stays lower than the knuckles, and the sleeve does not hide the hand
@@ -379,7 +413,7 @@ if (require.main === module) {
    ]) {
     // the other hand on a bat holds the same handle, only further down
     if (SHAPES[id]) {
-     if (SHAPES[id][h]) got[h] = post(SHAPES[id][h], [0, 0, 0], side, HOLD[id] || {});
+     if (SHAPES[id][h]) got[h] = (SHAPES[id].how || post)(SHAPES[id][h], [0, 0, 0], side, HOLD[id] || {});
      continue;
     }
     const from = T[0][h] ? h : id === 'bat' ? 'R' : null;

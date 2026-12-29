@@ -902,6 +902,7 @@ export function resetPlayer(p, seat) {
   gr: null,
   safe: 2,
   hold: 0,
+  wj: null,
   key: '',
   lock: true,
   ht: 9,
@@ -2161,6 +2162,110 @@ function nearBit(p, o) {
  }
  return at;
 }
+// ---- a wheel of the truck: up on its studs, then eight nuts, crosswise. One job for as long as the button is down ----
+const WHEELS = ['fl', 'fr', 'rl', 'rr'],
+ /** seconds: to lift it on, then for all eight nuts. To tighten a loose one, and at most for one nut */
+ HANG = 0.8,
+ NUTS = 2,
+ TIGHT = 1.8,
+ NUT1 = 0.36,
+ HUB = {fl: [-1, -2.3], fr: [1, -2.3], rl: [-1, 3.3], rr: [1, 3.3]};
+/** what is next at that wheel. The first nut has to be fetched, the last one gets the whole weight: they take longer than the others */
+function wheelNext(J) {
+ const n = TR.nutsOn(J.part);
+ if (TR.parts[J.part] <= 0) return Object.assign(J, {k: 'hang', T: HANG, all: NUTS});
+ J.unit ??= min(NUT1, (J.all || TIGHT) / (10.4 - n));
+ return Object.assign(J, {k: 'nut', n, last: n === 7, T: J.unit * (1 + (J.first ? 0.8 : 0) + (n === 7 ? 1.6 : 0))});
+}
+function wheelGo(p, c, d) {
+ const [x, z] = HUB[c.part],
+  // the same step goes on only when nothing came between: knocked over, grabbed, or somebody else hung the wheel on meanwhile (the game stopped there with an error)
+  on = p.wj?.part === c.part && G.t - p.wj.now < 0.2 && (p.wj.k === 'hang') === TR.parts[c.part] <= 0,
+  J = on ? p.wj : (p.wj = wheelNext({part: c.part, t: 0, first: true}));
+ J.now = G.t;
+ // whoever does it stands square in front of it, as near as the arms are long
+ TR.toWorld(v1.set(x * 1.98, 0, z), v1);
+ const dx = v1.x - p.x,
+  dz = v1.z - p.z,
+  l = hypot(dx, dz) || 1,
+  k = min(l, 1.9 * d) / l;
+ p.x += dx * k;
+ p.z += dz * k;
+ if (p.hold < 0.45) {
+  TR.toWorld(v1.set(x, 0, z), v1);
+  p.yaw += wrap(atan2(p.x - v1.x, p.z - v1.z) - p.yaw) * ease(11, d);
+ }
+ p.show = 0;
+ J.t += d;
+ while (J.t >= J.T - 1e-9) {
+  J.t -= J.T;
+  if (J.k === 'hang') {
+   p.carry.fit = 1;
+   p.carry = null;
+   TR.fix(c.part, 10, 1, p.H?.work?.eighth);
+   S.thud(p.x, p.z, 1);
+   S.metal(p.x, p.z, 0.55);
+   rumble(p, 160, 0.8);
+   p.dv += G.calm ? 0.2 : 0.6;
+  } else {
+   J.first = false;
+   const n = TR.nut(c.part);
+   if (n > 7) {
+    S.metal(p.x, p.z, 0.8);
+    S.ratchet();
+    rumble(p, 200, 1);
+    p.dv -= G.calm ? 0.4 : 1.5;
+    p.wj = null;
+    p.hold = 0;
+    p.lock = true;
+    return;
+   }
+   // each one a little higher: one hears how far it is
+   S.ratchet();
+   S.tone(420 + 34 * n, 300, 0.07, 0.13, 0, 'triangle', 3000);
+   S.noise(0.05, 1900, 0.16, 0, 'bandpass', 700);
+   rumble(p, 55, 0.55);
+   p.dv -= G.calm ? 0.2 : 0.7;
+  }
+  wheelNext(J);
+ }
+}
+/** what can be done at that wheel. far: how far away the one may stand */
+function wheelJob(p, part, far = 1.6) {
+ const hp = TR.parts[part],
+  c = p.carry,
+  [x, z] = HUB[part],
+  at = TR.toWorld(new V.Vector3(x, 0.55, z), new V.Vector3());
+ // not at a wheel that turns: somebody may drive off in the middle of it
+ if (hp >= 70 || TR.ghost || abs(TR.spd) > 0.6 || hypot(at.x - p.x, at.z - p.z) > far || (hp > 0 ? c : !c?.p || c.hook)) return null;
+ const o = P.find(o => o !== p && o.on && o.wj?.part === part && G.t - o.wj.now < 0.2);
+ if (o) return {k: 'nn', t: 'Player ' + (o.i + 1) + ' is at this wheel', soft: 1};
+ // on the road a stand goes under that corner, or the wheel would be half in the ground
+ TR.prop(part, hp <= 0);
+ return {
+  k: hp > 0 ? 'ti' : 'fw',
+  // the same job to the end, or it would start again after the wheel is on
+  key: 'wheel',
+  at,
+  part,
+  t: 'Hold {use}: ' + (hp > 0 ? 'tighten' : 'fit') + ' the wheel',
+  h: hp > 0 ? TIGHT : HANG + NUTS,
+  go: wheelGo
+ };
+}
+/** the wheel somebody stands at with one in the hands, or a loose one they look at */
+function wheelHere(p) {
+ for (const part of WHEELS) {
+  if (TR.parts[part] >= 70) continue;
+  const w = wheelJob(p, part);
+  if (!w) continue;
+  if (p.carry || w.soft) return w;
+  const dx = w.at.x - p.x,
+   dz = w.at.z - p.z;
+  if ((-sin(p.yaw) * dx - cos(p.yaw) * dz) / (hypot(dx, dz) || 1) > 0.7) return w;
+ }
+ return null;
+}
 function jobs(p) {
  if (RA.deal && !p.carry) return {k: 'deal', t: 'Someone in the truck cab can answer the raiders', soft: 1};
  const o = P.find(q => q !== p && q.on && q.mode === 'down' && near2(p, q.x, q.z, 1.9));
@@ -2182,6 +2287,11 @@ function jobs(p) {
   };
  const c = p.carry;
  if (c?.ob && p.fast > 3) return null;
+ if (abs(TR.spd) < 0.6 && (!c || c.p)) {
+  // what one is at goes before everything that lies about there
+  const w = (p.wj && p.q?.use && wheelJob(p, p.wj.part, 2.1)) || wheelHere(p);
+  if (w) return w;
+ }
  if (c?.k === 'engine' && !TR.ghost && abs(TR.spd) < 0.6) {
   const l = TR.toLocal(v1.set(p.x, TR.p.y, p.z), v1);
   if (l.z < -1.9 && l.z > -5.4 && abs(l.x) < 2.2)
@@ -2433,24 +2543,7 @@ function jobs(p) {
      burst(14, p.x - sin(p.yaw), ground(p.x, p.z) + 1.4, p.z - cos(p.yaw), 1.5, {s: 0.5, g: 1.6, l: 1.6, a: 0.4, r: 0.3, gn: 0.3, b: 0.3});
     }
    };
-  if (n.need === 'wheel') {
-   if (c?.p && !c.hook)
-    return {
-     k: 'fw',
-     at: n.p,
-     part: n.part,
-     t: 'Hold {use}: fit the wheel',
-     h: 2.8,
-     snd: 1,
-     do() {
-      p.carry = null;
-      c.fit = 1;
-      TR.fix(n.part);
-      S.metal(p.x, p.z, 0.7);
-     }
-    };
-   if (!c) return {k: 'nw', t: 'This wheel is gone. Find it and bring it back'};
-  }
+  if (n.need === 'wheel' && !c) return {k: 'nw', t: 'This wheel is gone. Find it and bring it back'};
   if (n.need === 'fuel' && c?.k === 'can') {
    if (c.L < 0.05) return {k: 'pe', t: 'This can is empty', soft: 1};
    if (TR.fuel < (TR.tank || 100) - 0.3)
@@ -2486,18 +2579,10 @@ function jobs(p) {
      S.metal(p.x, p.z, 0.4);
     }
    };
-  if (n.need === 'tighten' && !c)
-   return {
-    k: 'ti',
-    at: n.p,
-    part: n.part,
-    t: 'Hold {use}: tighten the wheel',
-    h: 1.8,
-    snd: 1,
-    do() {
-     TR.fix(n.part);
-    }
-   };
+  if (n.need === 'tighten' && !c) {
+   const w = wheelJob(p, n.part);
+   if (w) return w;
+  }
   if (n.need === 'scrap' && !c)
    return have(p, 'scrap') > 0
     ? {
@@ -3861,15 +3946,19 @@ function walk(p, q, d, hit) {
   if (!p.ms) p.ms = c.t;
   if (c.h) {
    if (q.use && !p.lock) {
-    if (p.key !== c.k) {
-     p.key = c.k;
+    if (p.key !== (c.key || c.k)) {
+     p.key = c.key || c.k;
      p.hold = 0;
+     p.wj = null;
     }
     p.hold += d;
     // both hands are needed for a friend
     if (c.k === 'rev' && p.carry) dropCarry(p);
+    // work in steps does its own changes and its own sounds
+    if (c.go) c.go(p, c, d);
     working(p, c, d);
-    if (c.tick) c.tick(d);
+    if (c.go);
+    else if (c.tick) c.tick(d);
     else p.show = p.hold / c.h;
     if (c.snd && (p.gs = (p.gs || 0) - d) < 0) {
      p.gs = 0.28;
@@ -3892,7 +3981,10 @@ function walk(p, q, d, hit) {
      c.do();
      seen();
     }
-   } else p.hold = 0;
+   } else {
+    p.hold = 0;
+    p.wj = null;
+   }
   } else if (c.do && hit('use') && !p.lock) {
    p.lock = true;
    const seen = reaching(p, c);
@@ -3902,6 +3994,7 @@ function walk(p, q, d, hit) {
  } else {
   p.hold = 0;
   p.key = '';
+  p.wj = null;
  }
  if (p.ht > 7 && p.hp < 75) p.hp = min(75, p.hp + 4 * d);
 }
@@ -5573,6 +5666,13 @@ function pose_(p, n, d) {
   );
  p.beam.visible = on && !(p.mode === 'car' && !p.cs);
  p.torch.shadow.autoUpdate = lit;
+ // close at a wheel the own head would throw its shadow over the nuts (seen by players 2 to 4 only, `look.js` draws all shadows in the first view)
+ const sc = p.torch.shadow.camera,
+  nr = p.wj ? 0.6 : 0.25;
+ if (sc.near !== nr) {
+  sc.near = nr;
+  sc.updateProjectionMatrix();
+ }
  // private things only this person sees
  p.fx.set(
   p.sc * (G.calm ? 0.4 : 1),

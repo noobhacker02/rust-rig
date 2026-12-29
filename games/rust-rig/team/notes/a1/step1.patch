@@ -39,7 +39,7 @@ index ac11e38..626274c 100644
   ]
  };
 diff --git a/games/rust-rig/src/hands.js b/games/rust-rig/src/hands.js
-index 66ddfe1..c57a3bd 100644
+index 66ddfe1..d61d676 100644
 --- a/games/rust-rig/src/hands.js
 +++ b/games/rust-rig/src/hands.js
 @@ -3,7 +3,8 @@
@@ -95,7 +95,7 @@ index 66ddfe1..c57a3bd 100644
    // the eye goes down and round to what the hand is at
    nod: 0,
    turn: 0,
-@@ -183,22 +203,40 @@ export const state = p =>
+@@ -183,22 +203,46 @@ export const state = p =>
    tools: {},
    held: {o: null, p: v3(), q: new V.Quaternion()},
    line: null,
@@ -127,6 +127,12 @@ index 66ddfe1..c57a3bd 100644
 + const J = p.wj;
 + // the last nut is tight: the hands stay on it for a moment
 + if (!J) return void (W.u = W.fin = 1);
++ // the next wheel, while the hands still come back from the last one: nothing is left of that
++ if (W.J !== J) {
++  W.J = J;
++  W.fin = 0;
++  W.was = undefined;
++ }
 + W.wi = ['fl', 'fr', 'rl', 'rr'].indexOf(J.part);
 + if (W.how !== (J.k === 'hang' ? 'fit' : 'nuts')) {
 +  W.how = J.k === 'hang' ? 'fit' : 'nuts';
@@ -140,7 +146,7 @@ index 66ddfe1..c57a3bd 100644
  }
  /** just before something is done with one press or at the end of a job. Gives back what to call afterwards */
  export function reaching(p, c) {
-@@ -363,6 +401,8 @@ export function bendFor(p, d) {
+@@ -363,6 +407,8 @@ export function bendFor(p, d) {
   if (W) {
    W.t += d;
    W.on -= d;
@@ -149,7 +155,7 @@ index 66ddfe1..c57a3bd 100644
    if (W.on < 0 || p.mode !== 'foot' || p.gr || p.mv) W.w -= d * 7;
    else W.w += d * 7;
    W.w = clamp(W.w, 0, 1);
-@@ -395,7 +435,27 @@ export function bendFor(p, d) {
+@@ -395,7 +441,27 @@ export function bendFor(p, d) {
    lean = 0,
    nod = 0,
    turn = 0;
@@ -178,7 +184,7 @@ index 66ddfe1..c57a3bd 100644
    const e = (p.y ?? 0) + (p.eh || 1.64),
     x = s.x - p.x,
     z = s.z - p.z,
-@@ -424,7 +484,7 @@ export function bendFor(p, d) {
+@@ -424,7 +490,7 @@ export function bendFor(p, d) {
    collide(B, 0.16);
    A.set(B.x - p.x, 0, B.z - p.z);
   } else A.set(0, 0, 0);
@@ -187,7 +193,7 @@ index 66ddfe1..c57a3bd 100644
    calm = G.calm ? 0.6 : 1;
   // from the ground one gets up slower than from a crouch
   H.dip = lerp(H.dip, dip * calm, s ? k : ease(9 - 5 * smooth(0.5, 0.9, H.dip), d));
-@@ -522,7 +582,230 @@ export function thrust(p) {
+@@ -522,7 +588,240 @@ export function thrust(p) {
   H.clip = {t: 0, T: 0.44, both: true};
   H.pick = null;
  }
@@ -252,12 +258,17 @@ index 66ddfe1..c57a3bd 100644
 +   .multiplyScalar(s * cos(a))
 +   .addScaledVector(U, sin(a));
 +  // (a little away from it while they go round)
-+  C0.copy(P1).addScaledVector(C1, 0.597 + 0.03 * sin(PI * k)).addScaledVector(X, 0.2);
++  C0.copy(P1)
++   .addScaledVector(C1, 0.597 + 0.03 * sin(PI * k))
++   .addScaledVector(X, 0.2);
 +  E.copy(C0).addScaledVector(X, 0.34).addScaledVector(C1, 0.06).addScaledVector(U, -0.05);
 +  hand(p, i, C0, E, C2.crossVectors(X, C1).multiplyScalar(s), 0.75);
 + }
 + // it hangs on its studs: the right hand pushes it home, the left one gets the first nut
-+ p.H.arc.copy(X).multiplyScalar(0.09).addScaledVector(Z, u > 0.78 ? -0.07 : 0.05);
++ p.H.arc
++  .copy(X)
++  .multiplyScalar(0.09)
++  .addScaledVector(Z, u > 0.78 ? -0.07 : 0.05);
 + if (u > 0.7) {
 +  palm(p, 1, h0.copy(P1).addScaledVector(Z, 0.43).addScaledVector(U, -0.05).addScaledVector(X, 0.28), 1);
 +  p.H.key = 'push';
@@ -296,7 +307,9 @@ index 66ddfe1..c57a3bd 100644
 +  C2.copy(Z).multiplyScalar(-cos(a)).addScaledVector(U, -sin(a));
 +  for (let s = 0.02; s < 0.3; s += 0.025) {
 +   // the hand stands steeply on the nut, then the sleeve goes on to the elbow
-+   D.copy(C0).addScaledVector(C2, s).addScaledVector(X, min(s * 1.9, 0.08 + s * 0.65));
++   D.copy(C0)
++    .addScaledVector(C2, s)
++    .addScaledVector(X, min(s * 1.9, 0.08 + s * 0.65));
 +   near_ = min(near_, far2(D, C1, C3));
 +   for (const l of [up, 0, -up]) {
 +    E.copy(C3)
@@ -326,7 +339,8 @@ index 66ddfe1..c57a3bd 100644
 +   .addScaledVector(C1, a)
 +   .addScaledVector(X, 0.05 * sin(PI * a));
 + }
-+ TR.nutAt(i, j, out, turn, a < 1 ? C0 : null);
++ // (the job begins with it: not before the fingers are there)
++ if (p.hold > 0.13) TR.nutAt(i, j, out, turn, a < 1 ? C0 : null);
 + fingers(p, C0, lerp(a0, a1, a) + 0.3 * (1 - s) - 0.15);
 +}
 +/** finger tips round a nut at c, the forearm from the left, a below level. In the plane of the wheel: it rises out of it by itself */
@@ -408,17 +422,19 @@ index 66ddfe1..c57a3bd 100644
 +  }
 +  // with the last bit of it the arms tremble
 +  if (W.last && pull > 0.45) C3.addScaledVector(X, 0.0012 * sin(W.t * 90));
-+  brace(p, C3, a, W.last);
++  // both hands for the last one, but when it is the only one that is missing it has to be set first
++  const both = W.last && !(fetch && u < 0.42);
++  brace(p, C3, a, both);
 +  if (W.first && W.t < 0.07) p.H.ride.visible = false;
-+  p.H.keyL = W.last ? 'nut8' : 'nutL';
-+  if (W.last) p.H.arc.copy(U).add(X).multiplyScalar(0.09);
++  p.H.keyL = both ? 'nut8' : 'nutL';
++  if (both) p.H.arc.copy(U).add(X).multiplyScalar(0.09);
 +  else p.H.arc.copy(X).multiplyScalar(0.09);
 +  return 'nuts';
 + },
   /** a nut: slow power stroke, quick back */
   ratchet(p, t) {
    const u = (t / 0.56) % 1,
-@@ -891,7 +1174,8 @@ export function poseHands(p, d) {
+@@ -891,7 +1190,8 @@ export function poseHands(p, d) {
   for (const k in H.tools) if (H.tools[k]) H.tools[k].visible = false;
   if (H.line) H.line.visible = false;
   H.busy = 0;
@@ -428,7 +444,7 @@ index 66ddfe1..c57a3bd 100644
   H.key = p.mv ? 'm' + p.mv.k : p.carry ? 'c' : '';
   if (p.gr || p.mv) return 0;
   const ahead = () => {
-@@ -899,7 +1183,14 @@ export function poseHands(p, d) {
+@@ -899,7 +1199,14 @@ export function poseHands(p, d) {
    R.set(cos(p.yaw), 0, -sin(p.yaw));
   };
   ahead();
@@ -444,7 +460,7 @@ index 66ddfe1..c57a3bd 100644
    if (W.tr) TR.toWorld(W.tr, S);
    else spot(p, W.at, S);
    if (W.has) W.s.lerp(S, ease(18, d));
-@@ -988,10 +1279,9 @@ export function poseHands(p, d) {
+@@ -988,10 +1295,9 @@ export function poseHands(p, d) {
       .addScaledVector(F, -0.27)
       .addScaledVector(UP, 0.1 + 0.012 * sin(W.t * 3));
      q0.setFromAxisAngle(R, -1.12 * W.w);
@@ -458,7 +474,7 @@ index 66ddfe1..c57a3bd 100644
     }
     P1.lerp(A, W.w);
     Q1.premultiply(q0);
-@@ -1009,9 +1299,8 @@ export function poseHands(p, d) {
+@@ -1009,9 +1315,8 @@ export function poseHands(p, d) {
    H.key = 'heal';
    return (H.busy = 2);
   }
@@ -470,7 +486,7 @@ index 66ddfe1..c57a3bd 100644
    return (H.busy = 2);
   }
   if (p.up > 0.12) {
-@@ -1137,9 +1426,12 @@ export function flowHands(p, d) {
+@@ -1137,9 +1442,12 @@ export function flowHands(p, d) {
    const s = H.h[i],
     h = p.dh[i],
     on = h.visible,
@@ -484,7 +500,7 @@ index 66ddfe1..c57a3bd 100644
    if (key !== s.key) {
     s.key = key;
     if (!s.vis) {
-@@ -1147,9 +1439,12 @@ export function flowHands(p, d) {
+@@ -1147,9 +1455,12 @@ export function flowHands(p, d) {
     }
     s.t = 0;
     s.op.copy(s.p).sub(tp);
@@ -498,7 +514,7 @@ index 66ddfe1..c57a3bd 100644
    if (!on && (s.t >= LONG - 1e-3 || !s.vis)) {
     s.vis = false;
     h.open(0);
-@@ -1157,12 +1452,18 @@ export function flowHands(p, d) {
+@@ -1157,12 +1468,18 @@ export function flowHands(p, d) {
    }
    const k = 1 - smooth(0, LONG, s.t);
    if (k > 0) {
@@ -1447,10 +1463,10 @@ index ea14601..9cba382 100644
       const it = j.find();
 diff --git a/games/rust-rig/test/work.cjs b/games/rust-rig/test/work.cjs
 new file mode 100644
-index 0000000..d8f61d9
+index 0000000..a43b8f8
 --- /dev/null
 +++ b/games/rust-rig/test/work.cjs
-@@ -0,0 +1,269 @@
+@@ -0,0 +1,300 @@
 +// Jobs one sees oneself do. This looks at the thing, not at the hands: does every step change it, does whoever does it see that in the own picture,
 +// does what is done stay done, can a friend go on with it, and does it take as long as it always did?   node test/work.cjs
 +const L = require('./lib.cjs');
@@ -1675,6 +1691,37 @@ index 0000000..d8f61d9
 +   while (!q.lock && s++ < 200) step(1, {use: true});
 +   did.push(`tightening from 40: ${(s / 60).toFixed(2)} s`);
 +   if (Math.abs(s / 60 - 1.8) > 0.05) bad.push('tightening takes ' + (s / 60).toFixed(2) + ' s, not 1.8');
++  }
++
++  // only one is missing: a hand brings it, it does not fly there
++  at(q, 'rl');
++  TR.parts.rl = 62.5;
++  step(40);
++  {
++   let air = 0,
++    alone = 0;
++   for (let s = 0; s < 150 && !q.lock; s++) {
++    step(1, {use: true});
++    const j = nuts('rl').findIndex(o => o && o.x - seat > 0.015);
++    if (j < 0) continue;
++    air++;
++    TR.wheels[KEY.indexOf('rl')].n.getMatrixAt(j, m);
++    w.setFromMatrixPosition(m).applyMatrix4(TR.wheels[KEY.indexOf('rl')].n.matrixWorld);
++    let d = 9;
++    q.dh[0].updateWorldMatrix(true, true);
++    q.dh[0].traverse(o => {
++     const A = o.geometry?.attributes.position;
++     for (let i = 0; A && i < A.count; i += 3) {
++      v.fromBufferAttribute(A, i);
++      if (o.isSkinnedMesh) o.applyBoneTransform(i, v);
++      d = Math.min(d, v.applyMatrix4(o.matrixWorld).distanceTo(w));
++     }
++    });
++    alone = Math.max(alone, d);
++   }
++   did.push(`the only missing nut: ${air} frames in the air, the hand at most ${(alone * 100).toFixed(1)} cm away`);
++   if (!air || alone > 0.04) bad.push(`the only missing nut flies: ${air} frames, the hand is ${(alone * 100).toFixed(1)} cm away`);
++   if (tight('rl') < 8) bad.push('the only missing nut does not get tight');
 +  }
 +
 +  // ---- two at it: one begins, the other goes on

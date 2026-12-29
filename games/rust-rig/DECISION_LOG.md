@@ -8,6 +8,20 @@ The owner asked for it on 29 Dec: "write down each decision we make, in depth, a
 
 ---
 
+## D27. How a job at a wheel works, the pattern for the other 27 (30 Dec)
+- **The choice:** where to keep how far a job is, which tool, how long, and what shows it.
+- **Decided:** the wheel itself keeps it (it sits = 10 of 100, every nut +7.5, the eighth makes it 100). So what is done stays done, a friend can go on, nothing extra has to be saved or cleared. A wheel brace instead of the pipe wrench, because the head of the pipe wrench (13 cm) covers the whole circle of nuts (17 cm). Eight nuts, not five. The same 2.8 and 1.8 seconds as before. No ring for these two jobs, the nuts show it. The left hand sets, the right hand turns, the last nut takes both. **By:** us, after the critic's seven points; "movement instead of a wait" is the owner's.
+- **Why the first picture came before the rest:** nobody knew whether nuts 7 cm from the hub can be seen past a fist. They can: the hand that sets a nut covers 15 to 20% of the others.
+- **Possible, not taken:** pressing at the right moment for each nut (the owner asked for movement, not for a test of skill); more time for the middle nuts (0.19 s each is quick; one number, `NUTS` in `players.js`).
+- **Look at it again:** when the owner has put on a wheel. Too fast, too slow, or right?
+
+## D26. Somebody who built nothing checks every "done" (29 Dec)
+- **The choice:** the list of wishes said "done" by our own word. Trust it, or let somebody check who built none of it.
+- **Decided:** check, wish by wish, in the running game. **By:** the owner ("check all stuff I wanted and what's done"); the way is ours.
+- **What came out:** 50 of 58 are done, 8 were half. Seven of the ten worst were put right within the hour (tools in the view, guns in walls, hand on the truck door, throwing, words, chases in the forest).
+- **What we decided on the way:** the first chase after about 80 seconds of driving instead of 150 to 200, and the forest has its own: tyre tracks into the trees, then cars that waited in the dark beside the road and put all lamps on when you are 20 m away. (First built as a chase from behind without lamps. The breaker measured it: between trees nobody keeps up with a truck, they were 50 to 160 m behind when the lamps came on. So now they wait where you come by.) Enemies see exactly as far as before although the air looks clearer. The city is cold, only fires and lamps are warm, and when lamps die it gets darker than before. **By:** us, from "keep it scarier". One sees or hears it coming every time.
+- **What follows:** such a check after every bigger step, not only when asked.
+
 ## D25. The hands past the stop, two starts always armed, all wishes in one list (29 Dec)
 - **The choice:** at 89% usage two tests on the hands were red. Stop as ordered and finish after the reset, or go on past 90%.
 - **Decided:** finish the hands now, then stop. **By:** the owner, we had asked.

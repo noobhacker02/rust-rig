@@ -1,6 +1,6 @@
 # A1: every action is a movement you see, not a wait
 
-**State 29 Dec 17:20 UTC: plan, read by a critic (notes: `team/notes/critic-a1.md`). Seven points must change: they stand at the end and win over the text above them. Nothing built.** The owner's order: first after the truck and the hands. Next step: step 1 as it stands at the end.
+**State 29 Dec 22:30 UTC: step 1 (truck wheel, `fw` and `ti`) is built, notes with traps in `team/notes/actions.md`, test `test/work.cjs`. Next: battery, door, lamp, fuse. The critic's seven points at the end win over the text above them (`team/notes/critic-a1.md`).** The owner's order: first after the truck and the hands.
 
 ## Why it feels like waiting (looked up in the code, `src/hands.js`, `src/players.js` 3827, `src/gear.js`, `src/inside.js`)
 - There are 28 jobs you hold a button for on foot, 4 from the seat of the truck, 4 ways to heal. They share **14 movements**.

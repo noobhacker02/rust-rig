@@ -347,7 +347,9 @@ export const M = {
  mesh: new V.MeshStandardMaterial({color: '#5a5e63', transparent: true, opacity: 0.35, roughness: 0.5, metalness: 0.6, side: V.DoubleSide, depthWrite: false}),
  goods: ['#6d2c22', '#39525c', '#7a6a3a', '#4a5a3b', '#57504a'].map(c => flat(c, {roughness: 0.6})),
  shell: flat('#b03524', {roughness: 0.45}),
- brass: flat('#b08d3e', {metalness: 0.9, roughness: 0.3})
+ brass: flat('#b08d3e', {metalness: 0.9, roughness: 0.3}),
+ // new nuts: bright against an old rim, or nobody sees them go on
+ zinc: flat('#a5a49b', {metalness: 0.7, roughness: 0.38})
 };
 // the fence mesh: real wires instead of a grey sheet
 {

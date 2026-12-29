@@ -127,13 +127,15 @@ window.first = (n, LIM) => {
  const jobs = () => {
   const a = [];
   for (const k of ['fl', 'fr', 'rl', 'rr'])
-   if (TR.parts[k] <= 0)
+   // (one that only hangs on its studs still needs its nuts)
+   if (TR.parts[k] < 70)
     a.push({
      id: k,
+     hung: TR.parts[k] > 0,
      find: () => TR.loose.find(l => !l.by && !Object.values(claim).some(c => c.it === l)),
      pos: l => l.p,
      put: world(k[1] === 'l' ? -1.9 : 1.9, k[0] === 'f' ? -2.3 : 2.4),
-     is: c => !c.k && c.p
+     is: c => !c.k && c.p && TR.parts[k] <= 0
     });
   const it = k => () =>
    R.items
@@ -275,11 +277,23 @@ window.first = (n, LIM) => {
     }
     continue;
    }
+   // the nuts of a wheel somebody has just lifted on
+   const nuts = J.find(j => j.hung && !P.some(o => o !== p && o.on && o.wj?.part === j.id));
+   if (nuts) {
+    delete claim[i];
+    const there = go(i, p, nuts.put, 0.55);
+    if (/^Hold.*wheel/.test(p.ms || '')) {
+     pad.axes[0] = pad.axes[1] = 0;
+     btn(i, 0, !p.lock);
+    } else if (there) pad.axes[2] = Math.sin(T * 2) > 0 ? 0.5 : -0.5;
+    continue;
+   }
    let q = claim[i];
    if (q && (q.it.by || q.it.gone)) q = claim[i] = null;
    if (!claim[i]) {
     delete claim[i];
     for (const j of J) {
+     if (j.hung) continue;
      if (Object.values(claim).some(k => k?.id === j.id) || P.some(o => o.on && o.carry && j.is(o.carry) && o !== p && j.id[0] !== 'f' && j.id[0] !== 'r'))
       continue;
      const it = j.find();

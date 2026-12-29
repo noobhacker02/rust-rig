@@ -134,6 +134,14 @@ export function atWall(st, slot, id, kind, ol, pos, q, frame, ex, ez, d, at) {
   return 1;
  };
  // a hand's breadth before the wall it starts by itself, and it is never later than the wall
+ // and once one stands or aims elsewhere than where the arm was in a wall, it may come down again. Not while standing still: it would go up and down there
+ const at0 = (st[slot + 'q'] ??= {now: [0, 0, 0, 0, 0], deep: [0, 0, 0, 0, 0]});
+ a_.set(0, 0, -1).applyQuaternion(q0).transformDirection(frame);
+ const n5 = at0.now,
+  o5 = at0.deep;
+ ((n5[0] = ex), (n5[1] = ez), (n5[2] = a_.x), (n5[3] = a_.y), (n5[4] = a_.z));
+ if (st[slot + 'x'] > 0 && (Math.hypot(ex - o5[0], ez - o5[1]) > 0.12 || a_.x * o5[2] + a_.y * o5[3] + a_.z * o5[4] < 0.985))
+  st[slot + 'x'] = max(0, st[slot + 'x'] - 1.5 * d);
  const more = st[slot + 'x'] || 0,
   k = (st[slot] = max(lerp(was, need(0.13), ease(11, d)), need(0.015), more));
  put(k);
@@ -184,6 +192,10 @@ export function atWallCheck(st, slot, ol, m, ex, ez) {
  if (!W.length) return 0;
  push(ol, m, ex, ez, 0);
  const deep = Math.hypot(P.x, P.z);
- if (deep > 0.01) st[slot + 'x'] = min(1, max(st[slot] || 0, st[slot + 'x'] || 0) + 0.1);
+ if (deep > 0.01) {
+  st[slot + 'x'] = min(1, max(st[slot] || 0, st[slot + 'x'] || 0) + 0.1);
+  const q5 = st[slot + 'q'];
+  if (q5) for (let i = 0; i < 5; i++) q5.deep[i] = q5.now[i];
+ }
  return deep;
 }

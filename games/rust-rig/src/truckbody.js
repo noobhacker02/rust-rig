@@ -19,6 +19,22 @@ export const curve = pts => {
 export const se = (a, p = 0.55) => sign(a) * abs(sin((a * PI) / 2)) ** p,
  sc = (a, p = 0.55) => abs(cos((a * PI) / 2)) ** p;
 // ---- wheel, axis x, outside +x. Shared with the cars ----
+/** how the wheels of the truck are held: n nuts on a circle of radius r, x outwards from the middle of the wheel, w and h the nut itself */
+export const NUT = {n: 8, r: 0.084, x: 0.151, w: 0.0185, h: 0.02};
+// the middle of a wheel is open for the hub of the truck. The cap in it is low: hands work right over it
+const HOLE = 0.064,
+ CAP = [
+  [0.0605, 0.14],
+  [0.0585, 0.157, 0.7],
+  [0.043, 0.161, 0.4],
+  [0.041, 0.173, 0.7],
+  [0.033, 0.18, 0.8],
+  [0, 0.183]
+ ],
+ round = (n, r, f) => {
+  for (let i = 0; i < n; i++) f(cos(((i + 0.5) / n) * PI * 2) * r, sin(((i + 0.5) / n) * PI * 2) * r);
+ };
+/** bare: the wheel by itself, as it lies on the ground or in the hands: no hub in it, a hole for that in the middle and eight for the studs */
 export function wheel(k, r, w, o = {}) {
  const rr = o.rim || r * 0.55,
   h = w / 2,
@@ -174,38 +190,67 @@ export function wheel(k, r, w, o = {}) {
     b: 0.004,
     o: [1, 0, 0],
     max: 0.2,
-    back: false
+    back: !!o.bare
    }
   );
  }
- k.use(ST.iron);
- k.lathe(
-  [
-   [0, -h * 0.55],
-   [rr * 0.86, -h * 0.55, 0.3],
-   [rr * 0.86, -h * 0.1, 0.3],
-   [rr * 0.4, -h * 0.05]
-  ],
-  18,
-  0,
-  0,
-  0,
-  0,
-  0,
-  -PI / 2
- );
+ if (o.bare)
+  // without the drum one looks right through it: the inside of the rim from behind
+  k.lathe(
+   [
+    [rr * 0.93, -h * 0.46],
+    [rr * 0.94, d - 0.012]
+   ],
+   n,
+   0,
+   0,
+   0,
+   0,
+   0,
+   -PI / 2,
+   {flip: true}
+  );
+ else {
+  k.use(ST.iron);
+  k.lathe(
+   [
+    [0, -h * 0.55],
+    [rr * 0.86, -h * 0.55, 0.3],
+    [rr * 0.86, -h * 0.1, 0.3],
+    [rr * 0.4, -h * 0.05]
+   ],
+   18,
+   0,
+   0,
+   0,
+   0,
+   0,
+   -PI / 2
+  );
+ }
  k.use(o.cap || ST.steel);
- const hh = hx(rr * 0.3);
+ const hh = hx(rr * 0.3),
+  // the truck has room for real nuts: a wider flange
+  fl = rr * (o.flange || 0.3);
  k.lathe(
   [
-   [rr * 0.32, hh - 0.01],
-   [rr * 0.3, hh + 0.012, 0.6],
-   [rr * 0.2, hh + 0.018],
-   [rr * 0.17, hh + 0.06, 0.7],
-   [rr * 0.13, hh + 0.075, 0.8],
-   [0, hh + 0.078]
+   [fl + rr * 0.02, hh - 0.01],
+   [fl, hh + 0.012, 0.6],
+   ...(o.bare
+    ? [
+       [HOLE, hh + 0.017, 0.6],
+       [HOLE, hh - 0.02]
+      ]
+    : o.flange
+      ? [[HOLE, hh + 0.017, 0.6], ...CAP]
+      : [
+         [rr * 0.2, hh + 0.018],
+         [rr * 0.17, hh + 0.06, 0.7],
+         [rr * 0.13, hh + 0.075, 0.8],
+         [0, hh + 0.078]
+        ])
   ],
-  16,
+  o.flange ? 24 : 16,
   0,
   0,
   0,
@@ -213,13 +258,53 @@ export function wheel(k, r, w, o = {}) {
   0,
   -PI / 2
  );
- k.use(ST.rusty);
- const nb = o.nuts || 6;
- for (let i = 0; i < nb; i++) {
-  const a = ((i + 0.5) / nb) * PI * 2;
-  k.bolt(hh + 0.012, cos(a) * rr * 0.245, sin(a) * rr * 0.245, 1, 0, 0, rr * 0.045);
+ if (o.bare) {
+  k.lathe(
+   [
+    [HOLE, hh - 0.014],
+    [fl + rr * 0.02, hh - 0.012]
+   ],
+   24,
+   0,
+   0,
+   0,
+   0,
+   0,
+   -PI / 2,
+   {flip: true}
+  );
+  k.use(ST.black);
+  round(NUT.n, NUT.r, (y, z) => k.cyl(NUT.x - 0.0005, y, z, 0.0145, 0.0145, 0.002, 0, 0, -PI / 2, 10));
+ } else if (o.big) {
+  k.use(ST.worn);
+  round(NUT.n, NUT.r, (y, z) => k.cyl(NUT.x + NUT.h / 2, y, z, NUT.w, NUT.w, NUT.h, 0, 0, -PI / 2, 6));
+ } else {
+  k.use(ST.rusty);
+  // (none for the far cars: a 0 was read as 6 here)
+  round(o.nuts ?? 6, rr * 0.245, (y, z) => k.bolt(hh + 0.012, y, z, 1, 0, 0, rr * 0.045));
  }
  return k;
+}
+/** what stays on the axle when a wheel is off: the drum, the face the wheel is pressed against, its cap and the eight studs */
+function hub(k) {
+ const turn = (p, n) => k.lathe(p, n, 0, 0, 0, 0, 0, -PI / 2);
+ k.use(ST.iron);
+ turn(
+  [
+   [0, -0.127],
+   [0.25, -0.127, 0.3],
+   [0.25, -0.023, 0.3],
+   [0.13, -0.012],
+   [0.122, 0.1],
+   [0.113, 0.119, 0.7],
+   [0.06, 0.12]
+  ],
+  22
+ );
+ k.use(ST.steel);
+ turn([[0.0605, 0.11], ...CAP], 20);
+ k.use(ST.worn);
+ round(NUT.n, NUT.r, (y, z) => k.cyl(0.15, y, z, 0.0105, 0.0095, 0.066, 0, 0, -PI / 2, 9));
 }
 export function jerry(k, x, y, z, s = ST.olive, ry = 0) {
  k.at(x, y, z, 0, ry, 0, () => {
@@ -3971,8 +4056,13 @@ export function smallParts() {
    f(k);
    o[n] = k;
   };
- mk('wheel', k => wheel(k, 0.56, 0.46, {rim: 0.3, lug: 1, nuts: 8, rs: MUST}));
- mk('wheel2', k => wheel(k, 0.57, 0.48, {rim: 0.3, lug: 2, nuts: 8, rs: MUST}));
+ // two kinds of tyres, each as it is on the truck and by itself. The same dish, so that both go on the same hub
+ const W = {rim: 0.3, rs: MUST, dish: 0.0805, flange: 0.39, big: 1};
+ mk('wheel', k => wheel(k, 0.56, 0.46, {...W, lug: 1}));
+ mk('wheel2', k => wheel(k, 0.57, 0.48, {...W, lug: 2}));
+ mk('bare', k => wheel(k, 0.56, 0.46, {...W, lug: 1, bare: 1}));
+ mk('bare2', k => wheel(k, 0.57, 0.48, {...W, lug: 2, bare: 1}));
+ mk('hub', hub);
  mk('axle', k => {
   k.use(ST.iron);
   k.tube(

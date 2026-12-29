@@ -71,6 +71,7 @@ function build() {
   q.castShadow = true;
   g.add(q);
   w.s.add(g);
+  w.fin = g;
   o.push(g);
  }
  blades = o;

@@ -231,6 +231,24 @@ L.run(async b => {
    say(id + ' at a wall', r.far < 0.36 && r.own <= 3 && r.seen <= 3, `${r.own} cm in the wall in the own view, ${r.seen} cm on the body the others see`);
   }
   console.log('     worst: own ' + worst[0] + ' cm, others ' + worst[1] + ' cm');
+  // once at a wall, then away from it: the friends must not see the gun point at the sky for ever (29 Dec)
+  for (const id of ['rifle', 'pistol', 'wrench']) {
+   const r = await p.evaluate(id => {
+    WALL.off = false;
+    let q = put(X, FZ + 0.36, 0.6, -0.7, id);
+    step(60, {}, () => ((q.yaw = 0.6), (q.pitch = -0.7)));
+    const up = q.wb || 0;
+    q = put(X, FZ + 1.2, Math.PI, 0, id);
+    q.wb = up;
+    step(120, {}, () => ((q.yaw = Math.PI), (q.pitch = 0)));
+    return [up, q.wb || 0];
+   }, id);
+   say(
+    id + ' away from the wall again',
+    r[1] < 0.1,
+    `on the body the others see it is up by ${r[0].toFixed(2)} at the wall, ${r[1].toFixed(2)} two seconds later`
+   );
+  }
   const r = await p.evaluate(() => {
    // somebody right behind it is safe, and with room in front the sights work as always
    const q = put(X, FZ + 0.7, 0, 0, 'rifle');

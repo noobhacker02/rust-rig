@@ -2557,7 +2557,9 @@ function driveCar(c, d) {
   const along = -(lz - ah);
   /* + = we are ahead of the wished place, truck space forward is -z */ want = dist > 26 ? 19 : clamp(ts - along * 0.75 * 1, 2, 20);
   if (along < -6) want = 20;
-  if (ch.t < ch.warn && dist < 48 && !front) want = clamp(ts + (dist - 40) * 0.3, 0, 18);
+  if (ch.t < ch.warn && dist < 48 && !front) want = clamp(ts + (dist - (ch.close ? 12 : 40)) * 0.3, 0, ch.close ? 24 : 18);
+  // not yet
+  if (ch.dark) want = 0;
   if (front && lz < -18) want = clamp(ts - (dist - 18) * 0.2, 3, 18);
   if (front && ch.t > ch.warn && lz < -(7 + ts * 1.05) /* always far enough to steer round it */ && abs(lx) < 5 && dist < 40 && ts > 3 && (k.drop -= d) < 0) {
    k.drop = [0, 7, 5.5, 4.5, 3.8][nP()] + rnd() * 2;
@@ -2735,10 +2737,13 @@ export function raidCars(n = 1, o = {}) {
  n = clamp(n + (nP() > 3 && G.stage ? 1 : 0), 1, 4 - cars.length);
  const had = cars.length;
  for (let i = 0; i < n; i++) {
-  const ahead = behind && (had + i === 2 || (had + i === 1 && n + had === 2)),
-   S_ = clamp(ahead ? s + 78 : s - dir * (62 + i * 13), lo + 4, World.END - 4),
-   z = -S_,
-   trk = o.dark ? sideTrack(S_, i % 2 ? 1 : -1) : 0,
+  // in the forest nobody keeps up with a truck: they wait in front, in the dark beside the road, and pull out when you are there
+  const ahead = o.dark || (behind && (had + i === 2 || (had + i === 1 && n + had === 2)));
+  let S_ = clamp(o.dark ? s + 80 + i * 10 : ahead ? s + 78 : s - dir * (62 + i * 13), lo + 4, World.END - 4),
+   trk = 0;
+  for (let q = 0; o.dark && !trk && q < 6; q++) if (!(trk = sideTrack(S_, i % 2 ? 1 : -1))) S_ = min(S_ + 6, World.END - 4);
+  if (o.dark && !trk && i) continue;
+  const z = -S_,
    x = trk ? roadX(S_) + trk : World.laneX(S_, i % 2 ? 1 : -1, 1.8),
    yaw = World.roadYaw(S_) + (dir < 0 ? PI : 0) + Math.sign(trk) * 0.35,
    lead = !had && !i,
@@ -2749,12 +2754,12 @@ export function raidCars(n = 1, o = {}) {
   if (!c) continue;
   if (o.dark) c.lights = false;
   const at = had + i;
-  c.job = at === 0 ? 'ram' : at === 2 || (at === 1 && n + had === 2) ? 'drop' : 'board';
+  c.job = at === 0 ? 'ram' : o.dark ? 'board' : at === 2 || (at === 1 && n + had === 2) ? 'drop' : 'board';
   c.side = at % 2 ? 1 : -1;
   c.on = true;
   c.fuel = max(c.fuel || 0, 18);
   c.ai = null;
-  c.v.set(-sin(yaw), 0, -cos(yaw)).multiplyScalar(behind ? 13 : 5);
+  c.v.set(-sin(yaw), 0, -cos(yaw)).multiplyScalar(o.dark ? 0 : behind ? 13 : 5);
   c.who ??= [];
   const crew = min(c.seats?.length || 2, 1 + (nP() > 1 ? 2 : 1) + (nP() > 3 ? 1 : 0));
   for (let q = 0; q < crew; q++)
@@ -2783,7 +2788,7 @@ export function raidCars(n = 1, o = {}) {
   boss: RA.find(r => r.rank === 'boss' && r.car === cars[0])
  };
  RA.chase.dark = !!o.dark;
- if (o.dark) say('Engines in the trees behind us. And no lights', 4);
+ if (o.dark) say('Fresh tyre tracks. They go off into the trees', 4);
  else say((behind ? 'Dust and headlights behind us. ' : 'Headlights ahead. ') + GANGS[gang] + '!', 4);
  return cars.length;
 }
@@ -2804,8 +2809,11 @@ function stepChase(d) {
  if (!ch) return;
  ch.t += d;
  // so close that they give up hiding: all lamps on at once, and then the horn
- if (ch.dark && (ch.t > 14 || ch.cars.some(c => !c.dead && hypot(c.p.x - TR.p.x, c.p.z - TR.p.z) < 22))) {
+ if (ch.dark && (ch.t > 20 || ch.cars.some(c => !c.dead && hypot(c.p.x - TR.p.x, c.p.z - TR.p.z) < 22))) {
   ch.dark = false;
+  ch.close = true;
+  // a moment to understand what is behind you before they do anything
+  ch.warn = max(ch.warn, ch.t + 1.5);
   for (const c of ch.cars) c.lights = true;
   ch.beat = 0;
   say(GANGS[ch.gang] + '!', 3);

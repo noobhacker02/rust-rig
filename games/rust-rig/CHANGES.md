@@ -6,7 +6,7 @@ Newest on top, in plain words. Pictures are in `pictures/`.
 
 **The light is new.** The city is no longer brown soup: walls are cold and dark, only fires and lamps are warm. You see the beams of the headlights in rain and fog, and beside them it is black. Infected stand out from the dark more than before in all four areas (twice as much in the city). When your lamps die it is darker than before at first, then your eyes find a bit of it back over some seconds. The same when you come out of a lit house.
 
-**@@WHEEL@@**
+**You really put the wheel on.** You lift it onto the hub and push it home, then your fingers set eight nuts, one after the other, and the wheel wrench tightens each with a click. You feel every nut in the view, and the last one takes both hands. No ring on the screen: the nuts show how far you are. Let go after three, and three stay on; a friend can go on with the fourth. A loose wheel wobbles less with every nut. This is the first of all the actions that will no longer be a wait.
 
 **Nothing in your hands blocks your view any more.** The wrench, the bat and the machete hang low at your side. The flamethrower is held at the hip side, not in front of your face. No fingertip in the scope.
 
@@ -14,7 +14,7 @@ Newest on top, in plain words. Pictures are in `pictures/`.
 
 **You see your hand on the door of the truck,** and your arm when you throw a petrol bomb or a pipe bomb.
 
-**Car chases in the forest.** You hear engines in the trees behind you, and see no lights. They switch them on when they are close. The first chase of a trip comes after about 80 seconds of driving, not after three minutes.
+**Raiders in the forest.** Fresh tyre tracks go off into the trees. A few seconds later cars that waited there in the dark switch on all their lamps right beside you. The first chase of a trip comes after about 80 seconds of driving, not after three minutes.
 
 **No more "tap" on the screen:** it says "Press" with the picture of your button.
 
