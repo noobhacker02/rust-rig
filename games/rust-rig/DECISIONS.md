@@ -52,11 +52,15 @@ Only the owner changes these. If two lines disagree, the newer one counts. The f
 | 29 Dec | **Work the way the owner's other repositories do it** (`Dev-Skill`, `Agentic-dev-alpha`) |
 | 29 Dec | **What is there is not good enough: several agents, look at other people's code and resources, then fix everything in depth** |
 | 29 Dec | **All helpers run on the strongest model**, the way of making things stays the same. Replaces "quick agents for ordinary parts" of 26 Dec |
+| 29 Dec | **Free models, movements and sounds by others may go into the game**, when their licence allows selling it. Reworked to our style and named in `assets/CREDITS.md`. Replaces "no copies" and "everything made by us" for free resources; no names, characters or designs from other games, as before |
+| 29 Dec | **First: how it looks, how it feels, fun and fear** (the owner's three answers to "what bugs you the most") |
+| 29 Dec | The owner plays on a PC or laptop **with a graphics card**: the picture may cost more |
+| 29 Dec | Finished and tested steps go **straight into `main`** |
 
 ## Waits for the owner
 - The five ideas in `PLAN3.md` (truck as one of the crew, screens that lie, a load for every trip, nobody just sits there, no trip like the last): proposals, told to the owner on 27 Dec. No answer yet
 - Codex's finished work: does each piece wait for a yes, or does everything that passes go in by itself? Until then it waits for a yes
 - If there is a load: which one first, church bell, old dynamite, pig, or a huge infected asleep in a cage (plan 2a)
-- Which computer the game is played on, and what "Show speed" says there (Settings, Screen)
+- What "Show speed" says on the owner's computer (Settings, Screen), and which graphics card it has
 - The assets, and the licence of each. Sounds are welcome too
 - How the driving feels with a real controller, and how the game sounds. No machine here can feel or hear that

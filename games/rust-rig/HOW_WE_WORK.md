@@ -44,7 +44,7 @@ A small fix (one line, one word, one wrong size) needs one sentence of plan and 
 - **Physically possible.** Nobody walks through walls, no limbs through things, nothing floats, nothing glows without a source.
 - **Fair.** A player can see or hear what is about to hurt them, and has a second to do something about it.
 - **Fun for one to four on one screen**, with controllers and easy aiming. Scary, grounded, realistic but a little cartoonish. No boring small games, no gore jokes.
-- **Our own designs.** Learn from other games and from assets, never copy a name, a model or a character. Something from outside only goes in when its licence allows it, and then it is named in `assets/CREDITS.md`.
+- **Our own look, free parts welcome.** Never copy a name, a model or a character from another game. Free models, movements, sounds and surfaces by others may go in (the owner, 29 Dec) when three things are true: the licence text is there and allows selling the game, it is reworked until it looks like ours, and it is named in `assets/CREDITS.md`.
 - **Fast.** Two players in the city must not get slower. No new lights: their number stays constant, or every surface is built again and the game stutters.
 - **The same on every run.** `rnd()` for chance, `R()` in the world files is a seeded row that nobody adds to in between.
 - **Plain words** in the game: short, real button names, never "tap" or "click".

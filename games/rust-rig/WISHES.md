@@ -276,3 +276,12 @@ Goes first. What it means for the work: characters you can read at a glance (who
 > "And don't constrain the model, [the strong one] is good okay, but keep the same [way] of making stuff"
 
 - All helpers run on the strong model. The way of working stays: plan, review, build, review.
+
+**Four questions, answered by the owner on 29 Dec (they picked from a list):**
+
+| Asked | Answer | What it means for us |
+|---|---|---|
+| May ready-made free movements, sounds and models go into the game? | **Everything, models too** | Yes, when the licence allows selling the game. Reworked to our style, named in `assets/CREDITS.md`. This is new: until now everything was made by code |
+| What bugs you the most when you play? | **How it looks. How it feels. Not fun or scary enough** | These three come first. "It lags" was on the list and was not picked |
+| What do you play it on? | **PC or laptop with a graphics card** | The picture may cost more than before. It still has to run on weaker machines on a lower level |
+| Where does the work go? | **Straight into `main`** | Every finished and tested step, like before |
