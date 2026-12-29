@@ -2160,8 +2160,10 @@ function jobs(p) {
  if (o)
   return {
    k: 'rev',
+   who: o,
    t: 'Hold {use}: help them up',
-   at: nearBit(p, o),
+   // by the chest, not by whatever lies nearest (that was a foot at times)
+   at: o.body?.p?.[1] || nearBit(p, o),
    h: T.revive,
    do() {
     o.mode = 'rag';
@@ -3860,6 +3862,15 @@ function walk(p, q, d, hit) {
     if (c.snd && (p.gs = (p.gs || 0) - d) < 0) {
      p.gs = 0.28;
      c.snd === 1 ? S.ratchet() : S.noise(0.22, 500 + rnd() * 300, 0.16, 0, 'bandpass');
+    }
+    // helping starts up to 1.9 m away, arms are 60 cm long: one goes down close beside them
+    if (c.k === 'rev' && c.at) {
+     const x = c.at.x - p.x,
+      z = c.at.z - p.z,
+      l = hypot(x, z),
+      k = min(max(0, l - 0.56), 1.8 * d) / (l || 1);
+     p.x += x * k;
+     p.z += z * k;
     }
     // (pushing, the winch and petrol never end by themselves: after 99 seconds without a break the game stopped here with an error)
     if (c.do && p.hold >= c.h) {

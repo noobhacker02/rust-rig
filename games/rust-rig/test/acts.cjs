@@ -107,32 +107,68 @@ L.run(async b => {
    }
   }
   did.push(wn + ' walls beside the seats');
-  // helping up
+  // helping up: both hands lie on the body, from whichever side one comes. Measured to the skin, not to the joints inside:
+  // to the nearest joint it was red or green by the way somebody happened to lie (29 Dec), while the hands were 10 to 30 cm above them every time
+  const PIECES = [
+    [0, 1, 0.12],
+    [1, 3, 0.07],
+    [1, 6, 0.07],
+    [3, 4, 0.05],
+    [4, 5, 0.042],
+    [6, 7, 0.05],
+    [7, 8, 0.042],
+    [0, 9, 0.09],
+    [0, 12, 0.09],
+    [9, 10, 0.075],
+    [12, 13, 0.075],
+    [1, 2, 0.06]
+   ],
+   skin = (q, x) => {
+    let m = x.distanceTo(q[2]) - 0.1;
+    for (const [a, b, r] of PIECES) {
+     const d = q[b].clone().sub(q[a]),
+      t = Math.max(0, Math.min(1, x.clone().sub(q[a]).dot(d) / (d.lengthSq() || 1)));
+     m = Math.min(m, d.multiplyScalar(t).add(q[a]).distanceTo(x) - r);
+    }
+    return m;
+   };
   rig.resetTruck(-190, {keep: true});
-  put(1, X, 147, 0);
-  step(3);
-  P[1].safe = 0;
-  rig.goDown(P[1]);
-  step(90);
-  const q = P[1].body.p;
-  put(0, q[1].x, q[1].z + 1.1, 0, -0.75);
-  let near = 9;
-  for (let i = 0; i < 80 && P[1].mode === 'down'; i++) {
-   P[0].safe = 9;
-   step(1, () => ({use: true}));
-   // the middle of the palm, not the wrist
-   for (const h of [5, 8]) {
-    const w = P[0].body.p[h],
-     palm = w
-      .clone()
-      .sub(P[0].body.p[h - 1])
-      .setLength(0.09)
-      .add(w);
-    for (const v of q) near = Math.min(near, v.distanceTo(palm));
+  const gaps = [];
+  for (let n = 0; n < 4; n++) {
+   put(0, X + 6, 147, 0);
+   put(1, X, 147 - n * 0.7, n * 1.6);
+   step(3);
+   P[1].safe = 0;
+   rig.goDown(P[1]);
+   step(90);
+   const q = P[1].body.p,
+    w = n * 1.3,
+    near = [9, 9];
+   put(0, q[1].x + Math.sin(w) * 1.1, q[1].z + Math.cos(w) * 1.1, w, -0.75);
+   for (let i = 0; i < 80 && P[1].mode === 'down'; i++) {
+    P[0].safe = 9;
+    step(1, () => ({use: true}));
+    // the middle of the palm, not the wrist
+    [5, 8].forEach((h, k) => {
+     const w = P[0].body.p[h];
+     near[k] = Math.min(
+      near[k],
+      skin(
+       q,
+       w
+        .clone()
+        .sub(P[0].body.p[h - 1])
+        .setLength(0.09)
+        .add(w)
+      )
+     );
+    });
    }
+   gaps.push(...near);
+   if (P[1].mode === 'down') P[1].mode = 'foot';
   }
-  did.push('helping: hand to body ' + near.toFixed(2) + ' m');
-  if (near > 0.26) bad.push('helping up without touching: ' + near.toFixed(2) + ' m');
+  did.push('helping: hands to the skin ' + gaps.map(v => v.toFixed(2)).join(' ') + ' m');
+  if (Math.max(...gaps) > 0.05) bad.push('helping up without touching: ' + Math.max(...gaps).toFixed(2) + ' m');
   // up from the ground
   put(0, X, 150, 0);
   step(5);

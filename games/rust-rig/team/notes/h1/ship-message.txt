@@ -2,6 +2,8 @@ Hands that look real: gloves, fingers with nails, sleeves with folds, a grip for
 
 - New hand mesh and skin, painted at the start, fitted to 13 guns and 11 things and to the door handle
 - The hand grabs the handle also in houses that lean
+- Helping somebody up: down on a knee, a hand on each shoulder, seen in the own view too
+- Big guns are held far enough from the chest for the left arm
 - Pushing the truck for 99 seconds no longer stops the game
 - New test arms.cjs, grip.cjs measures things too. All runs green on this build
 

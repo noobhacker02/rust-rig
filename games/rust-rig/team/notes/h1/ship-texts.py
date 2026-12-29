@@ -13,7 +13,7 @@ New in it: the truck (F1), a pause that is really silent, new hands, sleeves and
 """+s[j:]
 open(p,'w').write(s)
 p=R+'CHANGES.md'; s=open(p).read()
-s=s.replace("## 29 Dec\n\n","## 29 Dec\n\n**Your hands look real.** Leather gloves with seams, bare fingers with nails, a jacket sleeve with folds and a button. They close round every gun, the wheel, the wrench, the bandage, the tin and the door handle instead of hanging beside it. The others have them too.\n\n**The game no longer stops** when you push the truck for 99 seconds without letting go.\n\n",1)
+s=s.replace("## 29 Dec\n\n","## 29 Dec\n\n**Your hands look real.** Leather gloves with seams, bare fingers with nails, a jacket sleeve with folds and a button. They close round every gun, the wheel, the wrench, the bandage, the tin and the door handle instead of hanging beside it. The others have them too.\n\n**You take a friend by the shoulders to help them up.** You go down on a knee close beside them and see both your hands on them. Before, your hands hung in the air 10 to 30 cm above them.\n\n**The game no longer stops** when you push the truck for 99 seconds without letting go.\n\n",1)
 open(p,'w').write(s)
 p=R+'PLAN4.md'; s=open(p).read()
 s=s.replace("| **H1** | Own arms and hands: sleeves with folds, real hands | looks, said 5 times | |","| **H1** | Own arms and hands: sleeves with folds, real hands | looks, said 6 times | **done 29 Dec**, `PLAN_HANDS.md` |",1)

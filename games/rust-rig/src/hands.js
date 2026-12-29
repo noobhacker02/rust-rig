@@ -193,6 +193,7 @@ export function working(p, c, d) {
  if (!H.work || H.work.k !== c.k) H.work = {k: c.k, how: howOf(c.k, p), s: v3(), t: 0, on: 0, w: 0, has: false};
  H.work.at = c.at || null;
  H.work.part = c.part;
+ H.work.who = c.who;
  // the bonnet stands open while somebody works under it
  if (c.k === 'fe' || c.k === 'fb' || c.part === 'engine') TR.hoodT = 0.7;
  if (c.part && !H.work.tr) onTruck(p, H.work);
@@ -401,10 +402,16 @@ export function bendFor(p, d) {
    l = hypot(x, z) || 1;
   // a wheel sits under its mudguard: down on a knee for it
   dip =
-   clamp(e - s.y - (W && s === W.s && (W.wheel || W.how === 'stroke' || W.how === 'lift') ? 0.42 : 0.78), 0, max(0, (p.eh || 1.64) - 0.92)) *
-   (W && s === W.s && W.how === 'sink' ? 0 : w);
-  // a wheel in the hands needs room in front of the face
-  lean = clamp(l - (W && s === W.s && W.how === 'fit' ? 1 : s === H.clip?.s && H.clip.leaf ? 1.05 : 0.58), 0, 0.62) * w;
+   clamp(
+    e - s.y - (W && s === W.s && (W.wheel || W.how === 'stroke' || W.how === 'lift') ? 0.42 : 0.78),
+    0,
+    max(0, (p.eh || 1.64) - (W && s === W.s && W.how === 'lift' ? 0.84 : 0.92))
+   ) * (W && s === W.s && W.how === 'sink' ? 0 : w);
+  // a wheel in the hands needs room in front of the face, over somebody on the ground one bends right down
+  lean =
+   clamp(l - (W && s === W.s && W.how === 'fit' ? 1 : W && s === W.s && W.how === 'lift' ? 0.22 : s === H.clip?.s && H.clip.leaf ? 1.05 : 0.58), 0, 0.62) * w;
+  // over somebody on the ground one looks down at them, or the own hands are below the picture
+  if (W && s === W.s && W.how === 'lift') nod = clamp(p.pitch + atan2(e - dip - s.y, max(0.05, l - lean)) - 0.2, 0, 0.9) * w;
   if (H.clip?.leaf && s === H.clip.s) {
    nod = clamp(p.pitch + atan2(e - s.y, l - lean) - 0.36, 0, 0.3) * w;
    turn = clamp(wrap(atan2(-x, -z) - p.yaw), -0.22, 0.22) * 0.7 * w;
@@ -629,17 +636,18 @@ const WORK = {
    .addScaledVector(UP, -0.09 + 0.012 * sin(t * 15));
   hand(p, 0, h1, elbow(E, -0.3, -0.7, -0.2).add(h1), A.copy(UP).addScaledVector(R, -0.5), 0.6);
  },
- /** somebody on the ground: one hand on the shoulder, one under the arm, and up */
+ /** somebody on the ground: a hand on each shoulder, and pull. There one sees the own hands, the rucksack lies between them */
  lift(p, t) {
-  const up = 0.16 * smooth(0.45, 1, p.H.work.done || 0),
-   sh = 0.012 * sin(t * 7) * (1 - smooth(0.4, 0.6, p.H.work.done || 0));
+  const W = p.H.work,
+   q = W.who?.body?.p,
+   sh = 0.014 * sin(t * 7) * (1 - 0.6 * smooth(0.4, 0.6, W.done || 0));
+  // which shoulder is for the left hand stays like that until they stand
+  if (q) W.l ??= q[3].dot(R) < q[6].dot(R) ? 3 : 6;
   for (let i = 0; i < 2; i++) {
    const s = i ? 1 : -1;
-   h0
-    .copy(S)
-    .addScaledVector(R, s * 0.15)
-    .addScaledVector(F, (i ? 0.03 : -0.05) + s * sh)
-    .addScaledVector(UP, (i ? -0.02 : 0.06) + up);
+   if (q) h0.copy(q[i ? 9 - W.l : W.l]).lerp(q[(i ? 9 - W.l : W.l) + 1], 0.2);
+   else h0.copy(S).addScaledVector(R, s * 0.15);
+   h0.addScaledVector(UP, 0.06).addScaledVector(F, s * sh);
    hand(p, i, h0, elbow(E, s * 0.28, -0.62, 0.32).add(h0), A.copy(F).addScaledVector(R, -s * 0.55), 0.6);
   }
  },
