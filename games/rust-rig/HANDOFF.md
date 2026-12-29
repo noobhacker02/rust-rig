@@ -24,6 +24,8 @@ Updated: 29 Dec 2026, 17:56 UTC. The next start by itself is set for 21:01 UTC (
 `main`, `index.html` and the artifact have the same build (md5 e580fadf...). All 48 test runs green on it (`bash test/all.sh`, 20 minutes when the machine is not full). `frame.cjs` was red once: the page needed more than 30 seconds to open while four browsers were running; run again alone it was green.
 New in it: the truck (F1) and a pause that is really silent.
 
+**GitHub's run of `main` (3efcaac) is red**: only `frame.cjs`, "waitForSelector: Timeout 30000ms" while the page opens. Because of it `menu`, `bench` and `feel` did not run there (all green here on the same build). The work branch waits 150 seconds now and is green here; it reaches `main` with the hands. NOT CHECKED: whether the game opens slower since the truck. Measure the time until the menu, old build (a4aa401) against new, on a quiet machine, before calling it only a short wait.
+
 **For an update of the game link:** all tests green, `node build.mjs`, `cmp index.html test/out/game.html`, `node test/frame.cjs`, then publish `index.html` to the same artifact (never a new one), so the owner's link stays the same.
 
 ## In work right now
