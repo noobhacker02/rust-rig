@@ -1,6 +1,6 @@
 # Where we are: read this first after every break
 
-Updated: 29 Dec 2026, 11:30 UTC. The next start by itself is set for 16:02 UTC (one minute after the limit resets).
+Updated: 29 Dec 2026, 16:45 UTC. The next start by itself is set for 21:01 UTC (one minute after the limit resets).
 
 ## The goal
 `GOAL.md`. In short: first how it looks, how it feels, fun and fear.
@@ -31,6 +31,7 @@ Updated: 29 Dec 2026, 11:30 UTC. The next start by itself is set for 16:02 UTC (
 | **S1 "keep it scarier"** and **G1b guns kick, hits are felt** | plan `PLAN_SCARES.md` (part 0: what came out differently), reasons D16 to D20 in `DECISION_LOG.md`; code `src/beat.js`, `src/spooks.js`, `src/visit.js`, `recoil()` and `felt()` in `src/players.js`; tests `test/beat.cjs`, `test/shots.cjs`; the breaker's notes `team/notes/breaker-s1.md` | **done, in `main` 29 Dec 13:25 UTC** (index.html md5 dda40298, 46 of 46 test runs green on it), same file behind the game link. Left over: the list NOT CHECKED at the end of `team/notes/breaker-s1.md`, how near fights are with 1 and 4 players in all four areas (`team/notes/feel-scripts/pace.cjs`, old against new), and whether the owner finds it scary |
 | **H1 real hands** | plan and its review `PLAN_HANDS.md`, pictures `team/notes/h1/old-new.jpg`, notes `team/notes/hands.md`. The trial is a patch on `a4aa401`: `git apply -3 games/rust-rig/team/notes/h1/hands.patch` from the top folder | step 1 done (3 to about 7 of 10). A helper builds steps 2 to 6 since 29 Dec 16:10 UTC; its patch is saved here after every step |
 | **L1 light** | plan `PLAN_LIGHT.md` (being written), notes `team/notes/light.md`; where it comes from: `team/notes/code.md` (Light), `team/notes/player.md` (marks L and C) | a helper measures today's light and writes the plan since 29 Dec 16:10 UTC |
+| **F1 the truck** | plan, review and what became of it `PLAN_DRIVE.md`; the whole job as a patch on `a4aa401`: `team/notes/f1/drive.patch` | built, all eight points of the critic taken, its own tests green (`test/drive.cjs`, `test/motor.cjs`). Next: a breaker, all tests, then `main` |
 
 **Found on the way, a big one:** `TR.flick` was set in five places and read nowhere. The headlights that "drop out" at the first fright and before every hunt have never gone out, since the first version. It is part of S1.
 

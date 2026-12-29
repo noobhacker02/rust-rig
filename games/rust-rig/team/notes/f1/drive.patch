@@ -1,0 +1,1473 @@
+diff --git a/.github/workflows/rust-rig.yml b/.github/workflows/rust-rig.yml
+index 41132da..6aff79f 100644
+--- a/.github/workflows/rust-rig.yml
++++ b/.github/workflows/rust-rig.yml
+@@ -35,7 +35,7 @@ jobs:
+           - name: raiders and hunters
+             run: node test/raiders.cjs && node test/acts.cjs && node test/hunts.cjs
+           - name: guns kick, hits are felt
+-            run: node test/shots.cjs
++            run: node test/shots.cjs && node test/drive.cjs && node test/motor.cjs
+           - name: quiet, waves and the one who follows you
+             run: node test/beat.cjs
+           - name: raiders in a camp
+diff --git a/games/rust-rig/CHANGES.md b/games/rust-rig/CHANGES.md
+index a1e49b3..be1a834 100644
+--- a/games/rust-rig/CHANGES.md
++++ b/games/rust-rig/CHANGES.md
+@@ -4,6 +4,8 @@ Newest on top, in plain words. Pictures are in `pictures/`.
+ 
+ ## 29 Dec
+ 
++**The truck has power and a voice.** It pulls away hard: 0 to 50 in 4.3 seconds instead of 6.2. You feel every gear change, and with your foot off it slows down by itself. The engine is no longer two plain tones: you hear every cylinder. The old one is tired, the bus diesel knocks and whistles, the V8 burbles and bangs when you let go. Your head moves when you brake and in bends, in every car. Kerbs are felt.
++
+ **Somebody follows you.** A tall road worker in a jacket whose stripes shine in your headlights. First he bangs on the yard gate. Open it, and he stands in the road and looks at you. Later he runs through your light, or stands beside the road, or your lamps die and he is in front of you. Park, and he may climb on the bonnet and press both hands on the windscreen. You can shoot him. Look away, and he does not lie there any more. The third time he stays down.
+ 
+ **It gets quiet now, and that is worse.** Before, somebody was after you nearly all the time and nobody waited for anybody. Now one kind of trouble comes, then nobody new until it is over, then half a minute of nothing. Infected at the roadside let you pass in the quiet and only turn their heads. Shoot and honk, and the quiet is shorter. In the city there is hardly any.
+diff --git a/games/rust-rig/CODE.md b/games/rust-rig/CODE.md
+index be045a8..bb4d3fd 100644
+--- a/games/rust-rig/CODE.md
++++ b/games/rust-rig/CODE.md
+@@ -33,6 +33,7 @@
+ | `events.js` | Things that happen on the road (empty so far) |
+ | `lies.js` | Scares, and what only bitten people see |
+ | `sound.js` | `S`: all sounds, made by calculation |
++| `motor.js` | The engines: puffs of exhaust through ringing pipes, four kinds (`KIND`), which car has which (`NOTE`), how loud (`loudOf`) |
+ | **World and picture** | |
+ | `layers.js` | Clothes with thickness: cuts a pocket, flap, cuff or patch out of the body along an exact line and lifts it. `jacket()` is what the players wear, `scav()` what raiders wear |
+ | `fingers.js` `grips.js` | The hand: 17 bones, poses, where the wrist is. `grips.js` is a table for every gun, written by `tools/grips.cjs` (which closes the fingers on the real shape of the gun): run that after you change a gun or the hand, then `test/grip.cjs` |
+diff --git a/games/rust-rig/DECISION_LOG.md b/games/rust-rig/DECISION_LOG.md
+index 7638cf6..fed6d6d 100644
+--- a/games/rust-rig/DECISION_LOG.md
++++ b/games/rust-rig/DECISION_LOG.md
+@@ -8,6 +8,13 @@ The owner asked for it on 29 Dec: "write down each decision we make, in depth, a
+ 
+ ---
+ 
++## D21. A stronger start, a real engine, a head that moves (29 Dec)
++- **The choice:** the truck was flat to drive (0 to 50 in 6.2 s, no gear change to be felt), the engine was two plain tones, and in every other car the camera was bolted on.
++- **Decided:** 0 to 50 in 4.3 s, but the same top speed, because the whole road is only 1.7 km long. A gear change is a gap of a quarter of a second. With the foot off the pedal it slows down by itself. The engine is built from puffs of exhaust, one for each cylinder, with four characters (old, van, bus diesel, V8). The head goes forward when braking and to the side in a bend, in cars too. A kerb is felt and heard. **By:** us, from the measured list in `team/notes/feel.md`; the owner had said "how it feels".
++- **Possible, not taken:** recorded engines (free ones are single recordings at one speed, stretched they sound like a toy); a higher top speed; more dive of the whole truck (it changes the grip of the wheels).
++- **After the review of the plan (8 points, all taken):** raiders at the wheel pull 35 % harder, else they never get near again; the gearbox looks whether the next gear can pull it (on a hill it changed 10 to 16 times in ten seconds); the engine alone never locks a wheel on ice; whoever hangs on the bonnet is only shaken off by braking and turning; the engine gets quieter with the distance and before a hunt; the picture that two in front share moves too.
++- **What follows:** idling is 4 dB quieter than before, on purpose: whoever stops hears the night, and a step behind you stands out by 6 dB or more. "Less movement" takes the head movement away. The owner has to say how the engine sounds, we can only measure it: `node test/motor.cjs wav` writes sound files.
++
+ ## D20. Guns climb and stay up, and a mark says that you hit (29 Dec)
+ - **The choice:** every gun kicked straight up and came back by itself, 90 % of it within a quarter of a second, the eye did not move at all. And one thud for every hit.
+ - **Decided:** a shot throws the head back, a little to one side, with some roll. A part of the climb stays, and you pull it down yourself: about 1 degree for a shotgun shell, 6 for twenty rounds from the submachine gun. A small mark in the middle: pale a hit, yellow the head, red it is over. **By:** us.
+diff --git a/games/rust-rig/IMPROVEMENTS.md b/games/rust-rig/IMPROVEMENTS.md
+index dca7fdc..1fce6cd 100644
+--- a/games/rust-rig/IMPROVEMENTS.md
++++ b/games/rust-rig/IMPROVEMENTS.md
+@@ -2,6 +2,24 @@
+ 
+ Newest on top. Every line was measured before and after with the same script. "Asked" is what the owner said, "delivered" is what is really there, also when it is less.
+ 
++## 29 Dec 2026: the truck feels strong and heavy (F1)
++
++`test/drive.cjs` (red on the build before: 6 things wrong) and `test/motor.cjs`.
++
++| | Before | Now |
++|---|---|---|
++| 0 to 50 km/h, Hauler | 6.2 s | **4.3 s** (Sand Runner 3.7, Breaker 4.1) |
++| Top speed | 74 | 74, on purpose |
++| A gear change | nobody feels it | a quarter of a second without pull, then a push |
++| Foot off the pedal, from 50 to 25 | 17 s | **8 s** |
++| Head of the driver when braking: truck, cars | 2.3 cm, 0 cm | 2.8 cm, **3.3 cm** |
++| A kerb | nothing | a jolt, a thud, things rattle in the back |
++| Engine | two plain tones | puffs from 4, 6 or 8 cylinders, bright with the pedal down, dull with it up |
++| Loudness for the ear, idling to full | 3 dB apart | **13 to 16 dB apart**, idling 4 dB quieter than before |
++| A step behind you beside the idling truck | | stands out by 6 to 7 dB (2 dB in the first try) |
++| Gear changes in ten seconds, half the pedal up a hill | up to 16 (worked out by the critic) | at most 3 |
++| A raider's pickup when you floor it at 20 km/h | falls 12 m behind the stronger truck | stays with you |
++
+ ## 29 Dec 2026: quiet, waves, and one who follows you (S1)
+ **Asked:** "Not fun or scary enough", "keep it scarier". **Delivered:** the beat, the road worker, the gate. Not yet: scares for people in other cars than the truck beyond the road ones, music that follows danger (S2).
+ 
+diff --git a/games/rust-rig/PLAN_DRIVE.md b/games/rust-rig/PLAN_DRIVE.md
+new file mode 100644
+index 0000000..2c0a1e4
+--- /dev/null
++++ b/games/rust-rig/PLAN_DRIVE.md
+@@ -0,0 +1,48 @@
++# F1: the truck feels strong and heavy
++
++**State 29 Dec: built.** What came out differently after the review stands at the end.
++
++Written 29 Dec 2026, 16:35 UTC. The owner: "How it feels". Where it comes from: `team/notes/feel.md` (driving measured), points 7 and 10 of its ten worst things.
++
++## What is wrong today, measured
++| | Today | Why (file) |
++|---|---|---|
++| 0 to 50 km/h | 6.2 s, and flat: 18 27 33 40 46 49 53 km/h after each second | first gear ends at 17 km/h, the pull is a quarter after five seconds (`truck.js` GEAR, `drive.js` gears) |
++| A gear change | nobody feels it: the engine goes on pulling with 40 % | `drive.js`: `b.t > 0 ? 0.4 : 1` |
++| Foot off the pedal | from 50 to 25 takes 17 s, the truck rolls like on ice | engine brake 0.27 m/s2 |
++| The engine | two plain tones (saw and square) behind one filter, the same with the pedal down and up | `sound.js` engine() |
++| Other cars | three plain tones | `sound.js` car() |
++| Head of the driver in a car | bolted on: 0 cm, 0 degrees | `players.js` mode 'car' has no `sk` and no `bend` |
++| A kerb of 13 cm at 40 km/h | no jolt, no sound of its own | only hits and falls set `G.jv` |
++
++Good already and not touched: top speed (74, the road is only 1.7 km long), brakes, steering, sliding with the handbrake.
++
++## What we build
++**1. Start and gears** (`truck.js`, `drive.js`). Longer first gears and more pull: `top [6.2, 10.8, 15.4, T.top + 0.9]`, `F 21500`, back `[6.4, 14500]`. A gear change cuts the pull to 8 % for a quarter of a second, then it pushes again. Engine brake twice as strong. Worked out before with the real gearbox code: 0 to 50 in 4.2 s, 0 to 70 in 8 (12 today), top 75, 50 to 25 in 8 s.
++**2. A real engine sound** (new `src/motor.js`). Not a tone but what an engine is: puffs of exhaust, one for each cylinder, slightly uneven, that go through pipes with a fixed ring of their own. Made by code once at the start (nothing to download), played faster with the revs.
++ - Two layers: pedal down (bright, hard) and pedal up (dull, soft, now and then a pop). Clatter of the valves when idling.
++ - Four engines, four characters: old (six in a row, tired), van (four, thin), bus diesel (six, slow, knocks, whistle of the turbo and a hiss when you let go), V8 (eight, uneven burble).
++ - Raider cars get the same with fewer parts, from where they are.
++ - Not louder than today when idling. With the pedal down 3 dB more at most: **the night has to stay audible**, that is where the fear is.
++**3. The head** (`players.js`). In cars the same springs as in the truck (forward when braking, back at the start, to the side in a bend) and the look into the bend. In the truck a third more than today, never more than 5 cm.
++**4. Bumps.** When a wheel is pushed up fast (kerb, hole, body, plank): a jolt by how fast, a thud under that wheel, and what is loose in the truck rattles. Limits, so that rough ground is not a drum roll.
++**5. "Less movement"** (option): no head movement, jolts at 30 %, as today.
++
++## The test, red today: `test/drive.cjs`
++0 to 50 under 5 s, top speed 72 to 78, the pull has a gap at each gear change (under 15 % for 0.15 s or more), 50 to 25 in 7 to 11 s; the same for the other two trucks within their own limits; head in a car moves 2 to 5 cm when braking hard, 0 with "Less movement"; a kerb at 40 gives a jolt, asphalt none, rough ground not more than three in a second; the engine drawn into a buffer: puffs in the right number for the revs (within 3 %), brighter with the pedal down than up, loudness against today at most +0 dB idling and +3 dB full, no click, nothing over full scale; twelve sounds less than 2 ms to make.
++
++## Not to break
++`trip` (the bot drives the whole road, all areas), `gates`, `camp`, `jumps`, `feel`, `first`, `again`, `bench`, `sounds`. The way up icy hills and out of mud. Fuel for the whole road. Harpoon and winch. Raider cars that chase the truck: they have to keep up with the stronger start.
++
++## What could go wrong
++- More pull means wheels that spin in sand and on ice: wanted (dust, sound), but nobody may get stuck who did not before.
++- Four players hear one mix. The engine must not cover steps behind somebody on foot: it gets quieter with the distance of the nearest ear, as today with `S.ke`.
++- Old sounds that know the revs (`REV()`), the radio and the mix for the hunt stay as they are.
++
++## Order
++1 and its test, then 2 with a sound file "old, new" for the owner, then 3 and 4. Each step tested by itself.
++
++## Review (a critic, 29 Dec) and what became of it
++All eight points taken: 1 the shared picture of two in front moves too (`main.js` cabView). 2 jolts belong to the vehicle, the truck no longer shakes somebody in a car. 3 the stronger engine brake is only for the truck, and never more than half of what a tyre holds. 4 raiders at the wheel pull 1.35 times. 5 whoever hangs on the bonnet is shaken off only by braking and turning. 6 no gear change up when the next gear could not pull it. 7 the engine knows distance, side, cab and the silence before a hunt; no bangs in that silence. 8 loudness is compared where steps are, 500 to 4000 Hz: the first try hid them (2 dB), now 6 dB and more.
++Different from the plan: idling is quieter than before, not the same. A jolt goes into the neck of each one, not into `G.jv`. Rough ground alone gave no jolt at all in the test (0 in 90 m), only edges do.
++**Not checked:** how it sounds (nobody here has ears), a real controller, ice with the foot off, a long trip with four people.
+diff --git a/games/rust-rig/src/cars.js b/games/rust-rig/src/cars.js
+index a0b8500..9cb0ae3 100644
+--- a/games/rust-rig/src/cars.js
++++ b/games/rust-rig/src/cars.js
+@@ -8,7 +8,7 @@ import {glare} from './fx.js';
+ import {coachMat, dentGeo, dentable, bake} from './coach.js';
+ import {TR, ATLAS, flatBox, knock, IY} from './truck.js';
+ import {T} from './core.js';
+-import {tyre, box, gears, steerLimit, steady, WHEEL, GRAV} from './drive.js';
++import {tyre, box, gears, bumps, steerLimit, steady, WHEEL, GRAV} from './drive.js';
+ import {carModel, carKit, GANG, HINGE} from './carbody.js';
+ import {SPEC, winOf, lampOf} from './bodies.js';
+ import {stepDoors, resetDoors, fling, NAME} from './doors.js';
+@@ -17,7 +17,7 @@ const v3 = (x = 0, y = 0, z = 0) => new V.Vector3(x, y, z),
+  S0 = WD.START ?? 0,
+  S1 = WD.END ?? 1010;
+ export const CARS = [];
+-CARS.ev = {crash() {}, boom() {}, hitBreakable() {}, sound() {}, ranOver() {}};
++CARS.ev = {crash() {}, boom() {}, hitBreakable() {}, sound() {}, ranOver() {}, kerb() {}};
+ const ev = CARS.ev;
+ // seats: pelvis x,y,z, eye, where you get out, which side
+ const seat = (x, y, z, out, stand) => ({x, y, z, eye: [x, y + 0.73, z - 0.1], out: [sign(x) * out[0], out[1]], side: sign(x), stand: !!stand});
+@@ -330,7 +330,7 @@ for (const k in CAR) {
+  q.L = W1[1][1] - W1[0][1];
+  const f = (W1[1][1] - q.com[1]) / q.L;
+  q.sh = [(f * q.m * GRAV) / 2, ((1 - f) * q.m * GRAV) / 2];
+- q.gb = {top: q.v, F: q.F, back: [6.5, q.F * 0.75]};
++ q.gb = {top: q.v, F: q.F, back: [6.5, q.F * 0.75], m: q.m};
+  q.hull = [];
+  for (const s of [-1, 1]) {
+   for (const z of [q.z0 + 0.12, 0, q.z1 - 0.12]) q.hull.push([s * q.x * 0.92, 0.42, z, 0.45]);
+@@ -1085,6 +1085,7 @@ function sub(c, h) {
+   if (cm > 0.2) N += K.k * 5 * (cm - 0.2) - K.dmp * 0.6 * min(0, rt);
+   N = clamp(N, 0, K.m * 30);
+   q.n = N;
++  q.pk = max(q.pk || 0, N);
+   touch++;
+   if (!N) continue;
+   if (q.f) c.mu = sf.mu;
+@@ -1210,6 +1211,7 @@ function sub(c, h) {
+   c.init(TR.p.x + 6, TR.p.z + 20, 0, {fuel: c.fuel});
+  }
+ }
++/** the engine of a car. Raiders press harder: they have to keep up with the truck, which pulls away stronger since F1 */
+ function motor(c, d) {
+  const K = c.K,
+   s = c.spd,
+@@ -1219,7 +1221,7 @@ function motor(c, d) {
+  c.brk = 0;
+  if (c.fuel <= 0 || c.hp <= 0) c.on = false;
+  const run = c.on && !c.dead;
+- gears(c.gb, d, press && !rev ? gas : 0, s, (c.wh[2].sp + c.wh[3].sp) / 2, run, c.hp < 30 ? 0.75 : 1);
++ gears(c.gb, d, press && !rev ? gas : 0, s, (c.wh[2].sp + c.wh[3].sp) / 2, run, (c.hp < 30 ? 0.75 : 1) * (c.who[0]?.t === 'raider' ? 1.35 : 1));
+  c.drv = c.gb.out;
+  if (press && rev) c.brk = K.m * 10.5 * abs(gas);
+  else if (!press && abs(s) < 0.8) c.brk = K.m * 6;
+@@ -1275,6 +1277,7 @@ function runOver(c) {
+   }
+  }
+ }
++const vWas = v3();
+ export function stepCars(d) {
+  d = min(d, 0.1);
+  if (!(d > 0) || !CARS.length) return;
+@@ -1297,7 +1300,9 @@ export function stepCars(d) {
+   }
+   solid.length = 0;
+   near(c.p.z - 5, c.p.z + 5, gather);
+-  const s0 = c.spd;
++  const s0 = c.spd,
++   own = c.who.some(Boolean);
++  if (own) vWas.copy(c.v);
+   for (let i = 0; i < n; i++) sub(c, h);
+   if (c.dr) {
+    const D = c.dr;
+@@ -1315,6 +1320,13 @@ export function stepCars(d) {
+   basis(c);
+   c.spd = -c.v.dot(ez);
+   c.acc = lerp(c.acc, (c.spd - s0) / d, ease(12, d));
++  // how it pushes whoever sits in it, and what the wheels ran over
++  if (own) {
++   vWas.sub(c.v).multiplyScalar(-1 / d);
++   (c.jog ??= v3()).lerp(vWas.set(vWas.dot(ex), vWas.dot(ey), vWas.dot(ez)), ease(18, d));
++   const k = bumps(c, c.wh, (c.K.m * GRAV) / 4, d);
++   if (k && abs(c.spd) > 1.5) CARS.ev.kerb(k, c.p.x, c.p.z, c);
++  }
+   if (!busy && c.v.lengthSq() < 0.006 && c.w.lengthSq() < 0.006 && !(c.tip > 1.4 && c.who.some(Boolean) && ey.y < 0.9)) {
+    c.zz += d;
+    if (c.zz > 0.5) {
+diff --git a/games/rust-rig/src/drive.js b/games/rust-rig/src/drive.js
+index bc22a99..cc8deb0 100644
+--- a/games/rust-rig/src/drive.js
++++ b/games/rust-rig/src/drive.js
+@@ -47,16 +47,20 @@ export function tyre(w, vl, vs, cap, me, h, Fd, Fb) {
+  w.spin = !w.lock && d > 0.8 && d > S.sr * 1.6 * av;
+  w.slip = w.lock ? av : w.spin ? d : r > 1 ? min(4, abs(vs)) : min(0.6, abs(vs) * 0.5);
+ }
+-/** Engine and automatic gearbox. top = wheel speed (m/s) at full revs in each gear, F = pull in first gear, back = [speed, pull] in reverse */
+-export const box = o => ({g: 1, r: 0.16, t: 0, out: 0, brake: 0, ...o});
++/** Engine and automatic gearbox. top = wheel speed (m/s) at full revs in each gear, F = pull in first gear, back = [speed, pull] in reverse,
++ *  gap = how much it still pulls while it changes gear, hold = how much the engine slows it when nobody gives gas, m = what it has to move */
++export const box = o => ({g: 1, r: 0.16, t: 0, out: 0, brake: 0, duty: 0, gap: 0.08, hold: 1, m: 1500, a: 0, was: 0, down: 0, ...o});
+ const pull = r => (r > 1 ? max(0, 0.75 * (1 - (r - 1) * 16)) : 1 - 1.25 * (r - 0.55) ** 2);
+ export function gears(b, d, gas, v, wv, on, k = 1, vk = 1) {
+  const n = b.top.length,
+   s = abs(v),
+   back = gas < 0 || (!gas && v < -0.6);
+- b.out = b.brake = 0;
++ b.a += ((s - b.was) / d - b.a) * min(1, d * 7);
++ b.was = s;
++ b.down -= d;
+  if (b.t > 0) b.t -= d;
+  if (!on) {
++  b.out = b.duty = 0;
+   b.r = max(0, b.r - d * 2);
+   b.brake = b.F * 0.05;
+   return;
+@@ -68,21 +72,46 @@ export function gears(b, d, gas, v, wv, on, k = 1, vk = 1) {
+   w = max(s, min(abs(wv), s + 3 + 0.35 * T(b.g)));
+  if (b.g && b.t <= 0) {
+   const r = s / T(b.g);
+-  if (b.g < n && r > (ga > 0.05 ? 0.58 + 0.35 * ga : 0.7)) {
++  // up only if the next gear can still pull it: on a hill it would come straight back down. Never right after going down
++  const more = b.g < n && r > (ga > 0.05 ? 0.58 + 0.35 * ga : 0.7),
++   next = more ? (T(b.g) / T(b.g + 1)) * (pull(s / T(b.g + 1)) / max(0.1, pull(min(r, 1)))) : 0,
++   e = abs(b.out) / b.m;
++  if (more && (r > 1 || ga <= 0.05 || (b.down <= 0 && b.a > e * (1 - next) + 0.1))) {
+    b.g++;
+-   b.t = 0.3;
++   b.t = 0.26;
+   } else if (b.g > 1 && r < 0.28 + 0.2 * ga) {
+    b.g--;
+    b.t = 0.18;
++   b.down = 1;
+   }
+  }
++ b.out = b.brake = b.duty = 0;
+  const top = T(b.g),
+   F = b.g ? (b.F * b.top[0]) / b.top[b.g - 1] : b.back[1],
+   r = w / top,
+   idle = 0.16 + 0.26 * ga;
+  b.r += (max(idle * (1 - min(1, r) * 0.6), r) - b.r) * ease(b.t > 0 ? 9 : 14, d);
+- if (ga > 0.04) b.out = sign(gas) * ga * F * k * pull(max(r, 0.2 + 0.2 * ga)) * (b.t > 0 ? 0.4 : 1);
+- else b.brake = F * (0.05 + 0.17 * min(1.2, r));
++ // how hard the engine works, for the ear
++ if (b.t <= 0) b.duty = ga;
++ if (ga > 0.04) b.out = sign(gas) * ga * F * k * pull(max(r, 0.2 + 0.2 * ga)) * (b.t > 0 ? b.gap : 1);
++ else b.brake = F * (0.05 + 0.17 * min(1.2, r)) * b.hold;
++}
++/** What a wheel ran over in this picture, if it stands out from the ground before it: 0 nothing, up to 1. N0 = what a wheel carries when standing.
++ *  Each wheel needs w.pk, the most it carried since the last call. Rough ground gets used to itself, so it is no drum roll */
++export function bumps(st, wh, N0, d) {
++ let k = 0;
++ st.kt = (st.kt || 0) - d;
++ for (const w of wh) {
++  const q = (w.pk || 0) / N0,
++   e = w.av ?? 1;
++  k = max(k, q - max(e, 0.8) - 0.75 - 1.6 * (w.ru || 0));
++  w.ru = (w.ru || 0) + (abs(q - e) - (w.ru || 0)) * min(1, d * 1.5);
++  w.av = e + (q - e) * min(1, d * 4);
++  w.pk = 0;
++ }
++ if (k <= 0 || st.kt > 0) return 0;
++ st.kt = 0.32;
++ return min(1, 0.16 + k * 0.3);
+ }
+ /** How far the wheels may turn: full lock when slow, about what the tyres can hold when fast */
+ export const steerLimit = (lock, L, v, mu) => min(lock, Math.atan((L * mu * GRAV * 1.35) / max(1, v * v) + 0.035));
+diff --git a/games/rust-rig/src/main.js b/games/rust-rig/src/main.js
+index e5e97fc..7cf4fab 100644
+--- a/games/rust-rig/src/main.js
++++ b/games/rust-rig/src/main.js
+@@ -29,6 +29,8 @@ import {
+ import './rig.js';
+ import {notesInit, readCount, NOTES} from './notes.js';
+ import {stepTracks, clearTracks} from './tracks.js';
++import {motor, puffs, puffHz, loudOf, NOTE} from './motor.js';
++import {gears, box} from './drive.js';
+ import {stepPrints, clearPrints} from './prints.js';
+ import {HP_, stepHarpoon, drawHarpoon, resetHarpoon} from './harpoon.js';
+ import {stepHaul, resetHaul, HAUL} from './haul.js';
+@@ -44,6 +46,7 @@ import {TR, SEATS, ENG, RIG, showRigs, W, stepTruck, drawTruck, stepLog, resetTr
+ import {poseCargo, stepCargo, CAN, litres} from './cargo.js';
+ import {stepLumps} from './lumps.js';
+ import {
++ neckView,
+  dress,
+  P,
+  ZOOM,
+@@ -585,6 +588,16 @@ G.finish = won => {
+  for (const k of ['wind', 'rain', 'roll', 'fire', 'radio']) S.set(k, 0);
+ };
+ // ---- truck events ----
++/** a wheel ran over something: everybody in there feels it, k 0 to 1. c: a car, else the truck */
++const kerb = (k, x, z, c) => {
++ for (const p of live())
++  if (c ? p.car === c : p.seat >= 0) {
++   if (p.sk) ((p.sk.vy -= k * 1.5), (p.sk.vz += k * 0.45));
++   rumble(p, 70 + 110 * k, 0.2 + 0.5 * k);
++  }
++ S.kerb(x, z, k, !c);
++};
++TR.ev.kerb = CARS.ev.kerb = kerb;
+ Object.assign(TR.ev, {
+  crash(v, p) {
+   S.metal(p.x, p.z, min(1.8, v / 6));
+@@ -916,7 +929,12 @@ function cabView(ps) {
+   j = G.calm ? 0 : (G.shake * 0.022 * OPT.shake) / 100;
+  cab.quaternion
+   .copy(TR.q)
+-  .multiply(qa.setFromEuler(e1.set(-0.14 + 0.02 * near_ + l.lookP * 0.7 + (Math.random() - 0.5) * j, l.look * 0.75 + (Math.random() - 0.5) * j, 0)));
++  .multiply(
++   qa.setFromEuler(e1.set(-0.14 + 0.02 * near_ + l.lookP * 0.7 + (Math.random() - 0.5) * j, l.look * 0.75 + (l.bend || 0) + (Math.random() - 0.5) * j, 0))
++  );
++ // the head of whoever drives
++ neckView(cab, l.sk, TR.q);
++ cab.rotateX((G.calm ? 0.3 : 1) * (G.jx || 0));
+  cab.updateMatrixWorld(true);
+  return cab;
+ }
+@@ -1403,7 +1421,7 @@ export function render(n, d) {
+   for (let i = 0; i < 6; i++) {
+    const c = CARS[i],
+     on = !!c && c.on;
+-   if (on || carOn[i]) S.car(i, on, c?.gb?.r || 0, c ? c.p.x : 0, c ? c.p.z : 0);
++   if (on || carOn[i]) S.car(i, on, c?.gb?.r || 0, c ? c.p.x : 0, c ? c.p.z : 0, c?.gb?.duty, NOTE[c?.type]);
+    carOn[i] = on;
+   }
+   drawViews([{cam: filmCam, x: 0, y: 0, cw: W0, ch: H0, fx: fxM.set(0, 0, 0, 0)}]);
+@@ -1417,12 +1435,12 @@ export function render(n, d) {
+  S.set('roll', min(0.32, abs(TR.spd) * 0.02), 130 + abs(TR.spd) * 22);
+  S.set('fire', 0.12 / (1 + fd * 0.35));
+  if (G.mode === 'play') radio(P.filter(p => p.on));
+- S.engine(TR.on, REV(), TR.parts.engine < 40 ? 0.7 : 0, ENG[TR.eng].hz, ENG[TR.eng].loud);
++ S.engine(TR.on, REV(), TR.parts.engine < 40 ? 0.7 : 0, TR.eng, ENG[TR.eng].loud, TR.duty || 0, muff, TR.p.x, TR.p.z);
+  S.storm(G.mode === 'play' ? G.storm || 0 : 0);
+  for (let i = 0; i < 6; i++) {
+   const c = CARS[i],
+    on = !!c && c.on && !c.dead && G.mode === 'play';
+-  if (on || carOn[i]) S.car(i, on, c?.gb?.r || 0, c ? c.p.x : 0, c ? c.p.z : 0);
++  if (on || carOn[i]) S.car(i, on, c?.gb?.r || 0, c ? c.p.x : 0, c ? c.p.z : 0, c?.gb?.duty, NOTE[c?.type]);
+   carOn[i] = on;
+  }
+  if (!(S.skT > n)) {
+@@ -1797,6 +1815,13 @@ if (location.hash.startsWith('#debug')) {
+  menu();
+  G.dress = dress;
+  window.rig = {
++  gears,
++  box,
++  cabView,
++  motor,
++  puffs,
++  puffHz,
++  loudOf,
+   MOVES,
+   gunCopy,
+   S,
+diff --git a/games/rust-rig/src/monsters.js b/games/rust-rig/src/monsters.js
+index f056caa..cf6d8fb 100644
+--- a/games/rust-rig/src/monsters.js
++++ b/games/rust-rig/src/monsters.js
+@@ -2256,7 +2256,8 @@ function rideTruck(m, d) {
+  m.y0 = w.y - 0.02;
+  m.yaw = TR.yaw + PI;
+  m.spd = 0.0;
+- const ac = abs(TR.spd - m.lv) / d + (abs(wrap(TR.yaw - m.ly)) / d) * abs(TR.spd);
++ // pulling away only presses it against the glass
++ const ac = max(0, abs(m.lv) - abs(TR.spd)) / d + (abs(wrap(TR.yaw - m.ly)) / d) * abs(TR.spd);
+  m.lv = TR.spd;
+  m.ly = TR.yaw;
+  m.thr = lerp(m.thr, ac, ease(7, d));
+diff --git a/games/rust-rig/src/motor.js b/games/rust-rig/src/motor.js
+new file mode 100644
+index 0000000..1648fbc
+--- /dev/null
++++ b/games/rust-rig/src/motor.js
+@@ -0,0 +1,200 @@
++// The sound of an engine, made from what an engine does: one puff of exhaust for every cylinder, none quite like the next, through pipes that
++// ring in their own note however fast it turns. Built by code when it is first needed, nothing is downloaded.
++// Two loops lie on top of each other: the hard one is heard with the pedal down, the soft one with the pedal up.
++import {rng, min, max, clamp} from './core.js';
++
++/** n cylinders, turns a minute idling and flat out, un = how uneven, ring = the pipes [Hz, width, how much], clat = clatter of the valves,
++ *  turbo = whistle, pop = bangs when you let go, hit = how hard the puffs are */
++export const KIND = {
++ // six in a row, worn out
++ old: {
++  n: 6,
++  lo: 640,
++  hi: 3300,
++  un: 0.2,
++  ring: [
++   [78, 1.5, 1],
++   [158, 2.2, 0.75],
++   [390, 1.8, 0.42]
++  ],
++  clat: 0.55,
++  turbo: 0,
++  pop: 0.5,
++  hit: 1
++ },
++ van: {
++  n: 4,
++  lo: 780,
++  hi: 4400,
++  un: 0.09,
++  ring: [
++   [104, 1.6, 0.8],
++   [232, 2, 0.7],
++   [610, 1.7, 0.5]
++  ],
++  clat: 0.4,
++  turbo: 0,
++  pop: 0.12,
++  hit: 0.8
++ },
++ // a bus: slow, knocks, whistles
++ diesel: {
++  n: 6,
++  lo: 540,
++  hi: 2350,
++  un: 0.12,
++  ring: [
++   [60, 1.5, 1],
++   [122, 2, 0.8],
++   [300, 1.6, 0.5]
++  ],
++  clat: 1,
++  turbo: 1,
++  pop: 0,
++  hit: 1.25
++ },
++ v8: {
++  n: 8,
++  lo: 660,
++  hi: 4300,
++  un: 0.46,
++  ring: [
++   [70, 1.6, 1],
++   [146, 2.2, 0.9],
++   [350, 2, 0.5]
++  ],
++  clat: 0.25,
++  turbo: 0,
++  pop: 1,
++  hit: 1.15
++ }
++};
++/** which engine sits in which car. The others have the thin one */
++export const NOTE = {pickup: 'old', crew: 'v8', muscle: 'v8', jeep: 'old', box: 'diesel', bus: 'diesel', tanker: 'diesel'};
++const BASE = 1500, // turns a minute the loops are made for
++ ROUNDS = 12; // so many different rounds until it repeats
++/** the puffs of one engine as a loop. hard: the pedal is down */
++export function puffs(ac, K, hard) {
++ const R = rng(K.n * 7 + (hard ? 3 : 0)),
++  sr = ac.sampleRate,
++  round = 120 / BASE,
++  N = Math.round(round * ROUNDS * sr),
++  B = ac.createBuffer(1, N, sr),
++  a = B.getChannelData(0),
++  // each cylinder has its own strength and comes a little early or late, always the same: that is the burble
++  own = Array.from({length: K.n}, () => [1 - K.un * R() * 1.3, (R() - 0.5) * K.un * 0.5]),
++  up = (hard ? 0.0007 : 0.0019) * sr,
++  down = (hard ? 0.0034 : 0.0052) * sr,
++  len = Math.round(0.03 * sr);
++ let last = 0;
++ for (let c = 0; c < ROUNDS; c++)
++  for (let i = 0; i < K.n; i++) {
++   const [s, late] = own[i],
++    at = Math.round(((c + (i + late + (R() - 0.5) * 0.05) / K.n) * round + 0.004) * sr),
++    v = s * (1 + (R() - 0.5) * (hard ? 0.16 : 0.34));
++   for (let k = 0; k < len; k++) {
++    // a blow, then the air is sucked back a little
++    const p = (1 - Math.exp(-k / up)) * Math.exp(-k / down) - 0.34 * (1 - Math.exp(-k / (up * 5))) * Math.exp(-k / (down * 2.4)),
++     q = R() - 0.5;
++    last += (q - last) * (hard ? 0.6 : 0.25);
++    a[(((at + k) % N) + N) % N] += v * (p + last * (hard ? 0.85 : 0.4) * Math.exp(-k / (down * 0.9)));
++   }
++   // the valve shuts: a tick, away from the puff
++   if (K.clat) {
++    const t = at + Math.round((round / K.n) * 0.47 * sr);
++    for (let k = 0; k < 0.004 * sr; k++) a[(t + k) % N] += (R() - 0.5) * K.clat * (hard ? 0.16 : 0.3) * Math.exp(-k / (0.0009 * sr));
++   }
++  }
++ // the middle at nothing, the top at one
++ let m = 0,
++  t = 0;
++ for (let i = 0; i < N; i++) m += a[i];
++ m /= N;
++ for (let i = 0; i < N; i++) t = max(t, Math.abs((a[i] -= m)));
++ for (let i = 0; i < N; i++) a[i] /= t || 1;
++ return B;
++}
++const curve = (() => {
++ const c = new Float32Array(257);
++ for (let i = 0; i < 257; i++) c[i] = Math.tanh((i / 128 - 1) * 2.2) / Math.tanh(2.2);
++ return c;
++})();
++const made = new Map();
++/** the two loops of a kind, soft and hard. Made once */
++export function loopsOf(ac, kind) {
++ const id = kind + ac.sampleRate;
++ let l = made.get(id);
++ if (!l) made.set(id, (l = [puffs(ac, KIND[kind] || KIND.old, false), puffs(ac, KIND[kind] || KIND.old, true)]));
++ return l;
++}
++/** One engine that runs. small: a car on the road, with half the parts. set() is told the state as often as you like */
++export function motor(ac, out, kind, small = false) {
++ const K = KIND[kind] || KIND.old,
++  loops = loopsOf(ac, kind),
++  end = ac.createGain(),
++  soft = ac.createGain(),
++  hard = ac.createGain(),
++  bend = ac.createWaveShaper(),
++  low = ac.createBiquadFilter(),
++  src = [],
++  all = [end, soft, hard, bend, low];
++ end.gain.value = soft.gain.value = hard.gain.value = 0;
++ bend.curve = curve;
++ low.type = 'lowpass';
++ low.Q.value = 0.4;
++ low.frequency.value = 500;
++ for (const [i, g] of [soft, hard].entries()) {
++  const s = ac.createBufferSource();
++  s.buffer = loops[i];
++  s.loop = true;
++  s.connect(g).connect(bend);
++  s.start(0, i * 0.013);
++  src.push(s);
++ }
++ // the pipes: what they ring at stays, whatever the revs do. A little goes past them
++ const past = ac.createGain();
++ past.gain.value = 0.42;
++ bend.connect(past).connect(low);
++ all.push(past);
++ for (const [f, q, v] of small ? K.ring.slice(1) : K.ring) {
++  const b = ac.createBiquadFilter(),
++   g = ac.createGain();
++  b.type = 'bandpass';
++  b.frequency.value = f;
++  b.Q.value = q;
++  g.gain.value = v;
++  bend.connect(b).connect(g).connect(low);
++  all.push(b, g);
++ }
++ low.connect(end).connect(out);
++ const M = {
++  kind,
++  /** how loud: whoever owns it sets this */
++  g: end,
++  /** t when, rev 0 to 1 (0.15 idles), gas 0 to 1, dull 0 to 1: walls between it and the ear */
++  set(t, rev, gas, dull = 0) {
++   const r = clamp((rev - 0.15) / 0.85, -0.35, 1.15),
++    // when idling it never turns quite evenly
++    wob = r < 0.12 ? 1 + 0.018 * Math.sin(t * 5.1) * Math.sin(t * 1.7) : 1,
++    k = ((K.lo + (K.hi - K.lo) * r) / BASE) * wob,
++    g = clamp(gas, 0, 1);
++   for (const s of src) s.playbackRate.setTargetAtTime(max(0.16, k), t, 0.045);
++   hard.gain.setTargetAtTime(K.hit * g * (0.55 + 0.45 * min(1, max(0, r))), t, 0.05);
++   soft.gain.setTargetAtTime(0.8 - 0.4 * g, t, 0.07);
++   low.frequency.setTargetAtTime((430 + 1000 * max(0, r) + g * (1250 + 2100 * max(0, r))) * (1 - 0.6 * dull), t, 0.06);
++  },
++  stop(t) {
++   end.gain.setTargetAtTime(0, t, 0.06);
++   for (const s of src) s.stop(t + 0.5);
++   setTimeout(() => all.forEach(n => n.disconnect()), 700);
++  }
++ };
++ return M;
++}
++/** how loud the truck is: quiet when it stands, so that the night can be heard */
++export const loudOf = (rev, gas) => 0.27 + 0.02 * clamp((rev - 0.15) / 0.85, 0, 1) + 0.03 * gas;
++/** puffs a second: what the ear takes for the note */
++export const puffHz = (kind, rev) => {
++ const K = KIND[kind] || KIND.old;
++ return (((K.lo + (K.hi - K.lo) * clamp((rev - 0.15) / 0.85, -0.35, 1.15)) / 60) * K.n) / 2;
++};
+diff --git a/games/rust-rig/src/players.js b/games/rust-rig/src/players.js
+index 41f9b33..a726329 100644
+--- a/games/rust-rig/src/players.js
++++ b/games/rust-rig/src/players.js
+@@ -1084,6 +1084,26 @@ function thrown(p, n, from) {
+  if (v > 4.5) ((o.vx *= 4.5 / v), (o.vz *= 4.5 / v));
+  if (p.mode === 'foot' || p.mode === 'seat') p.body.flinch(dx, dz, k * 1.9, n > 9 ? pick([1, 3, 6, 0]) : -1);
+ }
++/** the head on its neck: forward when they brake, back when they pull away, to the side in a bend. A = how the vehicle is pushed, in its own axes */
++function neck(p, A, q, c, d, k) {
++ const sk = p.sk || (p.sk = {x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0}),
++  dd = min(d, 0.033);
++ for (const a of 'xyz') {
++  const f = clamp(-(A[a] || 0), -26, 26) * k;
++  sk['v' + a] += (f - sk[a] * 190 - sk['v' + a] * 15) * dd;
++  sk[a] = clamp(sk[a] + sk['v' + a] * dd, -0.16, 0.16);
++ }
++ neckView(c, sk, q);
++ return sk;
++}
++/** where the neck is now, put into a camera. Also for the picture that two in the front share */
++export function neckView(c, sk, q) {
++ if (G.calm || !sk) return;
++ v1.set(sk.x * 0.8, sk.y * 0.6, sk.z * 0.8).applyQuaternion(q);
++ c.position.add(v1);
++ c.rotateZ(-sk.x * 0.4);
++ c.rotateX(sk.z * 0.36);
++}
+ /** the head swings back from the blow, with a little roll towards the side it came from */
+ function jolt(p, c, d) {
+  const o = p.ow;
+@@ -4792,24 +4812,11 @@ function pose_(p, n, d) {
+     q2.setFromEuler(e1.set(lp - (s ? 0 : 0.13) + k * T.kick * (s > 1 ? 1 : 0.3) + (rnd() - 0.5) * j, look + (rnd() - 0.5) * j, g ? sin(n * 0.03) * 0.05 : 0))
+    );
+   p.yaw = wrap(TR.yaw + look);
+-  const A = TR.acc,
+-   sk = p.sk || (p.sk = {x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0}),
+-   dd = min(d, 0.033);
+-  for (const k of ['x', 'y', 'z']) {
+-   const f = clamp(-(A[k] || 0), -26, 26) * (s > 1 ? 1.15 : 0.9);
+-   sk['v' + k] += (f - sk[k] * 190 - sk['v' + k] * 15) * dd;
+-   sk[k] = clamp(sk[k] + sk['v' + k] * dd, -0.16, 0.16);
+-  }
+   if (TR.nod && s === 0) {
+    for (const q of P) if (q.on && q.sk && q.mode === 'seat') q.sk.vz += TR.nod * 0.55;
+    TR.nod = 0;
+   }
+-  if (!G.calm) {
+-   v1.set(sk.x * 0.6, sk.y * 0.5, sk.z * 0.6).applyQuaternion(TR.q);
+-   c.position.add(v1);
+-   c.rotateZ(-sk.x * 0.35);
+-   c.rotateX(sk.z * 0.3);
+-  }
++  const sk = neck(p, TR.acc, TR.q, c, d, s > 1 ? 1.15 : 0.9);
+   c.rotateX((G.calm ? 0.3 : 1) * (G.jx || 0));
+   jolt(p, c, d);
+ 
+@@ -4920,14 +4927,13 @@ function pose_(p, n, d) {
+    s = C.seats[p.cs];
+   c.position.set(...s.eye);
+   if (!p.cs) c.position.z += 0.07;
++  p.bend = (p.bend || 0) + ((!p.cs && !G.calm && C.spd > 2 ? -clamp(C.steer || 0, -1, 1) * 0.15 * smooth(2, 9, C.spd) : 0) - (p.bend || 0)) * ease(3.2, d);
+   C.toWorld(c.position, c.position);
+   c.quaternion
+    .setFromRotationMatrix(C.mat)
+-   .multiply(
+-    q2.setFromEuler(
+-     e1.set(p.lookP - (p.cs ? 0 : 0.15) + (G.calm ? 0.3 : 1) * (G.jx || 0) + k * T.kick * 0.6 + (rnd() - 0.5) * j, p.look + (rnd() - 0.5) * j, 0)
+-    )
+-   );
++   .multiply(q2.setFromEuler(e1.set(p.lookP - (p.cs ? 0 : 0.15) + k * T.kick * 0.6 + (rnd() - 0.5) * j, p.look + p.bend + (rnd() - 0.5) * j, 0)));
++  if (C.jog) neck(p, C.jog, C.q, c, d, s.stand ? 1.15 : 0.9);
++  jolt(p, c, d);
+   gliding(p, d);
+   p.yaw = wrap(C.yaw + p.look);
+   /* standing up, the feet follow when the head turns far */ if (s.stand) {
+diff --git a/games/rust-rig/src/sound.js b/games/rust-rig/src/sound.js
+index 71ca9e3..2d740e5 100644
+--- a/games/rust-rig/src/sound.js
++++ b/games/rust-rig/src/sound.js
+@@ -1,5 +1,6 @@
+ // All sound is synthesised, so there are no files to load.
+ import {G, sin, cos, hypot, max, min, exp, clamp, rnd, lerp} from './core.js';
++import {motor, loudOf, loopsOf, KIND as MOTORS} from './motor.js';
+ let ac,
+  B,
+  out,
+@@ -263,21 +264,9 @@ export const S = {
+    L.fire = loop('bandpass', 900, 0.5);
+    L.breath = loop('bandpass', 1100, 2);
+    L.radio = loop('bandpass', 1900, 3);
+-   const o1 = ac.createOscillator(),
+-    o2 = ac.createOscillator(),
+-    f = ac.createBiquadFilter(),
+-    g = ac.createGain();
+-   o1.type = 'sawtooth';
+-   o2.type = 'square';
+-   f.type = 'lowpass';
+-   f.frequency.value = 260;
+-   g.gain.value = 0;
+-   o1.connect(f);
+-   o2.connect(f);
+-   f.connect(g).connect(out);
+-   o1.start();
+-   o2.start();
+-   L.eng = {o1, o2, f, g};
++   L.eng = {m: null, boost: 0, was: 0, t: 0};
++   // (one after the other, so that the first key press does not wait for all of them)
++   Object.keys(MOTORS).forEach((k, i) => setTimeout(() => loopsOf(ac, k), 60 + i * 90));
+   } catch {}
+  },
+  set(k, v, f) {
+@@ -290,15 +279,52 @@ export const S = {
+   level(l, v, 0.12);
+   if (f && l.b) l.b.frequency.setTargetAtTime(f, ac.currentTime, 0.2);
+  },
+- engine(on, rev, rough, hz = 1, loud = 1) {
++ /** the truck. gas 0 to 1, muff 1 outside, under 1 when everybody sits in the cab with the doors shut. x, z: where it is, for whoever is out on foot */
++ engine(on, rev, rough, kind = 'old', loud = 1, gas = 0, muff = 1, x, z) {
+   const e = L.eng;
+-  if (!e) return;
++  if (!e || (!on && !e.m)) return;
+   const t = ac.currentTime,
+-   f = (34 + rev * 62) * hz + (rough ? Math.random() * 14 * rough : 0);
+-  e.o1.frequency.setTargetAtTime(f, t, 0.06);
+-  e.o2.frequency.setTargetAtTime(f * 0.5 + 0.4, t, 0.06);
+-  e.f.frequency.setTargetAtTime(170 + rev * 520, t, 0.08);
+-  level(e, on ? (0.13 + rev * 0.09) * (0.6 + 0.4 * loud) * S.ke : 0, 0.07);
++   d = min(0.1, max(0, t - e.t));
++  e.t = t;
++  if (e.m && e.m.kind !== kind) (e.m.stop(t), (e.m = null));
++  if (!e.p) (e.p = ac.createStereoPanner()).connect(out);
++  e.m ??= motor(ac, e.p, kind);
++  const K = MOTORS[kind] || MOTORS.old,
++   r = clamp((rev - 0.15) / 0.85, 0, 1),
++   far = S.far(x, z),
++   // before a hunt everything holds its breath, the engine too
++   hush = 1 - 0.55 * S.hq,
++   vol = far.v * hush * S.ke;
++  e.p.pan.setTargetAtTime(far.p * 0.8, t, 0.08);
++  // a worn out engine misses: a puff or two stay away, then one too many
++  if (rough && (e.miss = (e.miss ?? 1) - d) < 0) e.miss = 0.12 + Math.random() * (1.3 - rough);
++  const gap = rough && e.miss < 0.09 ? 0.25 : 1;
++  e.m.set(t, rev - (gap < 1 ? 0.04 : 0), gas * gap, clamp(1.6 * (1 - muff) + 0.8 * (1 - far.top), 0, 1));
++  level(e.m, on ? loudOf(rev, gas) * (0.6 + 0.4 * loud) * gap * vol : 0, 0.07);
++  // the foot goes up at high revs: bangs in the exhaust, or the turbo lets off
++  if (on && gas < 0.1 && e.was > 0.55 && r > 0.4 && S.hq < 0.2) {
++   if (K.pop && t > (e.next || 0))
++    for (let i = 0, w = 0.06; i < 4; i++, w += 0.05 + Math.random() * 0.16)
++     if (Math.random() < K.pop) {
++      S.noise(0.07, 1300, 0.2 * r * vol * muff, 0, 'lowpass', 140, w);
++      S.tone(120, 46, 0.09, 0.22 * r * vol * muff, 0, 'sine', 600, w);
++     }
++   if (K.turbo && e.boost > 0.4) S.noise(0.34, 3600, 0.16 * e.boost * vol * muff, 0, 'bandpass', 6500);
++   e.next = t + 1.2;
++  }
++  e.was += (gas - e.was) * min(1, d * 9);
++  if (K.turbo) {
++   e.boost += ((on ? gas * (0.25 + 0.75 * r) : 0) - e.boost) * min(1, d * (gas > 0.1 ? 1.3 : 5));
++   if (!e.w) {
++    e.w = ac.createOscillator();
++    e.wg = ac.createGain();
++    e.wg.gain.value = 0;
++    e.w.connect(e.wg).connect(out);
++    e.w.start();
++   }
++   e.w.frequency.setTargetAtTime(1500 + 4600 * e.boost, t, 0.08);
++   e.wg.gain.setTargetAtTime(0.011 * e.boost * e.boost * vol * muff, t, 0.1);
++  } else if (e.wg) e.wg.gain.setTargetAtTime(0, t, 0.05);
+  },
+  node(v, pan) {
+   const g = ac.createGain(),
+@@ -404,6 +430,15 @@ export const S = {
+  whisper(pan) {
+   for (let i = 0; i < 6; i++) S.noise(0.13 + rnd() * 0.12, 1500 + rnd() * 2600, 0.1 + rnd() * 0.07, pan, 'bandpass', 0, i * 0.17 + rnd() * 0.06);
+  },
++ /** a wheel goes over something: the spring hits, and what lies about in the back jumps */
++ kerb(x, z, k, loose) {
++  const [v, p] = S.at(x, z),
++   e = v * k * S.ke;
++  S.tone(92, 40, 0.15, 0.5 * e, p, 'sine', 400);
++  S.noise(0.09, 640, 0.4 * e, p, 'lowpass', 150);
++  if (loose)
++   for (let i = 0, w = 0.05; i < 1 + k * 4; i++, w += 0.04 + Math.random() * 0.1) S.noise(0.035, 1900 + Math.random() * 2600, 0.09 * e, p, 'bandpass', 0, w);
++ },
+  step(x, z, s, k = 1) {
+   const [v, p] = S.at(x, z),
+    [freq, gain] = ground[s] || ground.dirt;
+@@ -627,45 +662,22 @@ export const S = {
+   }
+  },
+  // ---- other engines, up to six ----
+- car(i, on, rev, x, z) {
++ car(i, on, rev, x, z, gas = 0.5, kind = 'van') {
+   if (!ac || !L.eng || i < 0 || i > 5) return;
+   let e = CARS_[i];
+-  if (!e) {
++  if (!e || (on && e.kind !== kind)) {
+    if (!on) return;
+-   const o1 = ac.createOscillator(),
+-    o2 = ac.createOscillator(),
+-    am = ac.createOscillator(),
+-    ag = ac.createGain(),
+-    mix = ac.createGain(),
+-    f = ac.createBiquadFilter(),
+-    g = ac.createGain(),
+-    p = ac.createStereoPanner();
+-   o1.type = 'sawtooth';
+-   o2.type = 'square';
+-   am.type = 'square';
+-   f.type = 'lowpass';
+-   f.Q.value = 4;
+-   g.gain.value = 0;
+-   mix.gain.value = 0.7;
+-   ag.gain.value = 0.3;
+-   am.connect(ag).connect(mix.gain);
+-   o1.connect(mix);
+-   o2.connect(mix);
+-   mix.connect(f).connect(g).connect(p).connect(out);
+-   o1.start();
+-   o2.start();
+-   am.start();
+-   e = CARS_[i] = {o1, o2, am, f, g, p};
++   e?.m.stop(ac.currentTime);
++   const p = e?.p || ac.createStereoPanner();
++   p.connect(out);
++   e = CARS_[i] = {p, kind, m: motor(ac, p, kind, true)};
+   }
+   const t = ac.currentTime,
+    {v, p, top} = S.far(x, z),
+-   r = clamp(rev || 0, 0, 1.4),
+-   hz = 41 + i * 5.3 + r * (78 + i * 4);
+-  e.o1.frequency.setTargetAtTime(hz, t, 0.07);
+-  e.o2.frequency.setTargetAtTime(hz * 0.5 + 0.7 + i * 0.2, t, 0.07);
+-  e.am.frequency.setTargetAtTime(hz * 0.25, t, 0.07);
+-  e.f.frequency.setTargetAtTime((200 + r * 900) * (0.3 + 0.7 * top), t, 0.09);
+-  level(e, on ? (0.075 + r * 0.06) * v * S.ke : 0, 0.09);
++   // no two cars at the same revs
++   r = clamp(rev || 0, 0, 1.2) * (0.94 + i * 0.025);
++  e.m.set(t, max(0.13, r), gas, 0.7 * (1 - top));
++  level(e.m, on ? (0.13 + r * 0.06 + gas * 0.03) * v * S.ke : 0, 0.09);
+   e.p.pan.setTargetAtTime(p, t, 0.08);
+  },
+  // ---- using things ----
+@@ -1101,7 +1113,7 @@ sample('click', 'Switch click', () => S.click(1));
+ sample('clk', 'Metal click', () => S.clk(2000));
+ sample('thunder', 'Thunder', () => S.thunder(1, 0));
+ sample('storm', 'Sandstorm', () => S.storm(0.9));
+-sample('engine', 'Truck engine', () => S.engine(true, 0.65, 0));
++sample('engine', 'Truck engine', () => S.engine(true, 0.65, 0, 'old', 1, 0.8));
+ sample('car', 'Car engine', () => S.car(0, true, 0.65));
+ for (const [key, gain] of Object.entries({wind: 0.1, rain: 0.2, roll: 0.25, fire: 0.15, breath: 0.2, radio: 0.1})) {
+  sample('loop-' + key, {wind: 'Wind', rain: 'Rain', roll: 'Tyres rolling', fire: 'Fire', breath: 'Breathing', radio: 'Radio static'}[key], () =>
+diff --git a/games/rust-rig/src/truck.js b/games/rust-rig/src/truck.js
+index f731ce9..b2110c2 100644
+--- a/games/rust-rig/src/truck.js
++++ b/games/rust-rig/src/truck.js
+@@ -8,7 +8,7 @@ import * as LK from './look.js';
+ import {glare} from './fx.js';
+ import {M, U, scene, spot, beam, puff, burst, DUST, tyreSmoke} from './look.js';
+ import {Coach, coachMat, glassMat, atlas, bake, dentGeo, dentable as mkDent, undentGeo, envLevel, DIRT} from './coach.js';
+-import {tyre, box, gears, steerLimit, steady, GRAV} from './drive.js';
++import {tyre, box, gears, bumps, steerLimit, steady, GRAV} from './drive.js';
+ import {truckBody, upgradeParts, smallParts, PANE} from './truckbody.js';
+ const S0 = WD.START ?? 0,
+  S1 = WD.END ?? 1010; // how far the road runs
+@@ -140,7 +140,7 @@ export const UPMAX = {
+  pipes: 1
+ };
+ const UP = TR.up;
+-export const ev = {crash() {}, broke() {}, hitBreakable() {}, sound() {}};
++export const ev = {crash() {}, broke() {}, hitBreakable() {}, sound() {}, kerb() {}};
+ const g = TR.g,
+  P_ = TR.parts;
+ scene.add(g);
+@@ -175,7 +175,7 @@ const DRUM = v3(0, 0.8, -3.6),
+   lock: false,
+   spin: false
+  }));
+-const GEAR = box({top: [5, 9, 14, T.top + 0.9], F: 18500, back: [6.4, 13000]}),
++const GEAR = box({top: [6.2, 10.8, 15.4, T.top + 0.9], F: 21500, back: [6.4, 14500], hold: 2.1, m: T.mass}),
+  SPLIT = [0.38, 0.62],
+  LOAD = {m: 0, p: v3()}; // four gears, all wheels driven, more at the back
+ WH_.push(...WH);
+@@ -920,6 +920,7 @@ function sub(h) {
+    snd('thud', -rate);
+   }
+   q.n = N;
++  q.pk = max(q.pk || 0, N);
+   touch++;
+   if (!N) continue;
+   const a = (q.i < 2 ? steerA + pull * min(1, sp / 3) : 0) + (hp < 45 ? sin(time * (6 + abs(sp) * 1.9) + q.i) * 0.0014 * (45 - hp) * min(1, abs(sp) / 5) : 0);
+@@ -942,7 +943,8 @@ function sub(h) {
+   let Fb = brk * (q.i < 2 ? 0.3 : 0.2);
+   if (hold) Fb = min(Fb, lerp(Fb, cap * 0.8, hold));
+   if (q.i > 1 && TR.hand) Fb += 16000;
+-  Fb += GEAR.brake / max(1, acts);
++  // (never more than half of what the tyre can hold: the engine alone does not lock a wheel on ice)
++  Fb += min(GEAR.brake / max(1, acts), cap * 0.5);
+   const nx_ = q.i < 2 ? n0 : n1,
+    Fd = drv * (q.i < 2 ? s0 : 1 - s0) * (nx_ > 50 && q.ln ? clamp(q.ln / nx_, 0.12, 0.88) : 0.5);
+   tyre(q, vl, vs, cap, me, h, Fd, Fb);
+@@ -1096,6 +1098,7 @@ function systems(d) {
+   TR.nod = GEAR.g > TR.gear ? 1 : 0.5;
+  }
+  drv = GEAR.out;
++ TR.duty = GEAR.duty;
+  TR.gear = GEAR.g;
+  if (press && rev) brk = BRAKE * abs(gas);
+  else if (!press) {
+@@ -1268,6 +1271,10 @@ export function stepTruck(d) {
+    .sub(pv)
+    .multiplyScalar(1 / d);
+   TR.acc.lerp(t3.set(t2.dot(ex), t2.dot(ey), t2.dot(ez)), ease(18, d));
++  if (!quiet) {
++   const k = bumps(TR, WH, (T.mass * GRAV) / 4, d);
++   if (k && abs(TR.v.dot(ez)) > 1.5) ev.kerb(k, TR.p.x, TR.p.z);
++  }
+   if (!busy && TR.v.lengthSq() < 0.004 && TR.w.lengthSq() < 0.003 && tip <= 0 && ey.y > 0.6) {
+    sleep += d;
+    if (sleep > 0.45) TR.asleep = true;
+diff --git a/games/rust-rig/test/drive.cjs b/games/rust-rig/test/drive.cjs
+new file mode 100644
+index 0000000..0b96a38
+--- /dev/null
++++ b/games/rust-rig/test/drive.cjs
+@@ -0,0 +1,285 @@
++// How the truck and a car drive and what the driver feels: the start, the gears, the foot off the pedal, the head, a kerb, rough ground.
++// On the wide street of the city with its walls taken away. node test/drive.cjs [hauler,runner,breaker,pickup]
++const L = require('./lib.cjs');
++const WHO = (process.argv[2] || 'hauler,runner,breaker,pickup').split(',');
++L.run(async b => {
++ const p = await L.page(b, 160, 100, 5);
++ const r = await p.evaluate(WHO => {
++  const {P, G, TR, M, CARS} = rig,
++   out = {},
++   bad = [],
++   q = rig.none(),
++   dt = 1 / 60,
++   KMH = 3.6,
++   wrap = a => Math.atan2(Math.sin(a), Math.cos(a)),
++   clamp = (x, a, b) => Math.max(a, Math.min(b, x)),
++   r1 = x => Math.round(x * 10) / 10;
++  rig.OPT.intro = 0;
++  rig.join(['p0']);
++  rig.start(3);
++  const p = P[0];
++  let ms = 1000,
++   o = TR,
++   c = null,
++   kerbs = 0,
++   E = [0, 0, 0];
++  const K0 = TR.ev.kerb;
++  TR.ev.kerb = CARS.ev.kerb = (...a) => (kerbs++, K0?.(...a));
++  /** one step. x: where across the street it is meant to drive */
++  const step = (x = null) => {
++   G.spawnT = G.raidT = 9999;
++   if (G.hunt) G.hunt.t = 9999;
++   if (G.chase) ((G.chase.on = false), (G.chase.t = 99));
++   for (const m of M) m.s = 'off';
++   if (rig.RA?.length) rig.clearRaiders();
++   Object.assign(p, {safe: 3, hp: 100});
++   G.mode = 'play';
++   TR.fuel = 100;
++   if (c) ((c.fuel = 60), (c.hp = 100));
++   for (const n in TR.parts) TR.parts[n] = 100;
++   rig.near(o.p.z - 40, o.p.z + 40, w => (w.off = true));
++   for (let i = CARS.length; i--;) if (CARS[i] !== c) CARS.splice(i, 1);
++   if (x !== null) q.mx = clamp(-wrap(Math.atan2(-(x - o.p.x), 25) - o.yaw) * 2.6, -1, 1);
++   rig.pose((ms += 1000 / 60), dt);
++   // (now, before the vehicle goes on)
++   E = eye();
++   rig.tick(dt, [q, rig.none(), rig.none(), rig.none()]);
++   if (-o.p.z > 1480) o.p.z += 380;
++  };
++  const put = (x, s) => {
++   Object.assign(q, rig.none());
++   if (c) {
++    c.p.set(x, rig.ground(x, -s) + (c.hi ??= c.p.y - rig.ground(c.p.x, c.p.z)), -s);
++    c.q.set(0, 0, 0, 1);
++    c.v.set(0, 0, 0);
++    c.w.set(0, 0, 0);
++    c.on = true;
++   } else {
++    rig.resetTruck(s, {keep: true, at: {x, z: -s, yaw: 0}});
++    TR.on = true;
++   }
++   for (let i = 0; i < 40; i++) ((q.hand = i < 20), step());
++  };
++  const kmh = () => Math.hypot(o.v.x, o.v.z) * KMH;
++  /** the eye against the vehicle, along, up and across, in cm */
++  const v = TR.p.clone(),
++   eye = () => {
++    v.copy(p.cam.position).sub(o.p).applyQuaternion(o.q.clone().conjugate());
++    return [v.x * 100, v.y * 100, v.z * 100];
++   };
++  for (const who of WHO) {
++   const car = who === 'pickup',
++    R = (out[who] = {});
++   p.mode = 'foot';
++   p.car = null;
++   p.seat = -1;
++   c = null;
++   if (car) {
++    TR.resetFar = 1;
++    rig.resetTruck(1100, {keep: false, fuel: 100, at: {x: 40, z: -1500, yaw: 0}});
++    c = o = rig.addCar(who, 0, -1100, 0, {fuel: 60});
++    rig.enterCar(p, c, 0);
++   } else {
++    o = TR;
++    TR.setRig(who);
++    p.mode = 'seat';
++    p.seat = 0;
++   }
++   // ---- the start
++   put(0, 1080);
++   const e0 = E;
++   let t50 = 0,
++    t = 0,
++    gap = 0,
++    longest = 0,
++    back = 0,
++    last = 0,
++    most = 0,
++    w0 = 0;
++   const each = [];
++   q.gas = 1;
++   for (let i = 0; i < 60 * 13; i++) {
++    step(0);
++    t += dt;
++    const w = kmh();
++    if (!t50 && w >= 50) t50 = t;
++    if (t < 1.2) back = Math.max(back, E[2] - e0[2]);
++    if (i % 60 === 59 && each.length < 8) each.push(Math.round(w));
++    most = Math.max(most, w);
++    // how long the push in the back is away while it changes gear
++    const ac = (w - w0) / KMH / dt;
++    w0 = w;
++    if (t > 0.4 && w < 60) {
++     gap = ac < 0.3 * last ? gap + dt : ((last = Math.max(ac, last * 0.985)), 0);
++     longest = Math.max(longest, gap);
++    }
++   }
++   R['0 to 50, s'] = r1(t50);
++   R['each second'] = each.join(' ');
++   R.top = Math.round(most);
++   R['no push at a gear change, s'] = +longest.toFixed(2);
++   R['head back at the start, cm'] = r1(back);
++   // ---- foot off the pedal
++   q.gas = 0;
++   while (kmh() > 50) step(0);
++   let roll = 0;
++   while (kmh() > 25 && roll < 30) (step(0), (roll += dt));
++   R['50 to 25, s'] = r1(roll);
++   // ---- hard on the brakes
++   const brake = () => {
++    q.gas = 1;
++    for (let i = 0; i < 900 && kmh() < 50; i++) step(0);
++    q.gas = 0;
++    for (let i = 0; i < 30; i++) step(0);
++    const e = E;
++    let f = 0;
++    q.gas = -1;
++    for (let i = 0; i < 45; i++) (step(0), (f = Math.max(f, e[2] - E[2])));
++    q.gas = 0;
++    return f;
++   };
++   R['head forward when braking, cm'] = r1(brake());
++   G.calm = true;
++   R['the same with Less movement'] = r1(brake());
++   G.calm = false;
++   // ---- a kerb of 13 cm and what the ground does
++   if (who === 'hauler' || car) {
++    const run = (x, s, d, st) => {
++     put(x, s);
++     q.gas = 1;
++     for (let i = 0; i < 900 && kmh() < 40; i++) step(x);
++     if (st) ((o.p.z = -st), (o.p.x = x), (o.p.y += rig.ground(x, -st) - rig.ground(x, -s)));
++     kerbs = 0;
++     const n = Math.round(d * 60);
++     for (let i = 0; i < n; i++) ((q.gas = kmh() < 40 ? 0.6 : 0.1), step(x));
++     return kerbs;
++    };
++    let ks = 0;
++    for (let s = 1085; s < 1400 && !ks; s += 0.25) if (rig.ground(20, -s - 0.3) - rig.ground(20, -s) > 0.1) ks = s;
++    R['jolts: kerb'] = run(20, ks - 45, 1.6, ks - 6);
++    R['jolts: 6 s of street'] = run(0, 1080, 6);
++    if (!R['jolts: kerb']) bad.push(who + ': nobody feels a kerb');
++    if (R['jolts: 6 s of street'] > 1) bad.push(who + ': jolts on a smooth street: ' + R['jolts: 6 s of street']);
++   }
++   const LIM = {hauler: [5, 70, 79], runner: [4.4, 80, 92], breaker: [5, 60, 70], pickup: [5, 80, 95]}[who];
++   if (!t50 || t50 > LIM[0]) bad.push(`${who}: 0 to 50 in ${r1(t50)} s, at most ${LIM[0]}`);
++   if (most < LIM[1] || most > LIM[2]) bad.push(`${who}: top speed ${Math.round(most)}, meant ${LIM[1]} to ${LIM[2]}`);
++   if (longest < 0.1 || longest > 0.4) bad.push(`${who}: a gear change nobody feels, or one that hangs: ${longest.toFixed(2)} s without a push`);
++   if (!car && (roll < 5 || roll > 11)) bad.push(`${who}: from 50 to 25 without the pedal in ${r1(roll)} s`);
++   if (R['head forward when braking, cm'] < 2 || R['head forward when braking, cm'] > 6)
++    bad.push(`${who}: the head goes ${R['head forward when braking, cm']} cm forward when braking`);
++   if (R['the same with Less movement'] > 0.5) bad.push(`${who}: Less movement still moves the head ${R['the same with Less movement']} cm`);
++  }
++  // ---- half the pedal up a hill: it must not change gear all the time
++  {
++   const T = {m: 2600, load: 170, o: {top: [6.2, 10.8, 15.4, 19.9], F: 21500, back: [6.4, 14500], m: 2600}},
++    /** drives in a straight line with the real gearbox. up: the slope */
++    go = (o, m, k, gas, up, v, sec, each) => {
++     const b = rig.box(o),
++      h = 1 / 120;
++     let s = 0,
++      n = 0,
++      g = 1;
++     for (let t = 0; t < sec; t += h) {
++      rig.gears(b, h, gas, v, v, true, k);
++      v = Math.max(0, v + (Math.min(b.out, 8.6 * m) / m - 9.81 * (0.02 + up) - 0.0009 * v * v) * h);
++      s += v * h;
++      if (b.g !== g) (n++, (g = b.g));
++      each?.(t, s);
++     }
++     return {s, n, v};
++    };
++   let most = 0;
++   for (const up of [0.08, 0.12, 0.16, 0.2, 0.25]) for (const gas of [0.4, 0.5, 0.7]) most = Math.max(most, go(T.o, 2770, 2600 / 2770, gas, up, 6, 10).n);
++   out['gear changes in 10 s up a hill, at most'] = most;
++   if (most > 5) bad.push('it hunts for a gear uphill: ' + most + ' changes in 10 s');
++   // ---- raiders at the wheel stay near when the truck pulls away from 20 km/h
++   for (const type of ['pickup', 'van', 'sedan']) {
++    const K = rig.addCar(type, 40, -1120, 0, {fuel: 10}).K,
++     at = [];
++    go(T.o, 2770, 2600 / 2770, 1, 0, 5.6, 6, (t, s) => at.push(s));
++    let i = 0,
++     behind = 0;
++    go({top: K.v, F: K.F, back: [6.5, 1e4], m: K.m}, K.m, 1.35, 1, 0, 5.6, 6, (t, s) => (behind = Math.max(behind, at[i++] - s)));
++    out[type + ' falls behind, m'] = r1(behind);
++    if (behind > 8) bad.push(`raiders in a ${type} fall ${behind.toFixed(0)} m behind and never get to ram`);
++   }
++  }
++  // ---- two in front share one picture: the head moves there too
++  {
++   rig.join(['p0', 'p1']);
++   rig.start(3);
++   c = null;
++   o = TR;
++   P[0].mode = P[1].mode = 'seat';
++   P[0].seat = 0;
++   P[1].seat = 1;
++   // (whoever drove a car had the truck ride along with it)
++   TR.ghost = null;
++   for (const a of [P[0], P[1]]) ((a.car = null), (a.rect.gone = false));
++   TR.setRig('hauler');
++   put(0, 1080);
++   const both = () => {
++    const cam = rig.cabView([P[0], P[1]]);
++    v.copy(cam.position).sub(o.p).applyQuaternion(o.q.clone().conjugate());
++    return v.z * 100;
++   };
++   q.gas = 1;
++   let z = 0,
++    rest = 0,
++    f = 0;
++   const see = () => {
++    // (asked for between the picture and the step, like the others)
++    const t = rig.tick;
++    rig.tick = (...a) => ((z = both()), t(...a));
++    step(0);
++    rig.tick = t;
++   };
++   for (let i = 0; i < 900 && kmh() < 50; i++) step(0);
++   if (kmh() < 49) bad.push('two in front: the truck does not drive, the test measures nothing');
++   q.gas = 0;
++   for (let i = 0; i < 30; i++) see();
++   rest = z;
++   q.gas = -1;
++   for (let i = 0; i < 45; i++) (see(), (f = Math.max(f, rest - z)));
++   out['shared picture of two, forward when braking, cm'] = r1(f);
++   if (rig.cabView([P[0], P[1]]) === P[0].cam) bad.push('two in front do not share a picture: the test measures nothing');
++   if (f < 1.5) bad.push('two in front: their shared picture does not move when braking: ' + r1(f) + ' cm');
++   q.gas = 0;
++  }
++  // ---- rough ground: felt, but no drum roll
++  {
++   c = null;
++   o = TR;
++   TR.ghost = null;
++   p.mode = 'foot';
++   p.car = null;
++   TR.setRig('hauler');
++   for (const [st, n] of [
++    [0, 'forest road'],
++    [1, 'desert, beside the road']
++   ]) {
++    rig.start(st);
++    // (a new start can put the second one into a car, then the truck only rides along with it)
++    P.forEach((a, i) => Object.assign(a, {car: null, mode: i < 2 ? 'seat' : a.mode, seat: i}));
++    TR.ghost = null;
++    const s0 = -TR.p.z,
++     x = st ? 7 : 0;
++    put(rig.roadX(s0) + x, s0);
++    kerbs = 0;
++    let fast = 0;
++    for (let i = 0; i < 60 * 8 && -TR.p.z < s0 + 90; i++) {
++     q.gas = kmh() < 40 ? 0.8 : 0.1;
++     step(rig.roadX(-TR.p.z + 12) + x);
++     fast = Math.max(fast, kmh());
++    }
++    out['jolts: ' + n] = kerbs;
++    if (fast < 35) bad.push(n + ': too slow, the test measures nothing: ' + Math.round(fast));
++    if (kerbs > 8) bad.push(n + ': a drum roll, ' + kerbs + ' jolts in 90 metres');
++   }
++  }
++  return {out, bad};
++ }, WHO);
++ console.log(JSON.stringify(r.out, null, 1).replace(/\n\s{3,}/g, ' '));
++ for (const x of r.bad) L.fail(x);
++});
+diff --git a/games/rust-rig/test/motor.cjs b/games/rust-rig/test/motor.cjs
+new file mode 100644
+index 0000000..d5aa991
+--- /dev/null
++++ b/games/rust-rig/test/motor.cjs
+@@ -0,0 +1,238 @@
++// The sound of the engines, drawn into a buffer and measured. node test/motor.cjs [wav]  wav: also writes test/out/engine-old.wav and engine-new.wav
++const L = require('./lib.cjs'),
++ fs = require('fs'),
++ path = require('path');
++L.run(async b => {
++ const p = await L.page(b, 200, 120, 3);
++ const r = await p.evaluate(async () => {
++  const SR = 44100,
++   out = {},
++   bad = [];
++  // what was there before: two tones behind one filter
++  const plain = (ac, t0, f) => {
++   const o1 = ac.createOscillator(),
++    o2 = ac.createOscillator(),
++    lp = ac.createBiquadFilter(),
++    g = ac.createGain();
++   o1.type = 'sawtooth';
++   o2.type = 'square';
++   lp.type = 'lowpass';
++   o1.connect(lp);
++   o2.connect(lp);
++   lp.connect(g).connect(ac.destination);
++   g.gain.value = 0;
++   for (let t = t0; t < f.length / 60; t += 1 / 60) {
++    const q = f(t),
++     hz = 34 + q.rev * 62;
++    o1.frequency.setTargetAtTime(hz, t, 0.06);
++    o2.frequency.setTargetAtTime(hz * 0.5 + 0.4, t, 0.06);
++    lp.frequency.setTargetAtTime(170 + q.rev * 520, t, 0.08);
++    g.gain.setTargetAtTime(0.13 + q.rev * 0.09, t, 0.07);
++   }
++   o1.start();
++   o2.start();
++  };
++  const draw = async (sec, how, kind, f) => {
++   const ac = new OfflineAudioContext(1, SR * sec, SR);
++   if (how === 'plain') {
++    f.length = undefined;
++    const g = Object.assign(t => f(t), {});
++    Object.defineProperty(g, 'length', {value: sec * 60});
++    plain(ac, 0, g);
++   } else {
++    const m = rig.motor(ac, ac.destination, kind, how === 'small');
++    for (let t = 0; t < sec; t += 1 / 60) {
++     const q = f(t);
++     m.set(t, q.rev, q.gas, 0);
++     m.g.gain.setTargetAtTime(rig.loudOf(q.rev, q.gas), t, 0.07);
++    }
++   }
++   return (await ac.startRendering()).getChannelData(0);
++  };
++  const rms = (a, s, e) => {
++   let x = 0;
++   for (let i = (s * SR) | 0; i < e * SR; i++) x += a[i] * a[i];
++   return Math.sqrt(x / ((e - s) * SR));
++  };
++  // loudness as an ear has it: low notes count less (A curve, roughly, by a high pass at 200 and a shelf)
++  const ear = async a => {
++   const ac = new OfflineAudioContext(1, a.length, SR),
++    s = ac.createBufferSource(),
++    B = ac.createBuffer(1, a.length, SR);
++   B.copyToChannel(a, 0);
++   s.buffer = B;
++   const h1 = ac.createBiquadFilter(),
++    h2 = ac.createBiquadFilter();
++   h1.type = h2.type = 'highpass';
++   h1.frequency.value = 110;
++   h2.frequency.value = 420;
++   h2.Q.value = 0.3;
++   s.connect(h1).connect(h2).connect(ac.destination);
++   s.start();
++   return (await ac.startRendering()).getChannelData(0);
++  };
++  // strength of single notes
++  const note = (a, s, e, hz) => {
++   let re = 0,
++    im = 0;
++   const n0 = (s * SR) | 0,
++    n1 = (e * SR) | 0;
++   for (let i = n0; i < n1; i++) {
++    const w = 0.5 - 0.5 * Math.cos((2 * Math.PI * (i - n0)) / (n1 - n0));
++    re += a[i] * w * Math.cos((2 * Math.PI * hz * i) / SR);
++    im += a[i] * w * Math.sin((2 * Math.PI * hz * i) / SR);
++   }
++   return Math.hypot(re, im) / (n1 - n0);
++  };
++  // the middle of all it is made of, in Hz
++  const bright = (a, s, e) => {
++   let up = 0,
++    all = 0;
++   for (let hz = 30; hz < 5000; hz *= 1.06) {
++    const v = note(a, s, Math.min(e, s + 0.4), hz) ** 2 * hz;
++    up += v * hz;
++    all += v;
++   }
++   return up / all;
++  };
++  const db = x => 20 * Math.log10(x);
++  const idle = () => ({rev: 0.16, gas: 0}),
++   full = () => ({rev: 0.8, gas: 1}),
++   coast = () => ({rev: 0.8, gas: 0});
++  const o0 = await draw(2, 'plain', '', idle),
++   o1 = await draw(2, 'plain', '', full),
++   e0 = rms(await ear(o0), 0.6, 1.9),
++   e1 = rms(await ear(o1), 0.6, 1.9);
++  out.before = {
++   'idle, loud': +db(rms(o0, 0.6, 1.9)).toFixed(1),
++   'full, loud': +db(rms(o1, 0.6, 1.9)).toFixed(1),
++   'bright idle': Math.round(bright(o0, 0.8, 1.6)),
++   full: Math.round(bright(o1, 0.8, 1.6))
++  };
++  for (const k of ['old', 'van', 'diesel', 'v8']) {
++   const t = performance.now();
++   rig.puffs(new OfflineAudioContext(1, 10, SR), {n: 8, un: 0.3, clat: 1}, true);
++   const ms = performance.now() - t,
++    a = await draw(2, 'big', k, idle),
++    f = await draw(2, 'big', k, full),
++    c = await draw(2, 'big', k, coast),
++    A = await ear(a),
++    F = await ear(f);
++   // is the note the one of the puffs? the strongest within half a tone up and down
++   let best = 0,
++    at = 0;
++   const hz = rig.puffHz(k, 0.8);
++   for (let q = hz * 0.8; q < hz * 1.25; q *= 1.004) {
++    const v = note(f, 0.7, 1.7, q);
++    if (v > best) ((best = v), (at = q));
++   }
++   let top = 0,
++    jump = 0;
++   for (const x of [a, f, c])
++    for (let i = SR * 0.3; i < x.length; i++) ((top = Math.max(top, Math.abs(x[i]))), (jump = Math.max(jump, Math.abs(x[i] - x[i - 1]))));
++   const o = (out[k] = {
++    'puffs a second': [Math.round(hz), Math.round(at)].join(' / '),
++    'idle to before, dB': +(db(rms(A, 0.6, 1.9)) - db(e0)).toFixed(1),
++    'full to before': +(db(rms(F, 0.6, 1.9)) - db(e1)).toFixed(1),
++    'full to idle': +(db(rms(F, 0.6, 1.9)) - db(rms(A, 0.6, 1.9))).toFixed(1),
++    'bright idle/coast/full': [a, c, f].map(x => Math.round(bright(x, 0.8, 1.6))).join(' '),
++    top: +top.toFixed(2),
++    'biggest step': +jump.toFixed(3),
++    'ms to make': +ms.toFixed(1)
++   });
++   if (Math.abs(at / hz - 1) > 0.03) bad.push(k + ': the note is not the one of its puffs: ' + o['puffs a second']);
++   if (top > 0.9) bad.push(k + ': too loud for the scale: ' + top.toFixed(2));
++  }
++  // a step of an infected right behind somebody who stands four metres from the idling truck: it has to stand out where steps are, 500 to 4000 Hz
++  {
++   const ac = new OfflineAudioContext(1, SR, SR),
++    n = ac.createBufferSource(),
++    lp = ac.createBiquadFilter(),
++    g = ac.createGain(),
++    B = ac.createBuffer(1, SR, SR),
++    w = B.getChannelData(0);
++   for (let i = 0; i < SR; i++) w[i] = Math.random() * 2 - 1;
++   n.buffer = B;
++   lp.type = 'lowpass';
++   lp.frequency.setValueAtTime(620, 0.1);
++   lp.frequency.exponentialRampToValueAtTime(248, 0.19);
++   // (like step() in sound.js on earth, two metres away)
++   g.gain.setValueAtTime(0.0001, 0.1);
++   g.gain.linearRampToValueAtTime(0.22 * 0.75, 0.104);
++   g.gain.exponentialRampToValueAtTime(0.0001, 0.19);
++   n.connect(lp).connect(g).connect(ac.destination);
++   n.start(0.1);
++   const s = (await ac.startRendering()).getChannelData(0),
++    // only what lies between 500 and 4000
++    band = async a => {
++     const x = new OfflineAudioContext(1, a.length, SR),
++      q = x.createBufferSource(),
++      b = x.createBuffer(1, a.length, SR),
++      h = [500, 500].map(f => Object.assign(x.createBiquadFilter(), {type: 'highpass'})),
++      l = x.createBiquadFilter();
++     b.copyToChannel(a, 0);
++     q.buffer = b;
++     h.forEach(k => (k.frequency.value = 500));
++     l.frequency.value = 4000;
++     q.connect(h[0]).connect(h[1]).connect(l).connect(x.destination);
++     q.start();
++     return (await x.startRendering()).getChannelData(0);
++    },
++    step = rms(await band(s), 0.1, 0.15);
++   for (const k of ['old', 'van', 'diesel', 'v8']) {
++    // four metres away
++    const e = rms(await band(await draw(1.5, 'big', k, idle)), 0.6, 1.4) * 0.6,
++     dB = db(step / e);
++    out[k]['a step stands out by, dB'] = +dB.toFixed(1);
++    if (dB < 6) bad.push(k + ': the idling engine hides the steps behind you, ' + dB.toFixed(1) + ' dB');
++   }
++  }
++  // a start through the gears, for a picture and for the ear
++  const run = t => {
++   const g = [
++    [0, 1, 0.16, 0.16, 0],
++    [1, 1.9, 0.25, 0.95, 1],
++    [1.9, 2.15, 0.95, 0.58, 0],
++    [2.15, 3.5, 0.58, 0.95, 1],
++    [3.5, 3.75, 0.95, 0.66, 0],
++    [3.75, 5.6, 0.66, 0.95, 1],
++    [5.6, 5.85, 0.95, 0.75, 0],
++    [5.85, 7.4, 0.75, 0.9, 1],
++    [7.4, 9, 0.9, 0.5, 0],
++    [9, 10, 0.5, 0.16, 0]
++   ].find(q => t < q[1]) || [0, 1, 0.16, 0.16, 0];
++   const u = Math.min(1, (t - g[0]) / (g[1] - g[0]));
++   return {rev: g[2] + (g[3] - g[2]) * u, gas: g[4]};
++  };
++  const wav = {};
++  for (const [n, how, k] of [
++   ['before', 'plain', ''],
++   ['old', 'big', 'old'],
++   ['van', 'big', 'van'],
++   ['diesel', 'big', 'diesel'],
++   ['v8', 'big', 'v8']
++  ])
++   wav[n] = Array.from(await draw(10, how, k, run), x => Math.round(Math.max(-1, Math.min(1, x)) * 32767));
++  return {out, bad, wav, SR};
++ });
++ console.log(JSON.stringify(r.out, null, 1).replace(/\n\s{2,}/g, ' '));
++ for (const x of r.bad) L.fail(x);
++ if (process.argv[2] === 'wav')
++  for (const n in r.wav) {
++   const d = Buffer.alloc(44 + r.wav[n].length * 2);
++   d.write('RIFF', 0);
++   d.writeUInt32LE(36 + r.wav[n].length * 2, 4);
++   d.write('WAVEfmt ', 8);
++   d.writeUInt32LE(16, 16);
++   d.writeUInt16LE(1, 20);
++   d.writeUInt16LE(1, 22);
++   d.writeUInt32LE(r.SR, 24);
++   d.writeUInt32LE(r.SR * 2, 28);
++   d.writeUInt16LE(2, 32);
++   d.writeUInt16LE(16, 34);
++   d.write('data', 36);
++   d.writeUInt32LE(r.wav[n].length * 2, 40);
++   r.wav[n].forEach((v, i) => d.writeInt16LE(v, 44 + i * 2));
++   fs.writeFileSync(path.join(__dirname, 'out', 'engine-' + n + '.wav'), d);
++  }
++});

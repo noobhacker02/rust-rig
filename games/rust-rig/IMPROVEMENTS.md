@@ -15,6 +15,21 @@ Newest on top. Every line was measured before and after with the same script. "A
 | An infected at the roadside when the truck passes, in the quiet | wakes, 4 of 4 | stays and turns its head, 4 of 4 | `beat.cjs` |
 | Scares for people who sit in the truck | none, unless bitten | six kinds, all by somebody who is really there | `beat.cjs`, pictures `feel-scripts/spooks.cjs` |
 
+## 29 Dec 2026: the pace once more, old against new in all four areas (S1)
+
+`team/notes/feel-scripts/pace.cjs`, the bot drives 150 seconds, one drive for each box, so single numbers jump. Old = the build before S1 (e77e4c7d), new = `main` (dda40298).
+
+| | 1 player, old to new | 4 players, old to new |
+|---|---|---|
+| Someone is after them, % of the time (forest, desert, snow, city) | 82, 40, 72, 68 to 50, 46, 70, 69 | 82, 85, 91, 97 to 57, 72, 70, 88 |
+| Middle of the four | 66 to **59** | 89 to **72** |
+| Scares in ten minutes, middle | 6 to **11** | 11 to **14** |
+| Nothing at all, % (time to be afraid) | 7 to **18** | 7 to **13** |
+| Health lost, all four drives | 427 to **331** | 1672 to **1500** |
+| Quiet of 20 seconds or more | 3 of 4 drives, now also 3 of 4 | never, and still **never** |
+
+**The last line is the open point.** Looked into it: while the four bots were in a fight nobody new was sent (the beat was in "fade" 54 to 80 % of the time). The fight itself did not end, because the bots stand beside a raider camp with the truck and hardly shoot (one shot in ten seconds each). With helpers that shoot like people (`TEAM=1`) it was the same picture: one camp for more than 60 seconds, both sides behind cover. A camp is a place one can leave, so this says little about four real people. **Not proven for four players.**
+
 ## 29 Dec 2026: guns kick and hits are felt (second part of G1)
 **Asked:** "How it feels". **Delivered:** all guns but the crossbow bow string and the harpoon. Not felt by anybody with a real controller yet.
 

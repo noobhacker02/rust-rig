@@ -11,11 +11,11 @@ run(async b => {
   Array.from({length: PAR}, async () => {
    while (todo.length) {
     const [n, st, lim] = todo.shift(),
-     p = await page(b, 120, 80, 11 + st);
+     p = await page(b, 120, 80, (+process.env.SEED || 11) + st);
     await p.evaluate(fs.readFileSync(GAME + '/test/bot.js', 'utf8'));
     const r = await p
      .evaluate(
-      ([n, st, lim]) => {
+      ([n, st, lim, team]) => {
        const {P, G, M, TR, RA} = rig,
         D = Math.hypot,
         a = [],
@@ -48,7 +48,8 @@ run(async b => {
         hp0 = 0,
         inTr = 0,
         scTr = 0;
-       const phs = {};
+       const phs = {},
+        whoS = [];
        let f = 0,
         sc = 0,
         lastHp = {},
@@ -70,9 +71,40 @@ run(async b => {
           return o.apply(rig.S, q);
          };
         }
+       // TEAM=1: the bots hardly shoot. So everybody who has their hands free takes one infected every 3.5 s and a raider every 5 s,
+       // when they can see them: about what a good team does. Without it, how long a fight lasts says nothing about four real players
+       const wait = [2, 2.7, 3.4, 4.1];
+       const help = () =>
+        P.forEach((p, i) => {
+         if (!p.on || p.mode === 'dead' || p.mode === 'down' || p.carry || (p.mode === 'seat' && p.seat === 0)) return;
+         if ((wait[i] -= 0.1) > 0) return;
+         let b = null,
+          e = 22;
+         for (const m of M) {
+          if (!m.b || !['hunt', 'grab', 'drag', 'door'].includes(m.s) || m.blk || m.dg?.under > 0.5) continue;
+          const d = D(p.x - m.x, p.z - m.z);
+          if (d < e && rig.los(p.x, p.z, m.x, m.z)) ((e = d), (b = m));
+         }
+         if (b) {
+          rig.hurtM(b, 110, (b.x - p.x) / (e || 1), (b.z - p.z) / (e || 1), false);
+          wait[i] = 3.5;
+          return;
+         }
+         e = 40;
+         for (const x of RA) {
+          if (!x.b || x.dead || x.hp <= 0 || x.s === 'surrender' || (x.cs && x.cs.st !== 'fight')) continue;
+          const d = D(p.x - x.x, p.z - x.z);
+          if (d < e && rig.los(p.x, p.z, x.x, x.z)) ((e = d), (b = x));
+         }
+         if (b) {
+          rig.hurtRaider(b, 110, (b.x - p.x) / e, (b.z - p.z) / e);
+          wait[i] = 5;
+         }
+        });
        rig.tick = (...q) => {
         const r = tk(...q);
         if (f++ % 6) return r;
+        if (team) help();
         const t = f / 60,
          on = P.filter(p => p.on && p.mode !== 'dead');
         let foe = false,
@@ -105,6 +137,19 @@ run(async b => {
           (now ??= new Set()).add(whoR(x));
          }
         if (now) for (const k of now) from[k] = (from[k] || 0) + 1;
+        // who it is, a letter for each second: a around, r on the road, h hunt, c camp that fights, d camp that waits for an answer, f raider on foot, C car
+        if (f % 60 === 1) {
+         const w = new Set();
+         for (const k of now || [])
+          w.add(
+           {ambient: 'a', road: 'r', hunt: 'h', raid: 'C', 'raider on foot': 'f', big: 'b', 'last stand': 's', power: 'p', placed: 'a'}[k] ||
+            (k === 'camp' ? '' : '?')
+          );
+         for (const x of RA)
+          if (x.cs && x.b && !x.dead && x.hp > 0 && x.s !== 'surrender' && Math.min(...on.map(p => D(p.x - x.x, p.z - x.z))) < 45)
+           w.add(x.cs.st === 'fight' ? 'c' : x.cs.st === 'deal' ? 'd' : '');
+         whoS.push([...w].sort().join('') || '.');
+        }
         if (G.beat?.ph) phs[G.beat.ph] = (phs[G.beat.ph] || 0) + 1;
         top20 = Math.max(top20, c20);
         if (on.some(p => p.mode === 'seat')) inTr++;
@@ -188,6 +233,7 @@ run(async b => {
         shots: o.shots,
         'enemy stands still, no reason %': seen ? Math.round((100 * idle) / seen) : '-',
         'within 3 m: mean/most': fightS ? (near3 / fightS).toFixed(2) + ' / ' + most3 : '-',
+        'who, each second': whoS.join(' '),
         line: s.replace(/(.{10})/g, q => (q.includes('F') ? 'F' : q.includes('S') ? 'S' : q[5])).slice(0, 260)
        };
       },
