@@ -15,6 +15,9 @@ Then from `games/rust-rig`. Each run takes about a minute.
 | `node test/first.cjs` | Somebody who plays for the first time: menu, film, yard, gate, road, petrol station, only with controller buttons and only what the screen says, with one and with four players. Red when they get stuck, run dry or take longer than 7 minutes from the yard. `node test/first.cjs 2,3` for other numbers |
 | `node test/photos.cjs` | A grab, a crash and a friend on the ground are photographed and hang on the end screen, on four screen sizes |
 | `node test/doors.cjs` | Every house door both ways without going through anybody, kick, run, shut, truck doors beside people, locks of cars |
+| `node test/moves.cjs` | Infected move like living things: feet that carry stay on their spot, nobody is like the one beside them, nothing jerks, steps are not in slow motion, who waits does not stand like a post, and what it costs. `node test/moves.cjs old` measures the movement by formula |
+| `node test/limbs.cjs infected` | The same measuring as below, for every kind of infected standing, walking, running, in bends, with arms out |
+| `node test/strip.cjs '{"name":"walks","who":["runner","brute"],"v":0.9}'` | No test: takes a sheet of pictures (or a film with `"fps":24`) of bodies that stand, walk or run towards the camera. `"old":1` = the old movement, to compare |
 | `node test/limbs.cjs` | Measures hands, arms, legs and heads in walls, in the ground and in each other: every gun and carried thing, on foot and in every seat. With numbers (`4 3 40` = players, stage, seconds) it measures everybody during a piece of the trip |
 | `node test/jumps.cjs` | How far a hand, a foot or a head jumps from one picture to the next, for everybody and every change of state. Numbers as above |
 | `node test/give.cjs` | Handing something to a friend: offered only to free hands in reach, goes over once, can be put down |

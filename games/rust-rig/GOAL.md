@@ -24,11 +24,14 @@ We do not decide that by feeling. Each number is measured before and after, and 
 
 | What | On 29 Dec | The goal | How it is measured |
 |---|---|---|---|
-| Marks for the pictures, 0 to 10, given by a helper who did not build it, next to real games | being measured | 7 or more for every part, 8 or more for what is on the screen most (hands, friends, cab, road, truck, enemies up close) | The same places, the same light, every round |
-| Feel: the ten numbers that hurt most | being measured | each one inside what good games have | Scripts that drive, walk and shoot |
-| Longest time without anything to do or to react to | being measured | 25 seconds | The bot plays the trip |
+| Marks for the pictures, 0 to 10, given by a helper who did not build it, next to real games | hands 3, houses inside 4, forest 4, raiders 4, infected 5, city 5, desert 5, texts 5, yard 6, menu 6, guns 7, snow 7, cab 7, truck 8 | 7 or more for every part, 8 or more for what is on the screen most (hands, friends, cab, road, truck, enemies up close) | The same places, the same light, every round (`team/notes/player.md`) |
+| Feel: 0 to 50 km/h with the first truck | 6.2 s, back never steps out | about 4.5 s, a little slide in a bend | `team/notes/feel-scripts/drive.cjs` |
+| Feel: every bullet pushes an enemy the same way, whatever the gun | 16 cm from the nailer to the hunting rifle, one sound | three strengths, own sounds for hit, head and kill | `feel-scripts/guns.cjs` |
+| Feel: warning before an ordinary infected hits | none | 0.4 s, seen and heard | `feel-scripts/foot.cjs` |
+| First fright | after 141 to 209 s of play | within 60 s | `node test/first.cjs 1,4` |
+| Rest between fights: how much of the time an enemy is close | 60 to 96 %, one fight of 166 s | under 50 %, and 30 s of quiet after a fight | `feel-scripts/pace.cjs` |
 | Pictures a second on the owner's computer | not known | 60 with two players | "Test this computer" in the settings, the owner tells us |
-| Wishes of the owner that are missing or weak | being counted | none of the ones they have repeated | A helper checks every wish in the code |
+| Wishes of the owner that are really there | 90 of 153, 32 weak, 20 half, 9 missing, 2 dropped | none missing of those they have repeated | A helper checks every wish in the code (`team/notes/wishes.md`) |
 
 ## What it is not
 - Not a list of features. A new gun does not help while shooting feels weak.

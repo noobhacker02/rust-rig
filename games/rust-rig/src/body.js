@@ -5566,6 +5566,7 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
   height: K.H,
   eye: J[2].y,
   hip: J[0].y,
+  /** true once for every foot that comes down */ foot: () => !!REC && REC.foot,
   /** for tests: which walk it has and where in it it is */ move: () => REC && REC.walk + ' ' + (((REC.round % 1) + 1) % 1).toFixed(2),
   /** for tests: how fast it steps, 1 = as fast as it was recorded */ pace: () => REC?.pace ?? 1,
   /** how high ankle and ball of the foot are when it just stands */ sole: [J[11].y, J[15].y],

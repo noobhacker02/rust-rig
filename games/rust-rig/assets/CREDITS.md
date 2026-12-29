@@ -27,3 +27,11 @@ All pictures here are CC0 1.0 (public domain). They were scaled to 1024 or 512 p
 | smoke | made for this game | our own noise volumes, no outside source |
 
 Fetched on 2026-12-26 from two npm packages: `@nice2dev/assets-2d` 1.2.0 (its THIRD_PARTY_NOTICES.md lists every picture with author, page and CC0 1.0) and `aframe-enviropacks` 0.10.0 (rock, cracks, bark, snow; its Readme.md says "Textures from Texture Haven and CC0 Textures licensed CC0"). No code from either package is used.
+
+# Movement sources
+
+| Used as | What | Author, source, licence |
+|---|---|---|
+| `assets/moves.bin` (13 movements of the infected: four walks, two runs, four ways to stand, clawing, screaming, getting up) | Mesh2Motion, animations for the human figure, files in `static/assets/human/animations` | Scott Petrovic and helpers, github.com/scottpetrovic/mesh2motion-app, state 342da14 of 29 Nov 2026. CC0 1.0, see `LICENSE-CC0.MD` there. Read on 29 Dec 2026: may be sold, no name needed. We name them anyway |
+
+Only the movements were taken, no figures. `tools/moves.mjs` turns them into our own format and says how to do it again.

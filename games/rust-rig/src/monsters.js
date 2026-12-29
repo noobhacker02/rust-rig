@@ -1,7 +1,7 @@
 // The infected. They share one step function; each kind has its own rules inside it.
 import {wayIn, pull} from './doors.js';
 import {V, G, T, sin, cos, atan2, hypot, min, max, abs, PI, floor, clamp, lerp, smooth, ease, wrap, rnd, pick, rng} from './core.js';
-import {ground, collide, los, route, inside, near, SPAWN, HOT, LAMPS, roadX, placeAt, WRK} from './world.js';
+import {ground, surf, collide, los, route, inside, near, SPAWN, HOT, LAMPS, roadX, placeAt, WRK} from './world.js';
 import {burst, puff, U} from './look.js';
 import {makeBody} from './body.js';
 import {makeBeast, kit, dress, CHUNKS, chunkPool} from './mutants.js';
@@ -544,6 +544,26 @@ export function moveTo(m, g, v, d) {
  return e;
 }
 const side = (i, o) => TR.toWorld(o.set(SEATS[i].out[0] * 1.02, 0, SEATS[i].out[1]), o);
+/** nobody stands on one spot for ever: they drag themselves a few steps on, stand, sway, and go on. Never far from where they were put */
+function shamble(m, d) {
+ if (m.t !== 'runner' || m.nap || m.lit > 0.15 || !m.b) return;
+ m.wt = (m.wt ?? rnd() * 8) - d;
+ if (m.wg) {
+  if (moveTo(m, m.wg, 0.5 + 0.35 * m.wv, d) > 0.35 && m.wt > 0) return;
+  m.wg = null;
+  m.wt = 3 + rnd() * 10;
+ } else if (m.wt <= 0) {
+  const a = rnd() * 6.28,
+   r = 1.2 + rnd() * 2.4,
+   H = (m.home ??= {x: m.x, z: m.z}),
+   g = {x: H.x + cos(a) * r, z: H.z + sin(a) * r};
+  m.wt = 1.5;
+  if (inside(g.x, g.z) !== inside(m.x, m.z) || !los(m.x, m.z, g.x, g.z)) return;
+  m.wg = g;
+  m.wv = rnd();
+  m.wt = 8;
+ }
+}
 // nobody stands inside anybody: monsters stop an arm's length from the player
 const NOPUSH = new Set(['lurk', 'grab', 'drag', 'ride', 'rag', 'dead', 'away', 'off', 'stand']);
 export function stepM(m, d) {
@@ -816,8 +836,8 @@ function stepM1(m, d, Y) {
   if ((m.rt -= d) <= 0) {
    m.s = 'hunt';
    m.gt = 8;
-   m.wait = 0.7;
-   m.b.riseStart();
+   m.wait = 1.2;
+   m.b.riseStart(1.25, 1);
    collide(m, Y.r);
   }
   return;
@@ -922,7 +942,7 @@ function stepM1(m, d, Y) {
     S.sting();
     see.sc = max(see.sc, 0.35);
    }
-  }
+  } else shamble(m, d);
   pose(m, d);
   return;
  }
@@ -1239,6 +1259,7 @@ function stepWatcher(m, d, p, nd) {
  if (rnd() < d * 0.35) S.step(m.x, m.z, 'dirt', 1.6);
  pose(m, d);
 }
+let stepT = 0;
 function pose(m, d) {
  if (BEAST(m) || m.t === 'roofer') {
   pose4(m, d);
@@ -1286,6 +1307,13 @@ function pose(m, d) {
   upr: m.up_,
   look: (m.lk = lerp(m.lk || 0, idle ? 0 : 0.85, ease(5, d)))
  });
+ // bare feet and boots on the road: they are heard before they are seen. Not more than fifteen a second, whoever comes
+ if (m.b.foot?.() && G.t - stepT > 0.066 && live().some(p => hypot(p.x - m.x, p.z - m.z) < 24)) {
+  stepT = G.t;
+  const big = HULK(m);
+  S.step(m.x, m.z, surf(m.x, m.z).n, (big ? 2.6 : 0.9) + min(1.5, m.spd * 0.3));
+  if (big) S.thud(m.x, m.z, 0.16 + 0.03 * m.spd);
+ }
 }
 // face to face
 function poseGrab(m, d) {

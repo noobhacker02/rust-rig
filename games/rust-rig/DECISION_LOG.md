@@ -8,6 +8,33 @@ The owner asked for it on 29 Dec: "write down each decision we make, in depth, a
 
 ---
 
+## D12. Two or three helpers at once, not more (29 Dec)
+- **The choice:** the owner wants several helpers, and the owner wants work that goes on until the limit. Five wide helpers used 42% of the 5-hour limit in twelve minutes.
+- **Decided:** two at the same time, three at most, each with a small job, a clear end and its own notes. **By:** us, told to the owner.
+- **Why:** a helper starts by reading everything again. Five of them read the same things five times.
+- **What follows:** wide looking round (like the five reports of today) happens once, and its notes are used by everybody after that. Look again: when the limits change.
+
+## D11. Infected who wait drag themselves about (29 Dec)
+- **The choice:** idle infected stood on one spot until somebody came. With recorded walks they would still have been seen walking only 2 to 9% of the time (measured by the critic).
+- **Decided:** ordinary infected take a few slow steps now and then, never more than 4 m from where they were put, never through a wall or out of a house. Those who sleep on purpose go on sleeping. **By:** us, after the critic. The owner can say no.
+- **Why:** a figure that moves by itself in the headlights is frightening before it has seen you, and a good movement that nobody sees is worth nothing.
+- **Side effect that is wanted:** their steps can be heard now, up to 24 m away. Before this no ordinary infected made any sound with its feet.
+
+## D10. A recorded walk that needs a jerky body is left out (29 Dec)
+- **The choice:** `zombie-walk-2` looks good in the film, but its body stands still in between and then lurches. Our infected go at an even speed, so its feet would slide by up to 16 cm.
+- **Possible:** let the infected go in jerks (then hits and paths have to know about it), or leave this walk out.
+- **Decided:** left out. Four other walks, each also the other way round, make eight. **By:** us, from the measurement.
+- **Look again:** if one kind of infected should really go in jerks. That would be a good new kind.
+
+## D9. Recorded movements on our own bodies, no ready-made figures (29 Dec)
+- **The choice:** the owner allowed models by others too (D1). The free figures come with their movements, ready to use.
+- **Possible:** (a) put free figures in and play their movements, (b) take only the movements and put them on our own bodies, (c) go on with movements by formula.
+- **Decided:** (b). **By:** us, after the reports about code and resources, and after the critic.
+- **Why not (a):** our bodies can do what those figures cannot: be hit at 17 points, lose balance, fall as a ragdoll, grab somebody, hold every gun, change into brute or hauler. All of that would have to be built again. And ten other games use the same figures.
+- **Why not (c):** measured on 29 Dec: feet slid 18 to 71 cm on every metre, two infected next to each other were the same to within 1.4 cm, and everybody who stood was a statue.
+- **How:** `tools/moves.mjs` reads the film files once and writes 13 movements into `assets/moves.bin` (39 KB). `src/moves.js` mixes them, `src/body.js` puts them on thin and huge bodies and keeps the foot that carries on its spot.
+- **What follows:** raiders and friends next (M2). The old way stays in the code as a switch on the debug page (`rig.MOVES.on = false`) to compare, until M2 is done.
+
 ## D8. The owner's way of working is the one in their own repositories (29 Dec)
 - **The choice:** "See the way we develop stuff from other repo" did not say which one.
 - **Possible:** their own repositories about building (`Dev-Skill`, `Agentic-dev-alpha`), or other people's games on GitHub.

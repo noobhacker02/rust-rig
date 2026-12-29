@@ -111,15 +111,16 @@ function ready(M) {
  return M;
 }
 // ---------------------------------------------------------------- who moves how
-const STAND = ['zstand1', 'zstand2', 'zhurt', 'ztired'],
+// how they stand: one movement, or two of them and how much of the second. The deep squats alone are for those who eat
+const STAND = [['zstand2'], ['zhurt'], ['zstand1', 'zstand2', 0.55], ['ztired', 'zhurt', 0.5]],
  // zombie-walk-2 is not here: its body goes in jerks and stands still in between, at an even speed its feet would slide
  WALK = ['zwalk1', 'zdrunk', 'zwalk3', 'zlimp'],
  WHO = {
   runner: {stand: STAND, walk: WALK, run: ['zrun', 'zsprint']},
-  brute: {stand: ['zstand1'], walk: ['zwalk3', 'zwalk1'], run: ['zrun'], slow: 0.7},
-  hauler: {stand: ['zstand1'], walk: ['zwalk3'], run: ['zrun'], slow: 0.6},
-  lantern: {stand: ['zhurt', 'ztired'], walk: ['zdrunk', 'zlimp'], run: ['zrun']},
-  caller: {stand: ['zstand2'], walk: ['zwalk1', 'zdrunk'], run: ['zrun']}
+  brute: {stand: [['zstand1', 'zstand2', 0.6]], walk: ['zwalk3', 'zwalk1'], run: ['zrun'], slow: 0.7},
+  hauler: {stand: [['zstand1', 'zstand2', 0.7]], walk: ['zwalk3'], run: ['zrun'], slow: 0.6},
+  lantern: {stand: [['zhurt'], ['ztired', 'zhurt', 0.6]], walk: ['zdrunk', 'zlimp'], run: ['zrun']},
+  caller: {stand: [['zstand2']], walk: ['zwalk1', 'zdrunk'], run: ['zrun']}
  };
 const luck = (s, k) => {
  const x = Math.sin(s * 12.9898 + k * 78.233) * 43758.5453;
@@ -131,6 +132,8 @@ export function mover(kind, seed) {
  if (!W) return null;
  const M = mixture();
  let stand,
+  stand2,
+  share,
   walk,
   run,
   mir,
@@ -139,12 +142,17 @@ export function mover(kind, seed) {
   ti,
   sp = 0,
   on = 0,
+  feet = 0,
+  down = false,
   pace = 1;
  const me = {
   M,
   /** number s from now on: neighbours in the row never get the same walk, the same stand or the same leg */
   as(s) {
-   stand = CLIP[W.stand[(s * 3 + (s >> 2)) % W.stand.length]];
+   const st = W.stand[(s * 3 + (s >> 2)) % W.stand.length];
+   stand = CLIP[st[0]];
+   stand2 = CLIP[st[1]];
+   share = stand2 ? st[2] : 0;
    walk = CLIP[W.walk[s % W.walk.length]];
    run = CLIP[W.run[(s >> 1) % W.run.length]];
    mir = ((s >> 2) + (W.walk.length < 4 ? s >> 1 : 0)) % 2 > 0;
@@ -158,6 +166,12 @@ export function mover(kind, seed) {
   },
   get round() {
    return u;
+  },
+  /** did a foot come down since this was asked last? */
+  get foot() {
+   const f = down;
+   down = false;
+   return f;
   },
   /** how fast it steps, against how fast it was recorded */
   get pace() {
@@ -183,9 +197,13 @@ export function mover(kind, seed) {
    // the round goes on by the way that was made, so the foot on the ground stays where it is
    u += way / round;
    if (d > 0) pace = (abs(way) / round / d) * (walk.s + (run.s - walk.s) * fast);
-   if (abs(u) > 64) u -= floor(u);
+   // a foot comes down at the beginning and in the middle of every round
+   const half = floor(u * 2);
+   if (half !== feet) ((feet = half), (down = go > 0.5));
+   if (abs(u) > 64) ((u -= floor(u)), (feet = floor(u * 2)));
    empty(M);
-   add(M, stand, ti, 1 - go, mir);
+   add(M, stand, ti, (1 - go) * (1 - share), mir);
+   if (share) add(M, stand2, (ti * stand.s) / stand2.s, (1 - go) * share, mir);
    add(M, walk, u, go * (1 - fast), mir, kw);
    add(M, run, u, go * fast, mir, kr);
    ready(M);

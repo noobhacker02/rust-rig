@@ -22,6 +22,7 @@
 | `under.js` | The dark patch below every vehicle, one drawing call |
 | **People** | |
 | `players.js` | `P`: walking, seats, tools, shooting, being grabbed, what the camera sees |
+| `moves.js` | Recorded movements (`assets/moves.bin`, made by `tools/moves.mjs`): who has which walk, run and stand, and how they are mixed. `body.js` puts them on. `MOVES.on = false` = the old movement by formula |
 | `body.js` `hats.js` | Every human and infected body: 17 points that animation and ragdoll share. Clothes |
 | `guns.js` `props.js` `gear.js` | Gun models and reloads, small things, `WPN` numbers, bag, garages, saving |
 | **Enemies and what happens** (Codex) | |

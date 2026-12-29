@@ -143,6 +143,24 @@ L.run(async b => {
     if (jump > 0.03 + 0.009 * v) bad.push(`${k} at ${v} m/s: point ${what} jumps by ${(jump * 100).toFixed(1)} % of the height`);
    }
   }
+  // ---- those who wait do not stand on one spot like posts, but they stay where they were put. And who fell gets up over one knee
+  if (!old) {
+   Object.assign(rig.P[0], {mode: 'foot', seat: -1, x: flat.x, z: flat.z + 45, safe: 99, lamp: false});
+   const all = Array.from({length: 8}, (_, i) => rig.spawn('runner', flat.x - 9 + (i % 4) * 6, flat.z + 12 - (i >> 2) * 7)),
+    from = all.map(m => [m.x, m.z, 0]);
+   for (let n = 0; n < 40 * 60; n++) {
+    G.spawnT = G.raidT = 9999;
+    G.hunt.t = 9999;
+    rig.P[0].hp = 100;
+    rig.pose(1000 + n * 17, 1 / 60);
+    rig.tick(1 / 60, [rig.none()]);
+    all.forEach((m, i) => (from[i][2] = Math.max(from[i][2], hyp(m.x - from[i][0], m.z - from[i][1]))));
+   }
+   const far = from.map(f => +f[2].toFixed(1));
+   out['how far they shamble in 40 s, m'] = far.join(' ') + ', ' + all.map(m => m.s).join(' ');
+   if (far.filter(x => x > 0.5).length < 4) bad.push('those who wait stand like posts');
+   if (Math.max(...far) > 5) bad.push('one of them wandered off: ' + Math.max(...far) + ' m');
+  }
   // ---- what it costs: 11 of them, more there cannot be at once
   const many = Array.from({length: 11}, (_, i) => walker(KINDS[i % 5], i, flat.x + i, flat.z));
   const cost = () => {
