@@ -297,7 +297,7 @@ Goes first. What it means for the work: characters you can read at a glance (who
 > "Keep it scarier bro, and make an artifact and of course the code we can run, make sure it's actually good" (29 Dec, 09:35 UTC)
 
 - **Keep it scarier.** The answer to our question: you crouch in the dark, and infected who drag themselves about now find you at 4 m in about half the tries (before: never). That stays. When there is a choice between safe and scary, take scary, as long as it is fair (something is seen or heard first).
-  - **Built 29 Dec (S1):** quiet between the fights, a road worker who follows you the whole way and always comes back (six ways to show himself, also for people who sit in the truck), somebody at the gate of the safe yard after about half a minute, headlights that really go out. Reasons: D16 to D19 in `DECISION_LOG.md`, numbers: `IMPROVEMENTS.md`.
+  - **Done 29 Dec, in `main` (S1):** quiet between the fights, a road worker who follows you the whole way and always comes back (six ways to show himself, also for people who sit in the truck), somebody at the gate of the safe yard after about half a minute, headlights that really go out. Reasons: D16 to D19 in `DECISION_LOG.md`, numbers: `IMPROVEMENTS.md`.
   - **Not yet:** music and sound that follow the danger (S2); somebody who only moves while nobody looks.
 - **An artifact:** the game as a page that opens from a link, so nobody has to download anything. It is the game link from now on, and gets every finished round.
 - **The code we can run:** `index.html` is the whole game in one file for a double click; the README says how to build it from the source.
