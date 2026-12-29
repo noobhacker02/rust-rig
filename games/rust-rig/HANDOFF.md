@@ -1,6 +1,6 @@
 # Where we are: read this first after every break
 
-Updated: 29 Dec 2026, 16:45 UTC. The next start by itself is set for 21:01 UTC (one minute after the limit resets).
+Updated: 29 Dec 2026, 17:22 UTC. The next start by itself is set for 21:01 UTC (one minute after the limit resets).
 
 ## The goal
 `GOAL.md`. In short: first how it looks, how it feels, fun and fear.
@@ -20,8 +20,9 @@ Updated: 29 Dec 2026, 16:45 UTC. The next start by itself is set for 21:01 UTC (
 | **M1: infected move with movements recorded from real people.** Own walk, own stand, dragged foot, no sliding feet, waiting ones shamble | `PLAN4.md` M1, `src/moves.js`, `tools/moves.mjs` |
 | **First part of G1:** a runner rears up and snarls before it strikes; small bullets slow it, hard ones stop it; aim must be right up and down | `IMPROVEMENTS.md`, D13 in `DECISION_LOG.md` |
 
-## The state that is out (29 Dec, 11:30 UTC)
-`main`, `index.html` and the artifact have the same build. All 44 test runs green (`bash test/all.sh`, about 25 minutes). One was red once by luck: `camp.cjs`, "truck at 12 m/s hits 16 of 20". Measured with 80 tries, twice: 44 and 43 hits, so 55 of 100, and the limit of 15 in 20 was crossed by luck alone. The test now takes 60 tries (40 for courage) and is green with three different lucks. The two older faults of `camp.cjs` were the test as well (see `MISTAKES.md`).
+## The state that is out (29 Dec, 17:22 UTC)
+`main`, `index.html` and the artifact have the same build (md5 e580fadf...). All 48 test runs green on it (`bash test/all.sh`, 20 minutes when the machine is not full). `frame.cjs` was red once: the page needed more than 30 seconds to open while four browsers were running; run again alone it was green.
+New in it: the truck (F1) and a pause that is really silent.
 
 **For an update of the game link:** all tests green, `node build.mjs`, `cmp index.html test/out/game.html`, `node test/frame.cjs`, then publish `index.html` to the same artifact (never a new one), so the owner's link stays the same.
 
@@ -31,7 +32,7 @@ Updated: 29 Dec 2026, 16:45 UTC. The next start by itself is set for 21:01 UTC (
 | **S1 "keep it scarier"** and **G1b guns kick, hits are felt** | plan `PLAN_SCARES.md` (part 0: what came out differently), reasons D16 to D20 in `DECISION_LOG.md`; code `src/beat.js`, `src/spooks.js`, `src/visit.js`, `recoil()` and `felt()` in `src/players.js`; tests `test/beat.cjs`, `test/shots.cjs`; the breaker's notes `team/notes/breaker-s1.md` | **done, in `main` 29 Dec 13:25 UTC** (index.html md5 dda40298, 46 of 46 test runs green on it), same file behind the game link. Left over: the list NOT CHECKED at the end of `team/notes/breaker-s1.md`, how near fights are with 1 and 4 players in all four areas (`team/notes/feel-scripts/pace.cjs`, old against new), and whether the owner finds it scary |
 | **H1 real hands** | plan and its review `PLAN_HANDS.md`, pictures `team/notes/h1/old-new.jpg`, notes `team/notes/hands.md`. The trial is a patch on `a4aa401`: `git apply -3 games/rust-rig/team/notes/h1/hands.patch` from the top folder | step 1 done (3 to about 7 of 10). A helper builds steps 2 to 6 since 29 Dec 16:10 UTC; its patch is saved here after every step |
 | **L1 light** | plan with numbers and open flaws `PLAN_LIGHT.md`, notes `team/notes/light.md`, pictures `team/notes/l1/old-new.jpg`. The trial is a patch on `a4aa401`: `team/notes/l1/light.patch` | first half done 29 Dec 17:05 UTC (looks far better; five flaws are listed in the plan). Second half after the reset: move it to today's `main`, take care of the flaws, tests |
-| **F1 the truck** | plan, review and what became of it `PLAN_DRIVE.md`; the whole job as a patch on `a4aa401`: `team/notes/f1/drive.patch` | built, all eight points of the critic taken, its own tests green (`test/drive.cjs`, `test/motor.cjs`). Next: a breaker, all tests, then `main` |
+| **F1 the truck** | plan, both reviews and what became of them `PLAN_DRIVE.md`, numbers `IMPROVEMENTS.md`, reasons D21 | **done, in `main` 29 Dec 17:22 UTC.** Open: how the engine sounds (the owner), cost of a turn on a quiet machine, winch, top speed in the city |
 | **A1 actions are movements, not waits** (the owner, 29 Dec: comes first after truck and hands) | `PLAN_ACTIONS.md`: every job in a table, today and then | plan written and read by a critic (seven points at its end win over the text). Nothing built. Next: step 1, wheels of the truck |
 | **O1 open world**: four big open areas, decisions about people and cargo | the owner's answers: end of `WISHES.md`, reasons D22 in `DECISION_LOG.md`, old notes `PLAN3.md` 4g | plan has to be written (desert first) |
 | **S2 sound you are afraid of** | `PLAN_SOUND.md` | plan written, not reviewed. Comes after A1 and O1 |
