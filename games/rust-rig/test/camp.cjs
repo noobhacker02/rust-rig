@@ -101,6 +101,11 @@ L.run(async b => {
   const n = {},
    sup = {all: 0, told: 0},
    jobs = [];
+  // "lost" is right when nobody near sees one in the moment it is shouted. Later in the same step somebody else may see one (red once in six runs, 29 Dec)
+  rig.CALLS.push = function (q) {
+   if (q.kind === 'lost') q.alone = !RA.some(o => o !== q.r && o.b && o.tgt && Math.hypot(o.x - q.r.x, o.z - q.r.z) < 24);
+   return Array.prototype.push.call(this, q);
+  };
   const NEED = ['see', 'lost', 'reload', 'heard'];
   // four fights. Whoever keeps you down does not run empty in every one of them: up to four more until each shout was heard once
   for (let seed = 0; seed < 8 && (seed < 4 || !NEED.every(k => n[k])); seed++) {
@@ -137,7 +142,7 @@ L.run(async b => {
      const r = q.r,
       real = {
        see: () => P.some(p => Math.hypot(p.x - q.x, p.z - q.z) < 1),
-       lost: () => !r.tgt && !RA.some(o => o.b && o.tgt && Math.hypot(o.x - r.x, o.z - r.z) < 24),
+       lost: () => !r.tgt && q.alone,
        reload: () => r.rel >= 0,
        down: () => RA.some(o => o.s === 'dead' && Math.hypot(o.x - q.x, o.z - q.z) < 2.5),
        round: () => r.role === 'flank',

@@ -1,6 +1,6 @@
 # Where we are: read this first after every break
 
-Updated: 29 Dec 2026, 19:08 UTC. **Always two starts are armed**, one minute after the next reset and one after the reset after that (now 21:01 and 02:01 UTC). First thing at every start: arm the one that is missing. The owner's clock is four hours ahead of UTC (they call 21:00 UTC "1 am"): give them times on their clock. A full run costs about 12% of the week, the week starts anew on 5 Jan, 09:00 UTC. **After the hands, the order is the table at the top of `WISHES.md`**, and somebody who did not build it checks every "done" in it (`rust-rig-owners-eye`).
+Updated: 29 Dec 2026, 21:18 UTC. **Always two starts are armed**, one minute after the next reset and one after the reset after that (now 30 Dec, 02:01 and 07:01 UTC). First thing at every start: arm the one that is missing. The owner's clock is four hours ahead of UTC (they call 21:00 UTC "1 am"): give them times on their clock. A full run costs about 12% of the week, the week starts anew on 5 Jan, 09:00 UTC. **After the hands, the order is the table at the top of `WISHES.md`**, and somebody who did not build it checks every "done" in it (`rust-rig-owners-eye`).
 
 ## The goal
 `GOAL.md`. In short: first how it looks, how it feels, fun and fear.
@@ -28,6 +28,12 @@ Open: 1. GitHub's run of the truck build was red, only because `frame.cjs` waite
 **For an update of the game link:** all tests green, `node build.mjs`, `cmp index.html test/out/game.html`, `node test/frame.cjs`, then publish `index.html` to the same artifact (never a new one), so the owner's link stays the same.
 
 ## In work right now
+**This run (29 Dec, 21:01 to 02:00 UTC), three helpers at work since 21:05 UTC.** Each has its own git worktree and saves patch and notes as it goes; the lead copies them into the repository:
+- actions (A1 step 1, truck wheels): `scratchpad/a1`, patch `a1-step1.patch`, notes `notes/actions.md`
+- light (L1, second half): `scratchpad/l1b`, patch `l1-2.patch`, notes `notes/light.md`
+- the owner's eye checks every "done" in `WISHES.md`: notes `notes/owners-eye-2.md`
+Then: a breaker for the hands and the wheels, the plan for the open desert (O1) with a critic, A1 step 2.
+
 | What | Where | State |
 |---|---|---|
 | **S1 "keep it scarier"** and **G1b guns kick, hits are felt** | plan `PLAN_SCARES.md` (part 0: what came out differently), reasons D16 to D20 in `DECISION_LOG.md`; code `src/beat.js`, `src/spooks.js`, `src/visit.js`, `recoil()` and `felt()` in `src/players.js`; tests `test/beat.cjs`, `test/shots.cjs`; the breaker's notes `team/notes/breaker-s1.md` | **done, in `main` 29 Dec 13:25 UTC** (index.html md5 dda40298, 46 of 46 test runs green on it), same file behind the game link. Left over: the list NOT CHECKED at the end of `team/notes/breaker-s1.md`, how near fights are with 1 and 4 players in all four areas (`team/notes/feel-scripts/pace.cjs`, old against new), and whether the owner finds it scary |
