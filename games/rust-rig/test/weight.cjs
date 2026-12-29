@@ -252,6 +252,46 @@ L.run(async b => {
   out.log = log.filter(t => /flew/.test(t));
   return out;
  });
+ // whoever lies on the road stays there: measured over 4 s, because a rock may push somebody off itself first.
+ // (1 of 20 glided on by himself for ever, up to 1.5 m a second, and the wheels passed where he had been)
+ r.glide = await p.evaluate(() => {
+  const {G, P, TR} = rig,
+   far = [];
+  let t = 5e5,
+   n = 0;
+  const go = k => {
+   while (k--) {
+    G.spawnT = G.raidT = 9999;
+    rig.pose((t += 1000 / 60), 1 / 60);
+    rig.tick(
+     1 / 60,
+     P.map(() => rig.none())
+    );
+   }
+  };
+  rig.start(1);
+  for (let r = 0; r < 12; r++) {
+   rig.clearM();
+   const s = 540 + r * 9;
+   TR.p.set(rig.roadX(s - 30), rig.ground(rig.roadX(s - 30), 30 - s) + 0.8, 30 - s);
+   TR.v.set(0, 0, 0);
+   go(10);
+   const W = [0, 1, 2, 3, 4, 5].map(k => rig.spawn('runner', rig.roadX(s + k * 2) - 3 + (k % 3) * 3, -s - k * 2, 0, r % 2 ? 'hunt' : 'idle'));
+   W.forEach(w => rig.bindM(w));
+   go(5 + r * 6);
+   W.forEach((w, k) => rig.knockM(w, k % 3 === 1 ? 2 : 0, 0.5, k % 3 === 2 ? -3 : 0, 99));
+   go(130);
+   const A = W.map(w => [w.x, w.z]);
+   go(240);
+   W.forEach((w, k) => {
+    if (w.s !== 'rag' || !w.b) return;
+    n++;
+    far.push(Math.hypot(w.x - A[k][0], w.z - A[k][1]));
+   });
+  }
+  return {n, furthest: +Math.max(...far).toFixed(2), gliding: far.filter(v => v > 1.2).length};
+ });
+ if (r.glide.n < 15 || r.glide.gliding) r.bad.push('lying ones glide: ' + JSON.stringify(r.glide));
  console.log(JSON.stringify(r, null, 1));
  if (r.bad.length) L.fail(r.bad.join('; '));
 });

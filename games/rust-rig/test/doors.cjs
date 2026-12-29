@@ -181,7 +181,8 @@ L.run(async b => {
   const q = rig.P[0],
    out = {n: 0, shut: 0, over: 0, stay: [], run: 9, away: 0};
   rig.P[1].mode = 'dead';
-  const calm = () => rig.M.forEach(m => m.b && rig.freeM(m, false));
+  // nobody leans against a door while it is measured. (One that is awake got a new body in the same step and pushed: red by luck, 2 worlds of 7)
+  const calm = () => rig.M.forEach(m => m.b && (rig.freeM(m, false), (m.s = 'off')));
   for (const o of D.filter(o => !o.jam)) {
    const nx = Math.sin(o.yaw),
     nz = Math.cos(o.yaw),

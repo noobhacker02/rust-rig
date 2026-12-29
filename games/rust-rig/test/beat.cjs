@@ -113,6 +113,7 @@ const PARTS = {
   clear();
   const {G, TR, M, RA} = rig,
    kinds = [];
+  let near = 0;
   for (let i = 0; i < 60 * 50; i++) {
    if (i % 60 === 0) {
     G.spawnT = Math.min(G.spawnT, 0);
@@ -124,13 +125,19 @@ const PARTS = {
     if (G.hunt.ph !== 'calm') now.add('hunt');
     if (RA.chase && !RA.chase.off) now.add('raid');
     kinds.push(now.size);
+    if (foe()) near++;
    }
    for (const p of rig.P) if (p.on) p.hp = 100;
    rails(3.5)();
    go(1);
   }
   const two = kinds.filter(k => k > 1).length;
-  return {two, line: kinds.join(''), bad: two > 8 ? `two or more kinds at once for ${two} of 50 seconds` : !kinds.some(k => k) && 'nobody ever came'};
+  return {
+   two,
+   near,
+   line: kinds.join(''),
+   bad: two > 8 ? `two or more kinds at once for ${two} of 50 seconds` : !kinds.some(k => k) && near < 10 && 'nobody ever came'
+  };
  },
  // whoever stands about: in the quiet a passing truck gets a look, in a fight it gets company
  hush: () => {

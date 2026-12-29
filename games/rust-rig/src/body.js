@@ -3750,6 +3750,8 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
  let rise = 0,
   mode = 0,
   sleep = 0,
+  // for how long it has been lying: 0 falls, 1 lies still
+  lie = 0,
   lt = -1,
   lph = 0,
   lx = 0,
@@ -5387,6 +5389,7 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
   mode = 1;
   sleep = 0;
   rise = 0;
+  lie = 0;
   // the blow is in the fall now, nothing of it is left for getting up
   unhit();
   gun.on = false;
@@ -5476,13 +5479,33 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
    }
    CP = p;
    CT = st;
+   // (ex, ez: how far walls and cars push the whole body)
+   let ex = 0,
+    ez = 0;
+   for (let i = 0; i < 17; i++) ((ex -= p[i].x), (ez -= p[i].z));
    near(z0 - 0.3, z1 + 0.3, hitCol);
    if (push) for (let i = 0; i < 17; i++) push(p[i], R.rad[i]);
+   for (let i = 0; i < 17; i++) ((ex += p[i].x), (ez += p[i].z));
    solve(3);
    selfRag();
    solve(1);
    selfRag();
    selfRag();
+   // whoever lies stays there: what the joints do to each other must not carry the whole body off (1 of 20 glided on for ever)
+   let mx = -ex,
+    mz = -ez,
+    low = 0;
+   for (let i = 0; i < 17; i++) {
+    mx += p[i].x - O[i * 3];
+    mz += p[i].z - O[i * 3 + 2];
+    if (p[i].y < gy[i] + R.rad[i] + 0.03) low++;
+   }
+   mx /= 17;
+   mz /= 17;
+   if (!npin && low > 3 && hypot(mx, mz) < 2.2 * h) {
+    lie = min(1, lie + h * 1.5);
+    for (let i = 0; i < 17; i++) ((p[i].x -= mx * lie), (p[i].z -= mz * lie));
+   } else lie = 0;
    let mxv = 0,
     bad = false;
    for (let i = 0; i < 17; i++) {

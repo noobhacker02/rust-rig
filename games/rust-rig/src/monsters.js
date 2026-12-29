@@ -2520,7 +2520,12 @@ function stepHunt(d) {
  if (HU.ph === 'calm') {
   if (HU.t <= 0 && G.beat.may('hunt')) {
    const busy = M.filter(m => m.b && m.s === 'hunt' && m.t !== 'digger').length;
-   if (busy > 1 || G.gcd > 0 || L.some(p => p.gr || p.mode === 'down') || RA.some(r => r.b && (r.s === 'hunt' || r.s === 'cover' || r.s === 'drive'))) {
+   if (
+    busy > 1 ||
+    G.gcd > 0 ||
+    L.some(p => p.gr || p.mode === 'down') ||
+    RA.some(r => r.b && (r.s === 'hunt' || r.s === 'cover' || r.s === 'drive') && L.some(p => hypot(p.x - r.x, p.z - r.z) < 50))
+   ) {
     HU.t = 9;
     return;
    }

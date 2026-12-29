@@ -99,7 +99,11 @@ const seen = m =>
   p.cam.getWorldDirection(hR);
   const e = hypot(m.x - hL.x, m.z - hL.z),
    half = Math.atan(Math.tan((p.cam.fov * PI) / 360) * p.cam.aspect) + 0.15;
-  return e < 70 && (e < 2 || abs(wrap(atan2(hL.x - m.x, hL.z - m.z) - atan2(-hR.x, -hR.z))) < half) && los(hL.x, hL.z, m.x, m.z);
+  if (e > 70 || (e > 2 && abs(wrap(atan2(hL.x - m.x, hL.z - m.z) - atan2(-hR.x, -hR.z))) > half)) return false;
+  // his middle or one of his shoulders: a trunk in front of half of him does not hide him
+  const sx = ((m.z - hL.z) / (e || 1)) * 0.35,
+   sz = ((hL.x - m.x) / (e || 1)) * 0.35;
+  return [0, 1, -1].some(k => los(hL.x, hL.z, m.x + sx * k, m.z + sz * k));
  });
 /** he goes. As long as somebody looks he runs, and as soon as nobody does he is gone. side: which way */
 function leave(m, d, side = m.lr || 1) {
@@ -392,7 +396,11 @@ export function stepSpooks(d) {
  if (now) {
   now.t += d;
   // no body free for him, although he is near: then not this time
-  for (const m of now.m) if (m.s === 'spook' && !m.b && m.st > 0.5 && hypot(m.x - (nearest(m)?.x ?? m.x), m.z - (nearest(m)?.z ?? m.z)) < 34) letGo(m, true);
+  for (const m of now.m) {
+   const p = nearest(m);
+   m.nob = m.s === 'spook' && !m.b && p && hypot(m.x - p.x, m.z - p.z) < 34 ? (m.nob || 0) + d : 0;
+   if (m.nob > 0.5) letGo(m, true);
+  }
   const K = SPOOKS[now.k];
   if ((K.tick ? K.tick(now, d, live()) : !now.m.some(m => m.s === 'spook')) || now.t > 45) spookOff();
  }

@@ -64,7 +64,7 @@ function may(who) {
 function later(f) {
  if (held()) return f();
  B.due = f;
- B.dueT = 45;
+ B.dueT = 150;
  if (B.ph === 'rest') B.t = min(B.t, 12);
 }
 /** somebody calls them by what he does (a crate, a caller, the tanker): that is the trouble now, for t seconds, and nobody else is sent on top of it */

@@ -53,6 +53,8 @@ exports.page = async (b, w = 800, h = 450, seed = 0) => {
  // the same seed gives the same luck. It has to be there before the game is loaded, the game keeps Math.random from the start
  if (seed)
   await p.addInitScript(s => {
+   const s0 = s;
+   window.luck = () => (s = s0);
    Math.random = () => {
     s = (s + 0x6d2b79f5) | 0;
     let t = Math.imul(s ^ (s >>> 15), 1 | s);
@@ -63,6 +65,18 @@ exports.page = async (b, w = 800, h = 450, seed = 0) => {
  p.setDefaultTimeout(WAIT);
  await p.goto('file://' + OUT + 'game.html#debug-still');
  await p.waitForFunction(() => window.rig, null, {timeout: WAIT});
+ // and it begins with the game, not with the page: how many pictures the yard has drawn until then is a matter of the machine
+ if (seed)
+  await p.evaluate(() => {
+   for (const k of ['join', 'start', 'trip']) {
+    const f = rig[k];
+    rig[k] = (...a) => {
+     window.luck?.();
+     window.luck = null;
+     return f(...a);
+    };
+   }
+  });
  return p;
 };
 /** runs a test: closes the browser, says how it went */

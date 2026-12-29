@@ -45,7 +45,7 @@ At most three browsers at the same time on this machine, all helpers together: w
 5. Claw, scream and getting up from lying as recorded movements (left over from M1).
 
 ## Small faults that are known and not fixed
-- **Red on GitHub for `0e2101b` (main), by luck:** `doors.cjs`, "1 times the door takes somebody to the other side of the wall". The world of that test is a new one every time. Whoever shuts a door goes into the doorway for the handle and steps back out (`src/leaves.js`, `reach` and `pull`); once in about 40 they end up on the wrong side. To find it: `L.page(b, 160, 100, seed)` with several seeds
+- `doors.cjs` was red on GitHub for `0e2101b` (main): the test, not the door (an infected leaned against it). Corrected 29 Dec, `MISTAKES.md` 18
 - The speed of runners goes up and down with the old step clock `ph`, not with the recorded step
 
 ## Checked and not checked
