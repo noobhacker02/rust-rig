@@ -221,6 +221,7 @@ let wokeT = -99;
 export function noise(x, z, r) {
  if (G.yard) return;
  G.beat.loud(r);
+ if (G.t < wokeT) wokeT = -99;
  // of those who stand about only the nearest ones come, the others turn their heads. In the quiet between two fights fewer than in one
  let k = G.beat.held() ? 99 : G.beat.hush ? (G.t - wokeT > 7 ? 1 : 0) : 5;
  const all = k > 9 ? M : [...M].sort((a, b) => hypot(a.x - x, a.z - z) - hypot(b.x - x, b.z - z));
@@ -599,6 +600,7 @@ export function stepM(m, d) {
  }
  if (m.s === 'off') return;
  const Y = m.Y || TY[m.t];
+ if (m.stare && m.s !== 'idle' && m.s !== 'spook') m.stare = 0;
  stepNail(m, d);
  stepM1(m, d, Y);
  if (m.nail) ((m.x = m.nail.x), (m.z = m.nail.z));
@@ -991,7 +993,7 @@ function stepM1(m, d, Y) {
    // the truck rolls past in the quiet: it stands still, and only the head goes with you
    m.stare = lerp(m.stare || 0, 1, ease(3, d));
    const a = wrap(atan2(-(nearP.x - m.x), -(nearP.z - m.z)) - m.yaw);
-   m.hd = lerp(m.hd || 0, clamp(a, -1.4, 1.4), ease(4, d));
+   m.hdy = lerp(m.hdy || 0, clamp(a, -1.4, 1.4), ease(4, d));
    if (abs(a) > 1.2) m.yaw += a * ease(0.9, d);
   } else {
    if (m.stare) m.stare = m.stare < 0.02 ? 0 : lerp(m.stare, 0, ease(3, d));
@@ -1404,7 +1406,7 @@ function pose(m, d) {
   lean:
    (m.t === 'caller' ? -0.12 * m.sw : m.t === 'lantern' ? 0.16 : m.t === 'runner' ? (idle ? 0.18 : 0.32) : HULK(m) ? 0.25 : 0.05) * (1 - m.up_) + tr * 0.62,
   headRoll: (idle ? 0 : 0.18 * sin(m.ph * 1.3)) - ts * 0.3,
-  headYaw: m.stare ? m.stare * m.hd : 0,
+  headYaw: m.stare ? m.stare * (m.hdy || 0) : 0,
   headPitch: -tr * 0.5,
   low: tr * 0.45,
   twist: (idle ? 0 : 0.14 * sin(m.ph)) + ts * 0.4,

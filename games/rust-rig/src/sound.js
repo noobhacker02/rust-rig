@@ -376,6 +376,23 @@ export const S = {
   S.tone(447 * k, 150 * k, 1.1, 0.28 * v, p, 'square', 1500, 0, 27);
   S.noise(1.1, 2600, 0.45 * v, p, 'bandpass', 700);
  },
+ /** the two-way radio on the chest of the road worker. Somebody talks, nobody answers. You hear it before you see him */
+ radio(x, z, k = 1) {
+  const [q, p] = S.at(x, z),
+   v = min(1, q * k);
+  if (v < 0.03) return;
+  S.noise(0.05, 4200, 0.55 * v, p, 'bandpass');
+  let t = 0.07;
+  // a voice, but no word of it
+  for (let i = 3 + ((rnd() * 4) | 0); i--;) {
+   const d = 0.07 + rnd() * 0.16;
+   S.noise(d, 900 + rnd() * 900, 0.5 * v, p, 'bandpass', 700 + rnd() * 500, t);
+   S.tone(150 + rnd() * 60, 120 + rnd() * 50, d, 0.15 * v, p, 'square', 1700, t);
+   t += d + rnd() * 0.07;
+  }
+  S.noise(t + 0.3, 3000, 0.15 * v, p, 'bandpass');
+  S.tone(1180, 1180, 0.09, 0.16 * v, p, 'sine', 3000, t + 0.24);
+ },
  // the big one, straight in the ears
  jump(k = 1) {
   S.noise(0.16, 9000, 0.9, 0, 'highpass');
@@ -405,6 +422,19 @@ export const S = {
   const [v, p] = S.at(x, z);
   S.tone(88, 36, 0.24, 0.6 * v * k, p, 'sine');
   S.noise(0.17, 1100, 0.38 * v * k, p, 'lowpass', 150);
+ },
+ /** for whoever shot: it was the head, or it is over. Always loud enough, also far away */
+ felt(x, z, dead, head) {
+  const [q, p] = S.at(x, z),
+   v = max(0.4, q);
+  if (head) {
+   S.noise(0.05, 5200, 0.5 * v, p, 'bandpass', 2600);
+   S.noise(0.16, 1500, 0.45 * v, p, 'bandpass', 420, 0.02);
+  }
+  if (dead) {
+   S.tone(120, 41, 0.34, 0.5 * v, p, 'sine', 700, 0.03);
+   S.noise(0.22, 520, 0.42 * v, p, 'lowpass', 90, 0.05);
+  }
  },
  metal(x, z, k = 1) {
   const [v, p] = S.at(x, z);

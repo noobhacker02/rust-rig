@@ -22,6 +22,7 @@ const DEF = {
  rum: 100,
  text: 100,
  dot: 1,
+ mark: 1,
  goal: 1,
  split: 0,
  shake: 100,
@@ -69,6 +70,7 @@ const LIST = [
   [
    ['text', 'Text size', [80, 150, 5, '%']],
    ['dot', 'Dot in the middle', ['Off', 'On']],
+   ['mark', 'Mark when you hit', ['Off', 'On'], 'Pale: a hit. Yellow: the head. Red: it is over'],
    ['goal', 'Goal at the top', ['Only when it changes', 'Always']],
    ['split', 'Two players', ['Side by side', 'Top and bottom']],
    ['shake', 'Camera shake', [0, 150, 10, '%']],

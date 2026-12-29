@@ -13,7 +13,7 @@ import {mapSvg, mapText} from './map.js';
 import {NOTES, readNote, readCount} from './notes.js';
 import {S} from './sound.js';
 import {boom} from './breaks.js';
-import {noise} from './monsters.js';
+import {noise, hurtM} from './monsters.js';
 import {P, addItem, live, items, layAt} from './players.js';
 const {ground, collide, inside, LAMPS, lamp} = World,
  INTER = World.INTER || [],
@@ -94,7 +94,7 @@ export const WPN = {
   a: 'scrap',
   per: 6,
   mag: 24,
-  dmg: 8,
+  dmg: 13,
   cone: 0.07,
   rng: 17,
   rate: 0.13,
@@ -1089,7 +1089,7 @@ const struck = o => {
 const FL = [];
 export function fireFlare(p, f) {
  const l = lamp(p.x, p.y, p.z, '#ff3a1c', 60, 34);
- FL.push({x: p.x, y: p.y, z: p.z, vx: f.x * 34, vy: f.y * 34 + 2.2, vz: f.z * 34, t: 24, l, on: null, fire: null, b: 0});
+ FL.push({x: p.x, y: p.y, z: p.z, vx: f.x * 34, vy: f.y * 34 + 1.2, vz: f.z * 34, t: 24, l, on: null, fire: null, b: 0});
 }
 function stepFlares(d) {
  for (let i = FL.length; i--;) {
@@ -1105,7 +1105,7 @@ function stepFlares(d) {
    o.y += o.vy * d;
    o.z += o.vz * d;
    for (const m of [...M_(), ...RA])
-    if (m.b && m.s !== 'dead' && hypot(m.x - o.x, m.z - o.z) < 0.6 && abs(m.b.p[1].y - o.y) < 1.1) {
+    if (m.b && m.s !== 'dead' && hypot(m.x - o.x, m.z - o.z) < 0.75 && abs(m.b.p[1].y - o.y) < 1.2) {
      o.m = m;
      S.noise(0.4, 900, 0.4, 0, 'lowpass', 200);
      break;
@@ -1136,12 +1136,11 @@ function stepFlares(d) {
     o.x = c.x;
     o.y = c.y;
     o.z = c.z;
-    if (m.t === 'raider') {
-     if ((o.b -= d) < 0) {
-      o.b = 0.5;
-      hurtRaider(m, 14);
-     }
-    } else m.hp -= 30 * d;
+    // (it only took health away before and never killed anybody)
+    if ((o.b -= d) < 0) {
+     o.b = 0.5;
+     m.t === 'raider' ? hurtRaider(m, 14) : hurtM(m, 17, 0, 0, false);
+    }
    }
   }
   if (o.down && !o.fire) {

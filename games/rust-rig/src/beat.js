@@ -64,6 +64,7 @@ function may(who) {
 function later(f) {
  if (held()) return f();
  B.due = f;
+ B.dueT = 45;
  if (B.ph === 'rest') B.t = min(B.t, 12);
 }
 /** somebody calls them by what he does (a crate, a caller, the tanker): that is the trouble now, for t seconds, and nobody else is sent on top of it */
@@ -106,8 +107,8 @@ function wave(L, n) {
   B.w = 'road';
   return;
  }
- const cars = G.raidFits?.() && (B.due || G.raidT < 14);
- B.w = B.first || (B.due && cars ? 'raid' : drive ? (cars ? 'raid' : 'road') : 'hunt');
+ const cars = G.raidFits?.() && G.raidT < 14;
+ B.w = B.first || (B.due || (drive && cars) ? 'raid' : drive ? 'road' : 'hunt');
  B.first = '';
  // its clock is on now
  if (B.w === 'raid') {
@@ -179,6 +180,7 @@ export function stepBeat(d) {
  // whoever still runs after them loses them now, and then comes the longest quiet of the night
  if (B.ph === 'set') Object.assign(B, {ph: 'fade', left: AFTER_SET, fd: 0});
  B.hush = B.ph !== 'wave';
+ if (B.due && (B.dueT -= d) < 0) B.due = null;
  B.t -= d;
  if (B.ph === 'rest') {
   if (foe) {
@@ -223,6 +225,6 @@ export function stepBeat(d) {
   const [a, b] = REST[area()],
    t = B.left || max(SURE[area()] + 2, (a + rnd() * (b - a)) * LESS[n] * (0.4 + 0.6 * (G.mod?.spawn || 1)) * (B.n % 4 === 3 ? 1.6 : 1));
   B.left = 0;
-  rest(t);
+  rest(B.due ? 5 : t);
  }
 }

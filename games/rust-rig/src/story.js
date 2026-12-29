@@ -555,7 +555,7 @@ export function stepStory(d) {
   const m = G.man,
    e = hypot(m.x - TR.p.x, m.z - TR.p.z),
    u = G.t - G.cue.man;
-  TR.flick = e < 21 && u < 9;
+  TR.flick = G.opt?.scare !== 0 && e < 21 && u < 9;
   if (e < 15 || u > 9 || m.s !== 'stand') {
    if (m.s === 'stand') {
     m.s = 'hunt';

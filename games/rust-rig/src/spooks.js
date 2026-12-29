@@ -2,8 +2,8 @@
 // It is always the same one: a road worker in a jacket that throws your light back at you. He was at the gate of the yard, he knows where you are,
 // and he follows you all night. He is real: he can be shot, the mirrors, the radio and the meter know him, and a shot makes him come for you.
 // Put him down and look away, and he does not lie there any more. The third time he stays down.
-import {G, V, sin, cos, min, max, abs, hypot, atan2, wrap, rnd, pick, ease, clamp, lerp, smooth, PI} from './core.js';
-import {roadX, rside, ground, inside, los, collide, near} from './world.js';
+import {G, V, sin, cos, min, max, abs, sign, hypot, atan2, wrap, rnd, pick, ease, clamp, lerp, smooth, PI} from './core.js';
+import {YZ, roadX, rside, inside, los, collide, near} from './world.js';
 import {TR, SEATS} from './truck.js';
 import {CARS} from './cars.js';
 import {S} from './sound.js';
@@ -81,7 +81,7 @@ const fear = (L, k, ms = 200) => {
 /** the head turns to p and stays on them, the rest of him does not move */
 function stare(m, p, d, k = 5) {
  m.stare = lerp(m.stare || 0, 1, ease(k, d));
- if (p) m.hd = lerp(m.hd || 0, clamp(wrap(look(m.x, m.z, p) - m.yaw), -1.5, 1.5), ease(k, d));
+ if (p) m.hdy = lerp(m.hdy || 0, clamp(wrap(look(m.x, m.z, p) - m.yaw), -1.5, 1.5), ease(k, d));
 }
 function hunt(m, gt, L) {
  m.s = 'hunt';
@@ -92,14 +92,17 @@ function hunt(m, gt, L) {
  S.scream(m.x, m.z, 1);
  if (L) fear(L, 0.6, 260);
 }
-/** he runs off to the side and is gone as soon as nobody looks */
-function off(m, d, t0, side) {
+/** he goes. As long as somebody looks he runs, and as soon as nobody does he is gone. side: which way */
+function leave(m, d, side = m.lr || 1) {
+ if (!watched(m)) return letGo(m, true);
  m.stare = 0;
- m.goal ??= {x: m.x + side * 26, z: m.z + (m.z - TR.p.z) * 0.4};
  m.jaw = 0.4;
- moveTo(m, m.goal, 7.8, d);
- if (m.st > t0 + 6 || (m.st > t0 + 1.6 && !watched(m))) letGo(m, true);
+ const e = nearest(m),
+  z = e ? sign(m.z - e.z) || 1 : 1;
+ if (!m.to || hypot(m.to.x - m.x, m.to.z - m.z) < 1.5) m.to = {x: m.x + side * 15, z: m.z + z * 9};
+ moveTo(m, m.to, 8, d);
 }
+const nearest = m => live().reduce((a, p) => (!a || hypot(p.x - m.x, p.z - m.z) < hypot(a.x - m.x, a.z - m.z) ? p : a), null);
 const front = p => (p.mode === 'seat' && p.seat < 2) || p.mode === 'car';
 const alone = (p, L) => L.length < 2 || L.every(q => q === p || hypot(q.x - p.x, q.z - p.z) > 9);
 
@@ -125,7 +128,7 @@ export const SPOOKS = {
   step(m, d) {
    if (!m.cried && m.st > 0.9) ((m.cried = 1), S.growl(m.x, m.z, 1.3), S.step(m.x, m.z, 'dirt', 2.4));
    m.jaw = 0.7;
-   if (moveTo(m, m.goal, 8.2, d) < 1.5 || m.st > 9 || (m.st > 3.4 && !watched(m))) letGo(m, true);
+   if (m.far || moveTo(m, m.goal, 8.2, d) < 1.5 || m.st > 9) ((m.far = 1), leave(m, d));
   }
  },
  // stands beside the road and only turns his head after you. Every second time he starts to run when you have passed him
@@ -146,8 +149,10 @@ export const SPOOKS = {
    stare(m, p, d);
    if (m.bad && past > 6) {
     hunt(m, 7, live());
+    // as fast as you drive, for a few seconds and only while you drive
+    fast = {m, t: 8, Y: m.Y};
     m.Y = {...TY.runner, v: clamp(abs(ride().spd) * 0.86, 6, 10.5)};
-   } else if (nd > 74 || (past > 14 && !watched(m)) || m.st > 40) letGo(m, true);
+   } else if (nd > 74 || past > 14 || m.st > 40) leave(m, d);
   }
  },
  // stands in the middle of the road. Then he comes
@@ -163,10 +168,9 @@ export const SPOOKS = {
   step(m, d, p, nd) {
    stare(m, p, d);
    m.jaw = 0.05;
-   if (nd < 23 || m.st > 9) {
-    hunt(m, 14, live());
-    m.Y = {...TY.runner, v: 6.6};
-   } else if (nd > 74) letGo(m, true);
+   // (at the open gate of the yard he waits until you are outside)
+   if (G.yard ? p && p.z < YZ - 1 && nd < 23 : nd < 23 || m.st > 9) hunt(m, 14, live());
+   else if (nd > 74) leave(m, d);
   }
  },
  // the headlights die for a moment. When they come back he stands in front of you
@@ -194,7 +198,7 @@ export const SPOOKS = {
    if (m.st < 1.9 && hypot(m.x - TR.p.x, m.z - TR.p.z) > 7) {
     m.jaw = now?.lit ? 1 : 0.1;
     stare(m, p, d, 20);
-   } else off(m, d, 1.9, m.lr);
+   } else leave(m, d);
   }
  },
  // you stand still. He comes out of the dark, up on the bonnet, and has both hands on the glass in front of your face
@@ -222,7 +226,7 @@ export const SPOOKS = {
    const p = live().find(q => q.mode === 'seat' && q.seat === m.seat),
     x = SEATS[m.seat].x * 0.8;
    if (!m.onto) {
-    if (m.gone_) return off(m, d, m.gone_, m.lr);
+    if (m.gone_) return leave(m, d);
     if (abs(TR.spd) > 2 || !p || m.st > 9) return void (m.gone_ = m.st);
     // round the corner of the bumper, then up
     const l = TR.toLocal(v.set(m.x, TR.p.y, m.z), v),
@@ -310,7 +314,7 @@ export const SPOOKS = {
    }
   },
   step(m, d, p, nd) {
-   if (m.gone_) return off(m, d, m.gone_, m.lr || 1);
+   if (m.gone_) return leave(m, d);
    stare(m, p, d);
    // somebody has him in the middle of the picture: he lets you look for a moment
    const seen = live().some(
@@ -325,10 +329,10 @@ export const SPOOKS = {
     if (p) {
      // away from whoever looks, not across their feet
      const a = look(p.x, p.z, m) + m.lr * 0.5;
-     m.goal = {x: m.x - sin(a) * 24, z: m.z - cos(a) * 24};
+     m.to = {x: m.x - sin(a) * 24, z: m.z - cos(a) * 24};
     }
     S.growl(m.x, m.z, 1.4);
-   } else if (nd > 50 || m.st > 28) letGo(m, true);
+   } else if (nd > 50 || m.st > 28) leave(m, d);
   }
  }
 };
@@ -364,22 +368,35 @@ export function spook(L, k) {
 /** it is over: lights on, and he goes as soon as nobody looks */
 export function spookOff() {
  if (now?.k === 'lights') TR.flick = false;
- if (now) for (const m of now.m) if (m.s === 'spook') m.st = max(m.st, 50);
+ if (now) for (const m of now.m) if (m.s === 'spook' && !m.onto) m.bye = 1;
  now = null;
 }
 export const spookNow = () => now?.k;
+/** whoever runs faster than he should: until when, and what he was like before */
+let fast = null;
 /** every step */
 export function stepSpooks(d) {
+ if (fast && ((fast.t -= d) < 0 || fast.m.s !== 'hunt' || nearest(fast.m)?.mode === 'foot')) ((fast.m.Y = fast.Y), (fast = null));
  if (now) {
   now.t += d;
+  // no body free for him, although he is near: then not this time
+  for (const m of now.m) if (m.s === 'spook' && !m.b && m.st > 0.5 && hypot(m.x - (nearest(m)?.x ?? m.x), m.z - (nearest(m)?.z ?? m.z)) < 34) letGo(m, true);
   const K = SPOOKS[now.k];
-  if (K.tick ? K.tick(now, d, live()) : !now.m.some(m => m.s === 'spook') || now.t > 45) spookOff();
+  if ((K.tick ? K.tick(now, d, live()) : !now.m.some(m => m.s === 'spook')) || now.t > 45) spookOff();
  }
  // where is he? Down, and nobody looks: then he does not lie there any more
  const m = FOL.m;
  if (!m) return;
- if (m.s === 'off') FOL.m = null;
- else if (m.s === 'dead') {
+ // his radio still talks. Before you see him, and when he is behind you
+ if (m.b && m.s !== 'dead' && m.s !== 'off' && (FOL.rad = (FOL.rad ?? 0.5) - d) < 0) {
+  FOL.rad = m.s === 'hunt' ? 2.2 + rnd() * 2 : 3 + rnd() * 3;
+  S.radio(m.x, m.z, 2.4);
+ }
+ if (m.s === 'off') {
+  FOL.m = null;
+  // he lay dead and you drove away: that was one of his lives too
+  if (FOL.t > 0) Object.assign(FOL, {n: FOL.n + 1, t: 0, hp: 0, next: G.t + 50});
+ } else if (m.s === 'dead') {
   FOL.t += d;
   const e = min(99, ...live().map(p => hypot(p.x - m.x, p.z - m.z)));
   if (FOL.t > 3.5 && FOL.n + 1 < LIVES && e > 5 && (!watched(m) || e > 45)) {
@@ -387,10 +404,17 @@ export function stepSpooks(d) {
    m.fol = false;
    FOL.m = null;
    FOL.hp = 0;
-   if (e < 26) G.say?.('It is not lying there any more', 5);
+   if (e < 26) {
+    G.say?.('It is not lying there any more', 5);
+    S.radio(m.x, m.z, 2);
+   }
   }
   if (FOL.t < 3.5) return;
   if (!FOL.m || FOL.n + 1 >= LIVES) {
+   if (FOL.m && e < 30) {
+    G.say?.('This time it stays down', 5);
+    S.radio(m.x, m.z, 1.6);
+   }
    FOL.n++;
    FOL.t = 0;
    FOL.m = null;
@@ -405,14 +429,16 @@ export function stepSpooks(d) {
 G.stepSpook = (m, d, p, nd) => {
  const K = SPOOKS[m.sk];
  m.st += d;
- if (!K || (m.st > 49 && !watched(m))) return letGo(m, true);
- K.step(m, d, p, nd);
+ if (!K) return letGo(m, true);
+ if (m.bye) leave(m, d);
+ else K.step(m, d, p, nd);
  if (m.s === 'spook' && m.b && !K.pose?.(m)) poseM(m, d);
 };
 /** a new trip: what was seen before counts no longer */
 export function resetSpooks() {
  spookOff();
  last.length = 0;
+ fast = null;
  for (const k in at) delete at[k];
  Object.assign(FOL, {n: 0, m: null, next: 0, met: 0, t: 0, hp: 0});
 }

@@ -8,6 +8,8 @@ Newest on top, in plain words. Pictures are in `pictures/`.
 
 **It gets quiet now, and that is worse.** Before, somebody was after you nearly all the time and nobody waited for anybody. Now one kind of trouble comes, then nobody new until it is over, then half a minute of nothing. Infected at the roadside let you pass in the quiet and only turn their heads. Shoot and honk, and the quiet is shorter. In the city there is hardly any.
 
+**Guns kick.** A shot throws your head back and the gun climbs: pull it down yourself. A small mark says that you hit: pale the body, yellow the head, red it is over. Head and kill have sounds of their own. The nailer needs half as many nails, and a flare that sticks in an infected now kills it (it never did).
+
 **The headlights really go out.** They were meant to, before every hunt and at the first fright, and never did: a mistake since the first version.
 
 **The game opens from a link now.** It is an artifact: a page you just open, nothing to download. The same file is `index.html` for a double click. Controllers and full screen are blocked inside some pages; the downloaded file has no such limits.

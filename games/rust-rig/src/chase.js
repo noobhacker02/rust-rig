@@ -127,7 +127,8 @@ export function stepChase(d, {M, RA, spawn, spawnRaider, say, TY}) {
     continue;
    }
    c++;
-   if (G.beat.ph !== 'fade' && (m.s === 'idle' || m.s === 'hunt')) {
+   // (in the quiet nobody is sent after them once more)
+   if (!G.beat.hush && (m.s === 'idle' || m.s === 'hunt')) {
     m.s = 'hunt';
     m.gt = 6;
     if (!m.tgt) m.goal = {x: TR.p.x + TR.v.x * 0.5, z: TR.p.z + TR.v.z * 0.5};

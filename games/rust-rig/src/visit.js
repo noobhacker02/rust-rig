@@ -97,8 +97,14 @@ export function stepVisit(d, y) {
   if (!FOL.m) VI.m = inRoad(roadX(-YZ + 17) - 0.6, YZ - 17);
  }
  if (VI.m) {
-  if (VI.m.s === 'off' || !y.open) VI.m = null;
-  else stepM(VI.m, d);
+  const m = VI.m;
+  if (m.s === 'off') VI.m = null;
+  else {
+   stepM(m, d);
+   // nothing gets in here. He comes as far as the gate, and there he stops
+   m.at = max(m.at, 0.5);
+   if (m.z > YZ - 1.2) m.z = YZ - 1.2;
+  }
  }
  if (VI.st === 'off') return;
  const u = VI.t;
@@ -121,8 +127,9 @@ export function stepVisit(d, y) {
    VI.c = 0.7;
    S.scrape(x, YZ + 3, 1.6);
   }
+  if (u > 4.4 && !VI.two) ((VI.two = 1), S.radio(VI.x, YZ + 3, 2.2));
   // more than a second of nothing at all
-  if (u > 5.4) (next('bang'), bang(0.8));
+  if (u > 7) (next('bang'), bang(0.8));
   return;
  }
  if (VI.st === 'bang') {

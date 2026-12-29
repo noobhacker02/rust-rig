@@ -2,6 +2,27 @@
 
 Newest on top. Every line was measured before and after with the same script. "Asked" is what the owner said, "delivered" is what is really there, also when it is less.
 
+## 29 Dec 2026: quiet, waves, and one who follows you (S1)
+**Asked:** "Not fun or scary enough", "keep it scarier". **Delivered:** the beat, the road worker, the gate. Not yet: scares for people in other cars than the truck beyond the road ones, music that follows danger (S2).
+
+| | Before | After | Script |
+|---|---|---|---|
+@@S1ROWS@@
+| Headlights when the game says "out" | 1700, as bright as ever, since the first version | 0 | `beat.cjs` |
+| An infected at the roadside when the truck passes, in the quiet | wakes, 4 of 4 | stays and turns its head, 4 of 4 | `beat.cjs` |
+| Scares for people who sit in the truck | none, unless bitten | six kinds, all by somebody who is really there | `beat.cjs`, pictures `feel-scripts/spooks.cjs` |
+
+## 29 Dec 2026: guns kick and hits are felt (second part of G1)
+**Asked:** "How it feels". **Delivered:** all guns but the crossbow bow string and the harpoon. Not felt by anybody with a real controller yet.
+
+| | Before | After | Script |
+|---|---|---|---|
+| Head goes back with a shot: pistol / shotgun | 0 cm | 1.3 / 3.1 cm, a little to the side and with some roll | `shots.cjs` |
+| Climb that stays and that you pull down yourself: one shotgun shell / 20 rounds from the submachine gun | 0 | 1 degree / 5.6 degrees | `shots.cjs` |
+| What tells you that you hit | one thud for everything | a mark in the middle: pale for a hit, yellow for the head, red for a kill, with sounds of their own (can be switched off) | `shots.cjs` |
+| Nails for one runner | 22 | 10 | `shots.cjs` |
+| A flare that sticks in an infected | burned it for ever and never killed it: a fault | dead after 3.3 s | `shots.cjs` |
+
 ## 29 Dec 2026: infected move like something that was alive (M1)
 **Asked:** "How it looks, how it feels, not fun or scary enough", and since 27 Dec again and again "more fluid". **Delivered:** the infected who walk upright. Raiders, friends and crawling infected still move the old way (M2).
 

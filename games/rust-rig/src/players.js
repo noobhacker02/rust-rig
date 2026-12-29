@@ -1353,6 +1353,23 @@ function foes() {
  for (const r of RA) if (r.b && r.s !== 'off' && r.s !== 'dead') FO.push(r);
  return FO;
 }
+/** how a shot throws the head: to a side, a little roll, and back. A part of the climb stays, you pull it down yourself */
+function recoil(p, w) {
+ const R = (p.rc ??= {y: 0, z: 0, b: 0, vy: 0, vz: 0, vb: 0}),
+  k = w.kick * (1 - 0.35 * (p.aim || 0)),
+  e = rnd() < 0.5 ? -1 : 1;
+ R.vy += e * (0.25 + rnd() * 0.75) * k * 0.8;
+ R.vz -= e * (0.4 + rnd() * 0.6) * k * 1.5;
+ R.vb += k * 1.5;
+ if (p.mode === 'foot') p.pitch = min(1.35, p.pitch + (w.auto ? 0.003 + 0.008 * k : 0.018 * k));
+}
+/** whoever shoots feels what the shot did: a hit, a hit in the head, a kill. A mark in the middle, a sound of its own, and the controller */
+function felt(p, m, was, head) {
+ const k = m.hp <= 0 && was > 0 ? 3 : head ? 2 : 1;
+ if (!(p.hm > 0) || k >= p.hk) ((p.hk = k), (p.hm = k > 2 ? 0.34 : 0.16));
+ if (k > 1) S.felt(m.x, m.z, k > 2, head);
+ if (k > 2) rumble(p, 110, 0.55);
+}
 export const hit1 = (m, n, ix, iz, heavy, at = -1) =>
  m.t === 'raider' ? hurtRaider(m, n, ix, iz, heavy, undefined, -1, at) : hurtM(m, n, ix, iz, heavy, undefined, at);
 const PLACES = [0, 1, 2, 4, 7, 10, 13];
@@ -1484,6 +1501,7 @@ export function shoot(p) {
  p.cd = w.rate;
  if (g.id === 'flamer') return flame(p, w, g);
  p.kick = max(p.kick, w.kick);
+ recoil(p, w);
  G.shots++;
  p.cam.getWorldPosition(v1);
  p.cam.getWorldDirection(v2);
@@ -1584,8 +1602,10 @@ export function shoot(p) {
   }
   if (!los(v1.x, v1.z, m.x, m.z)) continue;
   if (w.pel) {
-   const k = 1 - d / (Rg * 1.3);
+   const k = 1 - d / (Rg * 1.3),
+    hp = m.hp;
    hit1(m, DM * k, ux * 7 * k, uz * 7 * k, true, struck(m, v1, ux * Math.sqrt(1 - sl * sl), sl, uz * Math.sqrt(1 - sl * sl), 0.25));
+   felt(p, m, hp, false);
   } else {
    // of all who stand in the line the nearest one gets it, not the one who is a hair closer to the middle.
    // A crawler does not catch what goes over it at the head of the one behind
@@ -1602,7 +1622,8 @@ export function shoot(p) {
    head = best.b.p[2].y,
    hs = abs(hy - head) < 0.2 && best.sd > 1.2,
    k = (hs ? 1.8 : 1) * (quiet && !w.nail && (best.s === 'idle' || best.s === 'stalk') ? 1.6 : 1);
-  const was = best.wait || 0;
+  const was = best.wait || 0,
+   hp = best.hp;
   hit1(
    best,
    DM * k * (1 - (0.35 * best.sd) / Rg),
@@ -1611,6 +1632,7 @@ export function shoot(p) {
    hs || w.kick > 0.7,
    hs ? 2 : struck(best, v1, ux * Math.sqrt(1 - sl * sl), sl, uz * Math.sqrt(1 - sl * sl))
   );
+  felt(p, best, hp, hs);
   if (w.kick > 0.9 && best.t !== 'raider') S.thud(best.x, best.z, 1);
   if (w.nail && best.t !== 'raider') nailM(best, was);
   // through that one and into the next behind it
@@ -2980,6 +3002,7 @@ export function stepPlayer(p, d, act) {
  p.shove -= d;
  p.gcd -= d;
  p.kick = max(0, p.kick - d * 3.2);
+ p.hm = max(0, (p.hm || 0) - d);
  p.sc = max(0, p.sc - d * 0.9);
  p.show = 0;
  p.job = false;
@@ -4685,7 +4708,14 @@ function pose_(p, n, d) {
  const c = p.cam,
   j = G.calm ? 0 : (G.shake * 0.022 * (G.opt?.shake ?? 100)) / 100 + (p.gr ? 0.012 : 0),
   bb = G.calm ? 0 : 1,
-  k = p.kick * p.kick;
+  k = p.kick * p.kick,
+  R = p.rc;
+ if (R)
+  for (const q of 'yzb') {
+   const u = min(d, 1 / 30);
+   R['v' + q] -= (R[q] * 260 + R['v' + q] * 21) * u;
+   R[q] += R['v' + q] * u;
+  }
  if (p.mode === 'foot' && p.rd) {
   p.rd.o.toWorld(p.rd.l, v1);
   p.x = v1.x;
@@ -5007,6 +5037,7 @@ function pose_(p, n, d) {
    );
    c.position.add(p.H.off);
    c.position.y -= p.H.dip;
+   if (R && bb) ((c.position.x += sin(p.yaw) * R.b), (c.position.z += cos(p.yaw) * R.b));
    c.quaternion.setFromEuler(
     e1.set(
      p.pitch +
@@ -5014,8 +5045,8 @@ function pose_(p, n, d) {
       up * 0.5 +
       (rnd() - 0.5) * j +
       ((p.dp || 0) * 1.1 + (p.bp?.view[0] || 0) - (mv ? mu * 0.16 : 0) - p.slk * 0.1 + (p.kc > 0 ? 0.05 * sin((PI * p.kc) / 0.42) : 0) - p.H.nod) * cm,
-     p.yaw + (rnd() - 0.5) * j + ((p.bp?.view[1] || 0) + p.H.turn) * cm,
-     sin(p.bob) * (0.004 + 0.009 * run) * bo + up * 0.3 + (p.rol + (p.bp?.view[2] || 0)) * cm
+     p.yaw + (R && bb ? R.y : 0) + (rnd() - 0.5) * j + ((p.bp?.view[1] || 0) + p.H.turn) * cm,
+     (R && bb ? R.z : 0) + sin(p.bob) * (0.004 + 0.009 * run) * bo + up * 0.3 + (p.rol + (p.bp?.view[2] || 0)) * cm
     )
    );
    gliding(p, d);

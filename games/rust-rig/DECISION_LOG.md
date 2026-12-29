@@ -8,6 +8,12 @@ The owner asked for it on 29 Dec: "write down each decision we make, in depth, a
 
 ---
 
+## D20. Guns climb and stay up, and a mark says that you hit (29 Dec)
+- **The choice:** every gun kicked straight up and came back by itself, 90 % of it within a quarter of a second, the eye did not move at all. And one thud for every hit.
+- **Decided:** a shot throws the head back, a little to one side, with some roll. A part of the climb stays, and you pull it down yourself: about 1 degree for a shotgun shell, 6 for twenty rounds from the submachine gun. A small mark in the middle: pale a hit, yellow the head, red it is over. **By:** us.
+- **Possible, not taken:** a pause of the whole picture for a kill (hit stop): with four players on one screen the other three would stop as well.
+- **What follows:** "Mark when you hit" can be switched off, "Less movement" takes the throw away and leaves the climb. If it is too much on a controller, there is one line for it: `recoil()` in `players.js`. **To ask the owner:** does the kick feel right with a real controller?
+
 ## D19. Nobody looks over the gate. He bangs, and he stands in your light when it opens (29 Dec)
 - **The choice:** the plan was: two hands and a face come up over the top of the yard gate. Built, looked at, thrown away: the sign LAST SAFE YARD hangs exactly there, from 25 m he is a few dots, from 9 m only his fingers show, and players start with their backs to the gate. The critic found the same and more: bullets cannot reach him there.
 - **Decided:** you only hear him: the night goes silent, the lamps at the gate stutter, steps, nails on sheet metal, a second and a half of nothing, two bangs that make the gate jump. When you open the gate, he stands in the road 45 m ahead, in your headlights, quite still. Then he comes. **By:** us, after the critic.
