@@ -1,0 +1,1237 @@
+diff --git a/.github/workflows/rust-rig.yml b/.github/workflows/rust-rig.yml
+index 5e8fda0..85315c4 100644
+--- a/.github/workflows/rust-rig.yml
++++ b/.github/workflows/rust-rig.yml
+@@ -41,7 +41,7 @@ jobs:
+           - name: raiders in a camp
+             run: node test/camp.cjs && node test/camp.cjs 11 && node test/camp.cjs 23
+           - name: hands and bodies
+-            run: node test/hands.cjs && node test/arms.cjs && node test/limbs.cjs && node test/jumps.cjs
++            run: node test/hands.cjs && node test/view.cjs && node test/arms.cjs && node test/limbs.cjs && node test/jumps.cjs
+           - name: infected move like living things
+             run: node test/moves.cjs && node test/limbs.cjs infected
+           - name: blows, hits, new guns
+diff --git a/games/rust-rig/src/atwall.js b/games/rust-rig/src/atwall.js
+new file mode 100644
+index 0000000..6b6842a
+--- /dev/null
++++ b/games/rust-rig/src/atwall.js
+@@ -0,0 +1,189 @@
++// A gun or a tool in front of a wall: first it is pulled back, then the muzzle goes up across the chest.
++// For the own view (players.js) and for the body the others see (body.js). Measured on the real shape: nothing of it is ever in the wall.
++import {V, min, max, lerp, smooth, ease, clamp} from './core.js';
++import {near, segHit} from './world.js';
++
++const v3 = () => new V.Vector3(),
++ [a_, b_, c_, pw, p0] = Array.from({length: 5}, v3),
++ [q0, qw, qs] = Array.from({length: 3}, () => new V.Quaternion()),
++ m_ = new V.Matrix4(),
++ N = 9,
++ WIDE = {crossbow: 1},
++ W = [];
++/** the outline of what is in the hand, once: in nine pieces along it, four corners each, in the axes of the hand that holds it */
++export function outline(g, lv = 0) {
++ const u = g.userData;
++ if (u.ol && u.olv === lv) return u.ol;
++ const l = [];
++ let z0 = 9,
++  z1 = -9;
++ const walk = (o, m) => {
++  if (!o.visible && o !== g) return;
++  o.updateMatrix();
++  const t = new V.Matrix4().multiplyMatrices(m, o.matrix),
++   q = o.isMesh && o.geometry.attributes.position;
++  if (q)
++   for (let i = 0; i < q.count; i++) {
++    a_.fromBufferAttribute(q, i).applyMatrix4(t);
++    l.push(a_.x, a_.y, a_.z);
++    z0 = min(z0, a_.z);
++    z1 = max(z1, a_.z);
++   }
++  for (const c of o.children) walk(c, t);
++ };
++ walk(g, new V.Matrix4());
++ const B = Array.from({length: N}, () => [9, -9, 9, -9]),
++  h = (z1 - z0) / N;
++ for (let i = 0; i < l.length; i += 3) {
++  const b = B[clamp(((l[i + 2] - z0) / h) | 0, 0, N - 1)];
++  b[0] = min(b[0], l[i]);
++  b[1] = max(b[1], l[i]);
++  b[2] = min(b[2], l[i + 1]);
++  b[3] = max(b[3], l[i + 1]);
++ }
++ u.olv = lv;
++ u.ol = [];
++ B.forEach((b, i) => {
++  if (b[0] < 9) for (const x of [b[0], b[1]]) for (const y of [b[2], b[3]]) for (const z of i === N - 1 ? [z0 + i * h, z1] : [z0 + i * h]) u.ol.push(x, y, z);
++ });
++ return u.ol;
++}
++/** how far the thing reaches ahead of the hand when it is turned like q */
++function ahead(ol, q) {
++ let f = 0;
++ for (let i = 0; i < ol.length; i += 3) f = max(f, -a_.set(ol[i], ol[i + 1], ol[i + 2]).applyQuaternion(q).z);
++ return f;
++}
++/** up across the chest: d where the muzzle points, flat against the body when that is thinner */
++function upright(kind, id, body, q) {
++ const flat = (kind === 'long' || (body && kind === 'short')) && !WIDE[id];
++ c_
++  .set(!body ? -0.2 : kind === 'tool' ? 0.12 : -0.12, 0.95, kind === 'short' && !body ? -0.3 : -0.04)
++  .normalize()
++  .negate();
++ // the top of the gun: to the right, or towards the face
++ b_.set(flat ? 1 : 0, 0, flat ? 0.12 : 1);
++ b_.addScaledVector(c_, -b_.dot(c_)).normalize();
++ a_.crossVectors(b_, c_);
++ return q.setFromRotationMatrix(m_.makeBasis(a_, b_, c_));
++}
++/**
++ * Moves the thing out of the wall. pos and q: where it would be, x right, y up, -z ahead of `frame`; both are changed.
++ * eye: seen from there. kind: long, short, tool. st: keeps how far it is up (st[slot])
++ */
++export function atWall(st, slot, id, kind, ol, pos, q, frame, ex, ez, d, at) {
++ W.length = 0;
++ const R = 1.45;
++ near(ez - R, ez + R, w => {
++  if (w.tall && (w.box ? w.x0 < ex + R && w.x1 > ex - R && w.z0 < ez + R && w.z1 > ez - R : Math.hypot(w.x - ex, w.z - ez) < w.r + R)) W.push(w);
++ });
++ const was = st[slot] || 0;
++ if (!W.length && was < 0.002) return (st[slot] = 0);
++ p0.copy(pos);
++ q0.copy(q);
++ upright(kind, id, !!at.body, qw);
++ pw.set(at.x, at.y, -max(0.02, 0.29 - ahead(ol, qw)) + (at.z || 0));
++ // a wall on the right: in front of the belly, there is no room beside the hip
++ if (at.body && W.length) {
++  let n = 9;
++  for (const w of W) {
++   const x = w.box ? clamp(ex, w.x0, w.x1) - ex : w.x - ex,
++    z = w.box ? clamp(ez, w.z0, w.z1) - ez : w.z - ez,
++    l = Math.hypot(x, z) - (w.box ? 0 : w.r);
++   if (l < n) ((n = l), b_.set(x, 0, z).normalize());
++  }
++  const r = clamp(b_.applyQuaternion(qs.setFromRotationMatrix(frame).invert()).x * 1.6, 0, 1);
++  pw.x = lerp(at.x, -0.02, r);
++  pw.z -= (at.z || 0) * r;
++ }
++ const put = k => {
++  const u = smooth(0.12, 1, k);
++  pos.copy(p0);
++  // back along the barrel first
++  pos.z += (at.back ?? 0.14) * smooth(0, 0.4, k);
++  pos.lerp(pw, u);
++  q.slerpQuaternions(q0, qw, u);
++ };
++ const hit = (k, air) => {
++  put(k);
++  m_.compose(pos, q, a_.set(1, 1, 1)).premultiply(frame);
++  for (let i = 0; i < ol.length; i += 3) {
++   a_.set(ol[i], ol[i + 1], ol[i + 2]).applyMatrix4(m_);
++   const x = a_.x - ex,
++    z = a_.z - ez,
++    l = Math.hypot(x, z) || 1,
++    f = 1 + air / l;
++   for (const w of W) if (segHit(ex, ez, ex + x * f, ez + z * f, w)) return true;
++  }
++  return false;
++ };
++ /** how far it has to come up to leave so much air */
++ const need = air => {
++  if (!W.length || !hit(0, air)) return 0;
++  for (let i = 1; i <= 10; i++)
++   if (!hit(i / 10, air)) {
++    let a = (i - 1) / 10,
++     b = i / 10;
++    for (let n = 0; n < 4; n++) {
++     const m = (a + b) / 2;
++     if (hit(m, air)) a = m;
++     else b = m;
++    }
++    return b;
++   }
++  return 1;
++ };
++ // a hand's breadth before the wall it starts by itself, and it is never later than the wall
++ const more = st[slot + 'x'] || 0,
++  k = (st[slot] = max(lerp(was, need(0.13), ease(11, d)), need(0.015), more));
++ put(k);
++ if (!W.length || k < 0.02) st[slot + 'x'] = 0;
++ // a wall at the side: it does not help to lift it, it has to come away from there
++ if (k > 0.9) {
++  push(ol, m_.compose(pos, q, a_.set(1, 1, 1)).premultiply(frame), ex, ez, 0.015);
++  if (P.x || P.z) pos.add(a_.set(P.x, 0, P.z).applyQuaternion(qs.setFromRotationMatrix(frame).invert()));
++ }
++ return k;
++}
++/** how it has to move to be out of all walls: in P */
++const P = {x: 0, z: 0};
++function push(ol, m, ex, ez, air) {
++ P.x = P.z = 0;
++ for (const w of W) {
++  let nx = 0,
++   nz = 0,
++   far = 0;
++  if (w.box) {
++   // the side of the wall on which the eye is
++   const dx = max(w.x0 - ex, 0, ex - w.x1),
++    dz = max(w.z0 - ez, 0, ez - w.z1);
++   if (dx > dz) nx = ex > w.x1 ? 1 : -1;
++   else nz = ez > w.z1 ? 1 : -1;
++  } else {
++   const l = Math.hypot(ex - w.x, ez - w.z) || 1;
++   nx = (ex - w.x) / l;
++   nz = (ez - w.z) / l;
++  }
++  const at = w.box ? (nx ? nx * (nx > 0 ? w.x1 : w.x0) : nz * (nz > 0 ? w.z1 : w.z0)) : nx * w.x + nz * w.z + w.r;
++  for (let i = 0; i < ol.length; i += 3) {
++   a_.set(ol[i], ol[i + 1], ol[i + 2]).applyMatrix4(m);
++   a_.x += P.x;
++   a_.z += P.z;
++   // only what is before or behind this very wall, not beside it
++   if (w.box && (nx ? a_.z < w.z0 || a_.z > w.z1 : a_.x < w.x0 || a_.x > w.x1)) continue;
++   if (!w.box && Math.hypot(a_.x - w.x, a_.z - w.z) > w.r + air) continue;
++   far = max(far, at + air - (a_.x * nx + a_.z * nz));
++  }
++  far = min(far, 0.3);
++  P.x += nx * far;
++  P.z += nz * far;
++ }
++}
++/** where the arm really held it (m: in the world). Still in a wall: next time further up. How far in, in metres */
++export function atWallCheck(st, slot, ol, m, ex, ez) {
++ if (!W.length) return 0;
++ push(ol, m, ex, ez, 0);
++ const deep = Math.hypot(P.x, P.z);
++ if (deep > 0.01) st[slot + 'x'] = min(1, max(st[slot] || 0, st[slot + 'x'] || 0) + 0.1);
++ return deep;
++}
+diff --git a/games/rust-rig/src/blow.js b/games/rust-rig/src/blow.js
+index ea49aac..1a65ff4 100644
+--- a/games/rust-rig/src/blow.js
++++ b/games/rust-rig/src/blow.js
+@@ -44,6 +44,12 @@ const v3 = () => new V.Vector3(),
+  // held ready in front of the chest, and carried low when nothing is near
+  READY = [0.17, -0.2, -0.36, -0.22, 0.78, -0.58, -1, 0, 0, -0.1, 0.02, 0, 0, 0],
+  LOW = [0.22, -0.3, -0.36, -0.24, 0.3, -0.92, -1, 0, 0, -0.03, 0, 0, 0, 0],
++ // the own view moves it, or the hand is under the edge of the picture: hand x y z, head x y z, carried low and held ready.
++ // Low and at the side: the middle of the picture belongs to what one looks at (test/view.cjs)
++ OWN = [
++  [0.11, 0.115, -0.06, 0.29, -0.09, 0],
++  [0.15, 0.02, -0.05, 0.3, -0.16, -0.17]
++ ],
+  N = 14,
+  // how much slower than the bat
+  PACE = {bat: 1, wrench: 0.86, machete: 0.88};
+@@ -57,7 +63,8 @@ const a_ = v3(),
+  y_ = v3(),
+  z_ = v3(),
+  m_ = new V.Matrix4();
+-const out = Array(N).fill(0);
++const out = Array(N).fill(0),
++ own6 = Array(6).fill(0);
+ /** through all keys in one curve, no stop at any of them */
+ function curve(ks, from, t) {
+  const T = i => (i < 0 ? 0 : ks[i][0]),
+@@ -171,6 +178,10 @@ export function met(p, hard) {
+  b.hold = hard ? 0.03 : 0.075;
+  b.back = hard;
+ }
++const ownBy = (b, k) => {
++ for (let i = 0; i < 6; i++) own6[i] = k * lerp(OWN[0][i], OWN[1][i], b.up);
++ return own6;
++};
+ /** where the hand and the tool are now. ready: 0 to 1, something is near */
+ export function blowPose(p, d, now) {
+  const b = state(p),
+@@ -197,9 +208,8 @@ export function blowPose(p, d, now) {
+   lean: v[10],
+   view: [v[11], v[12], v[13]],
+   two: b.two,
+-  // for the own view: so low the hand is under the edge of the picture and the tool seems to float.
+-  // How far to lift it: all the way when it is carried low, a little when it is held ready, not at all in a blow
+-  own: (b.ow = lerp(b.ow ?? 1, busy ? 0 : 1, ease(busy ? 18 : 6, d))) * (1 - 0.72 * b.up),
++  // for the own view, not in a blow
++  own: ownBy(b, (b.ow = lerp(b.ow ?? 1, busy ? 0 : 1, ease(busy ? 18 : 6, d)))),
+   // for the others: how far the knees give, and how far the left foot goes ahead
+   sink: (b.sk = lerp(b.sk || 0, b.up * 0.12 + max(0, v[10]), ease(7, d))),
+   step: (b.st = lerp(b.st || 0, busy ? 1 : b.up * 0.4, ease(busy ? 11 : 5, d))),
+diff --git a/games/rust-rig/src/board.js b/games/rust-rig/src/board.js
+index 829993e..04179d5 100644
+--- a/games/rust-rig/src/board.js
++++ b/games/rust-rig/src/board.js
+@@ -9,12 +9,17 @@ const v3 = () => new V.Vector3(),
+  qt = () => new V.Quaternion(),
+  UP = new V.Vector3(0, 1, 0),
+  [A, B, C, D, P, Q, h, e, g, r] = Array.from({length: 10}, v3),
+- [qa, qb, qc, qd, qi] = Array.from({length: 5}, qt),
++ [qa, qb, qc, qd, qi, qh] = Array.from({length: 6}, qt),
+  m = new V.Matrix4(),
+  // the hinge of a cab door in the truck, how long it is, and the height of the rail of the bed
+  HX = 1.07,
+  HZ = -1.08,
+- RAIL = 1.84;
++ RAIL = 1.84,
++ // the bar of the handle outside: from the hinge, and how high
++ GRIP_L = 1.47,
++ GRIP_Y = 1.425;
++/** seconds until the hand is on the handle and the door may move */
++export const REACH_IN = 0.2;
+ /** where it starts, seen from the truck, so it also works while the truck rolls */
+ export function boardStart(p) {
+  p.ml = TR.toLocal(p.m0, p.ml || v3());
+@@ -56,9 +61,13 @@ export function boardPose(p, d, gy, K) {
+  const i = p.seat,
+   s = SEATS[i],
+   sd = s.side,
+-  u = clamp(p.mt, 0, 1),
+   inn = p.dir > 0,
+   cab = i < 2,
++  // first the hand goes to the handle, the door is still shut. Then everything else
++  t_ = clamp(p.mt, 0, 1),
++  pre = inn && cab ? REACH_IN / p.mT : 0,
++  lead = pre ? min(1, t_ / pre) : 1,
++  u = clamp((t_ - pre) / (1 - pre), 0, 1),
+   c = p.cam,
+   b = p.body,
+   hands = [K.hL, K.hR],
+@@ -74,6 +83,9 @@ export function boardPose(p, d, gy, K) {
+    B.set(sd * clamp(abs(A.x), 1.78, 2.2), A.y, clamp(A.z, 0.72, 1.3));
+    C.set(sd * 1.0, 2.02, 0.26);
+    look(qb, B, P.set(sd * 1.1, 1.35, 0.1));
++   // the first third: the eyes are on the handle and on the own hand that pulls it. They follow it half of its way
++   onDoor(i, GRIP_L, GRIP_Y, 0.05, P).lerp(Q.set(sd * (HX + 0.05), GRIP_Y, HZ + GRIP_L), 0.5);
++   look(qh, A, P);
+    look(qc, C, P.set(sd * 0.1, 1.45, -1));
+   } else {
+    B.set(sd * 1.72, 2.35, lerp(A.z, s.eye[2], 0.6));
+@@ -102,7 +114,8 @@ export function boardPose(p, d, gy, K) {
+  if (inn && cab) A.x -= sd * max(0, abs(A.x) - 1.72) * sin(PI * smooth(0, 0.3, u));
+  C.lerp(D, smooth(0.52, 1, u));
+  A.lerp(C, w);
+- qa.slerp(qb, smooth(0, 0.34, u));
++ if (inn && cab) qa.slerp(qh, smooth(0, 0.75, lead)).slerp(qb, smooth(0.13, 0.36, u));
++ else qa.slerp(qb, smooth(0, 0.34, u));
+  qc.slerp(qd, smooth(0.5, 1, u));
+  TR.toWorld(A, c.position);
+  c.quaternion.copy(TR.q).multiply(qa.slerp(qc, w));
+@@ -113,7 +126,7 @@ export function boardPose(p, d, gy, K) {
+   const pillar = () => hold(p, rear, P.set(sd * 1.1, 1.66, 0.42), Q.set(0, 1, 0), hands),
+    shut = l => hold(p, 1 - rear, onDoor(i, l, 1.46, -0.1, P), Q.set(0, 0.25, 1), hands, inn);
+   if (inn) {
+-   if (u < 0.34) got[rear] = hold(p, rear, onDoor(i, 1.2, 1.3, 0.05, P), Q.set(0, 0, -1), hands);
++   if (u < 0.34) got[rear] = hold(p, rear, onDoor(i, GRIP_L, GRIP_Y, 0.05, P), Q.set(0, 0, -1), hands);
+    else if (u < 0.64) got[rear] = pillar();
+    if (!i && u > 0.6) {
+     K.wheel(K.hL, K.hR);
+diff --git a/games/rust-rig/src/body.js b/games/rust-rig/src/body.js
+index 110d9ea..e21352b 100644
+--- a/games/rust-rig/src/body.js
++++ b/games/rust-rig/src/body.js
+@@ -1,5 +1,6 @@
+ // People and infected: one organic skin per kind, 17 points that both the animation and the ragdoll drive.
+ // Shapes are smooth-blended capsules meshed once per kind (surface nets), then shared by every instance.
++import {atWall, atWallCheck} from './atwall.js';
+ import {lay} from './blow.js';
+ import {jacket, scav} from './layers.js';
+ import {V, G, sin, cos, atan2, hypot, min, max, abs, PI, sqrt, floor, exp, clamp, lerp, smooth, ease, wrap, vn, rng} from './core.js';
+@@ -4598,6 +4599,7 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
+    /* the gun sits where the right hand really got to */
+    if (a.tool) gG.copy(l[8]).sub(toWrist(1, gL));
+    else gunAt(l[8], holdOf(a, 1), gG);
++   if (a.wall?.st.wb > 0) atWallCheck(a.wall.st, 'wb', a.wall.ol, m1.compose(gG, gQ, t2.set(1, 1, 1)).premultiply(W), a.wall.x, a.wall.z);
+   }
+   finish(a, dt);
+  }
+@@ -4630,6 +4632,24 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
+   gD.set(0, 0, -1).applyQuaternion(gQ);
+   gU.set(0, 1, 0).applyQuaternion(gQ);
+  }
++ /** in front of a wall: back and up, not into it (atwall.js) */
++ function clear(a) {
++  const w = a.wall;
++  if (!w) return false;
++  // from the middle between the shoulders, level, the way they look
++  mid(t2, l[3], l[6]);
++  m1.makeRotationY(aY).setPosition(t2);
++  q4.setFromRotationMatrix(m1);
++  gG.sub(t2).applyQuaternion(q3.copy(q4).invert());
++  gQ.premultiply(q3);
++  m1.premultiply(W);
++  const k = atWall(w.st, 'wb', w.id, w.kind, w.ol, gG, gQ, m1, w.x, w.z, w.d, w.at);
++  gG.applyQuaternion(q4).add(t2);
++  gQ.premultiply(q4);
++  gD.set(0, 0, -1).applyQuaternion(gQ);
++  gU.set(0, 1, 0).applyQuaternion(gQ);
++  return k > 0;
++ }
+  // where the gun goes: stock in the right shoulder, or both arms out for a pistol; `low` = ready but not on target
+  function holdGun(a, mt) {
+   const long = a.long !== false,
+@@ -4670,6 +4690,7 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
+    if (f < 0.15) gG.add(t3.set(-sin(aY), 0, -cos(aY)).multiplyScalar((0.15 - f) * rk));
+   }
+   if (a.rack) toRack(a.rack);
++  clear(a);
+   onGun(1, gG, holdOf(a, 1), t1);
+   t2.copy(t1);
+   for (let k = 0; k < 3; k++) outAll(t1, AR[3], true);
+@@ -4718,6 +4739,7 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
+    gG.addScaledVector(t3, room - near);
+    gL.addScaledVector(t3, room - near);
+   }
++  if (clear(a)) gL.copy(gG).addScaledVector(gD, -(a.hold2 || 0));
+   for (const i of [0, 1]) {
+    // knuckles away from the shoulder, across the handle
+    t2.subVectors(i ? gG : gL, l[3 + i * 3]);
+diff --git a/games/rust-rig/src/gear.js b/games/rust-rig/src/gear.js
+index 76a8f9d..02be541 100644
+--- a/games/rust-rig/src/gear.js
++++ b/games/rust-rig/src/gear.js
+@@ -13,6 +13,7 @@ import {mapSvg, mapText} from './map.js';
+ import {NOTES, readNote, readCount} from './notes.js';
+ import {S} from './sound.js';
+ import {boom} from './breaks.js';
++import {track} from './blow.js';
+ import {noise, hurtM} from './monsters.js';
+ import {P, addItem, live, items, layAt} from './players.js';
+ const {ground, collide, inside, LAMPS, lamp} = World,
+@@ -1033,31 +1034,90 @@ export function stepHeal(p, d) {
+ // ---- throwing ----
+ export const TH = [];
+ G.thrown = TH;
++/** a bomb leaves the hand at the top of the swing, and then the arm comes down again. In seconds after the button */
++export const TOSS = {at: 0.38, end: 0.74};
++// the left hand on its way, in the axes of the picture: out of the belt, up where one sees it burn, back over the shoulder, over the top, down
++const WAY = [
++ [
++  [0, -0.26],
++  [0.13, -0.17],
++  [0.23, -0.27],
++  [0.3, -0.26],
++  [TOSS.at, -0.12],
++  [0.5, 0],
++  [TOSS.end, -0.24]
++ ],
++ [
++  [0, -0.42],
++  [0.13, -0.14],
++  [0.23, 0.02],
++  [0.3, 0.11],
++  [TOSS.at, 0.07],
++  [0.5, -0.16],
++  [TOSS.end, -0.5]
++ ],
++ [
++  [0, -0.22],
++  [0.13, -0.44],
++  [0.23, -0.3],
++  [0.3, -0.24],
++  [TOSS.at, -0.46],
++  [0.5, -0.52],
++  [TOSS.end, -0.25]
++ ]
++];
++export const tossHand = (t, o) => o.set(track(WAY[0], t), track(WAY[1], t), track(WAY[2], t));
+ export function toss(p) {
+  const k = have(p, 'pipebomb') ? 'pipebomb' : have(p, 'molotov') ? 'molotov' : null;
+  if (!k) return note(p, 'Nothing to throw. Make a petrol bomb or a pipe bomb');
+- if (p.cd > 0) return;
++ if (p.cd > 0 || p.toss) return;
+  use(p, k);
+- p.cd = 0.6;
+- p.shove = 0.4;
+- const c = p.cam,
+-  f = c.getWorldDirection(new V.Vector3()),
+-  g = propMesh2(k);
+- g.position.copy(c.position).addScaledVector(f, 0.5);
++ p.cd = TOSS.end;
++ const g = propMesh2(k);
++ g.visible = false;
+  scene.add(g);
+- TH.push({
+-  k,
+-  g,
+-  x: g.position.x,
+-  y: g.position.y,
+-  z: g.position.z,
+-  vx: f.x * 10.5 + (p.vx || 0) * 0.6,
+-  vy: f.y * 10.5 + 3,
+-  vz: f.z * 10.5 + (p.vz || 0) * 0.6,
+-  t: k === 'pipebomb' ? 2.6 : 4,
+-  b: 0
+- });
+- S.noise(0.16, 900, 0.3, 0, 'bandpass', 300);
++ // hands.js moves the arm and what is in it
++ p.toss = {k, g, t: 0, gone: false};
++ S.noise(0.1, 2600, 0.14, 0, 'bandpass', 1200);
++}
++const tA = new V.Vector3(),
++ tB = new V.Vector3();
++function stepToss(p, d) {
++ const o = p.toss;
++ o.t += d;
++ if (!o.gone && (!p.on || p.mode !== 'foot' || p.gr || p.carry)) {
++  // grabbed or on the ground before it left the hand: it stays in the bag
++  o.g.removeFromParent();
++  gain(p, o.k, 1);
++  p.toss = null;
++  return;
++ }
++ if (!o.gone && o.t >= TOSS.at) {
++  o.gone = true;
++  const c = p.cam,
++   f = c.getWorldDirection(tB);
++  tossHand(TOSS.at, tA).applyQuaternion(c.quaternion).add(c.position);
++  // no arm reaches through a wall
++  if (!World.los(c.position.x, c.position.z, tA.x + f.x * 0.1, tA.z + f.z * 0.1)) tA.copy(c.position);
++  // to the place one looks at, not beside it
++  f.multiplyScalar(12).add(c.position).sub(tA).normalize();
++  o.g.visible = true;
++  o.g.position.copy(tA);
++  TH.push({
++   k: o.k,
++   g: o.g,
++   x: tA.x,
++   y: tA.y,
++   z: tA.z,
++   vx: f.x * 10.5 + (p.vx || 0) * 0.6,
++   vy: f.y * 10.5 + 3,
++   vz: f.z * 10.5 + (p.vz || 0) * 0.6,
++   t: o.k === 'pipebomb' ? 2.6 : 4,
++   b: 0
++  });
++  S.noise(0.16, 900, 0.3, 0, 'bandpass', 300);
++ }
++ if (o.t >= TOSS.end) p.toss = null;
+ }
+ const pc = {};
+ const propMesh2 = k => (pc[k] ??= gunMesh(k, 1)).clone();
+@@ -1181,6 +1241,7 @@ function stepFlares(d) {
+ }
+ const M_ = () => G.M || [];
+ export function stepThrown(d) {
++ for (const p of P) if (p.toss) stepToss(p, d);
+  stepFlares(d);
+  stepCases(d);
+  drawCases();
+diff --git a/games/rust-rig/src/hands.js b/games/rust-rig/src/hands.js
+index 66ddfe1..3c365f9 100644
+--- a/games/rust-rig/src/hands.js
++++ b/games/rust-rig/src/hands.js
+@@ -4,7 +4,8 @@ import {V, G, sin, cos, min, max, abs, hypot, PI, clamp, lerp, smooth, ease, wra
+ import {Kit, ground, near, segHit, collide} from './world.js';
+ import {M, scene, burst} from './look.js';
+ import {TR} from './truck.js';
+-import {gunCopy} from './gear.js';
++import {gunCopy, tossHand} from './gear.js';
++import {track} from './blow.js';
+ 
+ const v3 = () => new V.Vector3(),
+  UP = new V.Vector3(0, 1, 0),
+@@ -477,6 +478,15 @@ function headAt(p, i, s, el, t, r) {
+  E.copy(h1).add(el);
+  hand(p, i, h1, E, T);
+ }
++// a bomb in the swing: upright, tipped back behind the shoulder, then over
++const TIP = [
++ [0, 0.2],
++ [0.13, 0.1],
++ [0.3, -0.9],
++ [0.38, 0.3],
++ [0.5, 1.2],
++ [0.74, 0.6]
++];
+ const elbow = (o, side, f, u) => o.set(0, 0, 0).addScaledVector(R, side).addScaledVector(F, f).addScaledVector(UP, u);
+ /** the flat hand forwards, fingers up */
+ function palm(p, i, h, open) {
+@@ -1024,6 +1034,24 @@ export function poseHands(p, d) {
+   H.key = 'up';
+   return (H.busy = 1);
+  }
++ const to = p.toss;
++ if (to) {
++  // a petrol bomb or a pipe bomb: the left hand has it, swings and lets go at the top (gear.js says when)
++  const q = p.cam.quaternion;
++  tossHand(to.t, h0).applyQuaternion(q).add(p.cam.position);
++  E.set(-0.33, -0.4, 0.06).applyQuaternion(q).add(p.cam.position);
++  const tip = track(TIP, to.t);
++  A.set(0, cos(tip), -sin(tip)).applyQuaternion(q);
++  hand(p, 0, h0, E, A, to.gone ? 1 : 0.42);
++  if (!to.gone) {
++   to.g.visible = true;
++   q1.setFromUnitVectors(UP, A);
++   m1.compose(h0, q1, one);
++   (to.m ||= new V.Matrix4()).copy(p.dh[0].matrix).invert().multiply(m1);
++  }
++  H.key = 'toss';
++  return (H.busy = 1);
++ }
+  const c = H.clip;
+  if (c?.thr) {
+   // out and up with it, open, then down
+@@ -1164,6 +1192,8 @@ export function flowHands(p, d) {
+    h.visible = true;
+    if (!on && !i && p.glOn && k < 0.6) h.pose(p.glPose);
+   }
++  // what it holds goes with it
++  if (!i && p.toss?.m && !p.toss.gone) m1.multiplyMatrices(h.matrix, p.toss.m).decompose(p.toss.g.position, p.toss.g.quaternion, ts);
+   // where the sleeve would end in the picture the arm goes on to the shoulder
+   A.copy(K.sleeveEnd(p, i)).applyMatrix4(ci);
+   if (A.z < -0.26 && abs(A.y) < -A.z * 0.82 && abs(A.x) < -A.z * 1.7) {
+diff --git a/games/rust-rig/src/main.js b/games/rust-rig/src/main.js
+index 37fabdc..46df2ad 100644
+--- a/games/rust-rig/src/main.js
++++ b/games/rust-rig/src/main.js
+@@ -1097,10 +1097,10 @@ function hud() {
+    set(
+     q.children[1],
+     dr
+-     ? 'Tap to break free'
++     ? keyed(p, 'Press {use} fast to break free')
+      : {
+-        mash: 'Tap fast to push it off',
+-        seat: 'Tap fast to stay in the truck',
++        mash: keyed(p, 'Press {use} fast to push it off'),
++        seat: keyed(p, 'Press {use} fast to stay in the truck'),
+         match: 'Press it now',
+         wiggle: 'Left, right, left, right',
+         still: 'Do not move or press anything'
+diff --git a/games/rust-rig/src/players.js b/games/rust-rig/src/players.js
+index 132ca99..c07dbeb 100644
+--- a/games/rust-rig/src/players.js
++++ b/games/rust-rig/src/players.js
+@@ -53,9 +53,10 @@ import {S} from './sound.js';
+ import {hurtM, freeM, nailM, noise, knockM} from './monsters.js';
+ import {smash} from './breaks.js';
+ import {yardHere} from './yard.js';
+-import {boardStart, boardPose} from './board.js';
++import {REACH_IN, boardStart, boardPose} from './board.js';
+ import {hold, FIST, HALF} from './fingers.js';
+ import {stepRacks} from './racks.js';
++import {atWall, outline} from './atwall.js';
+ import {startBlow, stepBlow, blowOff, blowPose, kickPose, track, met, lay, bend, GRIP2} from './blow.js';
+ import {
+  lendHands,
+@@ -1448,9 +1449,15 @@ function flame(p, w, g) {
+   const t = segHit(v1.x, v1.z, v1.x + ux * R, v1.z + uz * R, q);
+   if (t) R = min(R, t * w.rng);
+  });
+- const ox = v1.x + cos(yaw) * 0.16 + ux * 0.75,
+-  oy = v1.y - 0.14 + v2.y * 0.75,
+-  oz = v1.z - sin(yaw) * 0.16 + uz * 0.75;
++ // out of the nozzle, wherever the gun is held
++ const e = p.vg.flamer,
++  u = e?.userData.muzzle;
++ if (u && p.vm.visible) (e.updateWorldMatrix(true, false), mzP.copy(u).applyMatrix4(e.matrixWorld));
++ if (!u || !p.vm.visible || mzP.distanceTo(v1) > 1.6)
++  mzP.set(v1.x + cos(yaw) * 0.16 + ux * 0.75, v1.y - 0.14 + v2.y * 0.75, v1.z - sin(yaw) * 0.16 + uz * 0.75);
++ const ox = mzP.x,
++  oy = mzP.y,
++  oz = mzP.z;
+  for (let i = 0; i < 5; i++) {
+   const v = 12 + rnd() * 7,
+    j = (rnd() - 0.5) * 0.17,
+@@ -2699,9 +2706,10 @@ export function getIn(p, i) {
+  p.seat = i;
+  p.look = p.lookP = 0;
+  p.lock = true;
+- if (i < 2) TR.door[i] = 1;
++ // the hand needs a moment to the handle, then the door comes with it
++ p.dop = i > 1;
+  S.noise(0.12, 1500, 0.3, 0, 'bandpass', 500);
+- beginMove(p, i < 2 ? 0.95 : 0.8, () => {
++ beginMove(p, i < 2 ? 0.95 + REACH_IN : 0.8, () => {
+   p.mode = 'seat';
+   if (i < 2) TR.door[i] = 0;
+   S.thud(p.x, p.z, 0.8);
+@@ -3158,7 +3166,11 @@ export function stepPlayer(p, d, act) {
+    p.z = v1.z;
+   }
+   // the hand pulls the door along while one sits down
+-  if (p.dir > 0 && p.seat < 2 && p.mt > 0.66) TR.door[p.seat] = 0;
++  if (p.dir > 0 && p.seat < 2 && !p.dop && (p.mt * p.mT >= REACH_IN || TR.doorA[p.seat] > 0.05)) {
++   p.dop = true;
++   TR.door[p.seat] = 1;
++  }
++  if (p.dir > 0 && p.seat < 2 && p.mt > 0.72) TR.door[p.seat] = 0;
+   if (p.mt >= 1) p.fin();
+   fin(p);
+   return;
+@@ -4049,12 +4061,13 @@ function wheelHands(l, r) {
+   rimAt(th, rx, ry, tilt);
+  }
+ }
+-// height of the sight line above the gun's origin, and how far in front of the eye the gun is held
++// height of the sight line above the gun's origin, and how far in front of the eye the gun is held. (Then: to the side, tilted, turned)
+ const SIGHT = {
+  crossbow: [0.094, -0.34],
+  flaregun: [0.098, -0.42],
+  lmg: [0.112, -0.36],
+- flamer: [0.1, -0.38],
++ // no sights to look along, and its tanks would stand before the eye: at the side, turned in so that the flame goes where one looks
++ flamer: [0.2, -0.5, 0.13, 0.06, 0.1],
+  nailer: [0.112, -0.42],
+  turner: [0.101, -0.34],
+  sawn: [0.088, -0.34],
+@@ -4068,6 +4081,9 @@ const SIGHT = {
+  cannon: [0.232, -0.44],
+  launcher: [0.26, -0.44]
+ };
++/** in front of a wall: where the hand is then in the own view */
++const OWNB = {long: {x: 0.27, y: -0.3, z: 0.07, body: 1}, short: {x: 0.26, y: -0.16, z: 0.07, body: 1}, tool: {x: 0.27, y: -0.3, z: 0.03, body: 1}};
++const OWNW = {long: {x: 0.2, y: -0.34}, short: {x: 0.12, y: -0.17}, tool: {x: 0.21, y: -0.27}};
+ const holds = p => {
+  const g = curGun(p),
+   w = WPN[g.id];
+@@ -4089,6 +4105,11 @@ function rackK(p) {
+ }
+ function aimArgs(p, a, pull) {
+  const w = holds(p);
++ if (p.mode === 'foot' && p.vg[p.gid]) {
++  const kd = p.bp ? 'tool' : WPN[p.gid].two ? 'long' : 'short',
++   o = (p.wq ??= {});
++  a.wall = Object.assign(o, {st: p, id: p.gid, kind: kd, ol: outline(p.vg[p.gid], curGun(p).lv || 0), x: p.x, z: p.z, d: 1 / 60, at: OWNB[kd]});
++ }
+  if (p.bp && !p.carry && !p.menu && !p.scan) {
+   // a tool in the hand: the same movement as in the own view
+   a.tool = p.bp;
+@@ -4122,24 +4143,6 @@ function aimArgs(p, a, pull) {
+  a.low = w.mnt ? 0 : p.lowg;
+  return true;
+ }
+-/** how far the muzzle would be inside a wall */
+-function muzzlePull(p) {
+- if (p.mode !== 'foot' || !holds(p)) return 0;
+- const L = 0.36 - (p.mz?.[p.gid] ?? -0.5),
+-  px = p.cam.position.x,
+-  pz = p.cam.position.z,
+-  sx = -sin(p.yaw) * cos(p.pitch),
+-  sz = -cos(p.yaw) * cos(p.pitch),
+-  ex = px + sx * L,
+-  ez = pz + sz * L;
+- let t = 1;
+- near(min(pz, ez) - 1, max(pz, ez) + 1, w => {
+-  if (!w.tall) return;
+-  const q = segHit(px, pz, ex, ez, w);
+-  if (q && q < t) t = q;
+- });
+- return clamp((1 - t) * L, 0, 0.4);
+-}
+ // what the driver sees: their own fists closed round the rim, forearms coming back towards them
+ const wx = new V.Vector3(),
+  wy = new V.Vector3(),
+@@ -4716,7 +4719,7 @@ function toolArms(p, id, d) {
+   tS.set(s * 0.19 * cos(tw), -0.27, 0.07 - s * 0.19 * sin(tw));
+   tH.copy(p.gun.position);
+   if (!i) tH.addScaledVector(tD, -GRIP2[id]).lerp(v1.set(-0.27, -0.62, -0.2), 1 - smooth(0, 1, two));
+-  bend(tS, tH, tD, v1.set(s * 0.5, -0.85, 0.3), tE);
++  bend(tS, tH, tD, v1.set(s * 0.7, -0.8, 0.1), tE);
+   tH.applyMatrix4(mw);
+   tE.applyMatrix4(mw);
+   tS.applyMatrix4(mw);
+@@ -4779,7 +4782,7 @@ function pose_(p, n, d) {
+  // no rucksack on a seat, the scarf stays
+  if (b.pack) b.pack.load.visible = !((p.mode === 'seat' && p.seat < 2) || p.mode === 'car' || (p.mode === 'grab' && p.seat >= 0 && p.seat < 2));
+  b.mask?.(p.hl?.k === 'food' ? 1 : 0, d);
+- p.pull = lerp(p.pull || 0, max(muzzlePull(p), p.H?.clip?.leaf && !p.H.clip.off ? 0.17 : 0), ease(14, d));
++ p.pull = lerp(p.pull || 0, p.H?.clip?.leaf && !p.H.clip.off ? 0.17 : 0, ease(14, d));
+  if (p.mode === 'rag' || p.mode === 'drag' || p.mode === 'down') {
+   if (p.dr?.m.b) {
+    const h = p.dr.m.b.p[8];
+@@ -5332,16 +5335,12 @@ function pose_(p, n, d) {
+  p.gun.rotation.set(k * 0.32 - r * 0.8 + sh * 0.3, 0.045 + sw * 0.02, r * 0.5);
+  if (W0.melee && p.bp) {
+   const own = p.bp.own;
+-  p.gun.position.set(
+-   p.bp.h.x + sw * 0.012 + bx + dn * 0.1 + own * 0.025,
+-   p.bp.h.y - by - dn * 0.42 + sh * 0.03 + own * 0.118,
+-   p.bp.h.z - sh * 0.16 - own * 0.07
+-  );
++  p.gun.position.set(p.bp.h.x + sw * 0.012 + bx + dn * 0.1 + own[0], p.bp.h.y - by - dn * 0.42 + sh * 0.03 + own[1], p.bp.h.z - sh * 0.16 + own[2]);
+   lay(
+    p.gun.quaternion,
+    v1
+     .copy(p.bp.d)
+-    .addScaledVector(v2.set(-0.12, 0.42, 0.1), own)
++    .add(v2.set(own[3], own[4], own[5]))
+     .normalize(),
+    p.bp.n
+   );
+@@ -5383,20 +5382,36 @@ function pose_(p, n, d) {
+  const AM = sg && !W0.melee ? max(W0.mnt && p.rel <= 0 ? 1 : 0, smooth(0, 1, p.aim || 0)) * (1 - min(1, (p.pull || 0) * 8)) : 0;
+  if (AM > 0) {
+   const st = SIGHT[gid] || SIGHT.pistol;
+-  v1.set((W0.mnt ? 0.055 : 0) + bx * 0.12 + sw * 0.0015, -st[0] - by * 0.12 - k * 0.004, st[1] + k * 0.07);
++  v1.set((W0.mnt ? 0.055 : st[2] || 0) + bx * 0.12 + sw * 0.0015, -st[0] - by * 0.12 - k * 0.004, st[1] + k * 0.07);
+   p.gun.position.lerp(v1, AM);
+-  p.gun.rotation.x = lerp(p.gun.rotation.x, k * 0.055, AM);
+-  p.gun.rotation.y = lerp(p.gun.rotation.y, sw * 0.004, AM);
++  p.gun.rotation.x = lerp(p.gun.rotation.x, k * 0.055 + (st[3] || 0), AM);
++  p.gun.rotation.y = lerp(p.gun.rotation.y, sw * 0.004 + (st[4] || 0), AM);
+   p.gun.rotation.z = lerp(p.gun.rotation.z, 0, AM);
+  }
++ // at a wall it comes back and up. Where it is measured from: the eye, level, the way one looks
++ if (p.mode === 'foot' && p.vm.visible) {
++  const kd = W0.melee ? 'tool' : W0.two ? 'long' : 'short';
++  qH.setFromAxisAngle(aU, p.wyaw);
++  mH.compose(c.position, qH, v1.set(1, 1, 1));
++  // the picture may look up or down, the wall stands straight
++  qG.copy(qH).invert().multiply(c.quaternion);
++  p.gun.position.applyQuaternion(qG);
++  p.gun.quaternion.premultiply(qG);
++  atWall(p, 'wk', gid, kd, outline(p.vg[gid], g0.lv || 0), p.gun.position, p.gun.quaternion, mH, c.position.x, c.position.z, d, OWNW[kd]);
++  qG.invert();
++  p.gun.position.applyQuaternion(qG);
++  p.gun.quaternion.premultiply(qG);
++ } else p.wk = 0;
+  // not while both hands are busy with something else: the tool is out of sight then, and the right hand would be with it
+  if (W0.melee && p.bp && p.vm.visible && p.gun.visible) toolArms(p, gid, d);
+- p.gun.visible = p.gun.visible && !(gid === 'sniper' && (p.aim || 0) > 0.8);
++ // the eye is on the scope: no gun and no finger of either hand in the round picture
++ const scope = gid === 'sniper' && (p.aim || 0) > 0.8;
++ p.gun.visible = p.gun.visible && !scope;
+  // two-handed guns: the left hand is on the gun and the meter rides on the back of that wrist
+  // a pistol too, as long as the other hand has nothing else to do
+  const both = W0.two ? !!p.h2?.[gid] : !!H0 && !W0.melee && !W0.mnt && !p.scan,
+   twoH = both && sg && !p.carry && !p.menu && !p.hl;
+- p.lh.visible = !(p.mode === 'foot' && p.lhid) && (!sg || !!p.carry || !!twoH || !!tl);
++ p.lh.visible = !scope && !(p.mode === 'foot' && p.lhid) && (!sg || !!p.carry || !!twoH || !!tl);
+  if (twoH && vis) {
+   qG.copy(p.gun.quaternion);
+   const rk = p.rel > 0 ? sin(relK(p) * PI) : 0;
+diff --git a/games/rust-rig/src/raiders.js b/games/rust-rig/src/raiders.js
+index 6cdd169..a8a2c3a 100644
+--- a/games/rust-rig/src/raiders.js
++++ b/games/rust-rig/src/raiders.js
+@@ -2742,6 +2742,19 @@ export function raidCars(n = 1, o = {}) {
+     gang
+    });
+   if (!c) continue;
++  if (o.dark) {
++   // out of a side track: beside the road, where no tree stands, half turned towards it
++   for (const e of [9, 7.5, 6]) {
++    const q = {x: World.roadX(S_) + (i % 2 ? -1 : 1) * e, z};
++    if (World.collide(q, 1.5)) continue;
++    c.p.x = q.x;
++    c.p.y = World.ground(q.x, z) + 0.4;
++    break;
++   }
++   c.lights = false;
++   // behind each other, not beside each other
++   c.dk = true;
++  }
+   const at = had + i;
+   c.job = at === 0 ? 'ram' : at === 2 || (at === 1 && n + had === 2) ? 'drop' : 'board';
+   c.side = at % 2 ? 1 : -1;
+@@ -2776,7 +2789,9 @@ export function raidCars(n = 1, o = {}) {
+   away: 0,
+   boss: RA.find(r => r.rank === 'boss' && r.car === cars[0])
+  };
+- say((behind ? 'Dust and headlights behind us. ' : 'Headlights ahead. ') + GANGS[gang] + '!', 4);
++ RA.chase.dark = !!o.dark;
++ if (o.dark) say('Engines in the trees behind us. And no lights', 4);
++ else say((behind ? 'Dust and headlights behind us. ' : 'Headlights ahead. ') + GANGS[gang] + '!', 4);
+  return cars.length;
+ }
+ // their horn and the drumming on the doors, before they reach you and now and then after
+@@ -2795,7 +2810,14 @@ function stepChase(d) {
+  const ch = RA.chase;
+  if (!ch) return;
+  ch.t += d;
+- racket(ch, d);
++ // so close that they give up hiding: all lamps on at once, and then the horn
++ if (ch.dark && (ch.t > 14 || ch.cars.some(c => !c.dead && hypot(c.p.x - TR.p.x, c.p.z - TR.p.z) < 22))) {
++  ch.dark = false;
++  for (const c of ch.cars) c.lights = true;
++  ch.beat = 0;
++  say(GANGS[ch.gang] + '!', 3);
++ }
++ if (!ch.dark) racket(ch, d);
+  const lead = ch.cars[0],
+   boss = ch.boss;
+  if (!ch.off && lead && (lead.dead || boss?.s === 'dead')) {
+diff --git a/games/rust-rig/src/story.js b/games/rust-rig/src/story.js
+index 1ac5e7f..f4c7dc1 100644
+--- a/games/rust-rig/src/story.js
++++ b/games/rust-rig/src/story.js
+@@ -92,8 +92,8 @@ export function loadStage(k, fresh) {
+   parkT: 0,
+   underW: 24 + rnd() * 20,
+   over: 0,
+-  // the first stretch belongs to the roadblock and the station, the first car chase comes after them
+-  raidT: (k ? 70 + rnd() * 50 : 150 + rnd() * 50) * G.mod.raid,
++  // the first car chase after about 80 seconds of driving
++  raidT: (k ? 70 + rnd() * 50 : 74 + rnd() * 14) * G.mod.raid,
+   deal0: null,
+   brute: false,
+   gen: 0,
+@@ -492,7 +492,6 @@ export function radio(L) {
+ export const raidFits = (G.raidFits = () => {
+  const s = -TR.p.z;
+  return (
+-  G.stage !== 1 &&
+   !RA.deal &&
+   s < END - 220 &&
+   !P.some(p => p.on && p.mode === 'down') &&
+@@ -708,9 +707,10 @@ export function stepStory(d) {
+   if (f.hot) for (const m of M) if (m.b && m.s !== 'dead' && m.s !== 'off' && hypot(m.x - f.x, m.z - f.z) < 1) m.hp -= 70 * d;
+  }
+  // raiders come for the truck now and then
+- if (G.stage !== 1 && (G.raidT -= d * (abs(TR.spd) > 3 ? 1 : 0.35)) < 0 && G.beat.may('raid') && raidFits()) {
++ if ((G.raidT -= d * (abs(TR.spd) > 3 ? 1 : 0.35)) < 0 && G.beat.may('raid') && raidFits()) {
+   G.raidT = (95 + rnd() * 70) * G.mod.raid;
+-  if (!CARS.some(c => c.who.some(w => w?.t === 'raider'))) raidCars((n > 2 ? 2 : 1) + G.mod.raidN);
++  // the forest has its own: two cars out of the trees, without lamps until they are close
++  if (!CARS.some(c => c.who.some(w => w?.t === 'raider'))) raidCars((n > 2 ? 2 : 1) + G.mod.raidN, G.stage === 1 ? {dark: true, behind: true} : {});
+  }
+  if (s > END - 6 && !G.over) {
+   const left = L.filter(p => hypot(p.x - TR.p.x, p.z - TR.p.z) < 45).length;
+diff --git a/games/rust-rig/test/view.cjs b/games/rust-rig/test/view.cjs
+new file mode 100644
+index 0000000..fbd5004
+--- /dev/null
++++ b/games/rust-rig/test/view.cjs
+@@ -0,0 +1,342 @@
++// What you see of your own hands and of what is in them, measured on the real shape of every gun and tool:
++// tools hang low and at the side, no finger in the scope, nothing is in a wall (own view and the body the others see),
++// the hand is on the handle of the truck's door before it opens, and a bomb starts from the hand.
++//   node test/view.cjs [part]     tools, aim, wall, door, bomb          GAME=<file>: another build, to compare
++const L = require('./lib.cjs');
++const only = process.argv[2];
++L.run(async b => {
++ L.build();
++ const go = process.env.GAME;
++ const p = await L.page(
++  go
++   ? {
++      newPage: async o => {
++       const q = await b.newPage(o),
++        g = q.goto.bind(q);
++       q.goto = (u, ...a) => g('file://' + go + '#debug-still', ...a);
++       return q;
++      }
++     }
++   : b,
++  320,
++  180,
++  5
++ );
++ await p.evaluate(() => {
++  const {P, G, M, TR, V, World} = rig;
++  rig.OPT.intro = 0;
++  rig.join(['km', 'p1']);
++  rig.start(0);
++  let T = 1000;
++  // the whole picture belongs to the first player
++  for (const [q, w] of [
++   [P[0], 1],
++   [P[1], 0]
++  ])
++   for (const k of ['x', 'y', 'w', 'h']) Object.defineProperty(q.rect, k, {get: () => (k < 'i' || k === 'w' ? w : 0), set() {}});
++  window.step = (n, f = {}, each) => {
++   for (let i = 0; i < n; i++) {
++    G.spawnT = G.raidT = 9999;
++    if (G.hunt) G.hunt.t = 9999;
++    for (const m of M) if (m.s !== 'dead') m.s = 'off';
++    for (const q of P) if (q.on) q.hp = 100;
++    each?.(i);
++    rig.tick(
++     1 / 60,
++     P.map((_, k) => ({...rig.none(), ...(k ? {} : f)}))
++    );
++    rig.pose((T += 1000 / 60), 1 / 60);
++   }
++   rig.settle();
++  };
++  window.put = (x, z, yaw, pitch, gun) => {
++   const q = P[0];
++   rig.clearRaiders();
++   Object.assign(q, {
++    mode: 'foot',
++    seat: -1,
++    car: null,
++    x,
++    z,
++    y: rig.ground(x, z),
++    yaw,
++    wyaw: yaw,
++    pitch,
++    vx: 0,
++    vz: 0,
++    vy: 0,
++    carry: null,
++    hl: null,
++    safe: 99
++   });
++   Object.assign(q, {sw: 0, rel: 0, cd: 0, aim: 0, scan: false, sv: 0, swN: false, toss: null});
++   q.guns = [{id: gun, n: 6, lv: 0}];
++   q.gi = 0;
++   Object.assign(P[1], {mode: 'foot', seat: -1, x: x + 30, z: z + 30, y: rig.ground(x + 30, z + 30)});
++   return q;
++  };
++  const S = 300;
++  window.X = rig.roadX(S) + 3;
++  window.Z = -S;
++  rig.resetTruck(S - 60, {keep: true});
++  window.on = o => {
++   for (; o; o = o.parent) if (!o.visible) return false;
++   return true;
++  };
++  /** every corner of a thing that is drawn, in the world */
++  window.points = g => {
++   const out = [],
++    a = new V.Vector3();
++   g.updateWorldMatrix(true, true);
++   g.traverse(o => {
++    if (!o.isMesh || o.isInstancedMesh || !on(o)) return;
++    const q = o.geometry.attributes.position,
++     I = o.geometry.index,
++     n = I ? I.count : q.count;
++    for (let i = 0; i < n; i++) {
++     const j = I ? I.getX(i) : i;
++     a.fromBufferAttribute(q, j);
++     if (o.isSkinnedMesh) o.applyBoneTransform(j, a);
++     a.applyMatrix4(o.matrixWorld);
++     out.push(a.x, a.y, a.z);
++    }
++   });
++   return out;
++  };
++  /** how much of the middle third of the picture it hides, and how high it reaches (0 top, 1 bottom) */
++  window.cover = t => {
++   const W = 96,
++    H = 54,
++    c = P[0].cam,
++    g = new Uint8Array(W * H),
++    v = [0, 1, 2].map(() => new V.Vector3());
++   // the picture is 16 to 9 here, whatever the window is
++   c.updateMatrixWorld();
++   const side = (p, q, x, y) => (q.x - p.x) * (y - p.y) - (q.y - p.y) * (x - p.x);
++   let top = 1;
++   for (let i = 0; i < t.length; i += 9) {
++    let ok = true;
++    v.forEach((q, k) => {
++     q.set(t[i + k * 3], t[i + k * 3 + 1], t[i + k * 3 + 2]).applyMatrix4(c.matrixWorldInverse);
++     if (q.z > -0.03) ok = false;
++    });
++    if (!ok) continue;
++    for (const q of v) {
++     q.applyMatrix4(c.projectionMatrix);
++     q.x = (q.x * 0.5 + 0.5) * W;
++     q.y = (0.5 - q.y * 0.5) * H;
++     if (q.x > 0 && q.x < W && q.y > 0) top = Math.min(top, q.y / H);
++    }
++    const x = v.map(q => q.x),
++     y = v.map(q => q.y);
++    for (let j = Math.max(0, Math.floor(Math.min(...y))); j <= Math.min(H - 1, Math.max(...y)); j++)
++     for (let k = Math.max(0, Math.floor(Math.min(...x))); k <= Math.min(W - 1, Math.max(...x)); k++) {
++      const a = side(v[0], v[1], k + 0.5, j + 0.5),
++       b = side(v[1], v[2], k + 0.5, j + 0.5),
++       d = side(v[2], v[0], k + 0.5, j + 0.5);
++      if ((a >= 0 && b >= 0 && d >= 0) || (a <= 0 && b <= 0 && d <= 0)) g[j * W + k] = 1;
++     }
++   }
++   let mid = 0,
++    all = 0;
++   g.forEach((u, i) => {
++    if (!u) return;
++    all++;
++    if (i % W >= W / 3 && i % W < (W * 2) / 3) mid++;
++   });
++   return {top: +top.toFixed(2), mid: +(mid / ((W * H) / 3)).toFixed(3), all: +(all / (W * H)).toFixed(3)};
++  };
++  window.where = h => {
++   h.updateWorldMatrix(true, false);
++   return new V.Vector3().setFromMatrixPosition(h.matrixWorld);
++  };
++  window.ownHands = q => [q.hr, q.lh, q.dh[0], q.dh[1]].filter(on);
++ });
++ const say = (what, ok, t) => {
++  console.log((ok ? 'ok   ' : '     ') + what + ': ' + t);
++  if (!ok) L.fail(what + ': ' + t);
++ };
++ const GUNS = ['pistol', 'revolver', 'flaregun', 'sawn', 'nailer', 'shotgun', 'smg', 'rifle', 'sniper', 'crossbow', 'lmg', 'flamer', 'turner'],
++  TOOLS = ['wrench', 'bat', 'machete'];
++
++ if (!only || only === 'tools')
++  for (const id of TOOLS) {
++   const r = await p.evaluate(id => {
++    const q = put(X, Z, 0.4, -0.03, id);
++    step(90);
++    const h = ownHands(q).map(h => cover(points(h)).all);
++    return {...cover(points(q.vg[id])), hand: Math.max(0, ...h)};
++   }, id);
++   say(
++    id + ' carried',
++    r.top > 0.45 && r.mid < 0.01 && r.hand > 0.004,
++    `its head reaches ${Math.round(r.top * 100)} % from the top, hides ${Math.round(r.mid * 100)} % of the middle third, hand on ${Math.round(r.hand * 1000) / 10} %`
++   );
++  }
++
++ if (!only || only === 'aim') {
++  const r = await p.evaluate(() => {
++   const q = put(X, Z, 0.4, -0.03, 'sniper');
++   step(60, {aim: true});
++   const sniper = ownHands(q).reduce((n, h) => n + cover(points(h)).all, 0) + cover(points(q.vg.sniper)).all;
++   put(X, Z, 0.4, -0.03, 'flamer');
++   step(60, {aim: true});
++   return {sniper, flamer: cover(points(q.vg.flamer)), hand: Math.max(0, ...ownHands(q).map(h => cover(points(h)).all))};
++  });
++  say('the scope of the hunting rifle', r.sniper === 0, `hands and gun hide ${(r.sniper * 100).toFixed(1)} % of the picture`);
++  say(
++   'flamethrower aimed',
++   r.flamer.mid < 0.12 && r.hand > 0.004,
++   `hides ${Math.round(r.flamer.mid * 100)} % of the middle third, hand on ${(r.hand * 100).toFixed(1)} %`
++  );
++ }
++
++ if (!only || only === 'wall') {
++  await p.evaluate(() => {
++   window.FZ = Z - 1.2;
++   window.WALL = rig.World.rect(X - 4, FZ - 0.3, X + 4, FZ);
++   const deep = t => {
++    let d = -9;
++    for (let i = 2; i < t.length; i += 3) d = Math.max(d, FZ - t[i]);
++    return Math.round(d * 1000) / 10;
++   };
++   // walks straight up to it, whatever way one looks
++   window.atWall = (id, yaw, pitch, aim) => {
++    WALL.off = false;
++    const q = put(X, FZ + 0.7, yaw, pitch, id);
++    let own = -99,
++     seen = -99,
++     n = 0;
++    step(75, {my: Math.cos(yaw), mx: Math.sin(yaw), aim}, i => {
++     q.yaw = yaw;
++     q.pitch = pitch;
++     // on the way there as well
++     if (i > 8 && i % 9 === 0) {
++      own = Math.max(own, on(q.vg[id]) ? deep(points(q.vg[id])) : -99);
++      n++;
++     }
++    });
++    if (on(q.vg[id])) own = Math.max(own, deep(points(q.vg[id])));
++    seen = deep(points(q.wg[id]));
++    return [own, seen, q.z - FZ];
++   };
++  });
++  let worst = [-99, -99];
++  for (const id of [...GUNS, ...TOOLS]) {
++   const r = await p.evaluate(id => {
++    const a = [atWall(id, 0, 0, false), atWall(id, 0, 0, true), atWall(id, 0.6, 0, false), atWall(id, -0.6, 0, false)];
++    return {far: a[0][2], own: Math.max(...a.map(q => q[0])), seen: Math.max(a[0][1], a[1][1])};
++   }, id);
++   worst = [Math.max(worst[0], r.own), Math.max(worst[1], r.seen)];
++   say(id + ' at a wall', r.far < 0.36 && r.own <= 3 && r.seen <= 3, `${r.own} cm in the wall in the own view, ${r.seen} cm on the body the others see`);
++  }
++  console.log('     worst: own ' + worst[0] + ' cm, others ' + worst[1] + ' cm');
++  const r = await p.evaluate(() => {
++   // somebody right behind it is safe, and with room in front the sights work as always
++   const q = put(X, FZ + 0.7, 0, 0, 'rifle');
++   step(50, {my: 1, aim: true});
++   const m = rig.spawnRaider(X, FZ - 0.8, {s: 'idle', gun: 'pistol', gang: 'salt', yaw: 0});
++   step(2);
++   const hp = m.hp;
++   q.guns[0].n = 20;
++   step(60, {aim: true, fire: true}, () => {
++    m.x = X;
++    m.z = FZ - 0.8;
++    m.s = 'idle';
++   });
++   const hurt = hp - m.hp;
++   put(X, FZ + 3, 0, 0, 'rifle');
++   step(50, {aim: true});
++   const c = q.gun.position;
++   WALL.off = true;
++   return {hurt, x: Math.abs(c.x), turn: Math.abs(q.gun.rotation.x) + Math.abs(q.gun.rotation.z)};
++  });
++  say('nobody is shot through it', r.hurt === 0, `${r.hurt} health gone behind the wall`);
++  say('three metres away one aims as always', r.x < 0.01 && r.turn < 0.06, `gun ${(r.x * 100).toFixed(1)} cm beside the eye, turned ${r.turn.toFixed(2)}`);
++ }
++
++ if (!only || only === 'door') {
++  const r = await p.evaluate(() => {
++   const {TR, V} = rig,
++    at = (x, y, z) => TR.toWorld(new V.Vector3(x, y, z), new V.Vector3());
++   rig.resetTruck(250, {keep: true});
++   TR.on = false;
++   const w = at(-3.2, 0, 0.5),
++    c = at(-1, 0, 0.15),
++    q = put(w.x, w.z, Math.atan2(-(c.x - w.x), -(c.z - w.z)), -0.18, 'pistol');
++   step(20);
++   step(60, {my: 1});
++   let shown = 0,
++    held = 0,
++    far = 9;
++   for (let i = 0; i < 40 && TR.doorA[0] < 0.35; i++) {
++    step(1, {use: i < 3});
++    const a = TR.doorA[0],
++     // the middle of the bar, found in the shape of the door
++     g = at(-(1.07 + Math.sin(a) * 1.47 + Math.cos(a) * 0.05), 1.425, -1.08 + Math.cos(a) * 1.47 - Math.sin(a) * 0.05),
++     h = q.dh[1];
++    if (!on(h)) continue;
++    const v = where(h),
++     e = v.distanceTo(g);
++    v.project(q.cam);
++    const seen = v.z < 1 && Math.abs(v.x) < 0.9 && Math.abs(v.y) < 0.9;
++    if (seen) shown++;
++    if (seen && e < 0.12) held++;
++    if (seen) far = Math.min(far, e);
++   }
++   return {shown, held, far, mode: q.mode, door: TR.doorA[0]};
++  });
++  say(
++   'the hand on the handle of the truck',
++   r.held >= 8 && r.door > 0.3,
++   `in the picture in ${r.shown} pictures, on the handle in ${r.held} of them (${(Math.min(r.far, 9) * 100).toFixed(0)} cm at best), door ${r.door.toFixed(2)}`
++  );
++ }
++
++ if (!only || only === 'bomb')
++  for (const k of ['molotov', 'pipebomb']) {
++   const r = await p.evaluate(k => {
++    const {G, V} = rig,
++     q = put(X, Z, 0.1, 0.02, 'pistol');
++    q.bag = {[k]: 2, bullets: 20};
++    G.thrown.length = 0;
++    step(60);
++    let hand = 9,
++     seen = 9,
++     t = 0,
++     shown = 0;
++    for (let i = 0; i < 60; i++) {
++     step(1, {toss: i === 0});
++     const h = on(q.dh[0]) && where(q.dh[0]);
++     if (h && !G.thrown.length) {
++      const v = h.clone().project(q.cam);
++      if (v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1) shown++;
++     }
++     if (G.thrown.length) {
++      const o = new V.Vector3(G.thrown[0].x, G.thrown[0].y, G.thrown[0].z);
++      // one picture later it has flown 18 cm
++      if (h) hand = h.distanceTo(o);
++      seen = q.body.p[5].distanceTo(o);
++      t = i;
++      break;
++     }
++    }
++    const left = q.bag[k];
++    // hit before it leaves the hand: it is not lost
++    step(60);
++    step(6, {toss: true});
++    q.mode = 'down';
++    step(3);
++    const kept = q.bag[k];
++    q.mode = 'foot';
++    return {hand, seen, t, shown, left, kept};
++   }, k);
++   say(
++    k,
++    r.hand < 0.3 && r.seen < 0.6 && r.shown >= 6,
++    `starts ${(r.hand * 100).toFixed(0)} cm from the own hand and ${(r.seen * 100).toFixed(0)} cm from the hand the others see, ${r.t} pictures after the button, hand in the picture in ${r.shown}`
++   );
++   if (!process.env.GAME)
++    say(k + ' stays in the bag when one falls before it is thrown', r.left === 1 && r.kept === 1, `${r.left} left after the throw, ${r.kept} after the fall`);
++  }
++});

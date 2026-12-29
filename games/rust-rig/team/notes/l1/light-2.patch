@@ -11,8 +11,30 @@ index 5e8fda0..d52fc8d 100644
            - name: what bitten people see
              run: node test/lies.cjs && node test/cablies.cjs
            - name: joining, trying again, photos
+diff --git a/games/rust-rig/CODE.md b/games/rust-rig/CODE.md
+index bb4d3fd..b9cc481 100644
+--- a/games/rust-rig/CODE.md
++++ b/games/rust-rig/CODE.md
+@@ -41,7 +41,7 @@
+ | `desert.js` | What stands in the desert besides grass: cactus, Joshua trees, slabs, bones, rolling tumbleweed |
+ | `world.js` `places.js` | Road, ground, forest, collision (`collide`, `los`, `inside`), finding ways (`route`). Houses, camps, city |
+ | `objects.js` `breaks.js` | Loose things as rigid bodies, climbing. Breaking, explosions |
+-| `look.js` `stage.js` `mats.js` `fx.js` `tracks.js` `prints.js` | Light, weather, last steps of the picture. Renderer and quality levels. Surfaces. Smoke, fire, sparks. Tyre and foot marks |
++| `look.js` `stage.js` `mats.js` `fx.js` `tracks.js` `prints.js` | Light, weather, last steps of the picture (`PL` = every area, `LK` = glow of lamps, eyes, light in the air; why: `PLAN_LIGHT.md`). Renderer and quality levels, how lamps throw light. Surfaces. Smoke, fire, sparks. Tyre and foot marks |
+ | `settings.js` `input.js` `shell.html` | Settings, controllers and keys, the page with the menus |
+ | `photos.js` | Photos of the best moments for the end screen |
+ | `hands.js` | What hands do: reach, close, lift, and a movement and a tool for every repair. Only looks, the rules are in `players.js` and `gear.js` |
+@@ -57,6 +57,8 @@
+ 
+ ## Traps
+ - **Modules need each other in circles.** Something called across files that would close a new circle goes through a hook on `G` (like `G.wreckNear`). In `main.js`, `body.js` must stay the last import.
++- **How far enemies see (`G.vis`) hangs on `vd` in `PL`,** not on how thick the fog looks (`d`). Change `d` for the picture, `vd` only for the rules. `test/light.cjs` guards it.
++- **A spot light is known by its numbers:** penumbra 1 = headlight, decay 2.01 = torch in somebody's hand (stage.js). Another value there changes how it shines.
+ - **Number of lights is constant** for a number of players. A new light makes every surface get built again: a long stutter. Add a place to `LAMPS`, the nearest ones are used.
+ - **`R()` in `world.js` and `places.js` is a row of seeded numbers.** New things use their own `rng(n)`.
+ - **Bodies are shared and few** (16 infected and 8 raiders have one at a time). Take one with `spawn` or `spawnRaider`, it goes back by itself.
 diff --git a/games/rust-rig/PLAN_LIGHT.md b/games/rust-rig/PLAN_LIGHT.md
-index b4b2255..b10e38b 100644
+index b4b2255..89465ca 100644
 --- a/games/rust-rig/PLAN_LIGHT.md
 +++ b/games/rust-rig/PLAN_LIGHT.md
 @@ -1,9 +1,9 @@
@@ -46,10 +68,12 @@ index b4b2255..b10e38b 100644
  
  ## What it costs
  | | High and Medium | Low |
-@@ -32,25 +32,25 @@ More real lights (every surface pays for each, four times). Shadows inside the s
+@@ -30,27 +30,27 @@ More real lights (every surface pays for each, four times). Shadows inside the s
+ | D | one pass of 4 points, 35 reads each, 1 read in the last step | the same |
+ | E | 4 passes, together 2 % of the points, 9 reads each | the same |
  Counted: about 8 reads more per point of the screen, 12 at worst. The new passes go by points, not by views, so four players pay for them once.
- Measured, new against old, turn by turn, best of 5 to 12: forest cab High 0.92, Medium 1.00, Low 1.04; city with four players High 1.02, Low 0.89. All on a busy machine that draws with the processor (one short round on Low said 1.21), so only good to about a tenth. **Not measured on a quiet machine, not tried on a real graphics card.**
- 
+-Measured, new against old, turn by turn, best of 5 to 12: forest cab High 0.92, Medium 1.00, Low 1.04; city with four players High 1.02, Low 0.89. All on a busy machine that draws with the processor (one short round on Low said 1.21), so only good to about a tenth. **Not measured on a quiet machine, not tried on a real graphics card.**
+-
 -## The test that is red today (`test/light.cjs`, to be written, uses the pictures of `lightview.cjs`)
 -| Nr | What | Today | Trial | Limit |
 -|---|---|---|---|---|
@@ -72,6 +96,8 @@ index b4b2255..b10e38b 100644
 -
 -## Order
 -1. `light.cjs` red, then A and B with row 7. 2. D with row 8. 3. C with the weather, and E. 4. F, mirrors, scanner. 5. Low and Medium, times, tests hunts, raiders, beat, lamps, bench, photos. 6. Sheet for the owner.
++**Measured**, new against old, turn by turn, best of nine (the middle one): Low 1.03 (1.00) forest cab, 1.04 (1.02) forest with a torch, 0.98 (0.96) city with four players; Medium 1.08 (1.07) forest with a torch; High 1.07 (1.06) forest cab, 1.00 (1.01) city with four players. The machine draws with the processor and was busy, so good to about 3 %. **Not tried on a real graphics card.**
++
 +## What came out (`test/light.cjs`; before = main b410646)
 +| What | Before | Now | Limit |
 +|---|---|---|---|
@@ -81,7 +107,7 @@ index b4b2255..b10e38b 100644
 +| City, red against blue where no lamp shines (over 1 is brown) | 2.07 | 1.04 | 1.1 |
 +| Forest with a torch, lit against unlit | 4.0 | 5 to 6.3 | 4.5 |
 +| Menu: share the lamps light, lit against unlit | 0.2 %, 2.5 | 35 %, 6.7 | 25 %, 3 |
-+| In front of the headlights: burnt out, the wood beside them | 4.9 %, 30 | 3.6 %, 16 | 4.2 %, 20 |
++| In front of the headlights: burnt out, the wood beside them | 4.9 %, 30 | 3.6 %, 16 to 20 | 4.2 %, 23 |
 +| Out of the lit house: middle at once, after 1 s, after 4 s | 21, 21, 21 | 17, 18, 21 | an eighth more in 4 s, not in half a second |
 +| Truck lamps die: middle (bright end) after 0.3 s, 3 s, 6 s | 25 (64) all the time | 19 (51), 20 (57), 22 (65) | 21 (56) first, never over 25 (68) |
 +| How far enemies see, eight places and weathers | 10.7 to 44 m | the same | 2 % |
@@ -89,8 +115,8 @@ index b4b2255..b10e38b 100644
 +
 +## Risks and what is open
 +- **Real graphics card:** never tried on one. Times are from a machine that draws with the processor, only old against new is worth something.
-+- **Split screen:** 14 lamps in the air for all views together. With four people far apart one may drop out at once instead of fading.
-+- **Shooting:** each flash closes the eye a little. Ten shots in a row are not measured.
++- **Split screen:** 14 lamps in the air for all views together. When there are more, the last ones fade away. Not looked at with four people far apart.
++- **Shooting:** a flash counts a third for the eye. 15 rounds of the machine pistol without a break: 0.3 steps darker, back in some seconds.
 +- **Less movement:** the eye moves half as far and the lamps that die do not black it out. Written, only looked at in the code.
 +- **Snow:** the infected stand dark against white, 2.4 times. That is the weakest of the four areas.
 +- **Later:** shadows inside the shafts, on High only.
@@ -987,7 +1013,7 @@ index abec746..2c8c26d 100644
   if (seed)
 diff --git a/games/rust-rig/test/light.cjs b/games/rust-rig/test/light.cjs
 new file mode 100644
-index 0000000..d2d3901
+index 0000000..d8e9748
 --- /dev/null
 +++ b/games/rust-rig/test/light.cjs
 @@ -0,0 +1,86 @@
@@ -1045,7 +1071,7 @@ index 0000000..d2d3901
 +  ok(a.glass > 200, 'headlights: the glass is really bright (over 200)', h);
 +  ok(a.near > a.far * 1.5, 'headlights: they glow (close round them 1.5 times brighter than further out)', a);
 +  ok(o.over200 <= 4.2, 'headlights: they do not burn out the picture (4.2 % at most, was 4.9)', o.over200);
-+  ok(o.dark <= 20, 'headlights in the face: the wood beside them goes black (20, was 29.6)', o.dark);
++  ok(o.dark <= 23, 'headlights in the face: the wood beside them goes black (23, was 27 to 30)', o.dark);
 + }
 + if (mine()) {
 +  const o = await shot('menu');

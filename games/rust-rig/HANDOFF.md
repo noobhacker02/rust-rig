@@ -52,11 +52,14 @@ Not measured yet (`team/notes/breaker-m1.md`): two players at once, bullets of r
 At most three browsers at the same time on this machine, all helpers together: with five the memory was full and one was killed ("Target crashed").
 
 ## Next, in this order
-1. **H1** and **L1** (both in work, see above).
-2. **M2:** raiders and friends with recorded movements. The mixer in `src/moves.js` can do it already; needed: more movements in `tools/moves.mjs` (`LIST`), and a hook for them in `anim()` like the one for infected.
-3. **G1** rest: somebody has to feel the kick with a real controller. If it is too much: `recoil()` in `players.js`.
-4. **L1** light, **F1** truck (0 to 50 in 6.2 s is flat, camera is bolted on), then S2, E1.
-5. Claw, scream and getting up from lying as recorded movements (left over from M1).
+The whole list with the state of each wish is the table at the top of `WISHES.md`. In short:
+1. Finish what is in work (see above), one tested build, into the link.
+2. A **breaker** for hands, light, wheels and own view: nobody who did not build them has tried to break them yet.
+3. **A1 step 2:** the rest of the yard (battery, door, lamp, fuse), then searching. After that repairs, cars, generator, people, the rest.
+4. **O1:** measure how far from the road one can go in the desert today, plan, critic, build. The motorway (92 m) is part of it.
+5. The car you choose in the yard: the five fronts for cars, a wheel to fit (nothing to put together today).
+6. **G2/E1** guns and AI, **S2** sound (the plan needs a critic first), **M2** raiders and friends with recorded movements (the mixer in `src/moves.js` can do it; needed: more in `tools/moves.mjs` `LIST`, a hook in `anim()` like the one for infected).
+7. Left over: claw, scream and getting up from lying as recorded movements (M1); the kick with a real controller (`recoil()` in `players.js`).
 
 ## Small faults that are known and not fixed
 - `doors.cjs` was red on GitHub for `0e2101b` (main): the test, not the door (an infected leaned against it). Corrected 29 Dec, `MISTAKES.md` 18

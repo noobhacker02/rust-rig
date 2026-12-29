@@ -1,5 +1,5 @@
 diff --git a/games/rust-rig/src/grips.js b/games/rust-rig/src/grips.js
-index ac11e38..ba076fa 100644
+index ac11e38..626274c 100644
 --- a/games/rust-rig/src/grips.js
 +++ b/games/rust-rig/src/grips.js
 @@ -253,5 +253,22 @@ export const GRIPS = {
@@ -9,8 +9,8 @@ index ac11e38..ba076fa 100644
 + ],
 + nut: [
 +  [
-+   -0.0173, 0.0534, 0.0354, -0.4906, -0.1574, -0.3494, 0.7826, 0.235, 0.232, 0.564, 0.33, 0.166, 1.22, 0.019, -0.001, 0.323, 0.511, 1.829, 1.151, -0.032, 1.511,
-+   1.784, 0.995, -0.063, 0.905, -0.027, -0.354
++   -0.0172, 0.0546, 0.034, -0.3701, -0.0692, -0.425, 0.8232, 0.164, 0.475, 0.866, 0.565, 0.071, 1.378, 0.139, 0, 0.259, 1.124, 1.735, 0.953, -0.009, 1.504,
++   1.541, 0.868, 0.745, 0.096, -0.171, -0.35
 +  ],
 +  null
 + ],
@@ -26,7 +26,7 @@ index ac11e38..ba076fa 100644
   ]
  };
 diff --git a/games/rust-rig/src/hands.js b/games/rust-rig/src/hands.js
-index 66ddfe1..dfed441 100644
+index 66ddfe1..11b679d 100644
 --- a/games/rust-rig/src/hands.js
 +++ b/games/rust-rig/src/hands.js
 @@ -3,7 +3,8 @@
@@ -82,7 +82,7 @@ index 66ddfe1..dfed441 100644
    // the eye goes down and round to what the hand is at
    nod: 0,
    turn: 0,
-@@ -183,23 +203,41 @@ export const state = p =>
+@@ -183,22 +203,40 @@ export const state = p =>
    tools: {},
    held: {o: null, p: v3(), q: new V.Quaternion()},
    line: null,
@@ -106,13 +106,14 @@ index 66ddfe1..dfed441 100644
 - if (c.part && !H.work.tr) onTruck(p, H.work);
 + if (c.part && !H.work.tr && !c.go) onTruck(p, H.work);
   H.work.done = c.h && c.h < 90 ? p.hold / c.h : 0;
-  H.work.on = 0.13;
- }
+- H.work.on = 0.13;
++ H.work.on = H.work.fin ? 0.55 : 0.13;
++}
 +/** a wheel: which step they are at and how far, 0 to 1 */
 +function steps(p, W) {
 + const J = p.wj;
 + // the last nut is tight: the hands stay on it for a moment
-+ if (!J) return void (W.u = 1);
++ if (!J) return void (W.u = W.fin = 1);
 + W.wi = ['fl', 'fr', 'rl', 'rr'].indexOf(J.part);
 + if (W.how !== (J.k === 'hang' ? 'fit' : 'nuts')) {
 +  W.how = J.k === 'hang' ? 'fit' : 'nuts';
@@ -123,11 +124,19 @@ index 66ddfe1..dfed441 100644
 + W.first = J.first;
 + W.last = J.last;
 + W.u = min(1, J.t / J.T);
-+}
+ }
  /** just before something is done with one press or at the end of a job. Gives back what to call afterwards */
  export function reaching(p, c) {
-  const H = state(p),
-@@ -395,7 +433,27 @@ export function bendFor(p, d) {
+@@ -363,6 +401,8 @@ export function bendFor(p, d) {
+  if (W) {
+   W.t += d;
+   W.on -= d;
++  // done: a look at it, but nobody has to
++  if (W.fin && (p.q?.mx || p.q?.my)) W.on = min(W.on, 0);
+   if (W.on < 0 || p.mode !== 'foot' || p.gr || p.mv) W.w -= d * 7;
+   else W.w += d * 7;
+   W.w = clamp(W.w, 0, 1);
+@@ -395,7 +435,27 @@ export function bendFor(p, d) {
    lean = 0,
    nod = 0,
    turn = 0;
@@ -156,7 +165,7 @@ index 66ddfe1..dfed441 100644
    const e = (p.y ?? 0) + (p.eh || 1.64),
     x = s.x - p.x,
     z = s.z - p.z,
-@@ -424,7 +482,7 @@ export function bendFor(p, d) {
+@@ -424,7 +484,7 @@ export function bendFor(p, d) {
    collide(B, 0.16);
    A.set(B.x - p.x, 0, B.z - p.z);
   } else A.set(0, 0, 0);
@@ -165,7 +174,7 @@ index 66ddfe1..dfed441 100644
    calm = G.calm ? 0.6 : 1;
   // from the ground one gets up slower than from a crouch
   H.dip = lerp(H.dip, dip * calm, s ? k : ease(9 - 5 * smooth(0.5, 0.9, H.dip), d));
-@@ -522,7 +580,202 @@ export function thrust(p) {
+@@ -522,7 +582,233 @@ export function thrust(p) {
   H.clip = {t: 0, T: 0.44, both: true};
   H.pick = null;
  }
@@ -225,22 +234,23 @@ index 66ddfe1..dfed441 100644
 + for (let i = 0; i < 2; i++) {
 +  if (u > (i ? 0.7 : 0.78)) continue;
 +  const s = i ? 1 : -1,
-+   a = lerp(1.0, -0.42, k);
++   a = lerp(1.0, -0.3, k);
 +  C1.copy(Z)
 +   .multiplyScalar(s * cos(a))
 +   .addScaledVector(U, sin(a));
-+  C0.copy(P1).addScaledVector(C1, 0.575).addScaledVector(X, 0.16);
++  // (a little away from it while they go round)
++  C0.copy(P1).addScaledVector(C1, 0.597 + 0.03 * sin(PI * k)).addScaledVector(X, 0.2);
 +  E.copy(C0).addScaledVector(X, 0.34).addScaledVector(C1, 0.06).addScaledVector(U, -0.05);
 +  hand(p, i, C0, E, C2.crossVectors(X, C1).multiplyScalar(s), 0.75);
 + }
 + // it hangs on its studs: the right hand pushes it home, the left one gets the first nut
-+ p.H.arc.copy(X).multiplyScalar(0.09);
++ p.H.arc.copy(X).multiplyScalar(0.09).addScaledVector(Z, u > 0.78 ? -0.07 : 0.05);
 + if (u > 0.7) {
-+  palm(p, 1, h0.copy(P1).addScaledVector(Z, 0.43).addScaledVector(U, -0.05).addScaledVector(X, 0.27), 1);
++  palm(p, 1, h0.copy(P1).addScaledVector(Z, 0.43).addScaledVector(U, -0.05).addScaledVector(X, 0.28), 1);
 +  p.H.key = 'push';
 + }
 + if (u > 0.78) {
-+  fingers(p, firstNut(W.wi, ORDER[0]), 0.7);
++  fingers(p, firstNut(W.wi, ORDER[0]), 0.6);
 +  p.H.keyL = 'nutL';
 + }
 +}
@@ -251,25 +261,49 @@ index 66ddfe1..dfed441 100644
 + const b = ((j + 0.5) / 8) * TAU;
 + return TR.wheels[i].s.localToWorld(v.set(NUT.x + out, cos(b) * NUT.r, sin(b) * NUT.r));
 +};
-+/** which way the forearm of the left hand lies at nut j while the brace stands on nut o: from below left, but never through its bar */
-+function armFor(i, j, o) {
-+ nutPos(i, j, 0, C0).sub(S);
-+ nutPos(i, o, 0, C1).sub(S).sub(C0);
-+ const x = C1.dot(Z),
-+  y = C1.dot(U);
-+ let best = 0.7,
++const far2 = (p, a, b) => {
++ // from a point to a stretch
++ const x = b.x - a.x,
++  y = b.y - a.y,
++  z = b.z - a.z,
++  t = clamp(((p.x - a.x) * x + (p.y - a.y) * y + (p.z - a.z) * z) / (x * x + y * y + z * z || 1), 0, 1);
++ return hypot(p.x - a.x - x * t, p.y - a.y - y * t, p.z - a.z - z * t);
++};
++/** which way the left forearm lies at nut j while the brace stands on nut o and its lever goes from `up` above level to as far below: from below left if it can,
++ * but never through the bar or the lever */
++function armFor(i, j, o, up) {
++ nutPos(i, j, 0.02, C0);
++ nutPos(i, o, 0, C1);
++ C3.copy(C1).addScaledVector(X, REACH);
++ let best = 0.6,
 +  most = -9;
-+ for (let a = -0.2; a < 1.45; a += 0.15) {
-+  // how far the bar is from the line from the nut to the elbow
-+  const t = max(0, -x * cos(a) - y * sin(a)),
-+   v = min(0.12, hypot(x + t * cos(a), y + t * sin(a))) - 0.03 * abs(a - 0.7);
++ for (let a = -0.45; a < 1.5; a += 0.15) {
++  let near_ = 0.09;
++  C2.copy(Z).multiplyScalar(-cos(a)).addScaledVector(U, -sin(a));
++  for (let s = 0.05; s < 0.34; s += 0.05) {
++   // the hand rises steeply, then the sleeve goes on to the elbow
++   D.copy(C0).addScaledVector(C2, s).addScaledVector(X, min(s, 0.1 + s * 0.4));
++   near_ = min(near_, far2(D, C1, C3));
++   for (const l of [up, 0, -up])
++    near_ = min(
++     near_,
++     far2(
++      D,
++      C3,
++      E.copy(C3)
++       .addScaledVector(Z, cos(l) * (LEVER + 0.06))
++       .addScaledVector(U, sin(l) * (LEVER + 0.06))
++     )
++    );
++  }
++  const v = near_ - 0.02 * abs(a - 0.6);
 +  if (v > most) ((most = v), (best = a));
 + }
 + return best;
 +}
 +/** the left hand brings nut j and spins it on, until the brace fits at angle `up`. q 0 to 1, from: where the hand comes from, a0 and a1: how the arm lies there
 + * and at the nut */
-+function setNut(p, i, j, q, from, up, a0 = 0.7, a1 = 0.7) {
++function setNut(p, i, j, q, from, up, a0 = 0.6, a1 = 0.6) {
 + // away from the last one at once: the brace is on its way there
 + const a = 1 - (1 - clamp(q / 0.5, 0, 1)) ** 2,
 +  s = smooth(0.5, 1, q),
@@ -317,39 +351,45 @@ index 66ddfe1..dfed441 100644
 +   u = W.u,
 +   o = TR.wheels[i],
 +   j = ORDER[W.n],
-+   next = ORDER[W.n + 1];
++   next = ORDER[W.n + 1],
++   up = lerp(...WIDE, clamp(((W.unit || 0.36) - 0.2) / 0.16, 0, 1));
 +  if (!(W.n >= 0)) return;
 +  o.busy = 1;
 +  if (W.was !== W.n) {
-+   // the one before is tight: the wheel knocks against the hub
-+   if (W.was !== undefined) o.rv += (W.n & 1 ? 1 : -1) * 1.6;
++   // the one before is tight: the wheel knocks against the hub on that side
++   if (W.was !== undefined) {
++    nutPos(i, ORDER[W.was], 0, C0).sub(S);
++    o.rv += (C0.dot(U) / NUT.r) * 2;
++    o.yv += (C0.dot(Z) / NUT.r) * 2;
++   }
 +   W.was = W.n;
 +   W.arm0 = W.arm;
-+   W.arm = W.last ? 0.7 : armFor(i, next, j);
-+   // somebody has been here before and it hangs on its stud already
++   W.arm = W.last ? 0.6 : armFor(i, next, j, up);
++   // somebody has been here before and it hangs on its stud already: from there on
 +   W.there = o.out[j] > 0;
++   W.out0 = W.there ? o.out[j] : SET;
 +  }
 +  const fetch = W.first && !W.there,
 +   // so long the brace is on its way
-+   t0 = W.first ? 0.6 : W.last ? 0.3 : 0.5,
-+   k = clamp(u / t0, 0, 1),
++   t0 = W.first ? 0.64 : W.last ? 0.3 : 0.5,
++   // (it rests on the last one for a moment: that is where it clicks)
++   k = clamp(W.first ? u / t0 : (u - 0.1) / (t0 - 0.1), 0, 1),
 +   pull = clamp((u - t0) / (1 - t0), 0, 1),
 +   // it runs down easily, then it bites. The last one takes everything
 +   bite = W.last ? 0.6 * smooth(0, 0.35, pull) + 0.4 * smooth(0.35, 1, pull) : 1 - (1 - pull) ** 1.9,
-+   up = lerp(...WIDE, clamp(((W.unit || 0.36) - 0.2) / 0.16, 0, 1)),
 +   a = pull > 0 ? lerp(up, W.last ? -0.8 : -up, bite) : lerp(W.first ? up + 0.25 : -up, up, smooth(0, 1, k));
 +  // the left hand first: the brace goes where it has been
-+  if (fetch && u < 0.46) setNut(p, i, j, u / 0.46, firstNut(i, j), up);
++  if (fetch && u < 0.42) setNut(p, i, j, u / 0.42, firstNut(i, j), up);
 +  else {
-+   TR.nutAt(i, j, max(1e-4, SET * (1 - bite)), turnFor(i, pull > 0 ? a : up));
-+   if (!W.last) setNut(p, i, next, clamp(fetch ? (u - 0.48) / 0.5 : u / 0.9, 0, 1), nutPos(i, j, 0.06, C3), up, W.arm0, W.arm);
++   TR.nutAt(i, j, W.fin ? 0 : max(1e-4, W.out0 * (1 - bite)), turnFor(i, pull > 0 ? a : up));
++   if (!W.last) setNut(p, i, next, clamp(fetch ? (u - 0.42) / 0.56 : u / 0.9, 0, 1), nutPos(i, j, 0.06, C3), up, W.arm0, W.arm);
 +  }
 +  // the brace: off the one before, across, and on this one
 +  nutPos(i, j, 0, C3);
 +  if (W.first) {
-+   // out of the belt
-+   const far = 1 - smooth(0.2, 1, k);
-+   C3.addScaledVector(X, 0.2 * far)
++   // out of the belt, and on to the nut from the front
++   const far = 1 - smooth(0.2, 0.85, k);
++   C3.addScaledVector(X, 0.2 * (1 - smooth(0.5, 1, k)))
 +    .addScaledVector(Z, 0.15 * far)
 +    .addScaledVector(U, -0.2 * far);
 +  } else if (k < 1) {
@@ -361,14 +401,14 @@ index 66ddfe1..dfed441 100644
 +  brace(p, C3, a, W.last);
 +  if (W.first && W.t < 0.07) p.H.ride.visible = false;
 +  p.H.keyL = W.last ? 'nut8' : 'nutL';
-+  if (W.last) p.H.arc.copy(U).multiplyScalar(-0.05);
++  if (W.last) p.H.arc.copy(U).multiplyScalar(0.07);
 +  else p.H.arc.copy(X).multiplyScalar(0.09);
 +  return 'nuts';
 + },
   /** a nut: slow power stroke, quick back */
   ratchet(p, t) {
    const u = (t / 0.56) % 1,
-@@ -891,7 +1144,8 @@ export function poseHands(p, d) {
+@@ -891,7 +1177,8 @@ export function poseHands(p, d) {
   for (const k in H.tools) if (H.tools[k]) H.tools[k].visible = false;
   if (H.line) H.line.visible = false;
   H.busy = 0;
@@ -378,7 +418,7 @@ index 66ddfe1..dfed441 100644
   H.key = p.mv ? 'm' + p.mv.k : p.carry ? 'c' : '';
   if (p.gr || p.mv) return 0;
   const ahead = () => {
-@@ -899,7 +1153,14 @@ export function poseHands(p, d) {
+@@ -899,7 +1186,14 @@ export function poseHands(p, d) {
    R.set(cos(p.yaw), 0, -sin(p.yaw));
   };
   ahead();
@@ -394,7 +434,7 @@ index 66ddfe1..dfed441 100644
    if (W.tr) TR.toWorld(W.tr, S);
    else spot(p, W.at, S);
    if (W.has) W.s.lerp(S, ease(18, d));
-@@ -988,10 +1249,9 @@ export function poseHands(p, d) {
+@@ -988,10 +1282,9 @@ export function poseHands(p, d) {
       .addScaledVector(F, -0.27)
       .addScaledVector(UP, 0.1 + 0.012 * sin(W.t * 3));
      q0.setFromAxisAngle(R, -1.12 * W.w);
@@ -408,17 +448,19 @@ index 66ddfe1..dfed441 100644
     }
     P1.lerp(A, W.w);
     Q1.premultiply(q0);
-@@ -1010,8 +1270,7 @@ export function poseHands(p, d) {
+@@ -1009,9 +1302,8 @@ export function poseHands(p, d) {
+   H.key = 'heal';
    return (H.busy = 2);
   }
-  if (W && WORK[W.how] && W.w > 0 && W.on > 0) {
+- if (W && WORK[W.how] && W.w > 0 && W.on > 0) {
 -  WORK[W.how](p, W.t, d);
 -  H.key = W.how;
++ if (W && WORK[W.how] && W.w > 0 && W.on > (W.fin ? 0.38 : 0)) {
 +  H.key = WORK[W.how](p, W.t, d) || W.how;
    return (H.busy = 2);
   }
   if (p.up > 0.12) {
-@@ -1137,9 +1396,12 @@ export function flowHands(p, d) {
+@@ -1137,9 +1429,12 @@ export function flowHands(p, d) {
    const s = H.h[i],
     h = p.dh[i],
     on = h.visible,
@@ -432,7 +474,7 @@ index 66ddfe1..dfed441 100644
    if (key !== s.key) {
     s.key = key;
     if (!s.vis) {
-@@ -1147,9 +1409,12 @@ export function flowHands(p, d) {
+@@ -1147,9 +1442,12 @@ export function flowHands(p, d) {
     }
     s.t = 0;
     s.op.copy(s.p).sub(tp);
@@ -446,7 +488,7 @@ index 66ddfe1..dfed441 100644
    if (!on && (s.t >= LONG - 1e-3 || !s.vis)) {
     s.vis = false;
     h.open(0);
-@@ -1157,11 +1422,15 @@ export function flowHands(p, d) {
+@@ -1157,12 +1455,18 @@ export function flowHands(p, d) {
    }
    const k = 1 - smooth(0, LONG, s.t);
    if (k > 0) {
@@ -461,8 +503,11 @@ index 66ddfe1..dfed441 100644
 +    ride.matrixWorldNeedsUpdate = true;
 +   }
     if (!on && !i && p.glOn && k < 0.6) h.pose(p.glPose);
++   // open until it lies on the handle
++   if (key === 'nut8' && k > 0.25) h.open(0.7);
    }
    // where the sleeve would end in the picture the arm goes on to the shoulder
+   A.copy(K.sleeveEnd(p, i)).applyMatrix4(ci);
 diff --git a/games/rust-rig/src/mats.js b/games/rust-rig/src/mats.js
 index e03fab2..48aed7c 100644
 --- a/games/rust-rig/src/mats.js
@@ -479,10 +524,18 @@ index e03fab2..48aed7c 100644
  // the fence mesh: real wires instead of a grey sheet
  {
 diff --git a/games/rust-rig/src/players.js b/games/rust-rig/src/players.js
-index 132ca99..9165ff1 100644
+index 132ca99..dbc9228 100644
 --- a/games/rust-rig/src/players.js
 +++ b/games/rust-rig/src/players.js
-@@ -2154,6 +2154,107 @@ function nearBit(p, o) {
+@@ -901,6 +901,7 @@ export function resetPlayer(p, seat) {
+   gr: null,
+   safe: 2,
+   hold: 0,
++  wj: null,
+   key: '',
+   lock: true,
+   ht: 9,
+@@ -2154,6 +2155,108 @@ function nearBit(p, o) {
   }
   return at;
  }
@@ -504,6 +557,7 @@ index 132ca99..9165ff1 100644
 +function wheelGo(p, c, d) {
 + const [x, z] = HUB[c.part],
 +  J = p.wj?.part === c.part ? p.wj : (p.wj = wheelNext({part: c.part, t: 0, first: true}));
++ J.now = G.t;
 + // whoever does it stands square in front of it, as near as the arms are long
 + TR.toWorld(v1.set(x * 1.98, 0, z), v1);
 + const dx = v1.x - p.x,
@@ -559,7 +613,7 @@ index 132ca99..9165ff1 100644
 +  [x, z] = HUB[part],
 +  at = TR.toWorld(new V.Vector3(x, 0.55, z), new V.Vector3());
 + if (hp >= 70 || TR.ghost || hypot(at.x - p.x, at.z - p.z) > far || (hp > 0 ? c : !c?.p || c.hook)) return null;
-+ const o = P.find(o => o !== p && o.on && o.wj?.part === part && o.hold > 0);
++ const o = P.find(o => o !== p && o.on && o.wj?.part === part && G.t - o.wj.now < 0.2);
 + if (o) return {k: 'nn', t: 'Player ' + (o.i + 1) + ' is at this wheel', soft: 1};
 + // on the road a stand goes under that corner, or the wheel would be half in the ground
 + TR.prop(part, hp <= 0);
@@ -590,7 +644,7 @@ index 132ca99..9165ff1 100644
  function jobs(p) {
   if (RA.deal && !p.carry) return {k: 'deal', t: 'Someone in the truck cab can answer the raiders', soft: 1};
   const o = P.find(q => q !== p && q.on && q.mode === 'down' && near2(p, q.x, q.z, 1.9));
-@@ -2175,6 +2276,11 @@ function jobs(p) {
+@@ -2175,6 +2278,11 @@ function jobs(p) {
    };
   const c = p.carry;
   if (c?.ob && p.fast > 3) return null;
@@ -602,7 +656,7 @@ index 132ca99..9165ff1 100644
   if (c?.k === 'engine' && !TR.ghost && abs(TR.spd) < 0.6) {
    const l = TR.toLocal(v1.set(p.x, TR.p.y, p.z), v1);
    if (l.z < -1.9 && l.z > -5.4 && abs(l.x) < 2.2)
-@@ -2426,24 +2532,7 @@ function jobs(p) {
+@@ -2426,24 +2534,7 @@ function jobs(p) {
       burst(14, p.x - sin(p.yaw), ground(p.x, p.z) + 1.4, p.z - cos(p.yaw), 1.5, {s: 0.5, g: 1.6, l: 1.6, a: 0.4, r: 0.3, gn: 0.3, b: 0.3});
      }
     };
@@ -628,7 +682,7 @@ index 132ca99..9165ff1 100644
    if (n.need === 'fuel' && c?.k === 'can') {
     if (c.L < 0.05) return {k: 'pe', t: 'This can is empty', soft: 1};
     if (TR.fuel < (TR.tank || 100) - 0.3)
-@@ -2479,18 +2568,10 @@ function jobs(p) {
+@@ -2479,18 +2570,10 @@ function jobs(p) {
       S.metal(p.x, p.z, 0.4);
      }
     };
@@ -651,7 +705,7 @@ index 132ca99..9165ff1 100644
    if (n.need === 'scrap' && !c)
     return have(p, 'scrap') > 0
      ? {
-@@ -3849,15 +3930,19 @@ function walk(p, q, d, hit) {
+@@ -3849,15 +3932,19 @@ function walk(p, q, d, hit) {
    if (!p.ms) p.ms = c.t;
    if (c.h) {
     if (q.use && !p.lock) {
@@ -674,7 +728,7 @@ index 132ca99..9165ff1 100644
      else p.show = p.hold / c.h;
      if (c.snd && (p.gs = (p.gs || 0) - d) < 0) {
       p.gs = 0.28;
-@@ -3880,7 +3965,10 @@ function walk(p, q, d, hit) {
+@@ -3880,7 +3967,10 @@ function walk(p, q, d, hit) {
       c.do();
       seen();
      }
@@ -686,7 +740,7 @@ index 132ca99..9165ff1 100644
    } else if (c.do && hit('use') && !p.lock) {
     p.lock = true;
     const seen = reaching(p, c);
-@@ -3890,6 +3978,7 @@ function walk(p, q, d, hit) {
+@@ -3890,6 +3980,7 @@ function walk(p, q, d, hit) {
   } else {
    p.hold = 0;
    p.key = '';
@@ -722,7 +776,7 @@ index 49bb8b1..26c708d 100644
   }
   blades = o;
 diff --git a/games/rust-rig/src/truck.js b/games/rust-rig/src/truck.js
-index 3e39242..95ebd13 100644
+index 3e39242..0e31cfb 100644
 --- a/games/rust-rig/src/truck.js
 +++ b/games/rust-rig/src/truck.js
 @@ -1,7 +1,7 @@
@@ -848,7 +902,7 @@ index 3e39242..95ebd13 100644
    q.R = RAD;
 +  const o = wheels[q.i];
 +  o.out.fill(-1);
-+  o.rk = o.rv = o.busy = 0;
++  o.rk = o.rv = o.ry = o.yv = o.busy = 0;
   }
   for (let i = 0; i < 50; i++) stepTruck(1 / 40);
   quiet = false;
@@ -923,8 +977,8 @@ index 3e39242..95ebd13 100644
 +  n.frustumCulled = false;
 +  m.add(n);
 +  g.add(o, h);
-+  // out: how far each nut is from its seat, metres, -1 not there. turn: how it is turned. rk, rv: how the loose wheel rocks. busy: hands are at it
-+  wheels.push({g: o, s: m, h, u, n, out: new Float32Array(NUT.n), turn: new Float32Array(NUT.n), rk: 0, rv: 0, busy: 0});
++  // out: how far each nut is from its seat, metres, -1 not there. turn: how it is turned. rk, rv: how the loose wheel rocks, its top in and out, ry, yv: its side. busy: hands are at it
++  wheels.push({g: o, s: m, h, u, n, out: new Float32Array(NUT.n), turn: new Float32Array(NUT.n), rk: 0, rv: 0, ry: 0, yv: 0, busy: 0});
   }
   TR.wheels = wheels;
   TR.shape = g;
@@ -1020,7 +1074,7 @@ index 3e39242..95ebd13 100644
   } else if (k === 'tank') {
    on('tank1', l > 0);
    TR.tank = RIG[TR.rig].tank + (l ? 50 : 0);
-@@ -2431,6 +2510,66 @@ function weathering(d) {
+@@ -2431,6 +2510,71 @@ function weathering(d) {
   envLevel(h ? clamp(h.intensity * (h.color.r + h.color.g + h.color.b) * 0.42, 0.12, 1.2) + U.flash.value * 4 : 0.4);
   CHAR.value = max(TR.fire > 0 ? min(0.75, CHAR.value + d * 0.02 * TR.fire) : CHAR.value, 0);
  }
@@ -1058,12 +1112,17 @@ index 3e39242..95ebd13 100644
 + for (let t = d; t > 0; t -= 0.01) {
 +  const h = min(t, 0.01);
 +  o.rv += (-260 * o.rk - 9 * o.rv) * h;
++  o.yv += (-260 * o.ry - 9 * o.yv) * h;
 +  o.rk = clamp(o.rk + o.rv * h, -0.05, 0.05);
++  o.ry = clamp(o.ry + o.yv * h, -0.05, 0.05);
 + }
 + const st = w.i < 2 ? -steerA : 0;
-+ o.g.rotation.set(0, st, roll + w.x * (0.075 * lo ** 1.4 + o.rk * lo), 'YXZ');
++ o.g.rotation.set(0, st + o.ry * lo, roll + w.x * (0.075 * lo ** 1.4 + o.rk * lo), 'YXZ');
 + o.s.rotation.x = o.u.rotation.x = w.a;
 + o.h.position.copy(o.g.position);
++ // the holes are wider than the studs: it hangs a little low and jumps to and fro
++ o.g.position.y -= lo * (0.004 - 0.07 * o.rk);
++ o.g.position.z -= lo * w.x * 0.07 * o.ry;
 + o.h.rotation.set(0, st, 0);
 + // from further away the same shape in one piece does
 + let near_ = n < NUT.n || o.busy > 0;
@@ -1087,7 +1146,7 @@ index 3e39242..95ebd13 100644
  let wipT = 0,
   wipK = 0;
  let hood = 0;
-@@ -2455,14 +2594,14 @@ export function drawTruck(n, d) {
+@@ -2455,14 +2599,14 @@ export function drawTruck(n, d) {
     hp = P_[w.k];
    w.a = (w.a - (w.sp / w.R) * d) % (PI * 2);
    w.y = SUS - w.L;
@@ -1109,7 +1168,7 @@ index 3e39242..95ebd13 100644
    o.rotation.z = atan2(b - a, 2);
   });
 diff --git a/games/rust-rig/src/truckbody.js b/games/rust-rig/src/truckbody.js
-index f96a894..ae2a1b6 100644
+index f96a894..d30d258 100644
 --- a/games/rust-rig/src/truckbody.js
 +++ b/games/rust-rig/src/truckbody.js
 @@ -19,6 +19,22 @@ export const curve = pts => {
@@ -1123,10 +1182,10 @@ index f96a894..ae2a1b6 100644
 + CAP = [
 +  [0.0605, 0.14],
 +  [0.0585, 0.157, 0.7],
-+  [0.047, 0.161, 0.4],
-+  [0.045, 0.174, 0.7],
-+  [0.036, 0.181, 0.8],
-+  [0, 0.184]
++  [0.043, 0.161, 0.4],
++  [0.041, 0.173, 0.7],
++  [0.033, 0.18, 0.8],
++  [0, 0.183]
 + ],
 + round = (n, r, f) => {
 +  for (let i = 0; i < n; i++) f(cos(((i + 0.5) / n) * PI * 2) * r, sin(((i + 0.5) / n) * PI * 2) * r);
@@ -1377,8 +1436,283 @@ index ea14601..9cba382 100644
       if (Object.values(claim).some(k => k?.id === j.id) || P.some(o => o.on && o.carry && j.is(o.carry) && o !== p && j.id[0] !== 'f' && j.id[0] !== 'r'))
        continue;
       const it = j.find();
+diff --git a/games/rust-rig/test/work.cjs b/games/rust-rig/test/work.cjs
+new file mode 100644
+index 0000000..d8f61d9
+--- /dev/null
++++ b/games/rust-rig/test/work.cjs
+@@ -0,0 +1,269 @@
++// Jobs one sees oneself do. This looks at the thing, not at the hands: does every step change it, does whoever does it see that in the own picture,
++// does what is done stay done, can a friend go on with it, and does it take as long as it always did?   node test/work.cjs
++const L = require('./lib.cjs');
++L.run(async b => {
++ L.build();
++ const p = await L.page(b, 480, 270, 5);
++ const r = await p.evaluate(async () => {
++  const {P, G, M, TR, V} = rig,
++   bad = [],
++   did = [],
++   KEY = ['fl', 'fr', 'rl', 'rr'],
++   HUB = {fl: [-1, -2.3], fr: [1, -2.3], rl: [-1, 3.3], rr: [1, 3.3]},
++   v = new V.Vector3(),
++   w = new V.Vector3(),
++   m = new V.Matrix4(),
++   q4 = new V.Quaternion(),
++   sc = new V.Vector3();
++  let T = 1000;
++  rig.OPT.intro = 0;
++  rig.GPU.soft = false;
++  document.getElementById('menu').hidden = true;
++  const step = (n, a = {}, b = {}, each) => {
++   for (let i = 0; i < n; i++) {
++    G.spawnT = G.raidT = 9999;
++    if (G.hunt) G.hunt.t = 9999;
++    for (const o of M) if (o.s !== 'dead') o.s = 'off';
++    if (rig.RA.length) rig.clearRaiders();
++    for (const q of P) if (q.on) q.hp = 100;
++    rig.tick(1 / 60, [
++     {...rig.none(), ...a},
++     {...rig.none(), ...b}
++    ]);
++    rig.pose((T += 1000 / 60), 1 / 60);
++    if (each?.() === false) return;
++   }
++  };
++  // somebody stands in front of a wheel and looks at it
++  const at = (q, k, far = 2.05) => {
++   const [x, z] = HUB[k];
++   TR.toWorld(v.set(x * far, 0, z), v);
++   Object.assign(q, {mode: 'foot', seat: -1, car: null, x: v.x, z: v.z, y: undefined, yaw: TR.yaw + (x * Math.PI) / 2, pitch: -0.35});
++   Object.assign(q, {vx: 0, vz: 0, vy: 0, mv: null, carry: null, scan: false, cr: false, hold: 0, lock: false, safe: 99, lamp: true});
++  };
++  const off = (k, q) => {
++   if (TR.parts[k] > 0) TR.hurt(k, 999);
++   const l = TR.loose.find(l => !l.by);
++   l.by = q;
++   q.carry = l;
++   l.g.visible = false;
++  };
++  const tight = k => (TR.parts[k] >= 70 ? 8 : Math.max(0, Math.floor((TR.parts[k] - 10) / 7.5 + 0.01)));
++  /** the nuts as they are drawn on that wheel: how far out along the axle each one is, and how it is turned. null: not there */
++  const nuts = k => {
++   const o = TR.wheels[KEY.indexOf(k)],
++    n = o.n;
++   if (!n?.isInstancedMesh || !n.visible || !o.g.visible) return [];
++   return Array.from({length: n.count}, (_, j) => {
++    n.getMatrixAt(j, m);
++    m.decompose(v, q4, sc);
++    return sc.x < 0.5 ? null : {x: v.x, a: 2 * Math.atan2(q4.x, q4.w)};
++   });
++  };
++  const seat = 0.151,
++   on = k => nuts(k).filter(o => o && Math.abs(o.x - seat) < 5e-5).length;
++  /** how many of them somebody really sees: painted for one picture */
++  const seen = (q, k) => {
++   const n = TR.wheels[KEY.indexOf(k)].n;
++   if (!n?.isInstancedMesh) return 0;
++   const old = n.material,
++    cv = document.querySelector('canvas'),
++    c = document.createElement('canvas');
++   n.material = new V.MeshBasicMaterial({color: 0xff00ff, fog: false, toneMapped: false});
++   rig.render((T += 1), 1e-4);
++   n.material = old;
++   [c.width, c.height] = [cv.width, cv.height];
++   const g = c.getContext('2d');
++   g.drawImage(cv, 0, 0);
++   const D = g.getImageData(0, 0, c.width, c.height).data,
++    px = new Array(n.count).fill(0),
++    at = px.map((_, j) => {
++     n.getMatrixAt(j, m);
++     v.setFromMatrixPosition(m).applyMatrix4(n.matrixWorld).project(q.cam);
++     return [((v.x + 1) / 2) * c.width, ((1 - v.y) / 2) * c.height];
++    });
++   for (let y = 0; y < c.height; y++)
++    for (let x = 0; x < c.width; x++) {
++     const i = (y * c.width + x) * 4;
++     if (D[i] < D[i + 1] * 1.6 + 40 || D[i + 2] < D[i + 1] * 1.6 + 40) continue;
++     let j = 0;
++     at.forEach((a, k) => {
++      if (Math.hypot(a[0] - x, a[1] - y) < Math.hypot(at[j][0] - x, at[j][1] - y)) j = k;
++     });
++     px[j]++;
++    }
++   return px.filter(n => n >= 12).length;
++  };
++  /** how much the rim moves against the truck in the own picture, in thousandths of its height: the place where it is most */
++  const rock = (q, k, n, use) => {
++   const o = TR.wheels[KEY.indexOf(k)].g,
++    first = [];
++   let most = 0;
++   step(n, use ? {use: true} : {}, {}, () => {
++    q.cam.updateMatrixWorld(true);
++    o.updateWorldMatrix(true, false);
++    for (let j = 0; j < 12; j++) {
++     o.localToWorld(v.set(HUB[k][0] * 0.2, 0.3 * Math.cos(j / 1.91), 0.3 * Math.sin(j / 1.91)));
++     // where the same place was on the truck at first
++     first[j] ||= o.parent.worldToLocal(v.clone());
++     o.parent.localToWorld(w.copy(first[j])).project(q.cam);
++     v.project(q.cam);
++     if (Math.abs(w.x) < 1 && Math.abs(w.y) < 1) most = Math.max(most, Math.hypot((v.x - w.x) * q.cam.aspect, v.y - w.y) * 500);
++    }
++   });
++   return most;
++  };
++
++  // ---- a wheel goes on: every nut is seen going on and turned by the tool
++  rig.join(['km']);
++  rig.start(0);
++  rig.resetTruck(150, {keep: true});
++  const q = P[0];
++  at(q, 'fl');
++  off('fl', q);
++  step(40);
++  {
++   const hub = new V.Vector3();
++   let n = 0,
++    s = 0,
++    hold = 0,
++    ring = 0,
++    late = 0,
++    still = 0,
++    far = 0,
++    deep = 0,
++    was = [];
++   const eyes = [];
++   while (s++ < 260 && !q.lock) {
++    step(1, {use: true});
++    ring = Math.max(ring, q.show);
++    if (!q.lock && q.hold < hold) bad.push('fitting: the seconds start again at ' + hold.toFixed(2));
++    hold = q.hold;
++    const now = tight('fl'),
++     N = nuts('fl');
++    if (now > n || q.lock) {
++     // it is this one, in this very moment
++     const j = N.findIndex((o, j) => o && Math.abs(o.x - seat) < 5e-5 && !(was.at(-1)?.[j] && Math.abs(was.at(-1)[j].x - seat) < 5e-5));
++     if (on('fl') !== now) late++;
++     if (j >= 0) {
++      const a = was.slice(-9).map(o => o[j]?.a ?? N[j].a);
++      if (Math.max(...a) - Math.min(...a) < 0.3) still++;
++      // the tool: the nearest point of it
++      TR.wheels[0].n.getMatrixAt(j, m);
++      w.setFromMatrixPosition(m).applyMatrix4(TR.wheels[0].n.matrixWorld);
++      let d = 9;
++      for (const g of Object.values(q.H.tools))
++       if (g?.visible) {
++        g.updateWorldMatrix(true, true);
++        g.traverse(o => {
++         const A = o.geometry?.attributes.position;
++         for (let i = 0; A && i < A.count; i += 2) d = Math.min(d, v.fromBufferAttribute(A, i).applyMatrix4(o.matrixWorld).distanceTo(w));
++        });
++       }
++      far = Math.max(far, d);
++     } else still++;
++     n = now;
++     if (n === 3 || n === 6) eyes.push(n + ':' + seen(q, 'fl'));
++    }
++    was.push(N);
++    if (!deep && TR.parts.fl > 0) {
++     hub.setFromMatrixPosition(TR.wheels[0].g.matrixWorld);
++     deep = 1 + rig.ground(hub.x, hub.z) + 0.56 - hub.y;
++    }
++   }
++   const sec = (s - 1) / 60;
++   did.push(`fitting ${sec.toFixed(2)} s, ${n} nuts, the tool at most ${(far * 100).toFixed(1)} cm from the nut that gets tight`);
++   if (Math.abs(sec - 2.8) > 0.05) bad.push('fitting a wheel takes ' + sec.toFixed(2) + ' s, not 2.8');
++   if (ring > 0) bad.push('fitting: a ring still fills up');
++   if (late) bad.push(`fitting: ${late} times the nuts on the wheel are not what its health says`);
++   if (still) bad.push(`fitting: ${still} nuts are tight and nobody turned them`);
++   if (far > 0.04) bad.push(`fitting: the tool is ${(far * 100).toFixed(1)} cm from the nut it tightens`);
++   if (deep - 1 > 0.02) bad.push(`fitting: the wheel is ${((deep - 1) * 100).toFixed(0)} cm in the road`);
++   // the hands are away, a look down at it
++   step(50);
++   q.pitch = -0.8;
++   step(2);
++   eyes.push('8:' + seen(q, 'fl'));
++   did.push('tight:seen in the own picture ' + eyes.join(' '));
++   const need = {3: 2, 6: 4, 8: 7};
++   for (const [a, b] of eyes.map(e => e.split(':'))) if (+b < need[a]) bad.push(`${a} nuts are tight, the one who did it sees ${b}`);
++   if (eyes.length < 3) bad.push('fitting: it was not one nut after the other');
++   if (TR.parts.fl < 100 || q.carry) bad.push('fitting: not done after ' + sec.toFixed(2) + ' s');
++  }
++
++  // ---- a loose one: it rocks, less with every nut, and what is tight stays tight
++  at(q, 'fr');
++  TR.parts.fr = 10;
++  step(40);
++  {
++   const n0 = tight('fr'),
++    a = [];
++   let s = 0;
++   for (const want of [2, 6]) {
++    while (tight('fr') < want && s++ < 200) step(1, {use: true});
++    a.push(rock(q, 'fr', 8, true));
++    const t = tight('fr');
++    step(40);
++    if (tight('fr') !== t || on('fr') !== t) bad.push(`let go after ${t} nuts: ${tight('fr')} are tight, ${on('fr')} are on the wheel`);
++   }
++   while (!q.lock && s++ < 300) step(1, {use: true});
++   step(30);
++   a.push(rock(q, 'fr', 20, false));
++   did.push(`a loose wheel rocks ${a.map(n => n.toFixed(1)).join(', ')} thousandths of the picture with 2, 6 and 8 nuts`);
++   if (n0 || a[0] < 4 || a[1] > a[0] * 0.75 || a[2] > 0.5) bad.push('a loose wheel does not rock less with every nut: ' + a.map(n => n.toFixed(1)));
++   if (tight('fr') < 8) bad.push('going on with a loose wheel does not end');
++  }
++  // from half as long as ever
++  at(q, 'rr');
++  TR.parts.rr = 40;
++  step(40);
++  {
++   let s = 0;
++   while (!q.lock && s++ < 200) step(1, {use: true});
++   did.push(`tightening from 40: ${(s / 60).toFixed(2)} s`);
++   if (Math.abs(s / 60 - 1.8) > 0.05) bad.push('tightening takes ' + (s / 60).toFixed(2) + ' s, not 1.8');
++  }
++
++  // ---- two at it: one begins, the other goes on
++  rig.join(['km', 'p1']);
++  rig.start(0);
++  rig.resetTruck(150, {keep: true});
++  at(P[0], 'rl');
++  at(P[1], 'rl', 5);
++  off('rl', P[0]);
++  step(40);
++  for (let i = 0; i < 200 && tight('rl') < 3; i++) step(1, {use: true});
++  const half = TR.parts.rl;
++  // the second one cannot do the same nuts at the same time
++  at(P[1], 'rl', 1.9);
++  P[1].z += 0.6;
++  step(12, {use: true}, {use: true});
++  if (P[1].wj && P[0].wj) bad.push('two people turn the same nut');
++  at(P[0], 'rl', 6);
++  step(30);
++  if (half < 25 || TR.parts.rl < half || P[0].carry) bad.push(`left alone half done: ${half} became ${TR.parts.rl}`);
++  at(P[1], 'rl');
++  {
++   let s = 0;
++   const from = tight('rl');
++   while (!P[1].lock && s++ < 300) step(1, {}, {use: true});
++   did.push(`a friend goes on at ${from} nuts and is done after ${(s / 60).toFixed(2)} s`);
++   if (tight('rl') < 8 || s > 110) bad.push('a friend cannot go on with it: ' + tight('rl') + ' nuts after ' + (s / 60).toFixed(2) + ' s');
++  }
++
++  // ---- a new trip in the middle of it: nothing is left of the old one
++  at(P[0], 'fl');
++  off('fl', P[0]);
++  step(30);
++  for (let i = 0; i < 200 && tight('fl') < 2; i++) step(1, {use: true});
++  step(6, {use: true});
++  rig.start(0);
++  step(20);
++  for (const k of KEY) if (tight(k) !== 8 || nuts(k).some(o => o && Math.abs(o.x - seat) > 0.001)) bad.push('a new trip: wheel ' + k + ' is still half done');
++  if (P[0].wj || P[0].hold || P[0].carry) bad.push('a new trip: player 1 is still at the wheel');
++  if (Object.values(P[0].H?.tools || {}).some(g => g?.visible)) bad.push('a new trip: a tool is still in the hand');
++  return {bad, did};
++ });
++ for (const t of r.did) console.log(t);
++ for (const t of r.bad) L.fail(t);
++});
 diff --git a/games/rust-rig/tools/grips.cjs b/games/rust-rig/tools/grips.cjs
-index ff35380..9929952 100644
+index ff35380..9e713c1 100644
 --- a/games/rust-rig/tools/grips.cjs
 +++ b/games/rust-rig/tools/grips.cjs
 @@ -7,7 +7,7 @@ const L = require('../test/lib.cjs'),
@@ -1424,7 +1758,7 @@ index ff35380..9929952 100644
 +  const o = hypot(x, z),
 +   both = (p, q) => min(max(p, q), 0) + hypot(max(p, 0), max(q, 0)),
 +   pin = (r, a, b) => both(o - r, max(a - y, y - b));
-+  return min(pin(0.0185, 0, 0.02), pin(0.0105, 0, 0.033), y + 0.001, both(0.043 - o, y - 0.033));
++  return min(pin(0.0185, 0, 0.02), pin(0.0105, 0, 0.033), y + 0.001, both(0.041 - o, y - 0.033));
 + },
 + /** the wheel brace (hands.js TOOL.brace): a wrapped grip, then the bare bar up to where it bends */
 + BRACE = (x, y, z) => {
