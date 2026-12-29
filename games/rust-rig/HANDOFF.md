@@ -28,7 +28,7 @@ Updated: 29 Dec 2026, 11:30 UTC. The next start by itself is set for 16:02 UTC (
 ## In work right now
 | What | Where | State |
 |---|---|---|
-| **S1 "keep it scarier"**: quiet between fights, scares in the truck, somebody at the yard gate | plan `PLAN_SCARES.md`; code on the branch `claude/intelligent-curie-gffrrs`, not in `main`: `src/beat.js`, `src/signs.js`, `src/visit.js` | the critic is attacking the plan, code is being written |
+| **S1 "keep it scarier"**: quiet between fights, one who follows you, somebody at the yard gate | plan `PLAN_SCARES.md` (part 0: what came out differently), reasons D16 to D19 in `DECISION_LOG.md`; code `src/beat.js`, `src/spooks.js`, `src/visit.js`, test `test/beat.cjs`, pictures `team/notes/feel-scripts/spooks.cjs`. On the branch `claude/intelligent-curie-gffrrs`, not in `main` | built; all tests are running; a breaker is attacking it (`team/notes/breaker-s1.md`) |
 | **H1 real hands** | plan `PLAN_HANDS.md` when it is there | a helper is making pictures of today and a trial with free hands made by an artist (Quaternius, CC0) |
 
 **Found on the way, a big one:** `TR.flick` was set in five places and read nowhere. The headlights that "drop out" at the first fright and before every hunt have never gone out, since the first version. It is part of S1.

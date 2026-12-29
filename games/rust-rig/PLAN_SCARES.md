@@ -1,6 +1,19 @@
 # S1: scares in the truck, quiet between fights, a first scare within a minute
 
-29 Dec 2026. Wish: "Not fun or scary enough", "Keep it scarier". Goal and numbers: `GOAL.md`. State: **plan, being reviewed**.
+29 Dec 2026. Wish: "Not fun or scary enough", "Keep it scarier". Goal and numbers: `GOAL.md`. State: **built**, after the critic. What came out differently from this plan stands in part 0 and goes first.
+
+## 0. What came out differently, and why
+| Planned | Built | Why |
+|---|---|---|
+| Hold back the senders, then it is quiet | Whoever stands about does not wake for the truck in the quiet either, only the head turns | with all clocks stopped somebody was still near 61 to 91 % of the time (critic, measured) |
+| Any runner does the scares | One road worker with shining stripes, all night, three lives (`G.fol`) | you know him from 50 m, that is what makes it creepy |
+| A face over the gate | Only noises, and he stands in the headlights when the gate opens | the sign hangs in front of it, seen on the first picture |
+| `slam` on the side window | `glass`: on the bonnet, both hands on the windscreen | whoever drives alone sees only 50 degrees to each side |
+| `field` with bodies of its own | the ones that stand there turn their heads | more of them, for nothing |
+| `howl` | left out | the hunt does exactly that, and there it is true. A false one would spoil it |
+| new: `edge` | on foot he stands at the end of your light until you look too long | there was nothing for people on foot |
+| `src/signs.js`, state `sign` | `src/spooks.js`, state `spook` | `m.sign` is the hauler's shield, `HU.ph === 'sign'` is a phase of the hunt |
+| Under 50 % in every area | one quiet stretch of 25 s or more per area, city excepted | in the city even with nobody sent somebody is near 91 % of the time |
 
 ## What is wrong today (measured or read in the code)
 | What | Number or place | Why it kills the fear |

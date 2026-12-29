@@ -4,6 +4,12 @@ Newest on top, in plain words. Pictures are in `pictures/`.
 
 ## 29 Dec
 
+**Somebody follows you.** A tall road worker in a jacket whose stripes shine in your headlights. First he bangs on the yard gate. Open it, and he stands in the road and looks at you. Later he runs through your light, or stands beside the road, or your lamps die and he is in front of you. Park, and he may climb on the bonnet and press both hands on the windscreen. You can shoot him. Look away, and he does not lie there any more. The third time he stays down.
+
+**It gets quiet now, and that is worse.** Before, somebody was after you nearly all the time and nobody waited for anybody. Now one kind of trouble comes, then nobody new until it is over, then half a minute of nothing. Infected at the roadside let you pass in the quiet and only turn their heads. Shoot and honk, and the quiet is shorter. In the city there is hardly any.
+
+**The headlights really go out.** They were meant to, before every hunt and at the first fright, and never did: a mistake since the first version.
+
 **The game opens from a link now.** It is an artifact: a page you just open, nothing to download. The same file is `index.html` for a double click. Controllers and full screen are blocked inside some pages; the downloaded file has no such limits.
 
 **Infected move like real people.** Every movement used to come from one formula, so all of them walked the same and their feet slid. Now they walk with movements recorded from real people, freely licensed. Each has its own walk and its own way to stand: one drags a foot, one sways, one stands bent over. Feet stay where they step (they used to slide 18 to 71 cm per metre, now 4 at most), also on hills. Those who wait drag themselves about, and you hear their steps before you see them.

@@ -8,6 +8,33 @@ The owner asked for it on 29 Dec: "write down each decision we make, in depth, a
 
 ---
 
+## D19. Nobody looks over the gate. He bangs, and he stands in your light when it opens (29 Dec)
+- **The choice:** the plan was: two hands and a face come up over the top of the yard gate. Built, looked at, thrown away: the sign LAST SAFE YARD hangs exactly there, from 25 m he is a few dots, from 9 m only his fingers show, and players start with their backs to the gate. The critic found the same and more: bullets cannot reach him there.
+- **Decided:** you only hear him: the night goes silent, the lamps at the gate stutter, steps, nails on sheet metal, a second and a half of nothing, two bangs that make the gate jump. When you open the gate, he stands in the road 45 m ahead, in your headlights, quite still. Then he comes. **By:** us, after the critic.
+- **Why:** what you only hear is worse than what you see badly. And the gate becomes a decision: you know somebody is out there.
+- **What follows:** the yard stays safe, nothing ever gets in. First start always, later starts two times in three.
+
+## D18. In the quiet, whoever stands about only looks (29 Dec)
+- **The choice:** holding back everybody who is sent did not bring quiet. Measured by the critic with all clocks stopped: still somebody near 61 % of the time in the desert, 91 % in the city. The ones that stand there from the start wake up, two of three because of a bang, the others because the truck drives past.
+- **Possible:** (a) fewer of them: the places would be empty. (b) They wake later: tried, 6 m instead of 16 m, changed nothing in the city. (c) In the quiet they do not wake for a truck. They stand still and turn their heads after you.
+- **Decided:** (c). A bang in the quiet wakes one, and only one in seven seconds; in a fight a bang wakes the five nearest instead of everybody in earshot. **By:** us.
+- **What does not change:** somebody on foot who comes close, shines at them or shoots them has them at the throat, quiet or not.
+- **Why:** it costs nothing and it is the creepiest thing on the road: a whole field that watches you go by.
+
+## D17. One follows you all night, and you know him (29 Dec)
+- **The choice:** the scares in the truck could be done by any runner, a new one each time. Or always by the same one.
+- **Decided:** always the same: a road worker, 1.93 m, thin, with a builder's helmet and a jacket whose stripes throw your headlights back. You see him from 50 m and know: him again. He was at your gate, he stands beside the road, he runs through your light, your lamps die and he is there, you park and he has both hands on the windscreen. **By:** us, from "keep it scarier".
+- **Why:** a stranger who jumps out is a fright for a second. Somebody who comes back is a story you tell afterwards.
+- **He is real** (rule of the owner from 26 Dec: who is not bitten sees only real things): he can be shot, and a shot or a bang near him makes him come for you. Put him down, look away, and he does not lie there any more. The third time he stays down, and strangers take his place.
+- **What follows:** a body and a jacket of his own in `body.js`, always ready, so that he never takes one from a fight. "Sudden scares: Off" switches off the windscreen and the dead lamps.
+
+## D16. One clock for everybody who attacks (29 Dec)
+- **The choice:** eight senders, each with its own clock, nobody asked the others. Result: somebody near you 69 to 92 % of the time and not one quiet stretch of 20 s, on any part of the road. A chase filled exactly the pause that a hunt had planned.
+- **Possible:** (a) fewer enemies: easier, not scarier. (b) One beat like in Left 4 Dead: quiet, then ONE kind of trouble, then nobody new until it is fought out, then quiet again.
+- **Decided:** (b), `src/beat.js`. Quiet of 26 to 44 s (city 15 to 24), every fourth one longer. A wave lasts about half a minute or until somebody is nearly finished. What you do yourself counts as a wave: opening a crate, a caller that saw you, the tanker. **By:** us, the critic attacked it first.
+- **Loud people get less quiet:** shots and the horn shorten it, never below 18 s. And when somebody on foot has their hands full (and is alone, when you are several), that is when they come.
+- **What follows:** whoever builds something new that sends enemies asks `G.beat.may(...)` or says `G.beat.own(seconds)`. A clock that a test holds by hand switches the beat off.
+
 ## D15. One known picture may pass the key scanner, nothing else (29 Dec)
 - **The choice:** the scanner from the owner's own way of working stops every new `index.html`: the packed concrete texture has the letters of a "Google API key" in it by chance (looked at: 40676 letters deep in `assets/concrete.webp`, and it has been on GitHub since 28 Dec).
 - **Possible:** (a) skip the scanner: never. (b) Pack that picture differently, so that the letters disappear: the scanner would not see it, but nobody could read why. (c) The scanner's own list for finds that were looked at, `.devskill-allowlist`.

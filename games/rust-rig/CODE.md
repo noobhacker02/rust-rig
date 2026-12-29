@@ -27,6 +27,7 @@
 | `guns.js` `props.js` `gear.js` | Gun models and reloads, small things, `WPN` numbers, bag, garages, saving |
 | **Enemies and what happens** (Codex) | |
 | `raiders.js` | `RA`: people with guns, camps, chases, boarding, hazards on the road |
+| `beat.js` `spooks.js` `visit.js` | the beat of the night: `G.beat.may(who)` before anybody is sent, `G.beat.own(seconds)` when a player brings them on; the road worker who follows you (`G.fol`, state `'spook'`); the bangs at the yard gate |
 | `monsters.js` `mutants.js` `chase.js` | `M`: the infected, `HU` the hunt, `noise()`, animals, runners behind the truck |
 | `dog.js` `trader.js` `drop.js` `haul.js` | Dog, trader, supply crate, raider tanker |
 | `events.js` | Things that happen on the road (empty so far) |
