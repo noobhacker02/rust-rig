@@ -4,9 +4,18 @@ Up to four friends on one screen turn a wreck into a war truck and drive it thro
 
 A co-op horror road trip for the couch: controllers, easy aiming, scary and a bit silly.
 
-**Play it:** `index.html` is the whole game in one file. Download it, open it in Chrome or Edge, plug in controllers or use the keyboard.
+**Play it:** `index.html` is the whole game in one file. Download it, open it in Chrome or Edge with a double click, plug in controllers or use the keyboard. No internet needed.
 
-**Build it:** `npm install`, then `npm run build`. Tests: `test/README.md`.
+**Build it from the source** (Node 20 or newer):
+
+```
+git clone https://github.com/noobhacker02/rust-rig
+cd rust-rig/games/rust-rig
+npm install
+npm run build        # writes index.html, open it with a double click
+```
+
+Tests: `test/README.md`.
 
 ## Where everything is written down
 

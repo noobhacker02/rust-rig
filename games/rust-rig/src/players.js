@@ -850,6 +850,8 @@ export function resetPlayer(p, seat) {
  handsReset(p);
  unfoot(p);
  G.endLies(p);
+ // dragged away when the trip ended: "Tap to break free" stayed on the screen of the next one
+ p.dr = null;
  Object.assign(p, {
   mode: 'seat',
   seat,

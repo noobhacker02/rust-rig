@@ -3,8 +3,8 @@
 const fs = require('fs'),
  path = require('path');
 const yml = fs.readFileSync(path.join(__dirname, '../../../.github/workflows/rust-rig.yml'), 'utf8'),
- // not tests: the tool box, a camera, this file
- NOT = ['lib.cjs', 'shot.cjs', 'list.cjs'];
+ // not tests: the tool box, two cameras, this file
+ NOT = ['lib.cjs', 'shot.cjs', 'strip.cjs', 'list.cjs'];
 const all = fs.readdirSync(__dirname).filter(f => f.endsWith('.cjs') && !NOT.includes(f)),
  gone = all.filter(f => !yml.includes('test/' + f)),
  dead = [...yml.matchAll(/test\/([\w-]+\.cjs)/g)].map(m => m[1]).filter(f => !fs.existsSync(path.join(__dirname, f)));

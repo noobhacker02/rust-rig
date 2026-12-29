@@ -56,6 +56,8 @@ Only the owner changes these. If two lines disagree, the newer one counts. The f
 | 29 Dec | **First: how it looks, how it feels, fun and fear** (the owner's three answers to "what bugs you the most") |
 | 29 Dec | The owner plays on a PC or laptop **with a graphics card**: the picture may cost more |
 | 29 Dec | Finished and tested steps go **straight into `main`** |
+| 29 Dec | **Keep it scarier:** infected who drag themselves about may find you while you crouch in the dark |
+| 29 Dec | **The game goes out as an artifact** (a page behind a link) and as code that runs, checked before the owner gets it |
 
 ## Waits for the owner
 - The five ideas in `PLAN3.md` (truck as one of the crew, screens that lie, a load for every trip, nobody just sits there, no trip like the last): proposals, told to the owner on 27 Dec. No answer yet

@@ -207,6 +207,8 @@ L.run(async b => {
    q.x = home.x;
    q.z = home.z;
    q.y = rig.ground(q.x, q.z);
+   // the others are far away, or it goes for one of them
+   P.slice(1).forEach((o, k) => ((o.x = home.x - f[0] * (150 + k)), (o.z = home.z - f[1] * (150 + k))));
    q.vx = q.vz = 0;
    m = rig.spawn(kind, q.x + f[0] * 9, q.z + f[1] * 9, 0, 'hunt');
    rig.bindM(m);

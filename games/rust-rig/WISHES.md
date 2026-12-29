@@ -293,3 +293,10 @@ Goes first. What it means for the work: characters you can read at a glance (who
 > "And write down each decision we make, in depth, and what our goal is"
 
 - **The goal** is in `GOAL.md`. **Every decision with its reasons** is in `DECISION_LOG.md`.
+
+> "Keep it scarier bro, and make an artifact and of course the code we can run, make sure it's actually good" (29 Dec, 09:35 UTC)
+
+- **Keep it scarier.** The answer to our question: you crouch in the dark, and infected who drag themselves about now find you at 4 m in about half the tries (before: never). That stays. When there is a choice between safe and scary, take scary, as long as it is fair (something is seen or heard first).
+- **An artifact:** the game as a page that opens from a link, so nobody has to download anything. It is the game link from now on, and gets every finished round.
+- **The code we can run:** `index.html` is the whole game in one file for a double click; the README says how to build it from the source.
+- **Make sure it is actually good:** every test on exactly the file that goes out, and somebody looks at it before the owner does.

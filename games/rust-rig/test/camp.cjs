@@ -101,9 +101,12 @@ L.run(async b => {
   const n = {},
    sup = {all: 0, told: 0},
    jobs = [];
-  for (let seed = 0; seed < 4; seed++) {
+  const NEED = ['see', 'lost', 'reload', 'heard'];
+  // four fights. Whoever keeps you down does not run empty in every one of them: up to four more until each shout was heard once
+  for (let seed = 0; seed < 8 && (seed < 4 || !NEED.every(k => n[k])); seed++) {
+   out.fights = seed + 1;
    rig.start(0);
-   cs = RA.camps[[2, 0, 2, 0][seed]];
+   cs = RA.camps[[2, 0, 2, 0][seed % 4]];
    const c = cs.camp;
    rig.resetTruck(c.s - 40, {keep: true});
    let last = rig.CALLS[rig.CALLS.length - 1],
@@ -174,7 +177,7 @@ L.run(async b => {
   out.calls = n;
   out.sup = sup;
   out.jobs = jobs;
-  for (const k of ['see', 'lost', 'reload', 'heard']) if (!n[k]) bad.push('nobody ever shouts or hears: ' + k);
+  for (const k of NEED) if (!n[k]) bad.push('nobody ever shouts or hears: ' + k);
   if (jobs.length && !n.down) bad.push('somebody died and nobody said it');
   if (sup.told < sup.all * 0.8) bad.push('reloading without a word: ' + JSON.stringify(sup));
   if (jobs.includes(false)) bad.push('nobody took over: ' + jobs);

@@ -25,7 +25,7 @@ jobs:
       matrix:
         include:
           - name: page
-            run: node test/list.cjs && node test/page.cjs && node test/menu.cjs && node test/bench.cjs && node test/feel.cjs
+            run: node test/list.cjs && node test/page.cjs && node test/frame.cjs && node test/menu.cjs && node test/bench.cjs && node test/feel.cjs
           - name: first time player
             run: node test/first.cjs 1,4
           - name: other roads

@@ -2,6 +2,26 @@
 
 Newest on top, in plain words. Pictures are in `pictures/`.
 
+## 29 Dec
+
+**The game opens from a link now.** It is an artifact: a page you just open, nothing to download. The same file is `index.html` for a double click. Controllers and full screen are blocked inside some pages; the downloaded file has no such limits.
+
+**Infected move like real people.** Every movement used to come from one formula, so all of them walked the same and their feet slid. Now they walk with movements recorded from real people, freely licensed. Each has its own walk and its own way to stand: one drags a foot, one sways, one stands bent over. Feet stay where they step (they used to slide 18 to 71 cm per metre, now 4 at most), also on hills. Those who wait drag themselves about, and you hear their steps before you see them.
+
+![Before and now, the same moment](pictures/2026-12-29-infected-before-after.jpg)
+
+**Hiding in the dark is no longer safe.** Because they drag themselves about, one of them may find you, about half the time when it was 4 m away. Listen for the steps, and keep your distance.
+
+**You see it coming.** A runner used to hit you in the moment it arrived. Now it rears up and snarls, then leaps. Run in time, jump aside or hit it first, and it misses. Just walking backwards does not help. Crawlers rear up on their hands before they strike.
+
+**Bullets do what they should.** Small ones slow an infected down, hard ones stop it. Any bullet used to freeze it on the spot, so an automatic gun made it harmless. You have to aim up and down too: a shot into the sky used to hit.
+
+**Raiders:** when the one who sneaks round you is shot, somebody else takes over. They shoot with the gun they carry, and the shot sounds like it.
+
+**Speed is felt.** The picture gets wider the faster you drive. That was built long ago and never arrived, because another line cancelled it.
+
+**Small things:** "Tap to break free" no longer stays on the screen after a new start. The painted petrol can on a car's bed no longer stands inside the real one. The glowing infected no longer hurts you through a wall.
+
 ## 28 Dec
 
 **Raiders talk, and what they shout is true.** They used to shout anything at any time. Now every shout has a cause, and its own tune, so you know it with your back to them: "Contact!" when one sees you, and the others come to that place, not to where you have gone since. "Reloading! Cover me!" when the gun really is empty, and one friend shoots more meanwhile: a moment to run or to push. "He's down!" and soon somebody else has that job. "Going round!" when one really does. "Where did they go?" when nobody sees you any more. They only know what they see or hear.

@@ -8,11 +8,18 @@ The owner asked for it on 29 Dec: "write down each decision we make, in depth, a
 
 ---
 
+## D14. Hiding in the dark is no longer safe (29 Dec)
+- **The choice:** since those who wait drag themselves about (D11), one of them finds a player who crouches in the dark 4 m away in 7 of 14 tries within 40 s, at 5 m in 2, at 6.5 m never. Before, nobody was ever found. Either that stays, or they are kept away from whoever hides.
+- **Decided:** it stays. **By:** the owner: "keep it scarier bro".
+- **Why:** hiding was a rest without any risk. Now you hear steps and have to decide: stay still, or go.
+- **What follows:** distance is what keeps you safe, not only the dark. In doubt we choose scary over safe from now on, as long as it is fair: seen or heard before it hurts.
+
 ## D13. Small bullets slow an infected down, only hard hits stop it, and it warns before it strikes (29 Dec)
 - **The choice:** every hit, even from a nailer, stopped a runner for 0.45 s. With any automatic gun it never moved again: no danger, no fun. At the same time it struck without any warning, which feels unfair.
 - **Decided:** hits have a strength from the damage they do. Under 50 damage: slower by up to half, it keeps coming. Above, or a hit in the head: it stops for a moment, and a strike it was starting is broken off. Before every strike 0.42 s of rearing up and snarling. **By:** us, from the measured report about the feel. The owner can say no.
 - **Why:** it is more dangerous and fairer at once. What kills you is something you saw coming.
 - **What follows:** the game gets a little harder with small guns and easier for those who watch. To be looked at again when real people have played it.
+- **After the breaker (same day):** the first version could be escaped by walking backwards, struck people on the truck bed from the ground, and went on after a fall. Now it keeps pace with whoever walks backwards and leaps to where you were at that moment: running in time, a jump to the side or a hit saves you. No strike through a wall.
 - **Also:** shots now have to point at the enemy up and down too, with 12 degrees to spare. Before, a shot into the sky hit.
 
 ## D12. Two or three helpers at once, not more (29 Dec)

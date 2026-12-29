@@ -972,14 +972,14 @@ function stepM1(m, d, Y) {
   if (r) {
    m.gt = 5;
    if (rd < 1.4) {
-    if (m.at <= 0) {
+    if (m.at <= 0 && m.wait <= 0) {
      m.at = 1.3;
      m.reach = 1;
      m.jaw = 1;
      hurtRaider(r, 22, (r.x - m.x) * 2, (r.z - m.z) * 2, false);
      S.growl(m.x, m.z, 0.6);
     }
-   } else moveTo(m, r, Y.v, d);
+   } else if (m.wait <= 0) moveTo(m, r, Y.v, d); // not while it is still getting up: it slid along on its knee
    pose(m, d);
    return;
   }
