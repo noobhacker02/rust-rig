@@ -318,3 +318,11 @@ Goes first. What it means for the work: characters you can read at a glance (who
 > "Make the actions you do actually animated instead of a wait, for all actions, fix it bro" (29 Dec, 17:05 UTC; typed fast, this is how we read it)
 
 - **No action may be a wait any more.** Today you hold a button, a ring fills up, and often little or nothing moves. From now on you SEE yourself do it: the hands take the thing, do the work step by step, and how far it is shows on the thing itself (nuts come off one after the other, petrol runs and the can gets lighter, the bandage winds round the arm). All actions, in your own view and for the others who watch. Said before on 27 Dec ("make animation for everything"), done then for a part (1k), so first a list of every action: how long, what moves, what is only a wait.
+
+> "And add animations for everything and use, and add all stuff, improve all guns, more guns, more freedom, more realism of ain" (29 Dec, 17:06 UTC; the last word can be "AI" or "aim": asked)
+
+- **Animations for everything you use**: the same wish as the one above, said twice in two minutes, so it is a big one.
+- **Improve all guns**: how they look, handle and sound, one after the other, not only new ones.
+- **More guns**: each with its own job.
+- **More freedom**: goes with the open world: go where you want, do what you want, in any order.
+- **More realism of AI or aim**: see the answer below.
