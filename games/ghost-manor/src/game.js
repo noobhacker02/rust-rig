@@ -141,12 +141,12 @@ export const hurt = (b, by, dmg, p, dir) => {
 // ---- levers
 export const leverNear = a => levers.find(l => l.used && !l.on && Math.hypot(a.p1.x - l.stand.x, a.p1.z - l.stand.z) < 3.4 && Math.abs(a.p1.y - l.stand.y) < 2);
 const pulling = a => {
- const l = a.team === 'Hider' && a.inp.use && (G.phase === 'hunt' || G.phase === 'free' || G.phase === 'hide') && leverNear(a);
+ const l = a.team === 'Hider' && a.inp.use && (G.phase === 'hunt' || G.phase === 'free') && now >= G.charge && leverNear(a);
  if (!l) { a.pull = 0; return; }
  if (!a.pull) play('tick', a.me ? null : l.at, 0.5, 30);
  a.pull += 1 / 60 / CFG.LeverHold; l.t = Math.min(1, a.pull); a.yaw = Math.atan2(l.n.x, l.n.z);
  if (a.pull < 1) return;
- a.pull = 0; setLever(l, true); G.pulled++; noise(l.at.clone(), 130, 'lever', a, null); play('lever', l.at, 1, 160);
+ a.pull = 0; setLever(l, true); G.pulled++; if (G.phase === 'hunt') G.charge = now + CFG.LeverRecharge; noise(l.at.clone(), 130, 'lever', a, null); play('lever', l.at, 1, 160);
  const left = G.need - G.pulled; G.say(left > 0 ? `${l.n} lever is on. ${left} to go` : `${l.n} lever is on`);
  if (left <= 0 && G.phase === 'hunt') finale();
 };
@@ -160,7 +160,7 @@ const clear = () => { for (const a of G.all) { if (a.limp) endLimp(a.limp); disp
 /** role: 'Hider', 'Hunter' or nothing for chance. nobody: only bots play */
 export const startRound = (mode, role, nobody) => {
  ctl ||= (() => { const c = world.createCharacterController(0.05); c.enableAutostep(0.9, 0.3, false); c.enableSnapToGround(0.6); c.setMaxSlopeClimbAngle(0.9); c.setApplyImpulsesToDynamicBodies(false); return c; })();
- clear(); resetProps(); const M = MODES[mode]; Object.assign(G, {mode, pulled: 0, need: M.levers, result: null, stats: {}, hitT: -9, hurtT: -9, role});
+ clear(); resetProps(); const M = MODES[mode]; Object.assign(G, {mode, pulled: 0, need: M.levers, result: null, stats: {}, hitT: -9, hurtT: -9, charge: 0, role});
  for (const l of levers) setLever(l, false);
  if (mode === 'test') { G.phase = 'free'; G.t = 0; role ||= 'Hunter'; const n = role === 'Hunter' ? 3 : 1; if (!nobody) G.me = addActor(0, role, true); for (let i = 0; i < n; i++) addActor(i + 1, role === 'Hunter' ? 'Hider' : 'Hunter'); }
  else {
@@ -174,7 +174,7 @@ const end = (who, why) => { if (G.phase === 'over') return; G.phase = 'over'; G.
 const rules = () => {
  if (G.phase === 'free') return;
  G.t -= 1 / 60;
- if (G.phase === 'hide' && G.t <= 0) { G.phase = 'hunt'; G.t = MODES[G.mode].time; play('bell', null, 0.8); G.say(G.me?.team === 'Hunter' ? 'Go! Listen for steps, watch the shadows' : 'The robots are coming'); if (G.pulled >= G.need) finale(); }
+ if (G.phase === 'hide' && G.t <= 0) { G.phase = 'hunt'; G.t = MODES[G.mode].time; play('bell', null, 0.8); G.say(G.me?.team === 'Hunter' ? 'Go! Listen for steps, watch the shadows' : 'The robots are coming'); }
  else if (G.phase === 'hunt') { if (!hiders().some(a => a.on === 'alive')) end('Hunter', 'Every hider was found'); else if (G.t <= 0) end('Hunter', 'Time ran out before the levers were pulled'); }
  else if (G.phase === 'final') { if (!hunters().some(a => a.on === 'alive' || a.on === 'wait')) end('Hider', 'All robots are down'); else if (!hiders().some(a => a.on === 'alive')) end('Hunter', 'No hider made it'); else if (G.t <= 0) end('Hider', 'They held out to the end'); }
 };

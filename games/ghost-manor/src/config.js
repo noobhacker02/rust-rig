@@ -20,7 +20,8 @@ export const CFG = {
  ShimmerRange: 26,
  HideTime: 10,
  FinaleTime: 60,
- LeverHold: 1.3,
+ LeverHold: 2.2,
+ LeverRecharge: 12, // after a lever the next one works only after this long, so that the hunters get a chance
  GiggleAfter: 15, // a hider who stays in one spot this long has to giggle
  TurncoatWait: 6, // from the last hit until one is back as a hunter
  HitShield: 0.35 // after a hit nothing else counts for this long
@@ -51,7 +52,7 @@ export const MODES = {
 export const GUNS = {
  shotgun: {name: 'Shotgun', mag: 4, pellets: 8, spread: 0.05, damage: 18, wait: 0.95, reload: 0.62, each: true, kick: 1, range: 160, noise: 200},
  revolver: {name: 'Revolver', mag: 6, pellets: 1, spread: 0.008, damage: 50, wait: 0.42, reload: 1.9, kick: 0.55, range: 220, noise: 160, push: 3},
- rifle: {name: 'Rifle', mag: 4, pellets: 1, spread: 0.003, damage: 100, wait: 0.9, reload: 1.7, kick: 0.9, range: 300, noise: 200, push: 5}
+ rifle: {name: 'Rifle', mag: 4, pellets: 1, spread: 0.003, damage: 55, wait: 1.1, reload: 1.7, kick: 0.9, range: 300, noise: 200, push: 5}
 };
 export const luau = () =>
  '-- ReplicatedStorage/Configs/GameConfig\nlocal GameConfig = {\n' +
