@@ -56,8 +56,11 @@ Bots alone showed that hiders won 17 of 20 quick rounds in 43 s. So a lever take
 The whole list: `games/rust-rig/LESSONS.md` in `main` (the owner sent it on 30 Dec). For us that means now: this one house until it is right, before a second one. The owner plays it for five minutes and says what bugs them most, from a list. `O` shows the speed on the owner's computer. The owner is the ears: nobody who builds this can hear it, and all sounds are calculated so far. Recorded walks and recorded sounds (CC0 only, licence read) come before new mechanics.
 
 ## Where we are and what is next
-30 Dec 2026, 19:10 UTC. The breaker's 13 findings are repaired (hunters chased each other's noise, froze instead of shooting at a sound, changing guns skipped the wait, and ten smaller ones). Nobody else has looked at the repairs yet.
-Bots alone: hiders win 19 of 30 quick and 15 of 28 full rounds, about 55 s each. That is shorter than the clocks of 2 and 4 minutes.
+31 Dec 2026, about 2:50 am on the owner's clock (30 Dec, 22:50 UTC).
+- **Shadows:** a second lamp on a wall in each room. Clear in 30 of 40 places, before 17 (`node test/shade.cjs`). The others are dark corners to hide in. Hall is the weakest: 5 of 8, the test asks for 6. Costs about 25 to 30 % more time for each picture, measured without a graphics card.
+- **147 things** to knock over, before 82: knights with loose helmets, books, bottles, pans, pots, teapots, cups, photos, tall candlesticks, gramophones, balls. Metal is louder.
+- **Rounds:** about 70 s with bots, before 55. Hiders win 23 of 36 quick and 7 of 14 full rounds. Whoever is not hit for 10 s is well again. Numbers for each kind of round stand in `MODES`.
+- **Roblox:** `roblox/GhostManor.rbxlx`, see `roblox/README.md`. Not yet opened in Studio.
 
 **The owner's answers (30 Dec, evening):**
 | Question | Answer |
@@ -70,11 +73,9 @@ Bots alone: hiders win 19 of 30 quick and 15 of 28 full rounds, about 55 s each.
 **The owner, 30 Dec, 19:12 UTC (their words, typing errors put right by us):** "fix it and shadows properly, and more stuff in the mansion which can be dropped, in depth and nicely, and make sure we are ready to post to Roblox later".
 
 **Next:**
-1. A breaker looks at the 13 repairs.
-2. Shadows done properly: every hider throws a clear one near every lamp, it fits the body and the feet, no flicker, no holes. Pictures in each room, before and after.
-3. More things that can be knocked over, dropped and broken, in every room (books, plates, pans, bottles, frames, candlesticks, a suit of armour). Each with its own noise. Watch the speed: 82 things now.
-4. Longer rounds.
-5. Recorded sounds and walks (CC0), funny ones.
-6. Ready for Roblox: the house, furniture, numbers and rules written out as files Roblox Studio can take, a list of what has to be tried there first (above all the shadow of an invisible body), only our own names and looks. Nothing is posted before the owner says so.
-7. What the owner says after playing. Then paint grenade and light switches.
+1. Repair what the last breaker found.
+2. Recorded sounds and walks (CC0), funny ones.
+3. The four tests in `roblox/README.md`, together with the owner in Studio.
+4. Shadows in the middle of the hall. Rounds longer still.
+5. What the owner says after playing. Then paint grenade and light switches.
 The owner (30 Dec, 19:05 UTC): start again by itself when the limit is over (2 am on their clock, UTC+4). One start is set for 22:01 UTC.
