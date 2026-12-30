@@ -1,6 +1,6 @@
 # Where we are: read this first after every break
 
-Updated: 30 Dec 2026, 05:48 UTC. **Always two starts are armed**, one minute after the next reset and one after the reset after that (now 30 Dec, 07:01 and 12:01 UTC). First thing at every start: arm the one that is missing. The owner's clock is four hours ahead of UTC (they call 21:00 UTC "1 am"): give them times on their clock. A full run costs about 12% of the week, the week starts anew on 5 Jan, 09:00 UTC. **After the hands, the order is the table at the top of `WISHES.md`**, and somebody who did not build it checks every "done" in it (`rust-rig-owners-eye`).
+Updated: 30 Dec 2026, 06:02 UTC. **Always two starts are armed**, one minute after the next reset and one after the reset after that (now 30 Dec, 07:01 and 12:01 UTC). First thing at every start: arm the one that is missing. The owner's clock is four hours ahead of UTC (they call 21:00 UTC "1 am"): give them times on their clock. A full run costs about 12% of the week, the week starts anew on 5 Jan, 09:00 UTC. **After the hands, the order is the table at the top of `WISHES.md`**, and somebody who did not build it checks every "done" in it (`rust-rig-owners-eye`).
 
 ## The goal
 `GOAL.md`. In short: first how it looks, how it feels, fun and fear.
@@ -28,7 +28,7 @@ New in it since 29 Dec: the light (L1), the truck wheel nut by nut and the batte
 
 ## In work right now
 **The run of 30 Dec, 02:01 to 07:00 UTC.** In `main` and in the link since 03:20: the battery (A1 step 2), bodies on each other, real loot only, the burst stops at walls (V2), road blocks that warn. The lamp at close work followed right after (see the top of `test/out/all.txt` and `CHANGES.md`).
-**O1 step 1, the open desert, is merged on the session branch only (`claude/intelligent-curie-gffrrs`), NOT in `main` and NOT in the link:** nobody but its builder has tried to break it. **The whole test run on it is green: 55 of 55, build b8decde6 (30 Dec, 04:28 UTC).** If something else has to go out before it: `git revert` that one commit, the patch stays in `team/notes/o1/step1.patch`. Picture `team/notes/o1/step1.jpg`, notes with traps `team/notes/open.md`, test `test/open.cjs`. The builder's own runs were green (open, list, desert, first, climb, gates). What the lead saw in the pictures and the builder says himself:
+**O1 step 1, the open desert, is merged on the session branch only (`claude/intelligent-curie-gffrrs`), NOT in `main` and NOT in the link:** nobody but its builder has tried to break it. **The whole test run on it is green: 55 of 55, build b8decde6 (30 Dec, 04:28 UTC).** Since then only the sound that comes back was added (build 37b3be43; its whole run was started at 06:02 UTC, look at `test/out/all.txt`). If something else has to go out before it: `git revert` that one commit, the patch stays in `team/notes/o1/step1.patch`. Picture `team/notes/o1/step1.jpg`, notes with traps `team/notes/open.md`, test `test/open.cjs`. The builder's own runs were green (open, list, desert, first, climb, gates). What the lead saw in the pictures and the builder says himself:
 - the round dark patch on the sand in the picture 200 m out is right: the moon stands high behind the rock and it is the shadow of its wide head (every light's shadow switched off one by one, 30 Dec, 04:05 UTC). Nothing to do
 - from the road the ship's lamp is a small dot, the ship is dark, the far mountains are flat shapes; between 60 and 180 m there is little to find
 - never tried: raiders' cars out there, storms, four players split up far out
@@ -97,5 +97,5 @@ node tools/names.mjs                         # names that new code uses and that
 Usage: `list_events` on the own session with kinds `rate_limit_event`, read `unifiedWindows`.
 
 ## The game link
-**Newest version: `1798603329-c9ac`, 30 Dec 04:02 UTC, build 17cb7f71** (use it as `base_version` for the next one).
+**Newest version: `1798610453-da7f`, 30 Dec 06:01 UTC, build db4a7350** (use it as `base_version` for the next one).
 An artifact, private to the owner until they share it: https://claude.ai/artifact/KcfZ2iJ3vssBVgfSoEfs3w (slug `96bf4957-3feb-4a7e-b946-51beced68272`). First version 29 Dec 2026, 09:49 UTC, the same build as `index.html` of that day. A new version reloads the page for whoever is playing: not in the middle of an evening.

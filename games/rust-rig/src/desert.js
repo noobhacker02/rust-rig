@@ -3,6 +3,7 @@
 import {V, G, sin, cos, hypot, min, max, abs, PI, clamp, lerp, rng, fbm, sqrt} from './core.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {ground, roadX, collide} from './world.js';
+import {WILD} from './open.js';
 let R = rng(4711);
 const u = (a, b) => a + (b - a) * R(),
  pick = a => a[(R() * a.length) | 0];
@@ -410,7 +411,7 @@ const roll = [];
 /** where everything stands, for the tests and pictures */
 export const DESERT = {};
 export function desert(T) {
- const {inst, clear, wild, circ, soft, flat, stone, mow, projUV} = T;
+ const {inst, clear, wild, breaks, soft, flat, stone, mow, projUV} = T;
  const K = {pear: [], barrel: [], ja: [], jb: [], sa: [], sb: [], weed: [], bones: []},
   all = [];
  const put = (k, x, s, o, r) => {
@@ -439,10 +440,12 @@ export function desert(T) {
    else if (k === 'barrel') put('barrel', X, Z, {k: u(0.7, 1.3), w: 0.45, lie: 1}, 6.5);
    else if (k === 'joshua') {
     const q = u(0.8, 1.35);
-    if (put(R() < 0.5 ? 'ja' : 'jb', X, Z, {k: q, w: 0.8}, 13)) circ(X, -Z, 0.24 * q);
+    const kk = R() < 0.5 ? 'ja' : 'jb';
+    if (put(kk, X, Z, {k: q, w: 0.8}, 13)) breaks('joshua', K[kk].at(-1), 0.24 * q);
    } else {
     const q = u(0.45, 1.25);
-    if (put(R() < 0.5 ? 'sa' : 'sb', X, Z, {k: q, w: 1.3 * q, d: 0.12 * q, lie: 1}, 14)) circ(X, -Z, 1.05 * q, {tall: false});
+    const kk = R() < 0.5 ? 'sa' : 'sb';
+    if (put(kk, X, Z, {k: q, w: 1.3 * q, d: 0.12 * q, lie: 1}, 14)) breaks('stone', K[kk].at(-1), 1.05 * q);
    }
   }
  }
@@ -453,6 +456,14 @@ export function desert(T) {
  for (let i = 0; i < 9; i++) {
   const s = -390 + i * 80 + u(-25, 25);
   put('bones', roadX(s) + (R() < 0.5 ? -1 : 1) * u(8, 15), s, {k: u(0.95, 1.2), w: 0.9, lie: 1}, 7.5);
+ }
+ // and what stands far out, sown in open.js
+ for (const [k, x, s, a, b] of WILD) {
+  if (collide({x, z: -s}, 0.9)) continue;
+  const o = {x, s, r: a * 6.283, wide: 1};
+  if (k === 'pear') K.pear.push({...o, k: 0.75 + b * 0.6, w: 0.6});
+  else if (k === 'joshua') K[a < 0.5 ? 'ja' : 'jb'].push(((o.k = 0.8 + b * 0.75), breaks('joshua', o, 0.24 * o.k), o));
+  else K[a < 0.5 ? 'sa' : 'sb'].push(((o.k = 0.5 + b * 1.1), (o.d = 0.12 * o.k), (o.lie = 1), breaks('stone', o, 1.05 * o.k), o));
  }
  for (const k in K) mow(K[k]);
  Object.assign(DESERT, K, {roll});

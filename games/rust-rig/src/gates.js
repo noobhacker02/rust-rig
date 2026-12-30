@@ -384,13 +384,15 @@ export function stepGates(P, d) {
  // from far off the haze eats the paint, so the lamps are turned up there
  for (const m of lit) m.emissiveIntensity = 0.6 + 3.4 * smooth(-12, -85, s);
  // nothing else comes meanwhile, only what the boards say
- if (s > -80 && s < S1) {
+ // (whoever is far out in the desert at this metre of road is not at the gates: they get no rest there)
+ const here = Math.abs(TR.p.x - roadX(s)) < 60;
+ if (here && s > -80 && s < S1) {
   G.spawnT = max(G.spawnT, 5);
   G.raidT = max(G.raidT, 6);
   CH.t = max(CH.t, 4);
   if (G.hunt?.ph === 'calm') G.hunt.t = max(G.hunt.t, 6);
  }
- if (!GT.told && s > -95 && s < 0) {
+ if (!GT.told && here && s > -95 && s < 0) {
   GT.told = 1;
   S.radio?.();
   const w = k => (k === 'raiders' ? 'raiders and petrol' : 'infected and guns');

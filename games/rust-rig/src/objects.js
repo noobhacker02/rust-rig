@@ -328,7 +328,8 @@ export function block(p, r, step = STEP, head = 1.6) {
   }
  }
  const rx = roadX(-p.z);
- p.x = clamp(p.x, rx - 74, rx + 74);
+ const E = WD.edge(-p.z);
+ p.x = clamp(p.x, rx - E, rx + E);
  return HIT;
 }
 const spot = {x: 0, y: 0, z: 0, r: 0.32};

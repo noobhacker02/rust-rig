@@ -721,7 +721,7 @@ function resolve(other) {
  return vn_;
 }
 const solid = [],
- LOSS = {tree: 0.09, sign: 0.015, crate: 0.03, barrel: 0.045, boom: 0.05, fence: 0.025, fuel: 0.13, pane: 0.01};
+ LOSS = {tree: 0.09, cactus: 0.035, joshua: 0.05, stone: 0.12, sign: 0.015, crate: 0.03, barrel: 0.045, boom: 0.05, fence: 0.025, fuel: 0.13, pane: 0.01};
 const qI = new V.Quaternion(),
  OPENED = 1.1;
 const gather = c => {
@@ -1041,8 +1041,9 @@ function sub(h) {
   v.y = max(0, v.y);
  }
  const rx = roadX(-TR.p.z);
- if (abs(TR.p.x - rx) > 68) {
-  TR.p.x = rx + sign(TR.p.x - rx) * 68;
+ const E = WD.edge(-TR.p.z) - 6;
+ if (abs(TR.p.x - rx) > E) {
+  TR.p.x = rx + sign(TR.p.x - rx) * E;
   v.x *= 0.5;
  }
  if (TR.p.z > 82 - S0) {

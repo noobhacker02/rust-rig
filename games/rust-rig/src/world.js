@@ -4,6 +4,9 @@ import {mergeGeometries, mergeVertices} from 'three/addons/utils/BufferGeometryU
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {M, terrainMat, leafMat, grassMat} from './look.js';
 import {desert} from './desert.js';
+import * as OP from './open.js';
+export {edge, TRACK, SHIP, FAR} from './open.js';
+const {edge, DG} = OP;
 import {buildPlaces, finale, X, XC, small, car as wreckCar, At} from './places.js';
 export {hold, YARD, TOPS, WRK, BIG, UNDER, GARAGES, CAMPS, INTER, cull, setFog, stationSign, tube as stationTube} from './places.js';
 const R = rng(11);
@@ -117,7 +120,7 @@ export const trailD = (x, s) => {
 export const YZ = 444,
  inYard = (x, z) => z > YZ - 1 && z < YZ + 58 && abs(x) < 27;
 PADS.push({x: 0, s: -475, rx: 27, rs: 33, y: 0, yd: 1});
-const wild = o => (o.s > -437 || abs(o.x) > 30) && !(o.s > HWY[0] && o.s < HWY[3] && abs(o.x - roadX(o.s)) < roadHW(o.s) + 1.4),
+const wild = o => (o.s > -437 || abs(o.x) > 30) && OP.wayD(o.x, o.s) > 3.2 && !(o.s > HWY[0] && o.s < HWY[3] && abs(o.x - roadX(o.s)) < roadHW(o.s) + 1.4),
  mow = L => {
   for (let i = L.length; i--;) if (!wild(L[i])) L.splice(i, 1);
  };
@@ -127,6 +130,8 @@ const X0 = -116,
  NZ = 1147,
  C = 2,
  H = new Float32Array(NX * NZ);
+/** the desert has a grid of its own */
+const wideZ = z => z < DG.Z && z > DG.Z - (DG.NZ - 1) * C;
 function height(x, s) {
  const c = smooth(995, 1045, s),
   f = smooth(325, 365, s),
@@ -136,11 +141,12 @@ function height(x, s) {
   n = (fbm(x * 0.022 + 50, s * 0.022 + 3, 4) - 0.34) * 2 * amp + (1 - f) * 0.5 * sin(x * 0.35 + s * 0.12 + 3 * vn(x * 0.05, s * 0.05)),
   k = smooth(5, 27, d),
   ry = roadY(s);
- let y = ry + k * n + smooth(58, 100, d) * 28 - 0.3 * smooth(4.4, 5.8, d) * (1 - smooth(6, 9, d));
+ const E = edge(s);
+ let y = ry + k * n + OP.wide(x, s, d) + smooth(E - 16, E + 26, d) * OP.rim(x, s) - 0.3 * smooth(4.4, 5.8, d) * (1 - smooth(6, 9, d));
  if (f < 1) {
   const q = 1 - abs(sin(x * 0.034 + s * 0.021 + 2.6 * vn(x * 0.02 + 7, s * 0.02)));
-  y += (1 - f) * smooth(17, 42, d) * q * q * 7;
-  if (abs(s + 46) < 30) y -= 2.4 * Math.exp(-(((s + 46) / 6.5) ** 2)) * smooth(5.6, 9.5, d);
+  y += (1 - f) * smooth(17, 42, d) * q * q * 7 * OP.calm(s, d);
+  if (abs(s + 46) < 30) y -= 2.4 * Math.exp(-(((s + 46) / 6.5) ** 2)) * smooth(5.6, 9.5, d) * OP.dip(s, d);
  }
  const t = s > 430 && s < 510 ? 1 - smooth(1.5, 6, trailD(x, s)) : 0;
  if (t > 0) y = lerp(y, ry + k * n * 0.3 + smooth(20, 60, d) * 1.2, t);
@@ -157,13 +163,17 @@ function height(x, s) {
  }
  return y;
 }
-for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) H[j * NX + i] = height(X0 + i * C, -(Z0 - j * C));
+for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) if (!wideZ(Z0 - j * C)) H[j * NX + i] = height(X0 + i * C, -(Z0 - j * C));
+OP.layGround(height, C);
 const kerb = (x, s) =>
  s > CITY && s < 1506 ? 0.13 * smooth(6, 6.3, abs(x)) * smooth(6, 6.3, crossD(s)) * (1 - smooth(1503, 1506, s)) * smooth(CITY, CITY + 3, s) : 0;
 export function ground(x, z) {
  return z < -CITY ? ground0(x, z) + kerb(x, -z) : ground0(x, z);
 }
 function ground0(x, z) {
+ return wideZ(z) ? grid(x, z, DG.X, DG.Z, DG.NX, DG.NZ, DG.H) : grid(x, z, X0, Z0, NX, NZ, H);
+}
+function grid(x, z, X0, Z0, NX, NZ, H) {
  const u = clamp((x - X0) / C, 0, NX - 1.001),
   v = clamp((Z0 - z) / C, 0, NZ - 1.001),
   i = u | 0,
@@ -274,6 +284,8 @@ export const rect = (x0, z0, x1, z1, o = {}) =>
   min(z0, z1),
   max(z0, z1)
  );
+/** something that grows or lies there and breaks when it is driven over. kind: see breaks.js */
+export const breaks = (kind, o, r) => (o.c = circ(o.x, -o.s, r, {tall: false, brk: {kind, hp: 1, o, truck: true}}));
 /** two big buildings with a slit between them that nobody fits through: closed, or the infected squeeze in half inside both walls */
 export function closeSlits(wide = 0.85) {
  const big = new Set();
@@ -343,7 +355,8 @@ export function collide(o, r) {
   }
  });
  const rx = roadX(-o.z);
- o.x = clamp(o.x, rx - 74, rx + 74);
+ const E = edge(-o.z);
+ o.x = clamp(o.x, rx - E, rx + E);
  return hit;
 }
 export function segHit(ax, az, bx, bz, w) {
@@ -497,7 +510,7 @@ function findWay(o, g, r, soft) {
  });
  for (const f of NAV.more) f((x, z, q) => disc(x, z, q + r));
  const rx = roadX(-o.z);
- for (let i = 0; i < NN; i++) if (abs(X0 + (i + 0.5) * NC - rx) > 73) for (let j = 0; j < NN; j++) nB[j * NN + i] = 1;
+ for (let i = 0; i < NN; i++) if (abs(X0 + (i + 0.5) * NC - rx) > edge(-o.z) - 1) for (let j = 0; j < NN; j++) nB[j * NN + i] = 1;
  const at = (x, z) => clamp(floor((z - Z0) / NC), 0, NN - 1) * NN + clamp(cx(x), 0, NN - 1),
   s = at(o.x, o.z),
   t = at(gx, gz),
@@ -683,7 +696,9 @@ let lgl = null,
  lfl = null;
 // ---- terrain ----
 export function buildWorld() {
+ OP.tiles(root, normal, C, terrainMat, XC, roadX);
  for (let j0 = 0; j0 < NZ - 1; j0 += 20) {
+  if (wideZ(Z0 - j0 * C - 1)) continue;
   const n = min(20, NZ - 1 - j0),
    P = [],
    N = [],
@@ -721,7 +736,9 @@ export function buildWorld() {
  snow();
  wrecks();
  finale();
+ OP.mesaWalls(circ);
  desert({
+  breaks,
   mk,
   inst,
   tube,
@@ -752,10 +769,13 @@ const clear = (x, s, r) => abs(x - roadX(s)) > r && trailD(x, s) > 2.6 && !PADS.
 const IY = new V.Vector3(0, 1, 0),
  IU = new V.Vector3(),
  IQ = new V.Quaternion();
+// o.wide: it stands in the open desert, where everything is kept in squares and not in pieces of road
+const SQ = 88;
 function inst(geo, mat, list, cast = true, far = 999, near = 0, len = 50) {
  const by = new Map();
  for (const o of list) {
-  const k = floor(o.s / len);
+  const q = len < 50 ? SQ / 4 : SQ,
+   k = o.wide ? floor(o.s / q) * 1000 + floor(o.x / q) + 0.5 : floor(o.s / len);
   (by.get(k) || by.set(k, []).get(k)).push(o);
  }
  const D = new V.Object3D();
@@ -785,6 +805,8 @@ function inst(geo, mat, list, cast = true, far = 999, near = 0, len = 50) {
    m.setMatrixAt(i, D.matrix);
    o.inst = m;
    o.id = i;
+   // what can break has to know every mesh it is in
+   if (o.c?.brk) (o.all ??= []).push([m, i]);
   });
   m.castShadow = cast;
   m.receiveShadow = true;
@@ -794,7 +816,9 @@ function inst(geo, mat, list, cast = true, far = 999, near = 0, len = 50) {
   let s0 = 1e9,
    s1 = -1e9;
   for (const o of a) ((s0 = min(s0, o.s)), (s1 = max(s1, o.s)));
-  XC.push({g: m, s0: s0 - 3, s1: s1 + 3, d: far, w: near && abs(near), far_: near < 0, o: len < 50 ? -1 : 9});
+  let x0, x1;
+  if (a[0].wide) for (const o of ((x0 = 1e9), (x1 = -1e9), a)) ((x0 = min(x0, o.x)), (x1 = max(x1, o.x)));
+  XC.push({g: m, s0: s0 - 3, s1: s1 + 3, x0, x1, d: far, w: near && abs(near), far_: near < 0, o: len < 50 ? -1 : 9});
  }
 }
 function cards(list) {
@@ -1486,7 +1510,7 @@ function plants() {
   if (clear(x, s, 7) && (s < 330 || s > 650) && free(x, s, 2)) {
    const o = {x, s, k: 0.7 + R() * 0.7, r: R() * 6};
    D.push(o);
-   o.c = circ(x, -s, 0.2, {tall: false, brk: {kind: 'tree', hp: 1, o, truck: true}});
+   breaks('tree', o, 0.2);
   }
  }
  for (let i = 0; i < 150; i++) {
@@ -1497,7 +1521,7 @@ function plants() {
   const h = hd[(R() * 3) | 0],
    o = {x, s, k: 0.6 + R() * R() * (d > 34 ? 2.4 : 1.1), ky: 0.8 + R() * 0.6, r: R() * 6, d: 0.4};
   h.L.push(o);
-  circ(x, -s, 2.1 * o.k);
+  o.c = circ(x, -s, 2.1 * o.k);
  }
  for (let i = 0; i < 70; i++) {
   const s = START - 20 + R() * 720,
@@ -1505,7 +1529,7 @@ function plants() {
   if (s < 325 && clear(x, s, 8) && free(x, s, 3)) {
    const o = {x, s, k: 0.6 + R() * 0.7, r: R() * 6};
    CA.push(o);
-   circ(x, -s, 0.36 * o.k, {tall: false});
+   breaks('cactus', o, 0.36 * o.k);
   }
  }
  for (let i = 0; i < 620; i++) {
@@ -1513,8 +1537,9 @@ function plants() {
    x = rx(s, 150);
   if (!clear(x, s, 6.6)) continue;
   const k = 0.2 + R() * R() * 2;
-  K.push({x, s, k, r: R() * 6, d: k * 0.25, rx: R()});
-  if (k > 0.7) circ(x, -s, k * 0.75, {tall: k > 1.7});
+  const o = {x, s, k, r: R() * 6, d: k * 0.25, rx: R()};
+  K.push(o);
+  if (k > 0.7) s < 330 && k < 1.55 ? breaks('stone', o, k * 0.75) : (o.c = circ(x, -s, k * 0.75, {tall: k > 1.7}));
  }
  for (let i = 0; i < 9500; i++) {
   const s = START - 30 + R() * 1430,
@@ -1535,7 +1560,15 @@ function plants() {
    } else GR.push(o);
   } else if (R() < 0.2) GS.push(o);
  }
+ OP.spread([...hd.map(h => h.L), K], roadX);
+ OP.sow({roadX, clear, circ, breaks, D, K, GD, CA});
  for (const L of [D, K, GR, GD, GS, BU, FE, DR, CA, ...hd.map(h => h.L)]) mow(L);
+ for (const [k, a] of BK)
+  if (k > -5 && k < 9)
+   BK.set(
+    k,
+    a.filter(c => c.box || OP.wayD(c.x, -c.z) > 3.2)
+   ); // the track to the ship
  for (const [k, a] of BK)
   if (k >= cell(430))
    BK.set(
