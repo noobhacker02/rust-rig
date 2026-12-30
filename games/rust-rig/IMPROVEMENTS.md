@@ -2,6 +2,23 @@
 
 Newest on top. Every line was measured before and after with the same script. "Asked" is what the owner said, "delivered" is what is really there, also when it is less.
 
+## 30 Dec 2026: places with an end, the car put together, engine and petrol by hand
+**Asked:** "not unlimited", "you can often clear places", every action a movement. **Delivered:** all of it for infected, raiders, both cars, engine and petrol. Not yet: the fuse, a front one sees being bolted on, the petrol pump, siphoning by hand.
+
+| | Before | Now | Script |
+|---|---|---|---|
+| New infected in 5 minutes at the ship when everybody there and around it is dead, 1 player (asked for all the time) | 3, for ever | **0** | `bunch.cjs ship` |
+| The same in 2 minutes with 4 players | 4 | **0** | same |
+| Longest time without any fright for whoever stays at such a place | 218 s in the first try | **65 s** | `bunch.cjs stay` |
+| Scares in 10 minutes, desert, 1 player (three drives) | 12, 16, 24 | 16, 28, 24 | `couch.cjs`, breaker |
+| The same with 4 players | 12, 12, 12 | 20, 16, 16 | same |
+| Fights in 10 minutes, desert, 1 player | 20, 16, 16 | 24, 12, 16 | same |
+| Things to do at the car in the yard | none | a wheel with five nuts, petrol, four fronts | `yardcar.cjs` (46 wrong on the build before) |
+| Hands of the driver of a car beside the ring of the wheel | 13.8 mm, not seen before | 4.2 mm | `grip.cjs` |
+| Draw calls with nine cars in the picture, four players | 1821 | 2305 in the first try, **1890** now | breaker, `perf.cjs` |
+| Can a car whose flame pipes were used burn out? | the game stopped, in every version since they exist | yes | `yardcar.cjs` |
+| Time for one step of the game, four players apart | 1.6 ms | 1.6 ms | breaker |
+
 ## 29 Dec 2026: the truck feels strong and heavy (F1)
 
 `test/drive.cjs` (red on the build before: 6 things wrong) and `test/motor.cjs`.

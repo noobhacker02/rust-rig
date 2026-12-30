@@ -1,0 +1,19 @@
+# breaker b3, notes (started 12:54 UTC)
+- s1.cjs: two at two tanks of one car: petrol right, no error. Blow/burn/roof/side/drive while pouring or wheel: no error, no NaN.
+  - car on its roof while pouring: goes on pouring to the end (22 L) into a car that lies on its roof; cap stays open. side/drive: button still down -> next job starts at once: siphons petrol back into can (14.17->20)
+  - roof wheel: p.wj stays 'cwheel:nut' and hold 1.33 after letting go (context changed to a "do" thing: never cleared)
+- FOUND (to verify against base): in the yard siphoning is impossible. gear.js useIn: `can.L > 0.05 && (... || G.yard)` -> after one tick of siphoning the can has 0.067 L and the action turns into "pour" -> endless siphon/pour with the button down (s2.cjs, "car ..." rows: tank 22->21->22)
+- bus rams jacked pickup: it moved 1.19 m, wheel stays where it leaned (1.25 -> 1.96 m from hub), still offered and works
+- a friend who only stands at a wheel (offer -> ready -> prop) keeps the car on the stand: driver cannot leave until he steps away (by design?)
+- CONFIRMED s3.cjs: siphon in the yard, 10 s button down with an empty can: NEW can 0.07 L (17 text changes), BASE can 20 L. bus, pickup, jeep. src/gear.js useIn, `can.L > 0.05 && (c.fuel <= 0 || p.cfill === c || G.yard)`
+- CONFIRMED s4.cjs: road: begin a new wheel (part gone), let go, step away, car drives 44 m on 3 wheels: wheel stays leaning in the road 45 m back, at the new place "Hold: put the wheel on" without part and the wheel flies 45 m through the air (8 ticks 45.09 m, 28 ticks 11.70 m). w.lean never cleared (cars.js leanAt / carwheel.js begin)
+- s4: truck lies on its side (up 0.01): petrol 10 -> 17.67 still pours (base?). Burning truck with fire: pours, nothing happens.
+- s4 no finding: truck drives off in the pour (petrol 531.21 -> 531.21), half an engine then out with the pickup, next yard clean, start(2) clean; old save ram 1/true/4+armor on 4 gangs ok
+- CONFIRMED perf.cjs (4 players, 960x540), draw calls new vs base: yard night behind the 3 cars 1388 vs 1189, day 1167 vs 986; at the truck day 1644 vs 1464; 9 cars 9-24 m away, looked at: 2305 vs 1821; same place without cars 1626 vs 1584 -> per car with 4 views +75 instead of +26. Meshes per car: pickup in the yard 20 vs 8, jeep 23 vs 11, bus 14 vs 8, on the road 12-20 vs 6-8. rig.pose 0.82 vs 0.26 ms with 9 cars. filling.js drawCaps: 40 m limit, 6 meshes per side (red, steel, rubber, chain, plate 2)
+- fuzz.cjs 7: 28 rounds x 700 steps, 4 players, yard and road, random knock/down/blow/drive/menus in all steps of wheel, tank, engine: no error, no NaN, no freeze, no petrol out of nothing. Only stale p.hold / p.wj when the action turns into a "press" one (3 times)
+- pics: setClock(12) is NOT day (22 is): work-day/fronts-day.jpg and the "day" rows of perf are night too. arms cross in an X while pouring (own eyes, pickup and truck). engine hose picture very dark/hazy
+- s5.cjs: petrol trap confirmed (pickup 34.9 L, truck 3 L, 15 s with the empty can: 0.00 L). 12 new trips in the middle of wheel/tank/engine/truck: clean. Four at one pickup at once: all done, petrol 477.53->477.50, 0.44 m apart. Two at one wheel: fine.
+- s2 vs s4: he began the wheel, let go, stays standing 1 m beside it: car with full gas moves 0.51 m in 6.7 s; he 9 m away: 44 m. ready -> prop keeps the stand
+- day22.jpg real day pictures: arms cross in X while pouring; hose.jpg: same step, two runs, once behind thick haze
+- road: car with 8 L, full can: "This can is full" (same as base): cannot refuel own car until it is dry
+- base: pour into a truck on its side also in base (s4 with GAME=base.html). base wheel after driving off: Fit a new wheel, uses 1 part, nothing flies

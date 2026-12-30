@@ -21,7 +21,7 @@ Whole report: `team/notes/critic-17.md`. In the order of building:
 | 11 (radio) | First half: it only gets clearer when you drive towards it | twice as much work as it looks |
 
 **New order:** ~~1~~ ~~2~~ 3, then 4 with it (alone it only empties the road), 5+6, 7, 8, 10, 9, 11, 12, 13. Bigger than an hour: 3, 6, 10.
-**State, 30 Dec:** step 1 (compass, every zone in the menu, "Random") and step 2 (sun, `src/clock.js`, test `test/day.cjs`, picture `team/notes/o1/day-30dec.jpg`) are built. All four zones have a day, not only the desert: it was the same work. "Drive north" stays on the screen until the wall stands.
+**State, 30 Dec:** step 1 (compass, every zone in the menu, "Random") and step 2 (sun, `src/clock.js`, test `test/day.cjs`, picture `team/notes/o1/day-30dec.jpg`) are built. All four zones have a day, not only the desert: it was the same work. "Drive north" stays on the screen until the wall stands. **Steps 3 and 4 (every place has its own number, and what that needs around it) are built, 30 Dec:** `src/bunch.js`, test `test/bunch.cjs`, notes `team/notes/bunch.md`, `team/notes/breaker-bunch.md`, reasons D38, picture `team/notes/o1/bunch.jpg`. Next: 5 and 6 together. Not in yet from the list above: "whoever takes the flare wakes everybody there" (it comes with the flare).
 **Not taken over:** a day of 8 minutes instead of 12 (a feeling, the owner is asked); it is one number in `clock.js`.
 
 ## a. One trip through the desert, for somebody who is told nothing

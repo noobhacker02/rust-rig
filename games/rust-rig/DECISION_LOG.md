@@ -15,6 +15,8 @@ The owner asked for it on 29 Dec: "write down each decision we make, in depth, a
 - **Why 4 minutes and 300 m:** long enough that a place you fought for is yours while you search it and sleep, short enough that the way back is not empty. Both numbers stand at the top of `src/bunch.js`.
 - **Outside the numbers, on purpose:** the road worker who follows you, the first fright, lies only a bitten player sees, the last fight at the bridge, one huge one for each night. They are there to frighten, not to be counted.
 - **How one notices it:** no counter, no mission. The low breathing of a place stops, one breath of wind, and one small line, once.
+- **After the breaker (13:20 UTC), also ours:** whoever loses you goes home to where they came from, never into a place you have just cleared. A hunt that finds nobody left still shows all its signs, only nobody comes. Far cries and steps that walk round you do not need anybody to be left. A friend who joins in the middle of a trip makes the numbers bigger wherever there still are some.
+- **Why the fear stays when the enemies are gone:** the owner wants both, "clear places" and "keep it scarier". A place that is empty and quiet for five minutes is boring; one that is empty and does not feel empty is the best of both.
 - **What could be wrong:** too empty for somebody who clears everything and stays. Then two of three hunts stay away, the others give all signs and nobody comes. Look again when the owner has cleared the ship.
 
 ## D37. In the sun nobody comes out of nothing (30 Dec)

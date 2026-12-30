@@ -1,0 +1,34 @@
+# Breaker b4, enemies with an end (30 Dec, from 12:54 UTC)
+- old.min.html/new.min.html built from source are byte for byte base.html/game.html. My runs use the same source, not minified, to see which function makes a scare.
+- 12:56 pace desert running (seeds 11 23 37, 150 s, 1 and 4 players), out/d-old.json, out/d-new.json, table: kinds.py d
+- read: nobody sent at an empty place: 35 % of hunts go to `sign`, bring() returns 0, calmNow(20) at once: only the omen sound, not "all the signs" (monsters.js:2557-2585)
+- read: giveUp() leaves a resident idle where it lost you: left(b) stays 1, place never clear?  (test: couch.cjs lure)
+- read: book() puts a lost hunter in where(x,z): a cleared place gets people again and they stand up at 120 m, told is not asked (test: couch.cjs back)
+- 13:02 pace desert, 3 seeds x 150 s, scares in 10 min: 1 player old 12 16 24, new 16 28 24; 4 players old 12 12 12, new 20 16 16. Fights: 1p old 20 16 16, new 24 12 16; 4p old 12 16 20, new 20 20 8. The drop the builder saw (24 to 15, 12 to 4) does not come back: luck.
+- 13:05 couch.cjs empty=[1,300]: ship and everything within 230 m dead, one player stands there five minutes: the follower once at 7 s, then until the end nothing at all but the omen SOUND three times (162, 200, 239 s). HU never stays in `sign`: "all the signs and nobody comes" is only a sound.
+- 13:05 couch.cjs back=[2]: ship cleared, "Nobody left" said, 4 runners from next door lose the team when it drives off: ship.home 4, left 4, told true. A cleared place has people again after seconds, not after 4 minutes.
+- lure: whoever runs after somebody and loses them goes home to the nearest place, can be sent again. OK.
+- numbers at the start (couch.cjs table): cabin 0 standing + 5 hidden, logging camp 0+5, 4 players: ship 11+10, old town 10+7
+- 13:06 couch.cjs back=[2], proof: "Nobody left at the ship" at 6 s; 3 runners of the neighbours are after the team when it leaves at 9 m/s; 200 m away, 35 s later three strays stand at the ship again (21, 27, 26 m from its middle), told true, left 3. bunch.js book(): where(m.x,m.z).home++ ; stepBunch refill does not ask b.told.
+- clear=[4,"ship",200]: 21 at the ship (10 hidden), left per 30 s 10 9 5 3 2 2 2. petrol station 1 player: clear after 141 s.
+- 13:07 couch.cjs empty=[1,600,null,1]: only the ship dead, one player stays ten minutes. Hunts at 14 67 130 212 275 352 s (11 come, all there are within 160 m), then 363 to 600 s nothing at all, no omen, no far cry, no spook. cry() sits behind `< cap`, and cap is 0 for one player in the desert (story.js:648): never heard.
+- 13:07 couch.cjs clear=[4,"ship",420]: left stands at 7 from 100 s to 420 s. One stray in `hunt` 3 m from the team, 12 m from the middle, never gets there and is never seen; G.beat stays in `fade` because somebody is within 25 m, so nobody is sent and the place is never clear. (My players stand in the middle of the ship: check whether a real one can stand there.)
+- hunts (couch.cjs hunts): sent from 44 to 57 m, first contact 13 to 15 s after the sign, all kinds arrive. OK.
+- day, city, bot, 4 players 60 s (seen=[4,3,60,22]): new 46 bodies appear and 21 go in plain sight by day, most "rag>idle" (play dead) at 26 to 37 m. Compare with old.
+- 13:09 READ, drop.js:257-271 and 305: come('runner') ignores its argument now: opening the crate brings RAIDERS, in the forest and in the snow too, n of them 26 to 36 m away; before: runners there, half and half in desert and city. And it does not ask whether the area has raiders left (wild++). Proof: couch.cjs crate.
+- 13:09 old game, empty=[1,300]: a hunt at 14 65 145 223 287 s, it never stops. New: none after the numbers are used up.
+- day, city, bot, old 46 appear / 22 go in plain sight, new 46 / 21: same, an old fault (play dead lose the body at 26 to 31 m by day). Day, desert road, 60 s: runners at the truck old 6, new 1.
+- 13:10 PROOF crate (out/couch4.log): 4 players open it in the forest: 4 raiders (smg, rifle, turner, pistol) 30 to 34 m, 0 infected; snow the same; desert 4 raiders; and with all raiders of the area dead still 4 (wild 4).
+- 13:11 the stray that stood still for five minutes in clear=[4,"ship",420] was my own doing: a player in `drag` whose health I kept at 100. With the team on spots the game allows (stuck=[4,150,...]) nobody stays stuck, twice. NOT a finding.
+- apart=[100]: four players 300 m apart, one in a house: account ok, new trip after death full again. A stray hunt at the ship: 3 of them without a body for the whole hold and later (all 4 stray bodies lie at the ship), 46 to 55 m away. Old game has the same 4 bodies there.
+- the walk 14 m/s through a camp in `deal`: no revenge raid, because my script never broke the barrier. Try again with st fight.
+- 13:11 crate, old game: 4 runners in the forest, 4 in the snow, no raider. New: 4 raiders with guns. PROVEN.
+- 13:12 speed (out/speed-old.log, speed-new.log): four apart, step old mean 2.25 / median 1.6 ms (M 137), new 1.62 / 1.6 (M 177). book 0.002, stepBunch 0.003 (each half second 0.01), take(3) night 0.02 to 0.04, day with four looking at open ground 0.2 to 0.5, worst 1.1 ms. Ship, four views 40 m away: bodies 5 / 11, draw calls 634 / 699, triangles 3.41 / 3.51 million.
+- 13:14 edges: a runner stands 40 m from the middle of the dead motorway (radius 50) and counts as "road": "Nobody left on the dead motorway" is said with him there. Cabin 2 at 29 and 31 m (radius 28), river bank hauler at 23 m.
+- camp=[2,0]: the first camp has no cars, so no revenge raid either way. Not checked for a camp with cars.
+- 13:15 again=[2,"petrol station",120], natural play, neighbours alive: "Nobody left at the petrol station" at 6 s, left 2 again at 30 and 60 s while the team stands in it, 0 at 90 s; team 179 m away 35 s later: a runner stands 15 m from its middle, told true.
+- bigs=[1,0,1480] new: not one huge one on the whole road at 13 m/s (144 s). Old not run yet: no conclusion.
+- 13:15 READ + SEEN: on foot only one of the six quiet frights can come (`edge`, spooks.js:328) and spooks.js:385 never repeats one of the last two: so whoever stands about gets it once and never again (empty runs: once in 300 s, once in 600 s). Older than this change, but now it is all that is left at a cleared place.
+- 13:16 pace city, 60 s, seeds 11 and 23, old: 20 fights and 20 scares in 10 min in all four runs. New running. Third seed left out, no time.
+- 13:17 pace city (60 s, seeds 11 23): new fights 20 20 10 20, scares 30 30 20 40; old 20 and 20 in all four. Nothing got less.
+- bigs old: 0 as well: my drive without a stop meets no huge one in either build. No conclusion.

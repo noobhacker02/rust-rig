@@ -2798,7 +2798,8 @@ export function drawTruck(n, d) {
  F.y = t4.y - 0.05;
  F.z = t4.z;
  F.k = TR.fire > 0.02 ? 0.45 + TR.fire * 0.75 : 0;
- if (e < 45 && (TR.on || TR.fire > 0 || e <= 0) && (smokeT -= d) < 0) {
+ // a dead engine smokes. Where none is in, or a new one is just being fitted, nothing does: it rose into the eyes of whoever works there
+ if (e < 45 && (TR.on || TR.fire > 0 || (e <= 0 && !TR.gone.engine)) && (smokeT -= d) < 0) {
   smokeT = 0.045 + 0.0016 * e;
   const dk = e < 25 || TR.fire > 0 ? 0.025 : 0.12;
   wl((rnd() - 0.5) * 1.1, 1.4, -2.2 - rnd() * 0.8, t2);

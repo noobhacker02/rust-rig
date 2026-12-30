@@ -6,7 +6,11 @@ Newest on top, in plain words. Pictures are in `pictures/`.
 
 **A place you clear stays clear.** Every place has its own number of infected now: the ship in the sand has the most, a caravan has three. When the last one falls the wind breathes once and you read, small: "Nobody left at the ship". It stays that way as long as one of you is near. Go far away for more than four minutes and some of them come back, the rest when a new night falls. Raiders have a number too: new ones only come with the morning, in their cars. (Before: new ones came for ever, wherever you were.)
 
-**Your car has to be put together too.** The pickup and the four by four in the yard stand there with a wheel off and hardly any petrol. You lift the wheel on, turn five nuts one after the other, and fill the tank. The line at the top says what is missing, the gate waits for it. No time for that? The bus is ready. Out on the road a lost wheel goes on the same way.
+**Somebody walks round you.** You are alone, on foot, in the dark: steps in the sand, always where you do not look. Turn round and it goes quiet. Then you hear it right behind you. And an empty place is not a safe one: signs come and nobody follows, something cries far away. (Before: whoever stayed at a cleared place heard nothing at all for four minutes.)
+
+**A dead engine no longer smokes into your eyes.** Once the old one is out you see what you are doing. (Before: the smoke of an engine that was not even there stood between you and the bolts.)
+
+**Your car has to be put together too.** The pickup and the four by four in the yard stand there with a wheel off and hardly any petrol. You lift the wheel on, turn five nuts one after the other, and fill the tank. The line at the top says what is missing, the gate waits for it. No time for that? The bus is ready. Out on the road a lost wheel goes on the same way, and if you drive off half way, the wheel goes along. Your own car can be filled up anywhere.
 
 **Four fronts for your car.** At the nose of the car in the yard: a plough throws other cars aside, spears for whoever stands in the way, saws take a wheel off the car you ram, a cage keeps your own car whole.
 
