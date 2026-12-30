@@ -12,7 +12,7 @@ import {CARS, NOSE, carNear, fitGun} from './cars.js';
 import {wheelAt} from './carwheel.js';
 import {frontAt, layFront} from './carfront.js';
 import {RA, hurtRaider} from './raiders.js';
-import {mapSvg, mapText} from './map.js';
+import {addChart, packChart, newChart, chartKeys} from './chart.js';
 import {NOTES, readNote, readCount} from './notes.js';
 import {S} from './sound.js';
 import {boom} from './breaks.js';
@@ -715,21 +715,8 @@ export const PAGES = {
   })),
   back: 'bag'
  }),
- map: p => ({
-  h: 'Road map',
-  svg: mapSvg(),
-  txt: mapText(),
-  r: [
-   {
-    t: 'Fold it up',
-    ok: true,
-    do() {
-     p.menu = null;
-    }
-   }
-  ],
-  back: 'bag'
- }),
+ // drawn and steered by chart.js
+ map: () => ({h: 'Map', r: []}),
  // drawn and steered by inv.js
  bag: () => ({h: 'Bag', r: []}),
  craft: p => ({h: 'Make', r: MAKE.map(m => rowMake(p, m)), back: 'bag'}),
@@ -1009,6 +996,14 @@ export function stepMenu(p, q, hit, d) {
    return S.ui();
   }
   return stepInv(p, q, hit, d);
+ }
+ if (p.menu.k === 'map') {
+  if (chartKeys(p, q, hit)) {
+   p.menu = null;
+   p.lock = true;
+   S.ui();
+  }
+  return;
  }
  const m = p.menu,
   pg = page(p),
@@ -1728,6 +1723,7 @@ export function save() {
   eng: TR.eng,
   rig: TR.rig,
   rigs: G.rigs || [],
+  chart: packChart(),
   look: {...TR.look},
   ride:
    TR.ghost && !TR.ghost.dead ? {t: TR.ghost.type, g: TR.ghost.gang, l: {...TR.ghost.look}, u: {...TR.ghost.up}, f: TR.ghost.fuel, m: TR.ghost.gun?.id} : null,
@@ -1763,6 +1759,12 @@ export function loadKit() {
  TR.hot = false;
  for (const p of P) kitOf(p);
  setMount(TR.up?.mount || 0);
+ addChart(kept?.chart);
+}
+/** a new trip has a new map */
+export function freshChart() {
+ newChart();
+ if (kept) delete kept.chart;
 }
 /** What a trip starts with at least: more for more people, and a second gun in the later areas. Never takes anything away */
 export function supply(k, n, f = 1) {

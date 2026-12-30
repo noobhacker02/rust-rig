@@ -86,6 +86,7 @@ export const TRACK = bend([
 export const SHIP = {x: -196, s: 34};
 /** level ground for what stands out there: x, s, radius */
 const FLAT = [[SHIP.x + 4, SHIP.s - 4, 25]];
+export {MESA};
 export const riverD = (x, s) => line(RIVER, x, s)[0];
 const rough = (mx, x, s) => (fbm(x * 0.09 + mx, s * 0.09, 3) - 0.5) * 11;
 /** what the open land puts on top of the old height, d metres from the road */

@@ -33,7 +33,7 @@ Two breakers have been at it. What they found is put right (MISTAKES 36 to 39) e
 | Who | Job | First patch | Hands in |
 |---|---|---|---|
 | d1 | the gate with the red flare (`src/wall.js`, `test/flare.cjs`, notes `flare.md`) | 17:35 UTC | 18:05 UTC |
-| d2 | the map that opens (`test/chart.cjs`, notes `chart.md`) | 17:28 UTC | 17:44 UTC |
+| d2 | the map that opens (`test/chart.cjs`, notes `chart.md`) | in | **in, 17:44 UTC, put together with the rest.** Two faults found while looking at it and repaired: with four players the sheet covered the driver's picture too, and the words hung in the air until the paper was drawn |
 | d3 | fuse, siphoning, front of a car by hand (notes `actions5.md`) | in | **in, 17:43 UTC, put together with the rest.** The petrol pump is not begun |
 
 Then: put together, esbuild to the newest version (not before the three have handed in: they share `node_modules`), a breaker who built none of it, repairs, the whole test run, `main` and the link.

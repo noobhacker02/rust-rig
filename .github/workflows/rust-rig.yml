@@ -62,7 +62,7 @@ jobs:
           - name: joining, trying again, photos
             run: node test/join.cjs && node test/again.cjs && node test/photos.cjs && node test/dog.cjs
           - name: the open desert
-            run: node test/desert.cjs && node test/open.cjs && node test/rim.cjs
+            run: node test/desert.cjs && node test/open.cjs && node test/rim.cjs && node test/chart.cjs
           - name: desert and forest
             run: node test/trip.cjs '[[2,0,45],[1,1,40]]'
           - name: snow and city

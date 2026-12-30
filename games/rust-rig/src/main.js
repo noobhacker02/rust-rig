@@ -102,6 +102,7 @@ import {
  loadKit,
  wipeKit,
  hasKit,
+ freshChart,
  mount,
  setMount,
  TH,
@@ -123,6 +124,7 @@ import {dropIn, noRoom} from './join.js';
 import {stepBack} from './back.js';
 import {startYard, endYard, stepYard, goal} from './yard.js';
 import {drawCompass} from './compass.js';
+import * as CHART from './chart.js';
 import {CLOCK, TIMES, setClock, stepClock} from './clock.js';
 import {beginIntro, stepIntro, end as endIntro, cam as filmCam} from './intro.js';
 import {S} from './sound.js';
@@ -427,6 +429,7 @@ function start(k, again, watch) {
  if (rigPick) TR.setRig(rigPick);
  // another road every time, the same one after "Try again". The film is made on the road as it was built
  if (!again) deal(watch ? 0 : (G.sameRoad ?? draw()));
+ if (!again) freshChart();
  loadStage(k, true);
  startRide(again ? max(1, k) : k);
  supply(k, P.filter(p => p.on).length);
@@ -842,6 +845,7 @@ export function tick(raw, inputs) {
   // the clock stands still in the safe yard and once it is over
   if (!calm && !G.over) stepClock(d);
   stepDeal();
+  CHART.stepChart(d);
   if (!G.yard && !G.over) stepBack(d);
 
   if (!calm) stepChase(d, CTX);
@@ -1009,22 +1013,29 @@ const strip = p =>
  p.guns.length > 2 && G.t - p.swT < 1.6
   ? `<div class="strip">${(p.swL || p.guns).map(g => `<span class="${g === p.guns[p.gi] ? 'on' : ''}">${pic('gun ' + g.id, 44)}</span>`).join('')}</div>`
   : '';
+/** how big letters are in a picture */
+const zoom = r => (clamp(min((r.w * W0) / 640, (r.h * H0) / 360), 0.55, 1.5) * OPT.text) / 100;
+/** the picture p is seen in: people who sit side by side share the one of the first of them */
+const picOf = p => (vis.find(ps => ps.includes(p))?.[0] || p).rect;
+/** the map takes the whole picture, but whoever drives beside its reader keeps the left half */
+const sheetRoom = p => picOf(p).w * W0 * (pair(p) ? 0.5 : 1);
 function menuHtml(p) {
  if (p.menu.k === 'bag') return invHtml(p, esc, kc);
+ const R = picOf(p);
+ if (p.menu.k === 'map') return CHART.chartHtml(p, sheetRoom(p), R.h * H0, zoom(R), tabs(p, kc), kc);
  const g = page(p),
   tab = TABS.some(t => t[0] === p.menu.k),
   m = p.menu,
-  sm = p.rect.h * H0 < 430,
   n = g.r.length,
-  show = clamp(floor((((p.rect.h * H0) / clamp(min((p.rect.w * W0) / 640, (p.rect.h * H0) / 360), 0.55, 1.5)) * 0.94 - 150) / 40), 3, 9),
+  show = clamp(floor((((R.h * H0) / clamp(min((R.w * W0) / 640, (R.h * H0) / 360), 0.55, 1.5)) * 0.94 - 150) / 40), 3, 9),
   from = clamp(m.i - floor(show / 2), 0, max(0, n - show));
- return `${tab ? tabs(p, kc) : `<h3>${esc(g.h)}</h3>`}${g.svg ? g.svg.replace('<svg ', `<svg style="height:${Math.round(min(236, p.rect.h * H0 * 0.94 - (sm ? 118 : 150)))}px" `) + '<p>' + esc(g.txt) + '</p>' : ''}${g.note ? '<div class="pap">' + esc(g.note).replace(/\n(.*)$/, '<b>$1</b>') + '</div>' : ''}<ul>${g.r
+ return `${tab ? tabs(p, kc) : `<h3>${esc(g.h)}</h3>`}${g.note ? '<div class="pap">' + esc(g.note).replace(/\n(.*)$/, '<b>$1</b>') + '</div>' : ''}<ul>${g.r
   .slice(from, from + show)
   .map((r, i) => `<li class="${i + from === m.i ? 'on' : ''}${r.ok ? '' : ' no'}"><b>${esc(r.t)}</b><span>${esc(r.s || '')}</span></li>`)
   .join(
    ''
   )}</ul>${n > show ? `<div class="more">${n - from - show > 0 ? n - from - show + ' more below' : from + ' more above'}</div>` : ''}${p.ntT > 0 ? `<div class="nw">${keyed(p, p.nt)}</div>` : ''}${
-  g.svg || g.note || g.h.startsWith('Notes')
+  g.note || g.h.startsWith('Notes')
    ? ''
    : `<div class="have">You have: ${
       ['scrap', 'cloth', 'wire', 'powder', 'chem', 'part']
@@ -1053,7 +1064,7 @@ function hud() {
   v.style.top = r.y * 100 + '%';
   v.style.width = r.w * 100 + '%';
   v.style.height = r.h * 100 + '%';
-  v.style.setProperty('--z', ((clamp(min((r.w * W0) / 640, (r.h * H0) / 360), 0.55, 1.5) * OPT.text) / 100).toFixed(2));
+  v.style.setProperty('--z', zoom(r).toFixed(2));
   const c = v.children,
    // a dead friend looks on in this picture: health and petrol still belong to somebody alive
    up = ps.filter(q => q.mode !== 'dead'),
@@ -1110,7 +1121,10 @@ function hud() {
    c[5].mh = mh;
    c[5].innerHTML = mh;
   }
+  if (p.menu?.k === 'map') CHART.drawChart(c[5], p, i, sheetRoom(p), r.h * H0, zoom(r));
+  else if (!p.menu) CHART.readyChart(p, i, sheetRoom(p), r.h * H0, zoom(r));
   c[5].hidden = !p.menu;
+  c[5].classList.toggle('chart', p.menu?.k === 'map');
   c[5].classList.toggle('side', p.menu?.k === 'wear' || (!!p.menu && !!pair(p)));
   c[5].classList.toggle('inv', p.menu?.k === 'bag');
   c[5].classList.toggle('slim', p.menu?.k === 'bag' && !!pair(p));
@@ -1963,6 +1977,7 @@ if (location.hash.startsWith('#debug')) {
    poll();
   },
   joined: () => joined,
+  chart: CHART,
   album,
   INTER: World.INTER,
   goal: () => (G.msgT > 0 && G.msg ? G.msg : objective()),

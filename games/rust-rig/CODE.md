@@ -9,7 +9,8 @@
 | `main.js` | The loop, joining, split screen, the menus' logic, the end screen, the order in which everything steps |
 | `core.js` | Maths, `rnd()`, `G` (state of the trip that everybody reads), `T` (feel settings) |
 | `story.js` | Goals, checkpoints, the finale, what crawls under a parked truck |
-| `yard.js` `intro.js` `nights.js` `notes.js` `map.js` | The safe start, the film, the six nights, the papers, the paper map |
+| `yard.js` `intro.js` `nights.js` `notes.js` `map.js` | The safe start, the film, the six nights, the papers, `MARKS`: the places where whoever died waits for the friends |
+| `chart.js` | The paper map: one sheet for each zone, for everybody. `stepChart()` looks round from every eye and opens squares of 10 m (`G.chart`, all that is saved), `drawChart()` draws the page. The land of a sheet is drawn in ink once, in small pieces over a few pictures, and what opens is copied from it. A new place with a name: one line in `SPOTS`. The red star in the north: `G.redStar = true`. Test: `test/chart.cjs` |
 | **Vehicles** | |
 | `truck.js` `truckbody.js` | `TR`, the truck: rigid body, damage, winch. Its looks |
 | `cars.js` `carbody.js` `bodies.js` | `CARS`, all other vehicles. `bodies.js` has the measurements |
