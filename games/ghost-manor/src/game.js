@@ -1,5 +1,5 @@
 // People, rounds and rules. Nothing here draws the screen; main.js does that.
-import {T, R, world, GR, Q, levers, setLever, rayWall, onRug, resetProps, now, smash, removeProp} from './world.js';
+import {T, R, world, GR, Q, levers, setLever, rayWall, onRug, resetProps, now, smash, removeProp, props} from './world.js';
 import {CFG, MODES, GUNS} from './config.js';
 import {SPAWN} from './mapdata.js';
 import {makeRig, setLook, pose, handsOn, strideOf, dispose} from './rig.js';
@@ -45,6 +45,9 @@ export const noise = (p, range, kind, who, snd, vol = 1, by = who) => {
  if (G.me && G.me !== who && G.me.on === 'alive' && range >= 34) { const d = p.distanceTo(G.me.p1); if (d < range) G.ping(p, kind, 1 - d / range); }
 };
 export const propNoise = (o, dv) => {
+ if (!(now - o.byT < 3)) { // pushed by another thing: whoever set that one going is the cause of this noise too
+  const q = props.find(q => q !== o && now - q.byT < 3 && q.p1.distanceTo(o.p1) < 6); if (q) { o.by = q.by; o.byT = q.byT; }
+ }
  const by = now - o.byT < 3 ? o.by : null, p = o.p1.clone(), hard = Math.min(1, dv / 45);
  p.y += 0.5;
  if (o.kind.brk && dv > 34) { smash(o); noise(p, 90, 'break', null, 'crash', 0.9, by); return; }
@@ -145,7 +148,7 @@ const pulling = a => {
  const l = a.team === 'Hider' && a.inp.use && (G.phase === 'hunt' || G.phase === 'free') && now >= G.charge && leverNear(a);
  if (!l) { a.pull = 0; return; }
  if (!a.pull) play('tick', a.me ? null : l.at, 0.5, 30);
- a.pull += 1 / 60 / CFG.LeverHold; l.t = Math.min(1, a.pull); a.yaw = Math.atan2(l.n.x, l.n.z);
+ a.pull += 1 / 60 / CFG.LeverHold; l.t = Math.min(1, Math.max(l.t, a.pull)); a.yaw = Math.atan2(l.n.x, l.n.z);
  if (a.pull < 1) return;
  a.pull = 0; setLever(l, true); G.pulled++; if (G.phase === 'hunt') G.charge = now + CFG.LeverRecharge; noise(l.at.clone(), 130, 'lever', a, null); play('lever', l.at, 1, 160);
  const left = G.need - G.pulled; G.say(left > 0 ? `${l.n} lever is on. ${left} to go` : `${l.n} lever is on`);
@@ -189,10 +192,10 @@ const after = a => {
  if (a.limp) { stepLimp(a.limp); if (a.limp.t > 2.4) { gun.confetti(middle(a.limp)); endLimp(a.limp); a.last = middle(a.limp).clone(); a.limp = null; a.rig.root.visible = false; a.on = a.on === 'limp' ? 'wait' : a.on; if (!a.turn && G.phase !== 'free') a.on = 'out'; } return; }
  if (a.on !== 'wait' || G.phase === 'over') return;
  if (G.phase === 'free') { if (wait > 3.4) become(a, a.team, (Math.random() * 8) | 0); }
- else if (wait > CFG.TurncoatWait) { a.turn = false; become(a, 'Hunter', 0, true); if (a.me) G.say('You are a robot now. Find your friends!', 4); }
+ else if (wait > CFG.TurncoatWait) { a.turn = false; become(a, 'Hunter', 0, true); if (a.me) G.say('You are a robot now, a weak one: one rifle hit and you are out', 4); }
 };
 export const step = () => {
- rules(); for (const l of levers) if (!l.on) l.t = 0;
+ rules(); for (const l of levers) if (!l.on) l.t = 0; // the pullers set it again in this step
  for (const a of G.all) {
   if (a.on !== 'alive') { after(a); continue; }
   if (a.brain) { a.inp = {}; if (G.phase !== 'over') think(a); }

@@ -39,7 +39,7 @@ export const hear = (a, p, range, kind) => {
  const err = d * 0.13 + 0.6; a.brain.fresh = {p: V(p.x + rnd(-err, err), p.y, p.z + rnd(-err, err)), t: now, d, kind};
 };
 const turn = (a, x, z, y, f = 0.12) => { const w = Math.atan2(-(x - a.p1.x), -(z - a.p1.z)); let d = w - a.look; d = Math.atan2(Math.sin(d), Math.cos(d)); a.look += Math.max(-0.16, Math.min(0.16, d * f)); const e = eye(a), p = Math.atan2(y - e.y, Math.hypot(x - e.x, z - e.z)); a.pitch += (p - a.pitch) * f; return Math.abs(d); };
-const lit = p => lights.some(l => { const q = l.light.position, d = q.distanceTo(p); return d < 26 && !rayWall(q, V(p.x, p.y + 3, p.z)); });
+const lit = p => lights.some(l => { const q = l.light.position, d = q.distanceTo(p); return d < 30 && V(p.x, p.y + 3, p.z).sub(q).angleTo(l.light.target.position.clone().sub(q)) < l.light.angle && !rayWall(q, V(p.x, p.y + 3, p.z)); });
 /** a shadow on the wall: the first time the bot goes to look, a second one soon after makes it sure */
 const glimpse = (h, a, d) => { const b = h.brain; if (b.of === a && now - b.glT < 5) b.sure = now + 0.9; else { const r = d * 0.12 + 1; b.fresh = {p: V(a.p1.x + rnd(-r, r), a.p1.y, a.p1.z + rnd(-r, r)), t: now, d, kind: 'shadow'}; } b.of = a; b.glT = now; };
 /** how clearly a hunter sees a hider now, from 0 to 1 */
@@ -80,7 +80,7 @@ const hunter = a => {
  }
  if (!b.guess) b.aim = Math.max(0, b.aim - 1 / 40);
  const f = b.fresh;
- if (f && f.t > (b.took || 0) && f.kind !== 'shot' && now - f.t > 0.18) {
+ if (f && f.t > (b.took || 0) && now - f.t > 0.18) {
   b.took = f.t; b.plan = 'look'; b.goal = f.p; go(a, f.p); b.wait = rnd(1, 2.4);
   // something is very near: a shot at the noise, sometimes
   b.guess = (f.kind === 'step' || f.kind === 'giggle') && f.d < 24 && Math.random() < 0.18 ? {p: V(f.p.x, f.p.y + 2.6, f.p.z), t: now + 1} : null;

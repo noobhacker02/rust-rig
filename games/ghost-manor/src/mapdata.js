@@ -139,13 +139,20 @@ clock(-20.4, 6, 1);
 const sconce = (x, y, z, dx, dz) => { add('gold', x, y - 0.8, z, 0.5, 1.4, 0.5, G); add('lamp', x + dx * 0.5, y + 0.3, z + dz * 0.5, 0.7, 1, 0.7, {shape: 'ball', ...G}); GLOWS.push({p: [x + dx * 0.8, y + 0.8, z + dz * 0.8], s: 4.2, c: 0xffb45e}); };
 LIGHTS.push(
  {n: 'fire', p: [56.6, 2.6, 20], aim: [22, 5.5, 16], c: 0xff6a24, i: 3000, a: 1.22, far: 60, flick: 0.16},
- {n: 'hall', p: [0, 13.2, 14], aim: [0, 0, 13.4], c: 0xffc27a, i: 900, a: 1.32, far: 48, on: 'hall'},
+ {n: 'hall', p: [0, 13.2, 14], aim: [0, 0, 13.4], c: 0xffc27a, i: 1000, a: 1.32, far: 48, on: 'hall'},
  {n: 'landing', p: [16.5, LAND + 6.2, -40.4], aim: [-6, 0, -12], c: 0xffb869, i: 1000, a: 1.2, far: 62},
- {n: 'library', p: [-57.6, 7.2, -21.5], aim: [-24, 2.6, -21], c: 0xffb35c, i: 1300, a: 1.24, far: 52},
- {n: 'dining', p: [-41, 11.4, 22], aim: [-41, 0, 22.4], c: 0xffc27a, i: 430, a: 1.34, far: 44, on: 'dining'},
- {n: 'study', p: [49, 5.6, -26.6], aim: [30, 3.4, -13], c: 0xffd08a, i: 760, a: 1.26, far: 50}
+ {n: 'library', p: [-57.6, 7.2, -21.5], aim: [-24, 2.6, -21], c: 0xffb35c, i: 1700, a: 1.24, far: 52},
+ {n: 'dining', p: [-41, 11.4, 22], aim: [-41, 0, 22.4], c: 0xffc27a, i: 480, a: 1.34, far: 44, on: 'dining'},
+ {n: 'study', p: [49, 5.6, -26.6], aim: [30, 3.4, -13], c: 0xffd08a, i: 1000, a: 1.26, far: 50},
+ // a second lamp on a wall in each room, across from the first: whoever stands where one does not reach is caught by the other
+ {n: 'hall2', p: [19.4, 8.4, 34], aim: [-14, 4.5, 14], c: 0xffb45e, i: 1000, a: 1.3, far: 52},
+ {n: 'library2', p: [-24, 8.4, -4], aim: [-46, 4.5, -30], c: 0xffb45e, i: 1700, a: 1.3, far: 46},
+ {n: 'dining2', p: [-58.4, 8.4, 38], aim: [-34, 4.5, 12], c: 0xffb45e, i: 1300, a: 1.3, far: 48},
+ {n: 'study2', p: [57.6, 8.4, -7], aim: [34, 4.5, -34], c: 0xffc27a, i: 2000, a: 1.3, far: 48},
+ {n: 'lounge2', p: [24.2, 8.4, 3], aim: [44, 4.5, 32], c: 0xffa552, i: 1800, a: 1.3, far: 48}
 );
-sconce(16.5, LAND + 5.6, -41.2, 0, 1); sconce(-59, 6.6, -21.5, 1, 0); sconce(-16.5, LAND + 5.6, -41.2, 0, 1); sconce(24, 9, 3, 1, 0); sconce(-20.6, 9, 32, 1, 0); sconce(20.6, 9, 34, -1, 0);
+sconce(-23, 7.6, -4, -1, 0); sconce(-59, 7.6, 38, 1, 0); sconce(59, 7.6, -7, -1, 0);
+sconce(16.5, LAND + 5.6, -41.2, 0, 1); sconce(-59, 6.6, -21.5, 1, 0); sconce(-16.5, LAND + 5.6, -41.2, 0, 1); sconce(23, 7.6, 3, 1, 0); sconce(-20.6, 9, 32, 1, 0); sconce(21, 7.6, 34, -1, 0);
 // the desk lamp
 add('gold', 49, 3.4, -27, 1, 0.2, 1, G); add('gold', 49, 3.6, -27, 0.2, 1.6, 0.2, G); add('lamp', 49, 5.1, -27, 1.3, 0.8, 1.3, {shape: 'ball', ...G}); GLOWS.push({p: [49, 5.6, -27], s: 4, c: 0xffd08a});
 /** lamps that hang and swing when you shoot them */
