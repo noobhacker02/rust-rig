@@ -342,6 +342,190 @@ L.run(async b => {
   for (const k of KEY) if (tight(k) !== 8 || nuts(k).some(o => o && Math.abs(o.x - seat) > 0.001)) bad.push('a new trip: wheel ' + k + ' is still half done');
   if (P[0].wj || P[0].hold || P[0].carry) bad.push('a new trip: player 1 is still at the wheel');
   if (Object.values(P[0].H?.tools || {}).some(g => g?.visible)) bad.push('a new trip: a tool is still in the hand');
+
+  // ---- the jobs in the yard, from this list. Only the thing is looked at: how often it changes and comes to rest, and how near a hand, a tool or
+  // what is carried is in that moment
+  const JOBS = [{n: 'battery', k: 'battery', at: [-0.4, -3.98], to: [-0.4, -2.6], in: () => !TR.noB, sec: 2.65, steps: 3}],
+   box = new V.Box3(),
+   inv = new V.Matrix4(),
+   rel = new V.Matrix4();
+  /** every mesh of the truck that is there, and where. Without the bonnet: that opens by itself */
+  const look = () => {
+   const all = new Map();
+   TR.shape.updateMatrixWorld(true);
+   inv.copy(TR.shape.matrixWorld).invert();
+   const walk = o => {
+    if (!o.visible) return;
+    if (o.isMesh && !o.isInstancedMesh && !o.material?.transparent) {
+     rel.multiplyMatrices(inv, o.matrixWorld);
+     const A = o.geometry.attributes.position;
+     // (a cable changes its shape, not its place)
+     all.set(o, [...rel.elements, A.count < 400 ? A.getX(A.count - 1) + A.getY(A.count - 1) + A.getZ(A.count - 1) : 0]);
+    }
+    for (const c of o.children) walk(c);
+   };
+   for (const o of TR.shape.children) if (!(Math.abs(o.position.y - 1.42) < 0.01 && Math.abs(o.position.z + 1.36) < 0.01)) walk(o);
+   return all;
+  };
+  const same = (a, b) => a && b && a.every((x, i) => Math.abs(x - b[i]) < 2e-4);
+  /** metres from the hands, the tools and the carried thing to these meshes */
+  const reach = (q, list) => {
+   const pts = [];
+   const from = g => {
+    if (!g?.visible) return;
+    g.updateWorldMatrix(true, true);
+    g.traverse(o => {
+     const A = o.geometry?.attributes.position;
+     for (let i = 0; A && o.visible && i < A.count; i += 5) {
+      const w = new V.Vector3().fromBufferAttribute(A, i);
+      if (o.isSkinnedMesh) o.applyBoneTransform(i, w);
+      pts.push(w.applyMatrix4(o.matrixWorld));
+     }
+    });
+   };
+   q.dh.forEach(from);
+   Object.values(q.H.tools).forEach(from);
+   if (q.carry) from(q.hm[q.hk]);
+   let d = 9;
+   for (const o of list) {
+    o.geometry.computeBoundingBox();
+    box.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);
+    for (const w of pts) d = Math.min(d, box.distanceToPoint(w));
+   }
+   return d;
+  };
+  const yard = (J, q, far = 0) => {
+   TR.toWorld(v.set(J.at[0] + far, 0, J.at[1] - far * 0.2), v);
+   const x = v.x,
+    z = v.z;
+   TR.toWorld(v.set(J.to[0], 0, J.to[1]), v);
+   Object.assign(q, {mode: 'foot', seat: -1, car: null, x, z, y: undefined, yaw: Math.atan2(x - v.x, z - v.z), pitch: -0.3, vx: 0, vz: 0, vy: 0, mv: null});
+   Object.assign(q, {carry: null, scan: false, cr: false, hold: 0, lock: false, safe: 99, lamp: true, sw: 0});
+  };
+  const give = (J, q) => {
+   const o = rig.items.find(o => o.k === J.k && !o.gone && !o.by);
+   o.by = q;
+   q.carry = o;
+   o.g.visible = false;
+  };
+  rig.join(['km', 'p1']);
+  for (const J of JOBS) {
+   const [A, B] = P;
+   rig.trip(0);
+   yard(J, A);
+   yard(J, B, 5);
+   give(J, A);
+   // the bonnet is open already
+   TR.hoodT = 4;
+   step(60);
+   // what sways by itself (the aerial, the skull on its string) does not count
+   const idle = new Set();
+   let was = look();
+   step(40, {}, {}, () => {
+    const now = look();
+    for (const [o, a] of now) if (!same(a, was.get(o))) idle.add(o);
+    was = now;
+   });
+   // one goes through with it
+   let rest = 9,
+    moved = new Set(),
+    n = 0,
+    s = 0,
+    ring = 0,
+    hand = 0,
+    when = 0,
+    hold = 0;
+   const marks = [];
+   while (s++ < 400 && !A.lock) {
+    step(1, {use: true});
+    ring = Math.max(ring, A.show);
+    if (!A.lock && A.hold < hold) bad.push(`${J.n}: the seconds start again at ${hold.toFixed(2)}`);
+    hold = A.hold;
+    const now = look(),
+     ch = [...new Set([...was.keys(), ...now.keys()])].filter(o => !idle.has(o) && !same(was.get(o), now.get(o)));
+    if (ch.length) {
+     ch.forEach(o => moved.add(o));
+     rest = 0;
+    } else if (++rest === 3 && moved.size) {
+     // it moved and lies still now: that is one step one sees
+     n++;
+     marks.push(((s - 3) / 60).toFixed(2));
+     moved.clear();
+    }
+    if (ch.length) {
+     const l = ch.filter(o => now.has(o));
+     if (l.length) {
+      const m = reach(A, l);
+      if (m > hand) ((hand = m), (when = s / 60));
+     }
+    }
+    was = now;
+   }
+   const sec = (s - 1) / 60;
+   if (moved.size) (n++, marks.push(sec.toFixed(2)));
+   did.push(`${J.n}: ${sec.toFixed(2)} s, ${n} steps one sees (${marks}), a hand or tool at most ${(hand * 100).toFixed(1)} cm away (at ${when.toFixed(2)} s)`);
+   if (!J.in()) bad.push(`${J.n}: not done after ${sec.toFixed(2)} s`);
+   if (n < J.steps) bad.push(`${J.n}: the thing changes ${n} times before it is done, not ${J.steps}: one waits`);
+   if (ring > 0) bad.push(`${J.n}: a ring fills up`);
+   if (Math.abs(sec - J.sec) > 0.12) bad.push(`${J.n}: takes ${sec.toFixed(2)} s, not ${J.sec}`);
+   if (hand > 0.04) bad.push(`${J.n}: it moves with nobody near, ${(hand * 100).toFixed(0)} cm`);
+
+   // begun, let go: it stays. A friend goes on with empty hands, and needs less
+   rig.trip(0);
+   yard(J, A);
+   yard(J, B, 5);
+   give(J, A);
+   step(40);
+   step(80, {use: true});
+   const half = look();
+   step(50);
+   if (A.carry || J.in()) bad.push(`${J.n}: let go after 1.3 s, and it is ${J.in() ? 'done' : 'still in the hands'}`);
+   yard(J, A, -5);
+   yard(J, B);
+   step(30);
+   const later = look();
+   if ([...later.keys()].filter(o => !half.has(o)).length) bad.push(`${J.n}: it changes when nobody is there`);
+   for (s = 0; s < 400 && !B.lock; s++) step(1, {}, {use: true});
+   did.push(`${J.n}: let go after 1.3 s, a friend goes on and needs ${(s / 60).toFixed(2)} s`);
+   if (!J.in() || s / 60 > sec - 0.5) bad.push(`${J.n}: a friend cannot go on with it: ${J.in() ? 'done' : 'not done'} after ${(s / 60).toFixed(2)} s`);
+
+   // knocked over in the middle with the button down all the time, a friend does it meanwhile, then they are back
+   rig.trip(0);
+   yard(J, A);
+   yard(J, B, 5);
+   give(J, A);
+   step(40);
+   step(80, {use: true});
+   rig.knock(A, 0.5, 2, 0);
+   step(6, {use: true});
+   yard(J, B);
+   let err = '';
+   try {
+    // (they cannot be at it at the same time)
+    let both = 0;
+    for (s = 0; s < 500 && !J.in(); s++) {
+     step(1, {use: true}, {use: s < 40 || s > 200});
+     if (A.wj && B.wj && G.t - A.wj.now < 0.1 && G.t - B.wj.now < 0.1) both++;
+    }
+    if (both) bad.push(`${J.n}: two people do the same step`);
+    step(40, {use: true}, {use: true});
+   } catch (e) {
+    err = String(e.message);
+   }
+   if (err) bad.push(`${J.n}: the game stops after somebody was knocked over at it: ${err}`);
+   else if (!J.in()) bad.push(`${J.n}: knocked over in the middle, and nobody can end it`);
+
+   // a new trip in the middle of it, and another truck: clean
+   rig.trip(0);
+   yard(J, A);
+   give(J, A);
+   step(40);
+   step(80, {use: true});
+   rig.trip(0);
+   step(5);
+   if (A.wj || A.hold || Object.keys(TR.fit || {}).length) bad.push(`${J.n}: a new trip, and it is still half done`);
+   if (Object.values(A.H?.tools || {}).some(g => g?.visible)) bad.push(`${J.n}: a new trip, and the tool is still in the hand`);
+  }
   return {bad, did};
  });
  for (const t of r.did) console.log(t);

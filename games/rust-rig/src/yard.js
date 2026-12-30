@@ -11,6 +11,7 @@ import {addCar} from './cars.js';
 import {lead, setRide, rideName} from './ride.js';
 import {resetVisit, stepVisit} from './visit.js';
 import {resetBeat} from './beat.js';
+import {fitHere} from './fitting.js';
 const at = q => ({x: q.x, z: q.z}),
  Z = z => YZ + z,
  WHEEL = ['fl', 'fr', 'rl', 'rr'],
@@ -127,7 +128,8 @@ const missing = () => {
  // it hangs there, but nobody can drive on it
  if (l) a.push(l > 1 ? 'the nuts of ' + l + ' wheels' : 'its wheel nuts');
  if (TR.gone.engine) a.push('engine');
- if (TR.noB) a.push('battery');
+ // (it stands in its tray, but nothing is connected)
+ if (TR.noB) a.push(TR.fit.battery ? 'its battery cables' : 'battery');
  if (TR.gone.doorL && TR.gone.doorR) a.push('2 doors');
  else if (TR.gone.doorL || TR.gone.doorR) a.push(TR.gone.doorL ? 'left door' : 'right door');
  {
@@ -174,23 +176,8 @@ export function yardHere(p) {
  const x = v.x,
   z = v.z,
   nose = z < -1.9 && z > -5.2 && abs(x) < 2.2;
- if (c?.k === 'battery')
-  return TR.noB && nose
-   ? {
-      k: 'fb',
-      t: 'Hold {use}: fit the battery',
-      h: 2.4,
-      snd: 1,
-      do() {
-       used(p, c);
-       TR.noB = false;
-       TR.batt = 100;
-       S.ui(2);
-       S.metal(p.x, p.z, 0.5);
-       say_(p, 'The battery is in');
-      }
-     }
-   : null;
+ const f = fitHere(p);
+ if (f) return f;
  if (c?.k === 'door') {
   for (const i of [0, 1]) {
    const s = i ? 1 : -1,

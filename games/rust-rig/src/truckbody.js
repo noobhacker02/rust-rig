@@ -1787,20 +1787,7 @@ export function truckBody() {
    5,
    {sm: 4}
   );
- e.use(ST.plast);
- e.bx(0.52, 1.06, -1.62, 0.26, 0.2, 0.19, 0.012);
- e.use(ST.red);
- e.cyl(0.6, 1.17, -1.62, 0.014, 0.014, 0.03);
- e.tube(
-  [
-   [0.6, 1.18, -1.62],
-   [0.5, 1.25, -1.7],
-   [0.3, 1.1, -1.8]
-  ],
-  0.009,
-  5,
-  {sm: 4}
- );
+ // (the battery is a thing of its own: fitting.js)
  // ---------------- inside the cab ----------------
  n.use(ST.black);
  n.bx(0, 0.8, -0.02, 2.0, 0.03, 2.5, 0.005);

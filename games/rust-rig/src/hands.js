@@ -7,6 +7,7 @@ import {TR, ORDER} from './truck.js';
 import {NUT} from './truckbody.js';
 import {gunCopy, tossHand} from './gear.js';
 import {track} from './blow.js';
+import {JOBS} from './steps.js';
 
 const v3 = () => new V.Vector3(),
  UP = new V.Vector3(0, 1, 0),
@@ -66,7 +67,8 @@ const howOf = (k, p) => {
  * the tyre, and a pipe wrench would hide half of them: a long thin socket does not */
 const LEVER = 0.28,
  REACH = 0.2;
-const TOOL = {
+/** (fitting.js adds its own) */
+export const TOOL = {
  brace(g) {
   const k = new Kit();
   // the fist is at the origin, y runs to the bend, the socket looks away from whoever holds it
@@ -154,7 +156,7 @@ const layer = g =>
   o.layers.set(0);
   o.castShadow = true;
  });
-function tool(p, id) {
+export function tool(p, id) {
  const H = p.H;
  let g = (H.tools[id] ??= null);
  if (!g) {
@@ -201,6 +203,9 @@ export const state = p =>
   over: 0,
   dip: 0,
   lean: 0,
+  // stands up on something for it, 0 to 1, and where the feet are then
+  perch: 0,
+  at: v3(),
   tools: {},
   held: {o: null, p: v3(), q: new V.Quaternion()},
   line: null,
@@ -211,8 +216,8 @@ export const state = p =>
 /** every step while the button is held at a job */
 export function working(p, c, d) {
  const H = state(p);
- // (fitting a wheel and its nuts are one job: the head stays down)
- if (!H.work || (H.work.k !== c.k && !(c.go && H.work.wi >= 0))) H.work = {k: c.k, how: howOf(c.k, p), s: v3(), t: 0, on: 0, w: 0, has: false};
+ // (a job in steps is one job to its end: the head stays down)
+ if (!H.work || (c.go ? H.work.job !== c.job : H.work.k !== c.k)) H.work = {k: c.k, how: howOf(c.k, p), s: v3(), t: 0, on: 0, w: 0, has: false, job: c.job};
  H.work.at = c.at || null;
  H.work.part = c.part;
  H.work.who = c.who;
@@ -223,7 +228,7 @@ export function working(p, c, d) {
  H.work.done = c.h && c.h < 90 ? p.hold / c.h : 0;
  H.work.on = H.work.fin ? 0.55 : 0.13;
 }
-/** a wheel: which step they are at and how far, 0 to 1 */
+/** a job in steps: which one they are at and how far, 0 to 1 */
 function steps(p, W) {
  const J = p.wj;
  // the last nut is tight: the hands stay on it for a moment
@@ -234,6 +239,17 @@ function steps(p, W) {
   W.fin = 0;
   W.was = undefined;
  }
+ W.first = J.first;
+ W.last = J.last;
+ W.u = min(1, J.t / J.T);
+ if (J.job !== 'wheel') {
+  W.how = 'steps';
+  // a new step: where the hands and the things were at its start is asked anew
+  if (W.step !== J.k) ((W.step = J.k), (W.t = 0), (W.was = undefined));
+  W.n = J.n;
+  W.part = J.part;
+  return;
+ }
  W.wi = ['fl', 'fr', 'rl', 'rr'].indexOf(J.part);
  if (W.how !== (J.k === 'hang' ? 'fit' : 'nuts')) {
   W.how = J.k === 'hang' ? 'fit' : 'nuts';
@@ -241,9 +257,6 @@ function steps(p, W) {
  }
  W.n = J.n;
  W.unit = J.unit;
- W.first = J.first;
- W.last = J.last;
- W.u = min(1, J.t / J.T);
 }
 /** just before something is done with one press or at the end of a job. Gives back what to call afterwards */
 export function reaching(p, c) {
@@ -391,7 +404,7 @@ export function restHands(p) {
  if (H.line) H.line.visible = false;
  // in a grab the camera still finds its way back from the bend
  if (!p.gr || p.seat >= 0) {
-  H.dip = H.lean = 0;
+  H.dip = H.lean = H.perch = 0;
   H.nod = H.turn = H.over = 0;
   H.off.set(0, 0, 0);
  }
@@ -441,7 +454,8 @@ export function bendFor(p, d) {
  let dip = 0,
   lean = 0,
   nod = 0,
-  turn = 0;
+  turn = 0,
+  perch = 0;
  if (W?.wi >= 0 && s === W.s) {
   // at a wheel: the head goes to one place in front of the hub, from where one sees all eight nuts past the own hands
   facing(W.wi);
@@ -462,6 +476,30 @@ export function bendFor(p, d) {
   B.set(p.x + A.x, e - dip, p.z + A.z);
   TR.pushPoint(B, 0.12);
   A.set(B.x - p.x, 0, B.z - p.z);
+ } else if (W?.how === 'steps' && s === W.s) {
+  // the job says where the eye goes, so that one sees past the own hands what changes, and what it looks at
+  const [a, b] = JOBS[W.job].eye(W.part, W),
+   e = (p.y ?? 0) + (p.eh || 1.64);
+  W.p0 ??= p.pitch;
+  TR.toWorld(A.set(...a), B);
+  TR.toWorld(A.set(...b), T);
+  (W.look ??= v3()).copy(T);
+  const l = hypot(T.x - B.x, T.z - B.z);
+  nod = clamp(W.p0 + atan2(B.y - T.y, l), -0.5, 1.3) * w;
+  turn = clamp(wrap(atan2(B.x - T.x, B.z - T.z) - p.yaw), -0.7, 0.7) * w;
+  dip = clamp(e - B.y, -0.6, (p.eh || 1.64) - 0.7) * w;
+  A.set(B.x - p.x, 0, B.z - p.z).multiplyScalar(w);
+  // up on the bumper, where the ground is too low or too far away: only the picture goes there
+  const up = JOBS[W.job].perch?.(W.part, W),
+   f = A.length();
+  if (up) {
+   perch = w;
+   TR.toWorld(T.set(up[0], up[1], up[2]), H.at);
+   lean = up[3];
+  } else {
+   if (f > 0.66) A.multiplyScalar(0.66 / f);
+   lean = min(0.62, f) * 0.6;
+  }
  } else if (s) {
   const e = (p.y ?? 0) + (p.eh || 1.64),
    x = s.x - p.x,
@@ -491,11 +529,12 @@ export function bendFor(p, d) {
   collide(B, 0.16);
   A.set(B.x - p.x, 0, B.z - p.z);
  } else A.set(0, 0, 0);
- const k = ease(s ? (W?.wi >= 0 && s === W.s ? 9 : 15) : 9, d),
+ const k = ease(s ? ((W?.wi >= 0 || W?.how === 'steps') && s === W.s ? 9 : 15) : 9, d),
   calm = G.calm ? 0.6 : 1;
  // from the ground one gets up slower than from a crouch
  H.dip = lerp(H.dip, dip * calm, s ? k : ease(9 - 5 * smooth(0.5, 0.9, H.dip), d));
  H.lean = lerp(H.lean, lean, k);
+ H.perch = perch > H.perch ? min(perch, H.perch + d * 3.6) : max(perch, H.perch - d * 3.6);
  H.nod = lerp(H.nod, nod, k);
  H.turn = lerp(H.turn, turn, k);
  const lf = H.clip?.leaf ? H.clip : null;
@@ -516,7 +555,7 @@ function endClip(H) {
  }
  H.clip = null;
 }
-const hand = (p, i, h, el, grip, open = 0) => {
+export const hand = (p, i, h, el, grip, open = 0) => {
  K.handAt(p, i, h, el, grip);
  p.dh[i].open(open);
  (i ? K.hR : K.hL).copy(h);
@@ -526,7 +565,7 @@ export function put(p, i, h, el, grip, open) {
  hand(p, i, h, el, grip, open);
 }
 /** a hand closed round a thing that tools/grips.cjs knows: o the middle of its handle, `along` exactly the way that runs, towards the thumb */
-const grab = (p, i, o, el, along, id) => {
+export const grab = (p, i, o, el, along, id) => {
  K.holdAt(p, i, o, el, along, id);
  (i ? K.hR : K.hL).copy(o);
 };
@@ -1029,7 +1068,7 @@ const WORK = {
 };
 // ---- healing: everybody sees what somebody does to get well ----
 /** a thing at a place, its y along `y`, its z as near to `z` as it can be */
-const lay = (g, at, y, z) => {
+export const lay = (g, at, y, z) => {
  const Y = N.copy(y).normalize();
  T.copy(z).addScaledVector(Y, -z.dot(Y)).normalize();
  g.matrix.makeBasis(B.crossVectors(Y, T), Y, T);
@@ -1216,6 +1255,13 @@ export function poseHands(p, d) {
   W.has = true;
   F.copy(X).negate();
   R.copy(Z);
+ } else if (W?.how === 'steps') {
+  // a job in steps: everything is measured in the axes of the truck
+  TR.toWorld(A.set(...JOBS[W.job].at(W.part, W)), S);
+  W.s.copy(S);
+  W.has = true;
+  F.set(S.x - p.x, 0, S.z - p.z).normalize();
+  R.set(-F.z, 0, F.x);
  } else if (W && W.w > 0 && W.on > -0.2) {
   if (W.tr) TR.toWorld(W.tr, S);
   else spot(p, W.at, S);
@@ -1285,6 +1331,13 @@ export function poseHands(p, d) {
     Q1.copy(c.q).slerp(box.q, smooth(0.05, 0.4, c.t));
    }
    moved(p, box, P1, Q1, true);
+  } else if (W?.how === 'steps' && W.w > 0) {
+   const D = JOBS[W.job];
+   D.carry(p, W, P1, Q1);
+   moved(p, box, P1, Q1, true);
+   D.hold?.(p, W, P1, Q1);
+   H.key = 'job' + W.step;
+   return (H.busy = 0);
   } else if (W && W.w > 0 && (W.how === 'pour' || W.how === 'fit' || W.how === 'sink')) {
    if (W.how === 'sink') {
     // up over the grille first, then down into the bay
@@ -1323,6 +1376,11 @@ export function poseHands(p, d) {
  if (p.hl && p.hl.t0) {
   HEALS[p.hl.k]?.(p, p.hl.t0 - p.hl.t, 1 - p.hl.t / p.hl.t0);
   H.key = 'heal';
+  return (H.busy = 2);
+ }
+ if (W?.how === 'steps' && W.w > 0 && W.on > (W.fin ? 0.38 : 0)) {
+  H.key = 'job' + W.step;
+  JOBS[W.job].pose(p, W, d);
   return (H.busy = 2);
  }
  if (W && WORK[W.how] && W.w > 0 && W.on > (W.fin ? 0.38 : 0)) {
@@ -1528,7 +1586,7 @@ export function handsReset(p) {
  if (!H) return;
  endClip(H);
  H.work = H.pick = null;
- H.dip = H.lean = H.nod = H.turn = H.over = 0;
+ H.dip = H.lean = H.nod = H.turn = H.over = H.perch = 0;
  H.off.set(0, 0, 0);
  for (const s of H.h) ((s.key = ''), (s.vis = false));
  for (const k in H.tools) if (H.tools[k]) H.tools[k].visible = false;

@@ -224,7 +224,7 @@ const LATCH = (x, y, z) => {
   };
   return min(pin(0.0165, -0.075, 0.165), pin(0.0115, -0.08, 0.28));
  },
- SHAPES = {latch: {L: LATCH}, nut: {L: NUTS, how: pinch}, brace: {R: BRACE, L: BRACE}};
+ SHAPES = {latch: {L: LATCH}, nut: {L: NUTS, R: NUTS, how: pinch}, brace: {R: BRACE, L: BRACE}};
 const FLAT = [0.12, 0.12, 0.2, 0.12, 0.03, 0.1, 0.2, 0.12, -0.04, 0.12, 0.22, 0.13, -0.12, 0.15, 0.25, 0.15, -0.1, -0.1, 0.1, 0.05],
  HOLD = {
   // a real fist, the tool a little slanting through it as in any workshop

@@ -29,7 +29,7 @@ Open: `camp.cjs 11` was red in two of nine runs on this build, not understood (M
 
 ## In work right now
 **This run (30 Dec, 02:01 to 07:00 UTC), three helpers at work since 02:06 UTC,** each in its own git worktree, each saves as it goes; the lead copies it into the repository:
-- **A1 step 2:** battery, headlight, door, engine, petrol, fuse as movements, and one small engine for all jobs (`steps.js`): `scratchpad/a2`, patch `a1-step2.patch`, notes `notes/actions2.md`
+- **A1 step 2** has handed in (02:49): `steps.js` for all jobs, the battery, no own shadow at any job; merged, arm and lamp at close work put right by the lead. Headlight, door, engine, petrol, fuse: not begun, design in `team/notes/actions2.md`
 - **O1 plan** for the open desert: written, `PLAN_OPEN.md` with `team/notes/o1/map.jpg` and a rough trial (`before-after.jpg`). The critic has read it (02:43): build it, changed. Part 16 of the plan wins. Step 1 is the next window's job
 - **V2:** dead bodies apart, pickup and four by four to put together, painted loot, the burst through walls: `scratchpad/v2`, patch `v2.patch`, notes `notes/after.md`
 - load time, old (hands of 28 Dec) and new side by side on the busy test machine: 23.4 and 24.0 s against 24.8 and 24.9 s until the menu, 4 % more: not a problem

@@ -47,6 +47,8 @@ export const TR = {
  loose: [],
  gone: {},
  noB: false,
+ // what is half fitted: how many steps of it are done (steps.js)
+ fit: {},
  stand: false,
  geiger: 0,
  x0: -1.3,
@@ -1223,6 +1225,7 @@ export function setGhost(c) {
    for (const k of PARTS) P_[k] = 100;
    TR.gone = {};
    TR.noB = TR.stand = false;
+   TR.fit = {};
    TR.fire = 0;
    for (const l of TR.loose) l.g.visible = false;
    TR.loose.length = 0;
@@ -1357,6 +1360,7 @@ export function resetTruck(s = 0, o = {}) {
   undent();
   TR.gone = {};
   TR.noB = TR.stand = false;
+  TR.fit = {};
   for (const l of TR.loose) l.g.visible = false;
   TR.loose.length = 0;
   for (const w of wheels) w.g.visible = true;
@@ -1412,6 +1416,7 @@ export function resetTruck(s = 0, o = {}) {
 /** a truck that still has to be put together: it stands on four stands, its wheels lie at `spots` */
 export function strip(w, spots, doors) {
  TR.stand = true;
+ TR.fit = {};
  TR.p.y += LIFT;
  place();
  w.forEach((k, j) => {
@@ -2349,6 +2354,7 @@ export function swapRig(o) {
  const P0 = {...P_},
   gone = {...TR.gone},
   noB = TR.noB,
+  fit = {...TR.fit},
   st = TR.stand,
   fuel = TR.fuel,
   at = wl(0, 0, 0, v3()),
@@ -2375,6 +2381,7 @@ export function swapRig(o) {
   Object.assign(P_, P0);
   TR.gone = gone;
   TR.noB = noB;
+  TR.fit = fit;
   TR.fuel = fuel;
   TR.stand = true;
   TR.p.y += LIFT;
@@ -2595,7 +2602,23 @@ export function drawTruck(n, d) {
  const s = TR.spd,
   ac = TR.acc,
   on = TR.lights && (TR.on || TR.batt > 5),
-  volt = TR.crank ? 0.45 + 0.2 * sin(n * 0.05) : 1;
+  // the moment the battery is on: everything catches, drops, and comes
+  wk = (TR.woke = min(9, (TR.woke ?? 9) + d)),
+  volt = TR.crank
+   ? 0.45 + 0.2 * sin(n * 0.05)
+   : wk > 0.7
+     ? 1
+     : G.calm
+       ? smooth(0, 0.7, wk)
+       : wk < 0.07
+         ? 1
+         : wk < 0.16
+           ? 0.04
+           : wk < 0.23
+             ? 0.8
+             : wk < 0.33
+               ? 0.1
+               : smooth(0.33, 0.7, wk);
  for (const w of WH) {
   const o = wheels[w.i],
    hp = P_[w.k];
@@ -2627,6 +2650,7 @@ export function drawTruck(n, d) {
   bonG.visible = hp > 0;
   TR.hoodT = max(0, (TR.hoodT || 0) - d);
   hood = lerp(hood, TR.hoodT > 0 ? 1 : 0, ease(TR.hoodT > 0 ? 5 : 8, d));
+  TR.hood = hood;
   bonG.rotation.x = 0.98 * hood - 0.035 + (hp < 50 ? (50 - hp) * 0.0022 * (1 + 0.7 * sin(n * 0.045) * min(1, abs(s) / 8)) : 0);
  }
  // windscreen
@@ -2717,6 +2741,7 @@ export function drawTruck(n, d) {
  EM[9] = live && TR.fuel < 15 && bl ? 5 : 0.1;
  // engine shake, swinging skull, antenna
  const q = TR.on ? (0.0018 + 0.002 * TR.rpm) * (miss > 0 ? 3 : 1) : TR.crank ? 0.004 : 0;
+ engG.visible = !TR.gone.engine;
  engG.position.set(sin(n * 0.11) * q * 2, sin(n * 0.137) * q * 2, 0);
  for (let i = 0, h = min(d, 0.05) / 2; i < 2; i++) {
   charm.va += (-90 * charm.a + ac.z * 5.5 + sin(n * 0.004) * 0.5 - charm.va * 1.1) * h;
@@ -2732,6 +2757,7 @@ export function drawTruck(n, d) {
  weathering(d);
  paintwork.glass.u.uChar.value = CHAR.value * 0.5;
  drawRope(n);
+ TR.drawFit?.(d);
  // smoke, exhaust, dust
  const e = P_.engine,
   vx = TR.v.x,

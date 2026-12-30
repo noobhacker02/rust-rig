@@ -127,7 +127,7 @@ window.first = (n, LIM) => {
  const jobs = () => {
   const a = [];
   for (const k of ['fl', 'fr', 'rl', 'rr'])
-   // (one that only hangs on its studs still needs its nuts)
+   // (one that only hangs on its studs still needs its nuts, a battery that only stands in its tray its cables)
    if (TR.parts[k] < 70)
     a.push({
      id: k,
@@ -142,7 +142,7 @@ window.first = (n, LIM) => {
     .filter(o => o.k === k && !o.gone && !o.by && o.z > 440 && !Object.values(claim).some(c => c.it === o))
     .sort((q, w) => H(q.x - TR.p.x, q.z - TR.p.z) - H(w.x - TR.p.x, w.z - TR.p.z))[0];
   if (TR.gone.engine) a.push({id: 'engine', find: it('engine'), pos: o => o, put: world(0, -4.3), is: c => c.k === 'engine'});
-  if (TR.noB) a.push({id: 'battery', find: it('battery'), pos: o => o, put: world(0.5, -4.3), is: c => c.k === 'battery'});
+  if (TR.noB) a.push({id: 'battery', hung: TR.fit?.battery > 0, find: it('battery'), pos: o => o, put: world(0.5, -4.3), is: c => c.k === 'battery'});
   for (const [k, x] of [
    ['doorL', -1.9],
    ['doorR', 1.9]
@@ -277,12 +277,12 @@ window.first = (n, LIM) => {
     }
     continue;
    }
-   // the nuts of a wheel somebody has just lifted on
+   // the nuts of a wheel somebody has just lifted on, the cables of a battery
    const nuts = J.find(j => j.hung && !P.some(o => o !== p && o.on && o.wj?.part === j.id));
    if (nuts) {
     delete claim[i];
     const there = go(i, p, nuts.put, 0.55);
-    if (/^Hold.*wheel/.test(p.ms || '')) {
+    if (/^Hold.*(wheel|battery)/.test(p.ms || '')) {
      pad.axes[0] = pad.axes[1] = 0;
      btn(i, 0, !p.lock);
     } else if (there) pad.axes[2] = Math.sin(T * 2) > 0 ? 0.5 : -0.5;

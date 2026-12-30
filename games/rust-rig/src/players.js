@@ -53,6 +53,7 @@ import {S} from './sound.js';
 import {hurtM, freeM, nailM, noise, knockM} from './monsters.js';
 import {smash} from './breaks.js';
 import {yardHere} from './yard.js';
+import {job, offer, running, lendPeople} from './steps.js';
 import {REACH_IN, boardStart, boardPose} from './board.js';
 import {hold, FIST, HALF} from './fingers.js';
 import {stepRacks} from './racks.js';
@@ -2178,87 +2179,61 @@ function wheelNext(J) {
  J.unit ??= min(NUT1, (J.all || TIGHT) / (10.4 - n));
  return Object.assign(J, {k: 'nut', n, last: n === 7, T: J.unit * (1 + (J.first ? 0.8 : 0) + (n === 7 ? 1.6 : 0))});
 }
-function wheelGo(p, c, d) {
- const [x, z] = HUB[c.part],
-  // the same step goes on only when nothing came between: knocked over, grabbed, or somebody else hung the wheel on meanwhile (the game stopped there with an error)
-  on = p.wj?.part === c.part && G.t - p.wj.now < 0.2 && (p.wj.k === 'hang') === TR.parts[c.part] <= 0,
-  J = on ? p.wj : (p.wj = wheelNext({part: c.part, t: 0, first: true}));
- J.now = G.t;
- // whoever does it stands square in front of it, as near as the arms are long
- TR.toWorld(v1.set(x * 1.98, 0, z), v1);
- const dx = v1.x - p.x,
-  dz = v1.z - p.z,
-  l = hypot(dx, dz) || 1,
-  k = min(l, 1.9 * d) / l;
- p.x += dx * k;
- p.z += dz * k;
- if (p.hold < 0.45) {
-  TR.toWorld(v1.set(x, 0, z), v1);
-  p.yaw += wrap(atan2(p.x - v1.x, p.z - v1.z) - p.yaw) * ease(11, d);
- }
- p.show = 0;
- J.t += d;
- while (J.t >= J.T - 1e-9) {
-  J.t -= J.T;
+lendPeople(P);
+job('wheel', {
+ name: 'this wheel',
+ k: part => (TR.parts[part] > 0 ? 'ti' : 'fw'),
+ t: part => (TR.parts[part] > 0 ? 'tighten' : 'fit') + ' the wheel',
+ h: part => (TR.parts[part] > 0 ? TIGHT : HANG + NUTS),
+ next: wheelNext,
+ // (somebody else hung the wheel on meanwhile: the game stopped there with an error)
+ fits: J => (J.k === 'hang') === TR.parts[J.part] <= 0,
+ can(p, part) {
+  const hp = TR.parts[part],
+   c = p.carry;
+  return hp < 70 && (hp > 0 ? !c : c?.p && !c.hook);
+ },
+ near: (l, part, run) => hypot(l.x - HUB[part][0], l.z - HUB[part][1]) < (run ? 2.1 : 1.6),
+ at: part => [HUB[part][0], 0.55, HUB[part][1]],
+ // square in front of it, as near as the arms are long
+ stand: part => [HUB[part][0] * 1.98, HUB[part][1]],
+ reach: 9,
+ // on the road a stand goes under that corner, or the wheel would be half in the ground
+ ready: part => TR.prop(part, TR.parts[part] <= 0),
+ did(p, J) {
   if (J.k === 'hang') {
    p.carry.fit = 1;
    p.carry = null;
-   TR.fix(c.part, 10, 1, p.H?.work?.eighth);
+   TR.fix(J.part, 10, 1, p.H?.work?.eighth);
    S.thud(p.x, p.z, 1);
    S.metal(p.x, p.z, 0.55);
    rumble(p, 160, 0.8);
    p.dv += G.calm ? 0.2 : 0.6;
-  } else {
-   J.first = false;
-   const n = TR.nut(c.part);
-   if (n > 7) {
-    S.metal(p.x, p.z, 0.8);
-    S.ratchet();
-    rumble(p, 200, 1);
-    p.dv -= G.calm ? 0.4 : 1.5;
-    p.wj = null;
-    p.hold = 0;
-    p.lock = true;
-    return;
-   }
-   // each one a little higher: one hears how far it is
-   S.ratchet();
-   S.tone(420 + 34 * n, 300, 0.07, 0.13, 0, 'triangle', 3000);
-   S.noise(0.05, 1900, 0.16, 0, 'bandpass', 700);
-   rumble(p, 55, 0.55);
-   p.dv -= G.calm ? 0.2 : 0.7;
+   return false;
   }
-  wheelNext(J);
+  J.first = false;
+  const n = TR.nut(J.part);
+  if (n > 7) {
+   S.metal(p.x, p.z, 0.8);
+   S.ratchet();
+   rumble(p, 200, 1);
+   p.dv -= G.calm ? 0.4 : 1.5;
+   return true;
+  }
+  // each one a little higher: one hears how far it is
+  S.ratchet();
+  S.tone(420 + 34 * n, 300, 0.07, 0.13, 0, 'triangle', 3000);
+  S.noise(0.05, 1900, 0.16, 0, 'bandpass', 700);
+  rumble(p, 55, 0.55);
+  p.dv -= G.calm ? 0.2 : 0.7;
+  return false;
  }
-}
-/** what can be done at that wheel. far: how far away the one may stand */
-function wheelJob(p, part, far = 1.6) {
- const hp = TR.parts[part],
-  c = p.carry,
-  [x, z] = HUB[part],
-  at = TR.toWorld(new V.Vector3(x, 0.55, z), new V.Vector3());
- // not at a wheel that turns: somebody may drive off in the middle of it
- if (hp >= 70 || TR.ghost || abs(TR.spd) > 0.6 || hypot(at.x - p.x, at.z - p.z) > far || (hp > 0 ? c : !c?.p || c.hook)) return null;
- const o = P.find(o => o !== p && o.on && o.wj?.part === part && G.t - o.wj.now < 0.2);
- if (o) return {k: 'nn', t: 'Player ' + (o.i + 1) + ' is at this wheel', soft: 1};
- // on the road a stand goes under that corner, or the wheel would be half in the ground
- TR.prop(part, hp <= 0);
- return {
-  k: hp > 0 ? 'ti' : 'fw',
-  // the same job to the end, or it would start again after the wheel is on
-  key: 'wheel',
-  at,
-  part,
-  t: 'Hold {use}: ' + (hp > 0 ? 'tighten' : 'fit') + ' the wheel',
-  h: hp > 0 ? TIGHT : HANG + NUTS,
-  go: wheelGo
- };
-}
+});
 /** the wheel somebody stands at with one in the hands, or a loose one they look at */
 function wheelHere(p) {
  for (const part of WHEELS) {
   if (TR.parts[part] >= 70) continue;
-  const w = wheelJob(p, part);
+  const w = offer(p, 'wheel', part);
   if (!w) continue;
   if (p.carry || w.soft) return w;
   const dx = w.at.x - p.x,
@@ -2288,9 +2263,10 @@ function jobs(p) {
   };
  const c = p.carry;
  if (c?.ob && p.fast > 3) return null;
- if (abs(TR.spd) < 0.6 && (!c || c.p)) {
-  // what one is at goes before everything that lies about there
-  const w = (p.wj && p.q?.use && wheelJob(p, p.wj.part, 2.1)) || wheelHere(p);
+ const on = running(p);
+ if (on) return on;
+ if (!c || c.p) {
+  const w = wheelHere(p);
   if (w) return w;
  }
  if (c?.k === 'engine' && !TR.ghost && abs(TR.spd) < 0.6) {
@@ -2581,7 +2557,7 @@ function jobs(p) {
     }
    };
   if (n.need === 'tighten' && !c) {
-   const w = wheelJob(p, n.part);
+   const w = offer(p, 'wheel', n.part);
    if (w) return w;
   }
   if (n.need === 'scrap' && !c)
@@ -4626,7 +4602,7 @@ function actPose(p, c, gy, d) {
   else holdPose(p, p.carry, at);
  }
  const busy = poseHands(p, d);
- if (p.hkOn) seenHold(p, 1 - (/pour|fit|sink/.test(p.H?.work?.how) ? p.H.work.w : 0), d);
+ if (p.hkOn) seenHold(p, 1 - (/pour|fit|sink|steps/.test(p.H?.work?.how) ? p.H.work.w : 0), d);
  if (busy === 2) hid = 1;
  if (busy) lh = true;
  flowHands(p, d);
@@ -5240,6 +5216,15 @@ function pose_(p, n, d) {
    a.crouch = 0;
    a.mv = {v: mv.k === 'vault', u: min(1, mv.t), top: mvE.y - a.y, edge: (mvE.x - p.x) * mv.dx + (mvE.z - p.z) * mv.dz};
   }
+  if (p.H?.perch > 0) {
+   // one step up on the bumper: first the foot goes up, then the weight goes over it
+   const w = p.H.perch,
+    o = p.H.at;
+   a.y = lerp(a.y, o.y, smooth(0, 0.7, w));
+   a.x = lerp(a.x, o.x, smooth(0.25, 1, w));
+   a.z = lerp(a.z, o.z, smooth(0.25, 1, w));
+   a.crouch = max(a.crouch, 0.45 * w);
+  }
   if (p.gr?.k === 'wiggle') {
    // down on the ground, propped up on both hands behind the back
    a.sit = true;
@@ -5667,15 +5652,32 @@ function pose_(p, n, d) {
        ))
    )
   );
+ {
+  // at a job in steps the lamp looks where the hands are, as bright there as it should be: under an open bonnet nothing else gives light
+  const W = p.H?.work,
+   w = W?.how === 'steps' && W.look && lit && p.mode === 'foot' ? W.w : 0,
+   g = p.torch.target.position.set(0.05, -0.02, -7);
+  if (w > 0) {
+   p.torch.position.lerp(c.localToWorld(v1.set(-0.06, 0.12, -0.05)), w);
+   g.lerp(c.worldToLocal(v1.copy(W.look)), w);
+   p.torch.intensity = lerp(p.torch.intensity, 430 * p.torch.position.distanceToSquared(W.look), w);
+  }
+  // that near its edge would run right across the picture, and the eyes would get used to the bright side of it: wide and soft
+  p.torch.angle = lerp(0.52, 0.95, w);
+  p.torch.penumbra = lerp(0.75, 1, w);
+ }
  p.beam.visible = on && !(p.mode === 'car' && !p.cs);
  p.torch.shadow.autoUpdate = lit;
- // close at a wheel the own head would throw its shadow over the nuts (seen by players 2 to 4 only, `look.js` draws all shadows in the first view)
+ // at work the own head and arms would throw their shadow over what one works at (seen by players 2 to 4 only, `look.js` draws all shadows in the
+ // first view): what is that near to the lamp throws none
  const sc = p.torch.shadow.camera,
-  nr = p.wj ? 0.6 : 0.25;
+  nr = p.wj || p.H?.work ? 0.6 : 0.25;
  if (sc.near !== nr) {
   sc.near = nr;
   sc.updateProjectionMatrix();
  }
+ // with the head deep in the engine bay everything is that near: there it throws none at all
+ p.torch.shadow.intensity = p.H?.work?.how === 'steps' ? 1 - p.H.work.w : 1;
  // private things only this person sees
  p.fx.set(
   p.sc * (G.calm ? 0.4 : 1),
