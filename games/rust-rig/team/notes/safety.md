@@ -16,5 +16,5 @@
 ## Keep it this way
 - No programs, no archives in the repository. No code in the game that loads something or talks to anybody
 - With the next new build: esbuild to the newest version, then the whole test run
-- Worth a test of its own (`test/safe.cjs`): the game sends no request, `eval`, `new Function`, `atob` stay at 0, no program among the files
+- `tools/safe.mjs` looks at that in two seconds: no programs or archives among the files (by name and by their first letters), no hidden characters, nothing in `src/` that loads, unpacks or talks to anybody. It is part of `test/list.cjs`, the first test of every run. That the running game asks for nothing from outside is checked by `test/frame.cjs`
 - Not looked at: who else may write to the repository (the owner sees it under Settings, Collaborators); `main` has no protection against being overwritten
