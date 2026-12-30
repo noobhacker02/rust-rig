@@ -21,7 +21,7 @@ Updated: 30 Dec 2026, 09:27 UTC. **Always two starts are armed**, one minute aft
 | **First part of G1:** a runner rears up and snarls before it strikes; small bullets slow it, hard ones stop it; aim must be right up and down | `IMPROVEMENTS.md`, D13 in `DECISION_LOG.md` |
 
 ## The state that is out (30 Dec, 09:27 UTC)
-`main`, `index.html` and the artifact have the same build (md5 dba76c06b3dab2d1e0cf183707ec5604). 58 of 58 runs green on it (`bash test/all.sh`, about 25 minutes).
+`main`, `index.html` and the artifact (version `1798622778-a358`) have the same build (md5 dba76c06b3dab2d1e0cf183707ec5604). 58 of 58 runs green on it (`bash test/all.sh`, about 25 minutes).
 New in it since the version of 06:03 UTC: the open desert with its rim, **day and night** (`src/clock.js`), start zone and time of day in the menu, the darker night, the compass, headlight and door put in by hand (`src/panels.js`), and the repairs after two breakers (`team/notes/breaker-o1.md`, `team/notes/breaker-day.md`).
 
 **For an update of the game link:** all tests green, `node build.mjs`, `cmp index.html test/out/game.html`, `node test/frame.cjs`, then publish `index.html` to the same artifact (never a new one), so the owner's link stays the same.
@@ -107,5 +107,5 @@ node tools/names.mjs                         # names that new code uses and that
 Usage: `list_events` on the own session with kinds `rate_limit_event`, read `unifiedWindows`.
 
 ## The game link
-**Newest version: `@VER@`, 30 Dec 09:27 UTC, build dba76c06** (use it as `base_version` for the next one).
+**Newest version: `1798622778-a358`, 30 Dec 09:27 UTC, build dba76c06** (use it as `base_version` for the next one).
 An artifact, private to the owner until they share it: https://claude.ai/artifact/KcfZ2iJ3vssBVgfSoEfs3w (slug `96bf4957-3feb-4a7e-b946-51beced68272`). First version 29 Dec 2026, 09:49 UTC, the same build as `index.html` of that day. A new version reloads the page for whoever is playing: not in the middle of an evening.
