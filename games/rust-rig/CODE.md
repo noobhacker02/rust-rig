@@ -41,13 +41,14 @@
 | `desert.js` | What stands in the desert besides grass: cactus, Joshua trees, slabs, bones, rolling tumbleweed |
 | `world.js` `places.js` | Road, ground, forest, collision (`collide`, `los`, `inside`), finding ways (`route`). Houses, camps, city |
 | `objects.js` `breaks.js` | Loose things as rigid bodies, climbing. Breaking, explosions |
+| `clock.js` | What time it is: one round of 36 minutes, moon and sun as one light, how many infected and raiders come at which hour. `look.js` makes the light of it |
 | `compass.js` | The strip at the top of each picture: direction, truck, friends. Marks for the map and the radio can be added there |
 | `look.js` `stage.js` `mats.js` `fx.js` `tracks.js` `prints.js` | Light, weather, last steps of the picture (`PL` = every area, `LK` = glow of lamps, eyes, light in the air; why: `PLAN_LIGHT.md`). Renderer and quality levels, how lamps throw light. Surfaces. Smoke, fire, sparks. Tyre and foot marks |
 | `settings.js` `input.js` `shell.html` | Settings, controllers and keys, the page with the menus |
 | `photos.js` | Photos of the best moments for the end screen |
 | `atwall.js` | Gun or tool at a wall: how far it has to come back and tilt so that nothing of it is in the wall. The own view and the body the others see ask the same |
 | `hands.js` | What hands do: reach, close, lift, and a movement and a tool for every repair. Only looks, the rules are in `players.js` and `gear.js` |
-| `steps.js` `fitting.js` | Jobs in steps: one engine for all of them (place, hand, tool, time, sound for every step; the thing itself is the store) and the jobs themselves, now the battery. How to add one: `team/notes/actions2.md` |
+| `steps.js` `fitting.js` `panels.js` | Jobs in steps: one engine for all of them (place, hand, tool, time, sound for every step; the thing itself is the store) and the jobs themselves: the battery and what all jobs share (cable, elbow, finger tips) in `fitting.js`, headlights and doors in `panels.js`. How to add one: `team/notes/actions2.md` |
 | `board.js` | How climbing into the truck and out of it looks |
 | `inv.js` `icons.json` | The inventory page: places, what the buttons do, how it is drawn. Pictures come from `tools/icons.cjs` |
 | `bag.js` | What people have with them: `have / use / put / can / pay`, always with the player. Nobody else touches the list |

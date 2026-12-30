@@ -2,7 +2,7 @@
 // It never says where to go: that is what the map, the radio and your own eyes are for.
 const PX = 2.3, // how wide one degree is
  W = 330,
- HALF = W / 2 - 13, // marks stop here: turn that way
+ HALF = W / 2 - 13, // marks stop here, with a small arrow: turn that way
  LETTERS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 /** one whole turn as a picture that repeats: N lies on the seam and is drawn at both ends */
 function tape() {
@@ -41,29 +41,29 @@ const turn = a => ((((a + 180) % 360) + 360) % 360) - 180;
  */
 export function drawCompass(el, cam, marks) {
  if (!el.firstChild) {
-  TAPE ||= tape();
-  el.style.backgroundImage = TAPE;
-  el.innerHTML = '<i></i>' + '<b hidden></b>'.repeat(5);
+  // only the tape fades at its ends. A friend behind you stands there and has to be seen
+  el.innerHTML = '<u></u><i></i>' + '<b hidden></b>'.repeat(5);
+  el.firstChild.style.backgroundImage = TAPE ||= tape();
  }
  const h = heading(cam),
   at = Math.round((W / 2 - turn(h) * PX) * 2) / 2;
- if (el.at !== at) el.style.backgroundPositionX = (el.at = at) + 'px';
+ if (el.at !== at) el.firstChild.style.backgroundPositionX = (el.at = at) + 'px';
  for (let i = 0; i < 5; i++) {
-  const b = el.children[i + 1],
+  const b = el.children[i + 2],
    m = marks[i];
   if (b.hidden !== !m) b.hidden = !m;
   if (!m) continue;
   const k = m.k + (m.c || '');
   if (b.k !== k) {
    b.k = k;
-   b.className = m.k;
+   b.far = undefined;
    b.innerHTML = m.k === 'truck' ? TRUCK : '';
    b.style.setProperty('--pc', m.c || '');
   }
   const d = turn(bearing(cam, m.x, m.z) - h) * PX,
    x = Math.round(Math.max(-HALF, Math.min(HALF, d)) * 2) / 2,
-   far = Math.abs(d) > HALF;
+   far = d < -HALF ? 'far l' : d > HALF ? 'far r' : '';
   if (b.x !== x) b.style.transform = `translateX(${(b.x = x)}px)`;
-  if (b.far !== far) b.classList.toggle('far', (b.far = far));
+  if (b.far !== far) b.className = m.k + ' ' + (b.far = far);
  }
 }

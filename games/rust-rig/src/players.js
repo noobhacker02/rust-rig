@@ -2560,6 +2560,10 @@ function jobs(p) {
    const w = offer(p, 'wheel', n.part);
    if (w) return w;
   }
+  if (n.need === 'scrap' && !c && n.part[0] === 'l') {
+   const w = offer(p, 'lamp', n.part);
+   if (w) return w;
+  }
   if (n.need === 'scrap' && !c)
    return have(p, 'scrap') > 0
     ? {
@@ -4345,6 +4349,7 @@ function holdPose(p, c, at) {
   return;
  }
  if (k === 'lamp') {
+  g.scale.setScalar(1);
   at(g.position, f * 0.88, 0, -0.44 + pc * 0.42 + bob);
   hQ.setFromAxisAngle(UPV, p.yaw);
   hQ2.setFromAxisAngle(aH.set(1, 0, 0), 0.62);
@@ -5625,6 +5630,7 @@ function pose_(p, n, d) {
    if (v3.y < -0.08) near1 = min(near1, (max(0.4, p.head.y - ground(px, pz) - 0.25) * 0.75) / -v3.y);
   }
   p.adG = near1;
+  p.roof = !!inside(px, pz);
  }
  if (p.mode === 'car' && p.cs) p.adG = min(p.adG, abs(p.look) < 1.3 ? 1.5 : 2.6);
  p.ad = lerp(p.ad ?? 1, clamp((max(p.adG, 0.5) / 8) ** 1.7, 0.02, 1), ease(9, d));
@@ -5633,6 +5639,9 @@ function pose_(p, n, d) {
  p.torch.intensity = lit
   ? (p.gr ? 6 : p.mode === 'car' && !p.cs ? (p.car.lights && p.car !== TR.ghost ? 520 : 0) : (G.white > 0.5 ? 480 : 520) * p.ad) * fl
   : 0;
+ // out in the sun a torch is next to nothing, in a house it still counts
+ p.sun = lerp(p.sun ?? 0, p.roof ? 0 : G.clock.light, ease(3, d));
+ p.torch.intensity *= 1 - 0.88 * p.sun;
  if (p.lampF > 0) {
   p.lampF -= d;
   p.torch.intensity *= rnd() < 0.5 ? 0.03 : 0.7;

@@ -1,4 +1,5 @@
 // Sky, weather, lights and the film look. Surfaces are in mats.js, smoke and fire in fx.js, the renderer in stage.js.
+import {CLOCK} from './clock.js';
 import {V, G, sin, cos, hypot, min, max, PI, floor, clamp, lerp, smooth, rnd, ease, sqrt} from './core.js';
 import {Q, ren, scene, U, GPU, LIT, NL, FOG, FV, HASH, COVER, pass, passView} from './stage.js';
 import {M, surface, terrainMat, leafMat, grassMat, ready} from './mats.js';
@@ -18,7 +19,11 @@ export const SKY = {
  gd: {value: new V.Vector3(0, 0.05, -1)},
  bd: {value: new V.Vector3(0, 0.3, -1)},
  st: {value: 1},
- lum: {value: new V.Color()}
+ lum: {value: new V.Color()},
+ // the one body in the sky: where it stands, whether it is the sun (1) or the moon (0), and how strong it is
+ md: {value: MD.clone()},
+ sn: {value: 0},
+ ds: {value: 1}
 };
 const sky = new V.Mesh(
  new V.SphereGeometry(230, 32, 20),
@@ -27,17 +32,17 @@ const sky = new V.Mesh(
   depthWrite: false,
   fog: false,
   uniforms: {...SKY, uF: U.flash, uT: U.t, tN: U.tN},
-  vertexShader: `varying vec3 d,dv,mv;void main(){d=position;dv=(modelViewMatrix*vec4(position,1.)).xyz;mv=(modelViewMatrix*vec4(${MDG},0.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-  fragmentShader: `varying vec3 d,dv,mv;uniform vec3 top,hor,glow,gd,bd,lum;uniform float cl,uF,uT,st;uniform sampler2D tN;${HASH}
+  vertexShader: `uniform vec3 md;varying vec3 d,dv,mv;void main(){d=position;dv=(modelViewMatrix*vec4(position,1.)).xyz;mv=(modelViewMatrix*vec4(md,0.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader: `varying vec3 d,dv,mv;uniform vec3 top,hor,glow,gd,bd,lum,md;uniform float cl,uF,uT,st,sn,ds;uniform sampler2D tN;${HASH}
 float dens(vec2 u){vec2 w=vec2(texture2D(tN,u*.021+uT*.0011).g,texture2D(tN,u*.023-.3).r)-.5;float n=texture2D(tN,u*.036+w*.09+uT*vec2(.0016,.0009)).r*.55+texture2D(tN,u*.11+w*.2-uT*.0012).g*.28+texture2D(tN,u*.33+w*.3+uT*.003).b*.17;return smoothstep(.66-cl*.42,.92-cl*.32,n);}
-void main(){vec3 v=normalize(d);float y=max(v.y,0.);vec3 c=mix(hor,top,pow(smoothstep(0.,.75,y),.55));float m=dot(v,${MDG});vec2 u=v.xz/(y+.13);float k=dens(u)*smoothstep(.0,.07,v.y);float clr=1.-k;
+void main(){vec3 v=normalize(d);float y=max(v.y,0.);vec3 c=mix(hor,top,pow(smoothstep(0.,.75,y),.55));float m=dot(v,md);vec2 u=v.xz/(y+.13);float k=dens(u)*smoothstep(.0,.07,v.y);float clr=1.-k;
 // stars: one round point per cell, some brighter, a faint band across the sky
 vec3 a=abs(v);vec2 sv=a.y>max(a.x,a.z)?v.xz/a.y:a.x>a.z?v.yz/a.x+3.:v.xy/a.z+7.;vec2 q=sv*62.,id=floor(q),fr=fract(q)-.5;float h=hs(id);vec2 o=(vec2(hs(id+5.),hs(id+9.))-.5)*.7;float mag=pow(h,18.);float sz=.045+.07*mag;float band=exp(-pow(abs(dot(v,normalize(vec3(.75,.35,.5)))),2.)*14.);float star=step(.62-.2*band,h)*(1.-smoothstep(sz*.3,sz,length(fr-o)))*(.1+1.6*mag)*(.8+.2*sin(uT*3.+h*90.));c+=(vec3(.75,.85,1.)*star+vec3(.012,.014,.02)*band*(.5+texture2D(tN,sv*.7).r))*smoothstep(.02,.25,y)*st*clr;
 // the moon and the light it spreads
 // measured on the screen: a wide lens pulls everything near the rim into an egg, a moon like that looks wrong
-vec2 mq=mv.z<-.01&&dv.z<-.01?(dv.xy/dv.z-mv.xy/mv.z)/length(mv.xy/mv.z*.35+vec2(1.,0.)):vec2(9.);float ml=length(mq),disc=1.-smoothstep(.0455,.0495,ml);vec2 mp=mq*19.;float mare=texture2D(tN,mp*.33).r*.6+texture2D(tN,mp*1.1+.2).g*.4;vec3 mc=vec3(.86,.9,1.)*(.55+1.5*smoothstep(.36,.62,mare))*(1.-.35*ml*ml/.0023);float thin=1.-k*.88;c=mix(c,mc*max(.12,st),disc*thin);c+=(pow(max(m,0.),700.)*.35+pow(max(m,0.),70.)*.05+pow(max(m,0.),9.)*.018)*vec3(.62,.75,1.)*max(.12,st)*(.45+.55*thin);
+vec2 mq=mv.z<-.01&&dv.z<-.01?(dv.xy/dv.z-mv.xy/mv.z)/length(mv.xy/mv.z*.35+vec2(1.,0.)):vec2(9.);float ml=length(mq)*(1.+.3*sn),disc=1.-smoothstep(.0455,.0495,ml);vec2 mp=mq*19.;float mare=texture2D(tN,mp*.33).r*.6+texture2D(tN,mp*1.1+.2).g*.4;vec3 mc=vec3(.86,.9,1.)*(.55+1.5*smoothstep(.36,.62,mare))*(1.-.35*ml*ml/.0023);float thin=1.-k*.88;c=mix(c,mix(mc*max(.12,st),vec3(1.,.8,.5)*5.,sn),disc*thin*ds);c+=ds*mix((pow(max(m,0.),700.)*.35+pow(max(m,0.),70.)*.05+pow(max(m,0.),9.)*.018)*vec3(.62,.75,1.)*max(.12,st),(pow(max(m,0.),500.)*1.6+pow(max(m,0.),50.)*.3+pow(max(m,0.),7.)*.12)*vec3(1.,.74,.44),sn)*(.45+.55*thin);
 // clouds: lighter where the moon stands behind them, thick parts dark underneath
-if(k>.003){float k2=dens(u+vec2(${(MD.x * 0.6).toFixed(3)},${(MD.z * 0.6).toFixed(3)}));float edge=clamp(k-k2*.75+.3,0.,1.);vec3 cc=lum*(.34+1.15*edge)+hor*.45+pow(max(m,0.),14.)*lum*(1.6-k)*1.6;cc+=glow*pow(max(dot(normalize(vec3(v.x,v.y*.35,v.z)),gd),0.),4.)*.55*(1.-y);c=mix(c,cc,k*.93);}
+if(k>.003){float k2=dens(u+md.xz*.6);float edge=clamp(k-k2*.75+.3,0.,1.);vec3 cc=lum*(.34+1.15*edge)+hor*.45+pow(max(m,0.),14.)*lum*(1.6-k)*1.6;cc+=glow*pow(max(dot(normalize(vec3(v.x,v.y*.35,v.z)),gd),0.),4.)*.55*(1.-y);c=mix(c,cc,k*.93);}
 c=mix(c,hor,smoothstep(.16,-.02,v.y)*.92);c+=glow*(pow(max(dot(normalize(vec3(v.x,v.y*1.9,v.z)),gd),0.),5.)*(1.-smoothstep(0.,.5,y)))*(.3+1.35*smoothstep(.2,.8,texture2D(tN,vec2(v.x/(abs(v.z)+.25)*.55+uT*.0012,v.y*1.1-uT*.004)).r*.65+texture2D(tN,vec2(v.x*1.9-uT*.002,v.y*2.6-uT*.009)).g*.35));
 float bm=pow(max(dot(v,normalize(bd)),0.),5.);c+=uF*vec3(.5,.6,.9)*((k*.8+.05)*(.35+2.2*bm)+.05);gl_FragColor=vec4(c,1.);}`
  })
@@ -74,7 +79,9 @@ const envs = [
  ['#0b1120', '#1c2230', '#2a1f14', 26],
  ['#0a0f12', '#161e21', '#12140e', 7],
  ['#131a24', '#2a3440', '#56616c', 12],
- ['#0b0c12', '#1d1b22', '#16130f', 4]
+ ['#0b0c12', '#1d1b22', '#16130f', 4],
+ // and one day
+ ['#56646e', '#a8906c', '#6a5234', 0]
 ].map(([t, h, g, mo]) => {
  const e = new V.Scene(),
   m = new V.Mesh(
@@ -316,7 +323,7 @@ const AL = [];
 function gatherAir(views) {
  AL.length = 0;
  // clear air shows next to nothing, rain, fog and blown sand a lot
- const wx = max(0.12, U.haze.value - 0.5);
+ const wx = max(0.12, U.haze.value - 0.5) * (1 - 0.92 * CLOCK.light);
  for (const m of BEAMS) {
   let on = m.material.uniforms.o.value > 0.002;
   for (let o = m; o && on; o = o.parent) {
@@ -896,6 +903,15 @@ const C = c => new V.Color(c),
    lift: C('#191d24')
   }
  ],
+ /* the same places by day: a sick haze, no blue holiday sky. sun: how much of it gets through */
+ DAY = [
+  {fog: C('#a8906c'), top: C('#74828a'), hor: C('#cdb48a'), lum: C('#b8a27c'), hm: C('#d6cbb4'), hg: C('#8a7050'), sun: 1},
+  {fog: C('#6b766c'), top: C('#5b6a6a'), hor: C('#8a9588'), lum: C('#8d988e'), hm: C('#a9b5a6'), hg: C('#4e5540'), sun: 0.5},
+  {fog: C('#9da8b1'), top: C('#7c8a96'), hor: C('#b4bfc7'), lum: C('#b0bbc4'), hm: C('#bcc8d4'), hg: C('#8f9dab'), sun: 0.5},
+  {fog: C('#846f5a'), top: C('#5d5855'), hor: C('#a4876a'), lum: C('#8a7762'), hm: C('#b0a392'), hg: C('#665648'), sun: 0.6}
+ ],
+ /* sunrise and sunset, everywhere */
+ RISE = {fog: C('#54464a'), top: C('#29364e'), hor: C('#a8663f'), lum: C('#8a6050'), hm: C('#8d8490'), hg: C('#5a4336')},
  DAWN = {fog: C('#4b4a50'), top: C('#26344a'), hor: C('#8f6a58'), lum: C('#6b625f'), hm: C('#a8a6ac'), hg: C('#5a4c44')};
 export {PL};
 /** for tests: how far the eye of each view is open, and how bright (as a power of two) what it sees is. Reads back from the card, so never in the game */
@@ -969,8 +985,14 @@ const col = C('#000'),
  mix4 = (o, k, f, w, c, dn) => {
   o.copy(PL[0][k]).lerp(PL[1][k], f).lerp(PL[2][k], w).lerp(PL[3][k], c);
   if (dn && DAWN[k]) o.lerp(DAWN[k], dn);
+  const l = CLOCK.light;
+  if (l > 0 && RISE[k]) {
+   o.lerp(RISE[k], min(1, l * 2.6));
+   if (l > 0.38) o.lerp(day3.copy(DAY[0][k]).lerp(DAY[1][k], f).lerp(DAY[2][k], w).lerp(DAY[3][k], c), smooth(0.38, 1, l));
+  }
   return o;
- };
+ },
+ day3 = C('#000');
 export function mood(s, n, d) {
  eyeT += d;
  G.black = (G.black || 0) * Math.exp(-d / LK.back);
@@ -981,9 +1003,10 @@ export function mood(s, n, d) {
   mx = k => lerp(lerp(lerp(PL[0][k], PL[1][k], f), PL[2][k], w), PL[3][k], c),
   pl = s < 340 ? 0 : s < 665 ? 1 : s < 1010 ? 2 : 3,
   play = G.mode === 'play',
-  NK = play ? G.mod.dark : 0,
-  // the nights are really dark. In the morning all of the light comes back
-  nk = lerp(LK.night, 1, min(1, dn * 1.25)),
+  // the nights are really dark (a night without a moon darker still). In the morning all of the light comes back
+  dl = CLOCK.light,
+  NK = play ? G.mod.dark * (1 - dl) : 0,
+  nk = lerp(LK.night * (1 - 0.6 * NK), 1, min(1, max(dn * 1.25, dl * 1.5))),
   nk2 = Math.sqrt(nk) * nk ** 0.25;
  // which weather now
  if (!forced) {
@@ -1058,6 +1081,8 @@ export function mood(s, n, d) {
  const dens = mx('d') * now.fog * (1 + 0.1 * sin(n * 0.0004)) * (1 - dn * 0.35);
  fg.density = dens;
  setFogDensity(dens);
+ // blown sand is as dark as the hour
+ const sk = lerp(nk2, 7, dl);
  mix4(SKY.top.value, 'top', f, w, c, dn);
  mix4(SKY.hor.value, 'hor', f, w, c, dn);
  SKY.top.value.multiplyScalar(nk2);
@@ -1069,16 +1094,22 @@ export function mood(s, n, d) {
  SKY.lum.value.multiplyScalar(nk2);
  if (inside > 0.01) {
   const q = min(1, inside * 1.1);
-  SKY.top.value.lerp(col.setRGB(0.02, 0.013, 0.0075), q);
-  SKY.hor.value.lerp(col.setRGB(0.04, 0.026, 0.0145), q);
-  SKY.lum.value.lerp(col.setRGB(0.045, 0.029, 0.016), q);
+  SKY.top.value.lerp(col.setRGB(0.02, 0.013, 0.0075).multiplyScalar(sk), q);
+  SKY.hor.value.lerp(col.setRGB(0.04, 0.026, 0.0145).multiplyScalar(sk), q);
+  SKY.lum.value.lerp(col.setRGB(0.045, 0.029, 0.016).multiplyScalar(sk), q);
  }
  SKY.cl.value = st;
- SKY.st.value = max(0, 1 - st * 0.8) * (1 - dn) * (1 - inside);
+ SKY.st.value = max(0, 1 - st * 0.8) * (1 - dn) * (1 - inside) * max(0, 1 - dl * 3);
+ SKY.md.value.fromArray(CLOCK.dir).normalize();
+ SKY.sn.value = CLOCK.sun > 0 ? 1 : 0;
+ SKY.ds.value = (CLOCK.sun > 0 ? min(1, CLOCK.sun * 3) : CLOCK.moon * (1 - NK)) * (1 - inside);
  // the city burns behind the towers, and later the sun
- const gl = c * (1 - dn) * nk2 * (0.7 + (G.calm ? 0 : 0.12 * sin(n * 0.0021) + 0.08 * sin(n * 0.0057))),
-  gv = SKY.glow.value.setRGB(0.17 * gl + 0.4 * dn, 0.058 * gl + 0.22 * dn, 0.016 * gl + 0.1 * dn);
- SKY.gd.value.set(lerp(-0.55, 0.12, dn), 0.06, -1).normalize();
+ const gl = c * (1 - dn) * (1 - dl) * nk2 * (0.7 + (G.calm ? 0 : 0.12 * sin(n * 0.0021) + 0.08 * sin(n * 0.0057))),
+  // the sky glows where the sun comes up and goes down
+  sg = CLOCK.sun * (0.12 + 0.88 * CLOCK.low) * (1 - 0.6 * st) * (1 - dn),
+  gv = SKY.glow.value.setRGB(0.17 * gl + 0.4 * dn + 0.42 * sg, 0.058 * gl + 0.22 * dn + 0.19 * sg, 0.016 * gl + 0.1 * dn + 0.06 * sg);
+ if (CLOCK.sun > 0) SKY.gd.value.set(CLOCK.dir[0], 6, CLOCK.dir[2]).normalize();
+ else SKY.gd.value.set(lerp(-0.55, 0.12, dn), 0.06, -1).normalize();
  const oc = 1 - inside,
   gk = smooth(0.035, 0.085, dens) * (1 - dn);
  FOG.set(
@@ -1096,7 +1127,7 @@ export function mood(s, n, d) {
  );
  gv.multiplyScalar(1 - 0.52 * gk);
  const sc = SKY.lum.value;
- FOG.set([sin(stm.a), cos(stm.a), stm.f, stm.k * 0.13, 0.04 + fl * 0.2, 0.026 + fl * 0.2, 0.0145 + fl * 0.24, 0.035], 0);
+ FOG.set([sin(stm.a), cos(stm.a), stm.f, stm.k * 0.13, 0.04 * sk + fl * 0.2, 0.026 * sk + fl * 0.2, 0.0145 * sk + fl * 0.24, 0.035], 0);
  const wd = stm.f - here();
  if (stm.k > 0 && wd < 25 && stm.f < 9000) {
   const x0 = roadX(s),
@@ -1112,12 +1143,22 @@ export function mood(s, n, d) {
  } else if (wall[0].visible) drawWall(0, -900, 0, 0, 0, sc);
  mix4(hemi.color, 'hm', f, w, c, dn);
  mix4(hemi.groundColor, 'hg', f, w, c, dn);
- hemi.intensity = nk * mx('hi') * 1.3 * now.dark * (1 + dn * 1.6) * (1 - 0.25 * inside) * (1 - 0.62 * NK) + fl * 2.2;
- moon.intensity = nk * mx('mi') * (1 - st * 0.62) * (1 - dn * 0.5) * (1 - inside * 0.92) * (1 - 0.85 * NK) + fl * 11;
+ hemi.intensity = (nk * mx('hi') * 1.3 * now.dark * (1 + dn * 1.6) * (1 - dl) + dl * 1.15) * (1 - 0.25 * inside) * (1 - 0.62 * NK) + fl * 2.2;
+ moon.intensity =
+  CLOCK.moon * lerp(LK.night, 1, min(1, dn * 1.25)) * mx('mi') * (1 - st * 0.62) * (1 - dn * 0.5) * (1 - inside * 0.92) * (1 - 0.85 * NK) + fl * 11;
  moon.color.set(fl > 0.05 ? '#cfe0ff' : '#9fb6da');
+ if (CLOCK.sun > 0) {
+  // the same light is the sun now
+  moon.intensity = CLOCK.sun * 4.6 * lerp(lerp(lerp(DAY[0].sun, DAY[1].sun, f), DAY[2].sun, w), DAY[3].sun, c) * (1 - st * 0.55) * (1 - inside * 0.9) + fl * 11;
+  moon.color.set('#ffdcaa').lerp(col.set('#ff8a48'), CLOCK.low * 0.85);
+ }
  if (inside > 0.02) hemi.color.lerp(col.set('#c08a55'), inside * 0.6);
- scene.environment = envs[s < 335 ? 0 : s < 660 ? 1 : s < 1010 ? 2 : 3];
- scene.environmentIntensity = nk * (1.05 - LK.cloud * st) * (1 - 0.5 * inside) * (1 - 0.5 * NK) + fl * 5 + dn * 1.4;
+ scene.environment = envs[dl > 0.45 ? 4 : s < 335 ? 0 : s < 660 ? 1 : s < 1010 ? 2 : 3];
+ // (the day's own sky takes over while it is as faint as the night's)
+ scene.environmentIntensity =
+  dl > 0.45
+   ? lerp(0.07, 0.62, smooth(0.45, 1, dl)) * (1 - 0.35 * st) * (1 - 0.6 * inside) + fl
+   : nk * (1.05 - LK.cloud * st) * (1 - 0.5 * inside) * (1 - 0.5 * NK) + fl * 5 + dn * 1.4;
  const gust = 1 + 0.4 * sin(n * 0.0007) * sin(n * 0.00023 + 1) + 0.18 * sin(n * 0.0019);
  G.wind = (now.wind + inside * 3.2) * gust;
  U.wind.value += (G.wind - U.wind.value) * ease(0.6, d);
@@ -1149,7 +1190,7 @@ export function mood(s, n, d) {
   const b = ((G.opt?.bright ?? 100) - 100) / 100;
   if (b > 0) o.lift.value.addScalar(b * 0.05);
  }
- o.hz.value.set(G.snow > 0.5 ? '#8fa0b2' : '#8a6238').multiplyScalar(G.snow > 0.5 ? 0.35 : 0.3);
+ o.hz.value.set(G.snow > 0.5 ? '#8fa0b2' : '#8a6238').multiplyScalar((G.snow > 0.5 ? 0.35 : 0.3) * lerp(0.4, 1.5, max(dl, dn)));
  const q = 2.8,
   sw = stm.k * 0.13 * smooth(-4, 16, stm.f - here()),
   // the sight range goes by its own thickness: how far enemies see and where they come from is a rule of the game, not a matter of the picture

@@ -4,7 +4,8 @@ const L = require('./lib.cjs');
 L.run(async b => {
  L.build();
  const p = await L.page(b, 480, 270, 5);
- const r = await p.evaluate(async () => {
+ // node test/work.cjs door: only these jobs in the yard
+ const r = await p.evaluate(async want => {
   const {P, G, M, TR, V} = rig,
    bad = [],
    did = [],
@@ -345,7 +346,46 @@ L.run(async b => {
 
   // ---- the jobs in the yard, from this list. Only the thing is looked at: how often it changes and comes to rest, and how near a hand, a tool or
   // what is carried is in that moment
-  const JOBS = [{n: 'battery', k: 'battery', at: [-0.4, -3.98], to: [-0.4, -2.6], in: () => !TR.noB, sec: 2.65, steps: 3}],
+  // (half: still at it after 1.3 s, so long one of them holds the button before the friend comes. prep: what is wrong with the truck, scrap: it is mended with that)
+  // deep: how far a point of a hand (in the axes of the truck) is in the metal it works on
+  const X1 = y => (y < 1.58 ? 1.085 - 0.05 * ((1.3 - y) / 0.5) ** 2 : 1.069 - 0.094 * ((y - 1.58) / 0.85) ** 1.3),
+   dp = new V.Vector3(),
+   dq = new V.Quaternion(),
+   /** the sheet of a door on its hinges: 4 cm thick, with a hole for the window */
+   inDoor = i => w => {
+    const s = i ? 1 : -1;
+    if (!(TR.fit['door' + 'LR'[i]] > 0) || !TR.hung[i]) return 0;
+    TR.doorPlace(i, TR.hung[i], dp, dq);
+    w.sub(dp).applyQuaternion(dq.invert());
+    const [x, y, z] = [w.x * s, w.y, w.z];
+    if (y < 0.85 || y > 2.4 || z < 0.05 || z > 1.6 || (y > 1.64 && y < 2.33 && z > 0.24 && z < 1.52)) return 0;
+    const out = X1(y) - 1.07;
+    return x < out && x > out - 0.042 ? Math.min(out - x, x - out + 0.042) : 0;
+   },
+   /** the chrome ring of a bowl, and the rim of the lamp in it */
+   inRing = i => w => {
+    const r = Math.hypot(w.x - (i ? 0.72 : -0.72), w.y - 1.36);
+    return Math.max(0, 0.0185 - Math.hypot(r - 0.233, w.z + 3.104), TR.fit['lamp' + 'LR'[i]] > 1 ? 0.0154 - Math.hypot(r - 0.198, w.z + 3.1) : 0);
+   };
+  const whole = k => () => !TR.gone[k] && TR.parts[k] > 50,
+   JOBS = [
+    {n: 'battery', k: 'battery', at: [-0.4, -3.98], to: [-0.4, -2.6], in: () => !TR.noB, sec: 2.65, steps: 3},
+    {n: 'left headlight', k: 'lamp', at: [-0.76, -4.12], to: [-0.72, -3.0], in: whole('lampL'), sec: 2.0, steps: 4, deep: inRing(0)},
+    {n: 'right headlight', k: 'lamp', off: 'lampR', at: [0.76, -4.12], to: [0.72, -3.0], in: whole('lampR'), sec: 2.0, steps: 4, deep: inRing(1)},
+    {
+     n: 'mended headlight',
+     scrap: true,
+     at: [-0.76, -4.12],
+     to: [-0.72, -3.0],
+     prep: () => (TR.fix('lampL', 100, 1), (TR.parts.lampL = 5)),
+     in: whole('lampL'),
+     sec: 2.4,
+     // (five, but the old one is still flying when the new one gets its plug)
+     steps: 4
+    },
+    {n: 'left door', k: 'door', sd: 0, at: [-2.04, -1.6], to: [-1.12, -0.94], in: whole('doorL'), sec: 3.0, steps: 5, deep: inDoor(0)},
+    {n: 'right door', k: 'door', sd: 1, off: 'doorR', at: [2.04, -1.6], to: [1.12, -0.94], in: whole('doorR'), sec: 3.0, steps: 5, deep: inDoor(1)}
+   ].filter(J => !want || J.n.includes(want)),
    box = new V.Box3(),
    inv = new V.Matrix4(),
    rel = new V.Matrix4();
@@ -403,7 +443,13 @@ L.run(async b => {
    Object.assign(q, {carry: null, scan: false, cr: false, hold: 0, lock: false, safe: 99, lamp: true, sw: 0});
   };
   const give = (J, q) => {
-   const o = rig.items.find(o => o.k === J.k && !o.gone && !o.by);
+   // the truck of one or two players has only a left lamp and a left door off
+   if (J.off) ((TR.parts[J.off] = 0), (TR.gone[J.off] = 1));
+   J.prep?.();
+   if (J.scrap) return void rig.give(q, 'scrap', 3);
+   const o =
+    rig.items.find(o => o.k === J.k && !o.gone && !o.by && (J.sd === undefined || (o.sd || 0) === J.sd)) ||
+    rig.addItem(J.k, q.x, q.z, {temp: true, ...(J.sd === undefined ? {} : {sd: J.sd})});
    o.by = q;
    q.carry = o;
    o.g.visible = false;
@@ -434,13 +480,29 @@ L.run(async b => {
     ring = 0,
     hand = 0,
     when = 0,
-    hold = 0;
+    hold = 0,
+    deep = 0,
+    deepAt = '';
    const marks = [];
    while (s++ < 400 && !A.lock) {
     step(1, {use: true});
     ring = Math.max(ring, A.show);
     if (!A.lock && A.hold < hold) bad.push(`${J.n}: the seconds start again at ${hold.toFixed(2)}`);
     hold = A.hold;
+    // the finger tips and the palm: how deep is the deepest point of them
+    if (J.deep && s % 3 === 0 && !A.lock)
+     A.dh.forEach((h, j) => {
+      if (!h.visible) return;
+      h.updateWorldMatrix(true, true);
+      h.traverse(o => {
+       const Q = o.isSkinnedMesh && o.visible && o.geometry.attributes.position;
+       for (let n = 0; Q && n < Q.count; n += 4) {
+        o.applyBoneTransform(n, v.fromBufferAttribute(Q, n));
+        const m = J.deep(TR.toLocal(v.applyMatrix4(o.matrixWorld), w));
+        if (m > deep) ((deep = m), (deepAt = `${j ? 'right' : 'left'} hand, ${A.wj?.k} ${(s / 60).toFixed(2)} s`));
+       }
+      });
+     });
     const now = look(),
      ch = [...new Set([...was.keys(), ...now.keys()])].filter(o => !idle.has(o) && !same(was.get(o), now.get(o)));
     if (ch.length) {
@@ -464,6 +526,8 @@ L.run(async b => {
    const sec = (s - 1) / 60;
    if (moved.size) (n++, marks.push(sec.toFixed(2)));
    did.push(`${J.n}: ${sec.toFixed(2)} s, ${n} steps one sees (${marks}), a hand or tool at most ${(hand * 100).toFixed(1)} cm away (at ${when.toFixed(2)} s)`);
+   if (J.deep) did.push(`${J.n}: a hand is at most ${(deep * 1000).toFixed(0)} mm in the metal (${deepAt})`);
+   if (deep > 0.0205) bad.push(`${J.n}: a hand is ${(deep * 1000).toFixed(0)} mm in the metal: ${deepAt}`);
    if (!J.in()) bad.push(`${J.n}: not done after ${sec.toFixed(2)} s`);
    if (n < J.steps) bad.push(`${J.n}: the thing changes ${n} times before it is done, not ${J.steps}: one waits`);
    if (ring > 0) bad.push(`${J.n}: a ring fills up`);
@@ -527,7 +591,7 @@ L.run(async b => {
    if (Object.values(A.H?.tools || {}).some(g => g?.visible)) bad.push(`${J.n}: a new trip, and the tool is still in the hand`);
   }
   return {bad, did};
- });
+ }, process.argv[2] || '');
  for (const t of r.did) console.log(t);
  for (const t of r.bad) L.fail(t);
 });

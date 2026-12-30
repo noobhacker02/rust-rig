@@ -5,18 +5,19 @@ import {YARD, YZ, INTER, ground} from './world.js';
 import {TR, W, RIG, ENG, PNT, parkRig, resetTruck, strip} from './truck.js';
 import {S} from './sound.js';
 import {P, items, addItem, resetPlayer} from './players.js';
-import {note, newGun, hasKit, save, open} from './gear.js';
+import {newGun, hasKit, save, open} from './gear.js';
 import {cargo} from './cargo.js';
 import {addCar} from './cars.js';
 import {lead, setRide, rideName} from './ride.js';
 import {resetVisit, stepVisit} from './visit.js';
 import {resetBeat} from './beat.js';
 import {fitHere} from './fitting.js';
+import './panels.js';
 const at = q => ({x: q.x, z: q.z}),
  Z = z => YZ + z,
  WHEEL = ['fl', 'fr', 'rl', 'rr'],
  v = new V.Vector3();
-export const goal = 'Reach the convoy at the city bridge before dawn';
+export const goal = 'Reach the convoy at the city bridge';
 /** build: the truck still has to be put together */
 export function startYard(build) {
  const L = P.filter(p => p.on),
@@ -178,46 +179,6 @@ export function yardHere(p) {
   nose = z < -1.9 && z > -5.2 && abs(x) < 2.2;
  const f = fitHere(p);
  if (f) return f;
- if (c?.k === 'door') {
-  for (const i of [0, 1]) {
-   const s = i ? 1 : -1,
-    k = i ? 'doorR' : 'doorL';
-   if (TR.gone[k] && x * s > 0.9 && x * s < 3 && z > -1.9 && z < 1.6)
-    return {
-     k: 'fd' + i,
-     t: 'Hold {use}: hang the ' + (i ? 'right' : 'left') + ' door on its hinges',
-     h: 3,
-     snd: 1,
-     do() {
-      used(p, c);
-      TR.fix(k, 100);
-      S.metal(p.x, p.z, 0.9);
-      say_(p, 'The door is on');
-     }
-    };
-  }
-  return null;
- }
- if (c?.k === 'lamp') {
-  if (nose)
-   for (const i of x < 0 ? [0, 1] : [1, 0]) {
-    const k = i ? 'lampR' : 'lampL';
-    if (TR.gone[k] && abs(x - (i ? 0.8 : -0.8)) < 1.3)
-     return {
-      k: 'fl' + i,
-      t: 'Hold {use}: fit the ' + (i ? 'right' : 'left') + ' headlight',
-      h: 2,
-      snd: 1,
-      do() {
-       used(p, c);
-       TR.fix(k, 100);
-       S.metal(p.x, p.z, 0.3);
-       say_(p, 'The headlight is in');
-      }
-     };
-   }
-  return null;
- }
  if (c) return null;
  if (nose && (TR.gone.engine || TR.noB))
   return {
@@ -235,16 +196,6 @@ export function yardHere(p) {
  return null;
 }
 const seatOK = () => !TR.stand;
-const used = (p, c) => {
- p.carry = null;
- c.by = null;
- c.gone = true;
- c.g.visible = false;
-};
-const say_ = (p, t) => {
- note(p, t);
- save();
-};
 /** once per step. True while the yard keeps the world outside asleep */
 export function stepYard(d) {
  const y = G.yard,

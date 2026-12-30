@@ -546,6 +546,62 @@ export const S = {
   S.noise(0.03, 2600, 0.22, 0, 'bandpass');
   S.tone(140, 120, 0.05, 0.12, 0, 'square', 900);
  },
+ // ---- hands at the truck ----
+ /** a plug goes into its socket: rubber, then it snaps in */
+ plug(x, z) {
+  const [v, p] = S.at(x, z);
+  S.noise(0.05, 700, 0.3 * v, p, 'lowpass', 260);
+  S.noise(0.016, 3600, 0.34 * v, p, 'bandpass', 2200, 0.035);
+  S.tone(760, 420, 0.03, 0.12 * v, p, 'square', 3200, 0.035);
+ },
+ /** a lamp goes into its bowl: thin tin, and the glass rings with it */
+ lampin(x, z) {
+  const [v, p] = S.at(x, z);
+  S.thud(x, z, 0.35);
+  S.noise(0.05, 1900, 0.35 * v, p, 'bandpass', 800);
+  for (const f of [1420, 2310]) S.tone(f, f * 0.985, 0.32, 0.045 * v, p, 'sine', 6000, 0.01);
+ },
+ /** tin turns in tin */
+ scrub(x, z) {
+  const [v, p] = S.at(x, z);
+  for (let i = 0; i < 3; i++) S.noise(0.07, 1500 + i * 260, 0.2 * v, p, 'bandpass', 1100, i * 0.085);
+ },
+ /** the flat hand on tin */
+ slap(x, z) {
+  const [v, p] = S.at(x, z);
+  S.noise(0.035, 2300, 0.5 * v, p, 'bandpass', 700);
+  S.tone(170, 92, 0.09, 0.3 * v, p, 'sine');
+  S.tone(640, 610, 0.13, 0.05 * v, p, 'triangle', 3000);
+ },
+ /** the eye of a door comes down on its hinge */
+ hinge(x, z, k = 1) {
+  const [v, p] = S.at(x, z);
+  S.thud(x, z, 0.8 * k);
+  S.noise(0.045, 1700, 0.5 * v * k, p, 'bandpass', 700);
+  for (const f of [233, 391, 655]) S.tone(f, f * 0.97, 0.42, 0.075 * v * k, p, 'triangle', 2600, 0.005);
+ },
+ /** a blow on a steel pin */
+ pin(x, z, k = 1) {
+  const [v, p] = S.at(x, z);
+  S.noise(0.018, 4300, 0.6 * v, p, 'bandpass', 2600);
+  S.tone(150, 70, 0.07, 0.3 * v, p, 'sine');
+  for (const f of [1180, 1890, 3120]) S.tone(f * k, f * k * 0.995, 0.3, 0.06 * v, p, 'sine', 8000);
+ },
+ /** a dry hinge turns */
+ creak(x, z) {
+  const [v, p] = S.at(x, z);
+  S.tone(196, 305, 0.24, 0.055 * v, p, 'sawtooth', 1500, 0, 26);
+  S.tone(430, 350, 0.13, 0.03 * v, p, 'sawtooth', 2200, 0.15, 31);
+ },
+ /** a cab door falls shut: tin, weight, and the lock */
+ slam(x, z) {
+  const [v, p] = S.at(x, z);
+  S.thud(x, z, 1.1);
+  S.tone(74, 44, 0.3, 0.4 * v, p, 'sine');
+  S.noise(0.13, 900, 0.5 * v, p, 'lowpass', 180);
+  S.noise(0.02, 2500, 0.45 * v, p, 'bandpass', 1300, 0.035);
+  S.tone(412, 398, 0.22, 0.05 * v, p, 'triangle', 2400, 0.01);
+ },
  // ---- guns ----
  // how a sound arrives from over there: loudness, side, how much top is left, and how late
  far(x, z) {
@@ -1101,6 +1157,14 @@ const cues = {
  horn: 'Truck horn',
  ui: 'Menu button',
  ratchet: 'Ratchet',
+ plug: 'Plug going in',
+ lampin: 'Lamp going into its bowl',
+ scrub: 'Lamp being turned',
+ slap: 'Hand on tin',
+ hinge: 'Door on its hinge',
+ pin: 'Blow on a hinge pin',
+ creak: 'Dry hinge',
+ slam: 'Cab door shut',
  empty: 'Empty weapon',
  ricochet: 'Bullet ricochet',
  ring: 'Ears ringing',

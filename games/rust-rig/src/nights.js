@@ -33,11 +33,11 @@ export function setNight(k) {
  G.night = Math.max(1, Math.min(NIGHTS.length, k | 0 || 1));
  G.mod = {...BASE, ...NIGHTS[G.night - 1].m};
 }
-/** Street lamps go out in the dark nights and come back in the others. Fires and gate lights stay. */
-export function nightLamps(lamps) {
+/** Street lamps go out in the dark nights and by day, and come back in the others. Fires and gate lights stay. */
+export function nightLamps(lamps, day) {
  for (const l of lamps) {
   if (!l.mesh) continue;
-  if (G.mod.dark) {
+  if (G.mod.dark || day) {
    if (l.on !== false) {
     l.on = false;
     l.nOff = true;

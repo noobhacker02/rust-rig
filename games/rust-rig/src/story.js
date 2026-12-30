@@ -156,7 +156,7 @@ export function loadStage(k, fresh) {
  resetUse(s);
  say(
   [
-   'The convoy leaves from the city bridge at dawn. Drive north',
+   'The convoy waits at the city bridge, far to the north',
    'The forest road. Use your scanner to see what is near',
    'The mountain pass. Snow and ice ahead',
    'The city. Raiders hold the bridge'
@@ -518,6 +518,13 @@ export function stepStory(d) {
  G.msgT -= d;
  G.horn -= d;
  G.gcd -= d;
+ {
+  // the sky is the clock. Twice a round somebody says what it means
+  const h = G.clock.part === 'evening' ? 'eve' : G.clock.sun > 0 ? 'day' : 'dark';
+  if (G.cue.hour && G.cue.hour !== h && h !== 'dark')
+   say(h === 'day' ? 'The sun is coming up. The infected look for shade. Now the raiders set out' : 'It is getting dark. The infected come out at night', 7);
+  G.cue.hour = h;
+ }
  G.heat = max(0, G.heat - d * 0.05);
  for (let k = G.stage + 1; k < CHECK.length; k++)
   if (s > CHECK[k] && G.stage < k) {
@@ -533,6 +540,7 @@ export function stepStory(d) {
     }
    const got = supply(k, P.filter(p => p.on).length, 0.6);
    saveKit();
+   G.clockAt = G.clock.t;
    say(['', 'Forest. Progress saved', 'Mountain pass. Progress saved', 'City. Progress saved'][k] + (got ? '. The convoy left supplies here for you' : ''), 6);
   }
  if (!G.cue.log && s > LOG_S - 50 && !G.logDone && s < LOG_S) {
@@ -633,7 +641,7 @@ export function stepStory(d) {
  // (the power stays on behind the gate: without the second half of this the whole city sent them twice as fast)
  G.spawnT -= d * (G.power && G.gateK < 1 ? 2 : 1);
  if (G.spawnT <= 0 && G.beat.may('amb')) {
-  G.spawnT = ((G.stage ? (n > 1 ? 12 : 16) : n > 2 ? 16 : 21) + rnd() * 9) * G.mod.spawn;
+  G.spawnT = ((G.stage ? (n > 1 ? 12 : 16) : n > 2 ? 16 : 21) + rnd() * 9) * (G.mod.spawn / G.clock.dead);
   if (M.filter(m => m.s === 'hunt' && m.t === 'runner').length < cap) {
    const p = pick(L);
    for (let i = 0; i < 18 && p; i++) {
@@ -726,7 +734,7 @@ export function stepStory(d) {
  }
  // raiders come for the truck now and then. They keep to the road: far out in the desert they do not find it, but they do when it comes back
  if (offRoad() > 60) G.raidT = max(G.raidT, 8);
- if ((G.raidT -= d * (abs(TR.spd) > 3 ? 1 : 0.35)) < 0 && G.beat.may('raid') && raidFits()) {
+ if ((G.raidT -= d * G.clock.men * (abs(TR.spd) > 3 ? 1 : 0.35)) < 0 && G.beat.may('raid') && raidFits()) {
   G.raidT = (95 + rnd() * 70) * G.mod.raid;
   // the forest has its own: they wait in the dark between the trees and put their lamps on when you are there
   if (!CARS.some(c => c.who.some(w => w?.t === 'raider'))) raidCars((n > 2 ? 2 : 1) + G.mod.raidN, G.stage === 1 ? {dark: true, behind: true} : {});

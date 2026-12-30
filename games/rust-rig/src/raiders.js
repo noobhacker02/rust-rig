@@ -689,7 +689,9 @@ const inTruck = p => p.mode === 'seat' || (p.mode === 'move' && p.seat >= 0) || 
 function sees(r, p, e) {
  const tr = inTruck(p);
  let R =
-  vis() * (tr ? (TR.lights || TR.on ? RT.seeTruck : 0.8) : p.lamp || G.flash > 0.3 ? RT.see : RT.seeDark * (p.cr ? 0.6 : 1)) * (1 - 0.4 * (G.storm || 0));
+  vis() *
+  (tr ? (TR.lights || TR.on ? RT.seeTruck : 0.8) : p.lamp || G.flash > 0.3 ? RT.see : lerp(RT.seeDark, RT.see, G.clock.light) * (p.cr ? 0.6 : 1)) *
+  (1 - 0.4 * (G.storm || 0));
  if (tr) R *= TR.look.paint === 2 ? 0.68 : TR.look.paint === 1 && -TR.p.z < 345 ? 0.62 : TR.look.paint === 3 && !TR.hot ? 0.5 : 1;
  if (r.torch && e < 17 && abs(wrap(atan2(-(p.x - r.x), -(p.z - r.z)) - r.yaw - (r.hy || 0))) < 0.24) R = max(R, 18);
  if (e > R) return 0;
@@ -3684,7 +3686,7 @@ export function torchGlare() {
   }
 }
 function stepTorches() {
- const dark = (G.vis ?? 60) <= 63 || (G.storm || 0) > 0.3;
+ const dark = G.clock.light < 0.5 && ((G.vis ?? 60) <= 63 || (G.storm || 0) > 0.3);
  let n = 0;
  for (const r of RA) {
   r.torch = false;

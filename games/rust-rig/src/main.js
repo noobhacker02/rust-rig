@@ -119,6 +119,7 @@ import {dropIn, noRoom} from './join.js';
 import {stepBack} from './back.js';
 import {startYard, endYard, stepYard, goal} from './yard.js';
 import {drawCompass} from './compass.js';
+import {CLOCK, TIMES, setClock, stepClock} from './clock.js';
 import {beginIntro, stepIntro, end as endIntro, cam as filmCam} from './intro.js';
 import {S} from './sound.js';
 import {DOOR} from './doors.js';
@@ -143,6 +144,8 @@ for (const f of FIRES) f.home = 1;
 let qual = 1,
  auto = 1,
  stage = 0,
+ /** which of TIMES a trip starts at */
+ hour = 0,
  rigPick = null,
  joined = ['km'],
  W0 = 0,
@@ -155,12 +158,13 @@ try {
  G.read = s.n || {};
  G.nights = s.w || 1;
  setNight(s.c || 1);
+ hour = TIMES[s.h] ? s.h : 0;
 } catch {
  loadOpt({});
 }
 const save = () => {
  try {
-  localStorage.setItem('rust-rig-2', JSON.stringify({q: OPT.q, b: G.best, v: OPT.vol / 100, n: G.read, w: G.nights, c: G.night}));
+  localStorage.setItem('rust-rig-2', JSON.stringify({q: OPT.q, b: G.best, v: OPT.vol / 100, n: G.read, w: G.nights, c: G.night, h: hour}));
  } catch {}
 };
 G.saveRead = save;
@@ -263,9 +267,10 @@ function menu() {
   : 'Press a button on each controller to join. The arrow keys can join too.' +
     (joined.some(k => k[0] === 'p') ? ' Stick or d-pad to choose, A to pick, B to leave.' : '');
  [...$('stage').children].forEach((b, i) => {
+  // every zone can be the start (the owner chooses for now, later it is left to chance)
   b.setAttribute('aria-pressed', i === stage);
-  b.disabled = i > G.best;
  });
+ for (const [i, b] of [...$('time').children].entries()) b.setAttribute('aria-pressed', i === hour);
  [...$('night').children].forEach((b, i) => {
   b.setAttribute('aria-pressed', i + 1 === G.night);
   b.disabled = i + 1 > G.nights;
@@ -281,7 +286,9 @@ function menu() {
  }
  $('wipeo').hidden = !hasKit();
  for (const b of $('bld').children) b.setAttribute('aria-pressed', +b.dataset.v === OPT.build);
- $('sum').textContent = need ? '' : NAMES[stage] + ', night ' + G.night + ', ' + RIG[rigPick || TR.rig].n.replace(/^the /, '');
+ $('sum').textContent = need
+  ? ''
+  : (NAMES[stage] || 'Random start') + ', ' + TIMES[hour][0].toLowerCase() + ', night ' + G.night + ', ' + RIG[rigPick || TR.rig].n.replace(/^the /, '');
  if (!$('wipe').dataset.a) $('wipe').textContent = 'Start with nothing';
 }
 function joinSrc(k) {
@@ -386,16 +393,23 @@ function people() {
  paintSkin(qual, true);
 }
 let seen = false,
- goalT = 0;
+ goalT = 0,
+ /** the lamps of the places are off, it is day */
+ lampDay = false;
 G.onTrip = () => {
  const g = $('goal');
  g.children[0].textContent = 'Reach the convoy';
- g.children[1].textContent = 'It leaves the city bridge at dawn. ' + ((World.hold.s + 440) / 1000).toFixed(1) + ' km of bad road to the north';
+ g.children[1].textContent = 'It waits at the city bridge. ' + ((World.hold.s + 440) / 1000).toFixed(1) + ' km of bad road to the north';
  g.style.opacity = 1;
  goalT = setTimeout(() => (g.style.opacity = 0), 7500);
 };
 /** k: where the trip starts. again: from there once more. watch: only the film, then back to the menu */
 function start(k, again, watch) {
+ // 'Random': one of the four
+ if (k > 3) k = Math.floor(Math.random() * 4);
+ const at = again && G.clockAt !== undefined ? G.clockAt : TIMES[hour][1];
+ if (!again) G.clockAt = undefined;
+ setClock(at);
  // whoever still has no controller after the last trip is not in this one
  if (lost.size) joined = joined.filter((_, i) => !lost.has(i));
  if (!joined.length) joined = ['km'];
@@ -411,7 +425,7 @@ function start(k, again, watch) {
  loadStage(k, true);
  startRide(again ? max(1, k) : k);
  supply(k, P.filter(p => p.on).length);
- nightLamps(LAMPS);
+ nightLamps(LAMPS, (lampDay = CLOCK.light > 0.45));
  dealLamps();
  resetTraders(k);
  resetDog(k);
@@ -433,9 +447,12 @@ function start(k, again, watch) {
  clearTimeout(goalT);
  if (film) {
   seen = !watch;
+  // the film is told at night
+  setClock(TIMES[0][1]);
   $('hud').hidden = true;
   beginIntro(() => {
    if (watch) return toMenu();
+   setClock(at);
    G.mode = 'play';
    $('obj').hidden = $('hud').hidden = false;
    G.msgT = 7;
@@ -494,6 +511,7 @@ function resume() {
 }
 function toMenu() {
  G.mode = 'menu';
+ setClock(TIMES[0][1]);
  endYard();
  people();
  loadKit();
@@ -815,6 +833,8 @@ export function tick(raw, inputs) {
   stepCars(d);
   if (!calm) for (const m of M) stepM(m, d);
   stepStory(d);
+  // the clock stands still in the safe yard and once it is over
+  if (!calm && !G.over) stepClock(d);
   stepDeal();
   if (!G.yard && !G.over) stepBack(d);
 
@@ -1356,6 +1376,7 @@ export function render(n, d) {
  flashL.intensity *= Math.exp(-20 * d);
  mood(G.mode === 'intro' ? -filmCam.position.z : -TR.p.z, n, d);
  OP.stepFar(eyes, D, SKY.hor.value, G.storm || 0, n);
+ if (CLOCK.light > 0.45 !== lampDay) nightLamps(LAMPS, (lampDay = !lampDay));
  for (const l of LAMPS)
   if (l.mesh) {
    const m = l.mesh.material;
@@ -1414,7 +1435,7 @@ export function render(n, d) {
  const st = (64 / moon.shadow.mapSize.x) * 8;
  moon.target.position.x = Math.round(moon.target.position.x / st) * st;
  moon.target.position.z = Math.round(moon.target.position.z / st) * st;
- moon.position.copy(moon.target.position).add(v1.set(35, 42, -52));
+ moon.position.copy(moon.target.position).add(v1.fromArray(CLOCK.dir));
  if (G.mode === 'menu') {
   // the words stand on the left, on a phone held upright on top. The truck goes where they are not
   const tall = W0 < H0 * 1.15,
@@ -1741,6 +1762,14 @@ $('cont').onclick = () => resume();
    menu();
   })
 );
+[...$('time').children].forEach(
+ (b, i) =>
+  (b.onclick = () => {
+   hour = i;
+   save();
+   menu();
+  })
+);
 [...$('night').children].forEach(
  (b, i) =>
   (b.onclick = () => {
@@ -1905,6 +1934,8 @@ if (location.hash.startsWith('#debug')) {
   gateWalls,
   liveBig,
   DROP,
+  CLOCK,
+  setClock,
   stepPuffs,
   DOG,
   dogBody,

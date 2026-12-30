@@ -570,13 +570,13 @@ export const grab = (p, i, o, el, along, id) => {
  (i ? K.hR : K.hL).copy(o);
 };
 /** the tool lies in the fist, its head towards the thumb */
-const inFist = (p, i, g) => {
+export const inFist = (p, i, g) => {
  p.dh[i].hold('wrench');
  g.matrix.multiplyMatrices(p.dh[i].matrix, RX);
  g.matrixWorldNeedsUpdate = true;
 };
 /** a fist whose tool head, r away along the grip, is exactly at s */
-function headAt(p, i, s, el, t, r) {
+export function headAt(p, i, s, el, t, r) {
  N.copy(el).normalize();
  T.copy(t).addScaledVector(N, -t.dot(N)).normalize();
  h1.copy(s).addScaledVector(T, -(r - 0.045));
@@ -1335,8 +1335,8 @@ export function poseHands(p, d) {
    const D = JOBS[W.job];
    D.carry(p, W, P1, Q1);
    moved(p, box, P1, Q1, true);
-   D.hold?.(p, W, P1, Q1);
    H.key = 'job' + W.step;
+   D.hold?.(p, W, P1, Q1);
    return (H.busy = 0);
   } else if (W && W.w > 0 && (W.how === 'pour' || W.how === 'fit' || W.how === 'sink')) {
    if (W.how === 'sink') {

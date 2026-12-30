@@ -12,8 +12,9 @@ import {TOOL, tool, hand, grab, lay} from './hands.js';
 import {P, battMesh} from './players.js';
 import {note, save} from './gear.js';
 
-const v3 = () => new V.Vector3(),
- t0 = v3(),
+// (panels.js, the lamps and doors, is built with the same things)
+export const v3 = () => new V.Vector3();
+const t0 = v3(),
  a = v3(),
  b = v3(),
  c = v3(),
@@ -21,8 +22,8 @@ const v3 = () => new V.Vector3(),
  f = v3(),
  m0 = new V.Matrix4(),
  Y = new V.Vector3(0, 1, 0),
- UP = [0, 1, 0],
- mix = (p, q, k) => [lerp(p[0], q[0], k), lerp(p[1], q[1], k), lerp(p[2], q[2], k)],
+ UP = [0, 1, 0];
+export const mix = (p, q, k) => [lerp(p[0], q[0], k), lerp(p[1], q[1], k), lerp(p[2], q[2], k)],
  add = (p, x, y, z) => [p[0] + x, p[1] + y, p[2] + z],
  /** a place, or a direction, of the truck in the world */
  at = (p, o) => TR.toWorld(t0.set(p[0], p[1], p[2]), o),
@@ -30,7 +31,7 @@ const v3 = () => new V.Vector3(),
 
 // ---- things ----
 /** a cable that goes along when one of its ends is moved: a tube along a curve from a (leaving it along da) to b (arriving from b + db) */
-class Cable {
+export class Cable {
  constructor(mat, r, n = 14, k = 7) {
   const g = new V.BufferGeometry(),
    I = [];
@@ -92,7 +93,7 @@ class Cable {
   A.position.needsUpdate = A.normal.needsUpdate = true;
  }
 }
-const group = (par, make) => {
+export const group = (par, make) => {
  const g = new V.Group(),
   k = new Kit();
  make(k, g);
@@ -116,7 +117,7 @@ TOOL.ratch = g => {
 
 // ---- hands ----
 /** the elbows of somebody who leans over it, left and right: each job says where they are, so that the arms go round what is in the way */
-const elbow = (p, i, o) => {
+export const elbow = (p, i, o) => {
  const J = p.H.work,
   k = smooth(0, 1, J.w),
   E = J.el[i];
@@ -126,7 +127,7 @@ const elbow = (p, i, o) => {
  return o.lerp(at(E, b), k);
 };
 /** finger tips and thumb round something small: q its middle, up the way it points */
-function pinch(p, i, q, up = UP, open = 0) {
+export function pinch(p, i, q, up = UP, open = 0) {
  const E = elbow(p, i, v3());
  at(q, a);
  way(up, c).normalize();
@@ -180,6 +181,8 @@ const BAT = [-0.455, 1.16, -2.64],
   [-0.86, 1.52, -2.92]
  ],
  LOW = [ARMS[0], [-0.9, 1.7, -2.94]],
+ /** the eye that belongs to these elbows */
+ ABOVE = [-0.43, 1.97, -3.03],
  /** one hand turns, the other one holds on to the grille */
  LEAN = [ARMS[0], [-0.8, 1.75, -3.35]];
 let bat = null;
@@ -244,12 +247,12 @@ function drawBattery(d) {
   clampAt(i, mix(o.p, on ? POST[i] : REST[i], on ? 1 : ease(12, d)), on && n > i + 3 ? 1 : 0);
  }
 }
-const spark = (q, n = 9) => {
+export const spark = (q, n = 9) => {
  at(q, a);
  burst(n, a.x, a.y, a.z, 1.5, {glow: 7, r: 0.75, gn: 0.85, b: 1, s: 0.011, g: 0, l: 0.22, gr: 6});
  burst(2, a.x, a.y, a.z, 0.1, {glow: 9, r: 0.8, gn: 0.9, b: 1, s: 0.05, g: 0, l: 0.06, gr: 0});
 };
-const click = (n = 1) => {
+export const click = (n = 1) => {
  S.tone(900 * n, 500 * n, 0.025, 0.2, 0, 'square', 4000);
  S.noise(0.03, 2600, 0.2, 0, 'bandpass', 900);
 };
@@ -328,19 +331,33 @@ job('battery', {
  stand: () => [-0.36, -3.98],
  // one foot up on the end of the bumper: from there one looks down into the tray, between the horns on the grille and the headlight
  perch: () => [-0.72, 0.84, -3.46, 0.5],
- eye: () => [
-  [-0.43, 1.97, -3.03],
-  [-0.485, 1.25, -2.66]
- ],
+ eye(part, W) {
+  // who carries it stays back with the head until it is over the edge, then the eye goes after it
+  const k = W.step === 'set' ? smooth(0.36, 0.8, W.u) : 1;
+  return [
+   [-0.43, lerp(1.8, 1.97, k), lerp(-3.86, -3.03, k)],
+   [-0.485, lerp(1.45, 1.25, k), lerp(-3.2, -2.66, k)]
+  ];
+ },
  carry(p, W, A, Q) {
-  W.el = ARMS;
-  // up over the grille first, then across, and down into the tray: the last bit it falls
+  // back from the grille and up over its edge first, then across, and down into the tray: the last bit it falls
   const u = W.u;
   TR.toLocal(A, a);
-  a.x = lerp(a.x, BAT[0], smooth(0.05, 0.5, u));
-  a.z = lerp(a.z, BAT[2], smooth(0.2, 0.62, u));
-  a.y = lerp(lerp(a.y, 1.66, smooth(0, 0.34, u)), BAT[1] + 0.025 * (1 - clamp((u - 0.92) / 0.08, 0, 1) ** 2), smooth(0.58, 0.92, u));
-  const k = smooth(0, 1, W.w);
+  if (!W.was || !u) W.was = [a.x, a.y, a.z];
+  const [x, y, z] = W.was,
+   back = min(z, -3.47),
+   k = smooth(0, 1, W.w);
+  // the elbows go with the head, left and right of it and below the picture, or one looks into the open end of a sleeve
+  TR.toLocal(p.cam.position, c);
+  W.el = [0, 1].map(i => {
+   e.set(i ? 0.42 : -0.42, -0.47, 0.05)
+    .applyQuaternion(p.cam.quaternion)
+    .applyQuaternion(TR.qi);
+   return add(mix([e.x, e.y, e.z], add(ARMS[i], -ABOVE[0], -ABOVE[1], -ABOVE[2]), smooth(0.55, 0.9, u)), c.x, c.y, c.z);
+  });
+  a.x = lerp(x, BAT[0], smooth(0.05, 0.4, u));
+  a.z = lerp(lerp(z, back, smooth(0, 0.16, u)), BAT[2], smooth(0.32, 0.68, u));
+  a.y = lerp(lerp(y, 1.74, smooth(0, 0.36, u)), BAT[1] + 0.025 * (1 - clamp((u - 0.94) / 0.06, 0, 1) ** 2), smooth(0.62, 0.94, u));
   A.lerp(TR.toWorld(a, b), k);
   Q.slerp(TR.q, smooth(0.1, 0.6, u) * k);
  },
@@ -405,16 +422,20 @@ const grasp = p => hand(p, 0, at([BAT[0], BAT[1] + 0.235, BAT[2] - 0.06], v3()),
 
 /** where is something half fitted, or a place for what is in the hands? The nearest one */
 export function fitHere(p) {
- for (const [n, part] of [['battery', 'battery']]) {
+ for (const [n, part] of HERE) {
   const o = offer(p, n, part);
   if (o) return o;
  }
  return null;
 }
+/** every job there is at the truck, and how its things are drawn (panels.js adds the lamps and the doors) */
+export const HERE = [['battery', 'battery']],
+ DRAW = [];
 /** the things that are no part of the truck's meshes: only for somebody who is near and can see them */
 export function drawFit(d) {
  if (TR.ghost) return;
  const near_ = P.some(p => p.on && p.mode === 'foot' && abs(p.x - TR.p.x) + abs(p.z - TR.p.z) < 12);
+ for (const f of DRAW) f(d, near_);
  if (near_ && (TR.hoodT > 0 || TR.hood > 0.02 || TR.parts.bonnet <= 0)) drawBattery(d);
  if (bat) bat.g.visible = near_ && (TR.hoodT > 0 || TR.hood > 0.02 || TR.parts.bonnet <= 0);
 }

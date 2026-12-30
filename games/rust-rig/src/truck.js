@@ -2136,6 +2136,8 @@ TR.doorMesh = i => {
  const c = b.getCenter(new V.Vector3());
  for (const q of g.children) q.position.copy(c).negate();
  g.size = b.getSize(new V.Vector3());
+ // from the hinge to its middle
+ g.mid = c;
  return g;
 };
 /** change which truck this is. The other two exist as body kits on the same frame */
@@ -2583,6 +2585,30 @@ function drawWheel(w, o, hp, s, d) {
 let wipT = 0,
  wipK = 0;
 let hood = 0;
+/** something gets current again: it catches, drops, and comes. t: seconds since then */
+const comes = t => (t > 0.7 ? 1 : G.calm ? smooth(0, 0.7, t) : t < 0.07 ? 1 : t < 0.16 ? 0.04 : t < 0.23 ? 0.8 : t < 0.33 ? 0.1 : smooth(0.33, 0.7, t));
+/** a lamp that was just put in (panels.js): seconds since it got its last turn, left and right */
+TR.lit = [9, 9];
+/** a door that is being hung: where it is while the rules say there is none. [how far open, how far it hangs down at the back, how high above its hinges, away from them: out, back] */
+TR.hung = [null, null];
+const hE = new V.Euler(),
+ hV = new V.Vector3(),
+ /** it turns round the lower end of its upper eye */
+ EYE = 1.5;
+/** the place of that door in the axes of the truck */
+TR.doorPlace = (i, [a, sag, up = 0, out = 0, back = 0], pos, q) => {
+ const s = i ? 1 : -1;
+ q.setFromEuler(hE.set(0, s * a, 0)).multiply(qS.setFromEuler(hE.set(sag, 0, 0)));
+ hV.set(0, EYE, 0).applyQuaternion(q);
+ return pos.set(s * (1.07 + out) - hV.x, up + EYE - hV.y, -1.08 + back - hV.z);
+};
+const qS = new V.Quaternion();
+/** hang it there, for the picture */
+TR.hangDoor = (i, h) => {
+ TR.hung[i] = h;
+ doorG[i].visible = true;
+ TR.doorPlace(i, h, doorG[i].position, doorG[i].quaternion);
+};
 export function drawTruck(n, d) {
  {
   const r = min(1, (G.rain || 0) * 1.1 + (G.snow || 0) * 0.45),
@@ -2600,21 +2626,10 @@ export function drawTruck(n, d) {
   on = TR.lights && (TR.on || TR.batt > 5),
   // the moment the battery is on: everything catches, drops, and comes
   wk = (TR.woke = min(9, (TR.woke ?? 9) + d)),
-  volt = TR.crank
-   ? 0.45 + 0.2 * sin(n * 0.05)
-   : wk > 0.7
-     ? 1
-     : G.calm
-       ? smooth(0, 0.7, wk)
-       : wk < 0.07
-         ? 1
-         : wk < 0.16
-           ? 0.04
-           : wk < 0.23
-             ? 0.8
-             : wk < 0.33
-               ? 0.1
-               : smooth(0.33, 0.7, wk);
+  volt = TR.crank ? 0.45 + 0.2 * sin(n * 0.05) : comes(wk),
+  // a new lamp is tried at once, also when the switch is off
+  lit = TR.lit.map((t, i) => (TR.lit[i] = min(9, t + d))),
+  tryIt = i => (TR.batt > 5 && !TR.noB && lit[i] < 1.3 ? 1 - smooth(0.9, 1.3, lit[i]) : 0);
  for (const w of WH) {
   const o = wheels[w.i],
    hp = P_[w.k];
@@ -2637,9 +2652,14 @@ export function drawTruck(n, d) {
    side = i ? 1 : -1,
    hp = P_[k],
    a = TR.doorA[i];
-  doorG[i].visible = hp > 0;
+  const hung = hp <= 0 && TR.fit[k] > 0 ? TR.hung[i] : null;
+  doorG[i].visible = hp > 0 || !!hung;
   const loose_ = hp < 40 && a < 0.04 ? (40 - hp) * 0.0012 * (1 + sin(n * 0.03 + i) * min(1, abs(s) * 0.2)) : 0;
-  doorG[i].rotation.y = side * (a + loose_);
+  if (hung) TR.hangDoor(i, hung);
+  else {
+   doorG[i].position.set(side * 1.07, 0, -1.08);
+   doorG[i].rotation.set(0, side * (a + loose_), 0);
+  }
  }
  {
   const hp = P_.bonnet;
@@ -2672,16 +2692,18 @@ export function drawTruck(n, d) {
        ? 0.45 + 0.25 * sin(n * 0.013) * sin(n * 0.031)
        : 1,
   sick = (l, i) => (l && P_[i ? 'lampR' : 'lampL'] < 35 && sin(n * 0.017 + i * 3) * sin(n * 0.0043) > 0.55 ? 0.2 : l),
-  a = sick(L, 0) * on * volt * flick,
-  b = sick(Rr, 1) * on * volt * flick;
+  a = sick(L, 0) * max(on, tryIt(0)) * volt * flick * comes(lit[0]) * (1 + 0.7 * (1 - smooth(0, 0.07, lit[0]))),
+  b = sick(Rr, 1) * max(on, tryIt(1)) * volt * flick * comes(lit[1]) * (1 + 0.7 * (1 - smooth(0, 0.07, lit[1]))),
+  // against the sun a lamp is next to nothing
+  sunny = 1 - 0.85 * G.clock.light;
  const bar = UP.lights ? on * volt * flick : 0;
- headL.intensity = 2300 * (a + b) * 0.5 * (a && b ? 1 : 1.15) * (UP.lights ? 1.25 : 1) + 650 * bar;
+ headL.intensity = (2300 * (a + b) * 0.5 * (a && b ? 1 : 1.15) * (UP.lights ? 1.25 : 1) + 650 * bar) * sunny;
  // the lamps die: everybody around was used to them and sees black first (G.black, the eyes in look.js). How used, that takes most of a second of light
- if (headL.intensity > 300) {
+ if (headL.intensity > 300 * sunny) {
   TR.used = min(1, (TR.used || 0) + d * 1.5);
   TR.offT = 0;
  } else if ((TR.offT = (TR.offT || 0) + d) > 0.1 && TR.used > 0) {
-  if (!G.calm) G.black = max(G.black || 0, TR.used);
+  if (!G.calm) G.black = max(G.black || 0, TR.used * (1 - G.clock.light));
   TR.used = 0;
  }
  headL.angle = UP.lights ? 0.9 : 0.8;
@@ -2709,7 +2731,7 @@ export function drawTruck(n, d) {
  EM[13] = on * 1.1;
  EM[12] = on ? 0.5 * volt * flick : TR.on ? 0.12 : 0;
  const se = TR.search.on && (TR.on || TR.batt > 5) ? volt * flick : 0;
- searchL.intensity = 80 * se;
+ searchL.intensity = 80 * se * sunny;
  sBeam.visible = se > 0;
  EM[10] = se * 3;
  searchG.rotation.set(TR.search.pitch, TR.search.yaw, 0);

@@ -1003,8 +1003,9 @@ export const glareStart = () => {
   gq.instanceCount = gn_;
   for (const a of [gA, gB, gC]) a.needsUpdate = true;
  };
-/** a lamp at x,y,z that shines along dx,dy,dz (length 1), size in metres, strength k */
+/** a lamp at x,y,z that shines along dx,dy,dz (length 1), size in metres, strength k. By day it dazzles nobody */
 export const glare = (x, y, z, dx, dy, dz, s, k, r = 1, g = 0.86, b = 0.62) => {
+ k *= 1 - 0.85 * G.clock.light;
  if (gn_ >= NG || k < 0.02) return;
  gA.setXYZW(gn_, x, y, z, s);
  gB.setXYZW(gn_, dx, dy, dz, k);

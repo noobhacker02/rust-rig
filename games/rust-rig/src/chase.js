@@ -162,7 +162,7 @@ export function stepChase(d, {M, RA, spawn, spawnRaider, say, TY}) {
  if (down) CH.t = max(CH.t, 4);
  else CH.t -= d;
  if (CH.t <= 0) {
-  CH.t = G.mod.spawn * (mov ? 2 : lull ? 22 : 7) * (G.stage ? 1 : 1.3) * (n > 2 ? 0.8 : n > 1 ? 1 : 1.35) * (0.7 + rnd() * 0.6);
+  CH.t = (G.mod.spawn / G.clock.dead) * (mov ? 2 : lull ? 22 : 7) * (G.stage ? 1 : 1.3) * (n > 2 ? 0.8 : n > 1 ? 1 : 1.35) * (0.7 + rnd() * 0.6);
   if (G.beat.may('road') && c < cap && all < cap + 1 && G.hunt?.ph !== 'quiet' && G.hunt?.ph !== 'attack') {
    const k = mov ? 1 + (n > 1 && rnd() < 0.5 ? 1 : 0) : 1,
     side = rnd() < 0.5 ? -1 : 1,

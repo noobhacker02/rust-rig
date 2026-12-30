@@ -968,7 +968,10 @@ function stepM1(m, d, Y) {
   if (p.mode === 'down' || p.mode === 'grab' || p.mode === 'drag') continue;
   const e = hypot(p.x - m.x, p.z - m.z),
    tr = p.mode === 'seat' || p.mode === 'move' || p.mode === 'car';
-  const r = min((G.vis || 60) * 0.75, (tr ? (TR.on || TR.lights ? 32 : 14) : p.lamp ? 22 : p.cr ? 5.5 : 9) * haze() + (tr ? 0 : 0.9 * (1 - haze()) + 0.3));
+  const r = min(
+   (G.vis || 60) * 0.75,
+   (tr ? (TR.on || TR.lights ? 32 : 14) : lerp(p.lamp ? 22 : p.cr ? 5.5 : 9, p.cr ? 8 : 16, G.clock.light)) * haze() + (tr ? 0 : 0.9 * (1 - haze()) + 0.3)
+  );
   if (e > r || e >= sd || (p.safe > 1.2 && e < 3)) continue;
   if (!los(p.x, p.z, m.x, m.z)) continue;
   if (m.s === 'idle') {
@@ -1710,7 +1713,13 @@ const canSee = (m, p, r) => {
   e <
    min(
     (G.vis || 60) * 0.75,
-    tr ? (TR.on || TR.lights ? r * (TR.on ? 0.85 + 0.35 * ENG[TR.eng].loud : 1) : r * 0.6) : p.lamp ? r : max(2.4, p.cr ? r * 0.3 : r * 0.5)
+    tr
+     ? TR.on || TR.lights
+       ? r * (TR.on ? 0.85 + 0.35 * ENG[TR.eng].loud : 1)
+       : r * 0.6
+     : p.lamp
+       ? r
+       : max(2.4, (p.cr ? r * 0.3 : r * 0.5) * (1 + 0.5 * G.clock.light))
    ) && los(p.x, p.z, m.x, m.z)
  );
 };
@@ -2557,7 +2566,8 @@ function stepHunt(d) {
           : 1;
    HU.ids = M.length;
    const p = HU.p;
-   const got = bring(HU.kind, k, p, p, 33);
+   // by day most of them stay in the shade
+   const got = bring(HU.kind, max(1, Math.round(k * lerp(1, 0.6, G.clock.light))), p, p, 33);
    if ((HU.kind === 'roofer' || HU.kind === 'lantern') && n > 1) bring('runner', n - 1, p, p, 34);
    if (!got) {
     calmNow(20);

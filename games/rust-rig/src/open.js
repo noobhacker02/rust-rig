@@ -310,16 +310,19 @@ export function sow({roadX, clear, breaks, circ, D, K, GD, CA}) {
 // ---- what one sees from far away. It is drawn first, for each view with a camera that reaches much further; then the depth is wiped and
 // everything near stands in front of it. So the near picture may end where the fog ends, and there is never a hole behind it ----
 const FU = {
-  fog: {value: scene.fog.color},
-  hor: {value: new V.Color()},
-  den: {value: 0.02},
-  near: {value: 90},
-  k: {value: 1},
-  h: U.h,
-  a: {value: 0},
-  at: {value: new V.Vector3()}
- },
- MOON = 'vec3(.4644,.5573,-.69)';
+ fog: {value: scene.fog.color},
+ hor: {value: new V.Color()},
+ den: {value: 0.02},
+ near: {value: 90},
+ k: {value: 1},
+ h: U.h,
+ a: {value: 0},
+ at: {value: new V.Vector3()},
+ // the light on it, moon or sun: where from and which colour. kl: how much the ship's lamp still shows
+ md: {value: new V.Vector3(0.4644, 0.5573, -0.69)},
+ mc: {value: new V.Color(0.55, 0.72, 1)},
+ kl: {value: 0}
+};
 /** the ship's lamp turns: how often it comes round, in seconds */
 const TURN = 11;
 export const FAR = {land: null, lamp: null, beam: null};
@@ -393,10 +396,10 @@ export function farLand(back, at) {
    vertexShader:
     'varying vec3 w,n;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz-cameraPosition;n=normal;gl_Position=projectionMatrix*viewMatrix*p;}',
    // the further away, the more of the night's own light lies before it: near ranges are darker than far ones
-   fragmentShader: `varying vec3 w,n;uniform vec3 fog,hor,at;uniform float den,near,k;void main(){float l=length(w);if(l<near)discard;vec3 c=mix(fog,hor,.6*smoothstep(130.,1150.,l));float q=den*l;
-c+=vec3(.55,.72,1.)*max(0.,dot(normalize(n),${MOON}))*(.006*exp(-q*q*.42)+.0016);
+   fragmentShader: `varying vec3 w,n;uniform vec3 fog,hor,at,md,mc;uniform float den,near,k,kl;void main(){float l=length(w);if(l<near)discard;vec3 c=mix(fog,hor,.6*smoothstep(130.,1150.,l));float q=den*l;
+c+=mc*max(0.,dot(normalize(n),md))*(.006*exp(-q*q*.42)+.0016);
 // her own lamp shines on the deck and on the sand below
-vec3 e=at-cameraPosition-w;float r=dot(e,e);c+=vec3(1.,.6,.28)*3.2/(36.+r)*(.3+.7*abs(dot(normalize(n),normalize(e))))*exp(-q*.5);gl_FragColor=vec4(c,k);}`
+vec3 e=at-cameraPosition-w;float r=dot(e,e);c+=kl*vec3(1.,.6,.28)*3.2/(36.+r)*(.3+.7*abs(dot(normalize(n),normalize(e))))*exp(-q*.5);gl_FragColor=vec4(c,k);}`
   })
  ));
  m.frustumCulled = false;
@@ -413,7 +416,7 @@ vec3 e=at-cameraPosition-w;float r=dot(e,e);c+=vec3(1.,.6,.28)*3.2/(36.+r)*(.3+.
    ...add,
    vertexShader: `varying float b;uniform float h,a,den;void main(){vec4 p=viewMatrix*vec4(position,1.);vec3 e=cameraPosition-position;float l=length(e),t=atan(e.x,e.z);b=(1.7+5.*pow(abs(cos(t-a)),150.))*exp(-l*den*.16);gl_PointSize=clamp(h*(6.+8.*smoothstep(1.4,4.,b))/l,h*.022,h*.2);gl_Position=projectionMatrix*p;}`,
    fragmentShader:
-    'varying float b;uniform float k;void main(){float r=length(gl_PointCoord-.5)*2.;if(r>1.)discard;float s=1.-r;gl_FragColor=vec4(vec3(1.,.8,.5)*b*k*(exp(-r*r*46.)*7.+exp(-r*r*8.)*.2+.05*s*s)*s,1.);}'
+    'varying float b;uniform float k,kl;void main(){float r=length(gl_PointCoord-.5)*2.;if(r>1.)discard;float s=1.-r;gl_FragColor=vec4(vec3(1.,.8,.5)*b*k*kl*(exp(-r*r*46.)*7.+exp(-r*r*8.)*.2+.05*s*s)*s,1.);}'
   })
  );
  const bg = new V.BufferGeometry(),
@@ -436,7 +439,7 @@ vec3 e=at-cameraPosition-w;float r=dot(e,e);c+=vec3(1.,.6,.28)*3.2/(36.+r)*(.3+.
    side: V.DoubleSide,
    vertexShader: `varying vec2 q;varying float f;uniform vec3 at;uniform float a;void main(){float t=a+position.z*3.14159;vec3 d=normalize(vec3(sin(t),-.012,cos(t))),e=at-cameraPosition,s=normalize(cross(d,normalize(e+d*position.x*60.)));q=position.xy;f=1.+3.*pow(max(0.,-dot(d,normalize(e))),6.);gl_Position=projectionMatrix*viewMatrix*vec4(at+d*position.x*170.+s*position.y*mix(.25,8.5,position.x),1.);}`,
    fragmentShader:
-    'varying vec2 q;varying float f;uniform float k;void main(){float w=1.-q.y*q.y,s=1.-q.x;gl_FragColor=vec4(vec3(1.,.84,.6)*w*w*s*s*f*(.012+.05*exp(-q.x*22.))*k,1.);}'
+    'varying vec2 q;varying float f;uniform float k,kl;void main(){float w=1.-q.y*q.y,s=1.-q.x;gl_FragColor=vec4(vec3(1.,.84,.6)*w*w*s*s*f*(.012+.05*exp(-q.x*22.))*k*kl,1.);}'
   })
  );
  for (const m of [FAR.lamp, FAR.beam]) ((m.frustumCulled = false), back.add(m));
@@ -452,6 +455,11 @@ export function stepFar(eyes, D, hor, storm, n) {
  FU.den.value = d;
  FU.near.value = D * 0.74;
  FU.hor.value.copy(hor);
+ const c = G.clock;
+ FU.md.value.fromArray(c.dir).normalize();
+ if (c.sun > 0) FU.mc.value.setRGB(1, 0.74, 0.44).multiplyScalar(26 * c.sun);
+ else FU.mc.value.setRGB(0.55, 0.72, 1).multiplyScalar(c.moon);
+ FU.kl.value = 1 - 0.92 * c.light;
  FU.a.value = G.calm ? 0.9 : ((n / 1000 / TURN) % 1) * PI * 2;
  for (const k of ['land', 'lamp', 'beam']) FAR[k].visible = on && FU.k.value > 0.01 && !(FAR.off && k !== 'land');
 }

@@ -1322,7 +1322,7 @@ const LINE = {
  },
  near = (p, x, z, r) => hypot(x - p.x, z - p.z) < r;
 const TALK = [
- 'A voice on the radio: "Convoy leaves from the bridge at dawn. We will not wait."',
+ 'A voice on the radio: "The convoy is at the city bridge. We will not wait forever."',
  'A voice on the radio: "Stay off the road after dark. They follow the engine noise."',
  'A voice on the radio: "If the needle climbs, turn round. If it does not, look again."',
  'A voice on the radio: "Raiders on the bridge. They want petrol. Pay them or run them down."'

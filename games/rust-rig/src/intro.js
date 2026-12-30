@@ -40,7 +40,7 @@ const clear = () => {
 const SHOTS = [
  {
   n: 7.5,
-  txt: '“…to anyone who can still hear this. The last convoy leaves the city bridge at dawn.”',
+  txt: '“…to anyone who can still hear this. The last convoy waits at the city bridge. Not for long.”',
   cam(u) {
    const k = smooth(0, 1, u),
     s = lerp(196.5, 201, k),

@@ -51,7 +51,7 @@ jobs:
           - name: doors, climbing, friends
             run: node test/doors.cjs && node test/climb.cjs 200 1 && node test/friends.cjs && node test/give.cjs
           - name: light, dark and eyes
-            run: node test/light.cjs && node test/compass.cjs
+            run: node test/light.cjs && node test/compass.cjs && node test/day.cjs
           - name: what bitten people see
             run: node test/lies.cjs && node test/cablies.cjs
           - name: joining, trying again, photos

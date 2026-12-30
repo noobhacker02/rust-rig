@@ -60,8 +60,7 @@ L.run(async b => {
      box: box(c),
      hp: box(e.children[7]),
      marks: [...c.children]
-      .slice(1)
-      .filter(m => !m.hidden)
+      .filter(m => m.tagName === 'B' && !m.hidden)
       .map(m => ({k: m.className.split(' ')[0], x: m.x, far: m.classList.contains('far'), c: m.style.getPropertyValue('--pc')}))
     };
    });
