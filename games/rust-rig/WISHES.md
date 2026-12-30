@@ -11,9 +11,9 @@ Gone through on the owner's word of 29 Dec ("check all stuff I wanted and what's
 | # | Asked for | Where it stands | Next step |
 |---|---|---|---|
 | 1 | **Hands that look real** (H1) | **Done 29 Dec, in the game link.** What the owner says about them is still open | A friend's left hand under the shotgun, a fitted hold for tyre, engine, battery, lamp, saw, extinguisher |
-| 2 | **Every action is a movement you see, not a wait** (A1) | **The truck wheel is done** (30 Dec): lift it on, eight nuts one by one, what is done stays done. 27 more jobs to go | Battery, door, lamp, fuse. Then searching, repairs, cars, generator, people |
+| 2 | **Every action is a movement you see, not a wait** (A1) | **The truck wheel and the battery are done** (30 Dec): eight nuts one by one; tray, two clamps, a spark, both tight. What is done stays done, a friend can go on. 26 more jobs to go | Headlight, door, engine, petrol, fuse. Then searching, repairs, cars, generator, people |
 | 3 | **Light:** eyes that get used to the dark, lamps that glow, contrast (L1) | **Done 30 Dec.** Not seen on a real graphics card yet | Infected in snow stand out least (2.4). A breaker |
-| 4 | **Open world: 4 big open areas, decisions about people and cargo** (O1) | Nothing built | Plan with the critic, desert first |
+| 4 | **Open world: 4 big open areas, decisions about people and cargo** (O1) | **The first piece of the desert is built, not in the game yet** (30 Dec): 310 m of open land on each side, the truck leaves the road in 10 of 14 tries (0 before), a track to the ship with her turning lamp | Somebody else tests it, then it comes into the link. Then: they find you out there, the walker with the bell, the gate |
 | 5 | **All guns better, more guns, real aiming. Enemies and friends smarter** (G2, E1) | 16 guns, kick, hits you feel, raiders who run out of bullets and courage | Plan |
 | 6 | **Sound you are afraid of:** music that follows danger, echo, recorded voices (S2) | Plan written (`PLAN_SOUND.md`) | Critic, then build |
 | 7 | **Raiders and friends move like recorded people** (M2) | The infected do already (M1) | Plan |
@@ -25,7 +25,7 @@ Gone through on the owner's word of 29 Dec ("check all stuff I wanted and what's
 
 | # | What | State |
 |---|---|---|
-| 1 | Every action is still a wait | the truck wheel is done, 27 jobs to go (A1) |
+| 1 | Every action is still a wait | the truck wheel and the battery are done, 26 jobs to go (A1) |
 | 2 | Guns and tools go 3 to 58 cm into a wall you stand at | **done** straight on. Turned or looking down, others still see up to 7 cm of a gun in it |
 | 3 | A fingertip in the scope of the hunting rifle; the flamethrower fills the picture when aimed | **done** |
 | 4 | The wrench covers the middle of the picture again (since the new hands) | **done**, bat and machete too |

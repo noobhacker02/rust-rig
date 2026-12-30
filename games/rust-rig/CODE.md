@@ -46,6 +46,7 @@
 | `photos.js` | Photos of the best moments for the end screen |
 | `atwall.js` | Gun or tool at a wall: how far it has to come back and tilt so that nothing of it is in the wall. The own view and the body the others see ask the same |
 | `hands.js` | What hands do: reach, close, lift, and a movement and a tool for every repair. Only looks, the rules are in `players.js` and `gear.js` |
+| `steps.js` `fitting.js` | Jobs in steps: one engine for all of them (place, hand, tool, time, sound for every step; the thing itself is the store) and the jobs themselves, now the battery. How to add one: `team/notes/actions2.md` |
 | `board.js` | How climbing into the truck and out of it looks |
 | `inv.js` `icons.json` | The inventory page: places, what the buttons do, how it is drawn. Pictures come from `tools/icons.cjs` |
 | `bag.js` | What people have with them: `have / use / put / can / pay`, always with the player. Nobody else touches the list |

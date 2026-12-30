@@ -1,6 +1,6 @@
 # Where we are: read this first after every break
 
-Updated: 30 Dec 2026, 02:06 UTC. **Always two starts are armed**, one minute after the next reset and one after the reset after that (now 30 Dec, 07:01 and 12:01 UTC). First thing at every start: arm the one that is missing. The owner's clock is four hours ahead of UTC (they call 21:00 UTC "1 am"): give them times on their clock. A full run costs about 12% of the week, the week starts anew on 5 Jan, 09:00 UTC. **After the hands, the order is the table at the top of `WISHES.md`**, and somebody who did not build it checks every "done" in it (`rust-rig-owners-eye`).
+Updated: 30 Dec 2026, 03:48 UTC. **Always two starts are armed**, one minute after the next reset and one after the reset after that (now 30 Dec, 07:01 and 12:01 UTC). First thing at every start: arm the one that is missing. The owner's clock is four hours ahead of UTC (they call 21:00 UTC "1 am"): give them times on their clock. A full run costs about 12% of the week, the week starts anew on 5 Jan, 09:00 UTC. **After the hands, the order is the table at the top of `WISHES.md`**, and somebody who did not build it checks every "done" in it (`rust-rig-owners-eye`).
 
 ## The goal
 `GOAL.md`. In short: first how it looks, how it feels, fun and fear.
@@ -23,21 +23,16 @@ Updated: 30 Dec 2026, 02:06 UTC. **Always two starts are armed**, one minute aft
 ## The state that is out (29 Dec, 23:27 UTC)
 `main`, `index.html` and the artifact have the same build (md5 5d3843e5464fa230b55203b61d926fa0, 30 Dec 03:19 UTC). 54 of 54 runs green on it (`bash test/all.sh`, about 20 minutes).
 New in it: the light (L1), the truck wheel nut by nut (A1 step 1), clear own view, guns pulled back at walls, hand on the truck door, throwing with the arm, raiders who wait in the dark in the forest (V1).
-Open: `camp.cjs 11` was red in two of nine runs on this build, not understood (MISTAKES 24). NOT CHECKED: whether the game opens slower since the truck (measure the time until the menu, a4aa401 against now, on a quiet machine; two tries of the lead gave no number because the script waited for the wrong sign: look at how `test/frame.cjs` waits).
 
 **For an update of the game link:** all tests green, `node build.mjs`, `cmp index.html test/out/game.html`, `node test/frame.cjs`, then publish `index.html` to the same artifact (never a new one), so the owner's link stays the same.
 
 ## In work right now
-**This run (30 Dec, 02:01 to 07:00 UTC), three helpers at work since 02:06 UTC,** each in its own git worktree, each saves as it goes; the lead copies it into the repository:
-- **A1 step 2** has handed in (02:49): `steps.js` for all jobs, the battery, no own shadow at any job; merged, arm and lamp at close work put right by the lead. Headlight, door, engine, petrol, fuse: not begun, design in `team/notes/actions2.md`
-- **O1 plan** for the open desert: written, `PLAN_OPEN.md` with `team/notes/o1/map.jpg` and a rough trial (`before-after.jpg`). The critic has read it (02:43): build it, changed. Part 16 of the plan wins. Step 1 is the next window's job
-- **V2:** dead bodies apart, pickup and four by four to put together, painted loot, the burst through walls: `scratchpad/v2`, patch `v2.patch`, notes `notes/after.md`
-- load time, old (hands of 28 Dec) and new side by side on the busy test machine: 23.4 and 24.0 s against 24.8 and 24.9 s until the menu, 4 % more: not a problem
-- first look at all guns for G2: `team/notes/g2/`
-- the lead: `camp.cjs 11` understood and put right (MISTAKES 24), the warning at a road block (`STARE`, `test/warn.cjs`), on the session branch only so far. Now: how long the game takes to open
-- **O1 step 1** started early, 02:49 UTC, hands in at 03:35: `scratchpad/o2`, patch `o1-step1.patch`, notes `notes/open.md`
-- V2 has handed in (02:45): bodies, loot, burst are on the session branch (`b538fc6`), the cars in the yard are a draft (`team/notes/v2/cars_draft.patch`, how-to in `team/notes/after.md`)
-Then: breaker, whole test run, main, link.
+**The run of 30 Dec, 02:01 to 07:00 UTC.** In `main` and in the link since 03:20: the battery (A1 step 2), bodies on each other, real loot only, the burst stops at walls (V2), road blocks that warn. The lamp at close work followed right after (see the top of `test/out/all.txt` and `CHANGES.md`).
+**O1 step 1, the open desert, is built and NOT merged:** `team/notes/o1/step1.patch` (from the root of the repository: `git apply -3 --index games/rust-rig/team/notes/o1/step1.patch`, no conflicts on 96a9332), picture `team/notes/o1/step1.jpg`, notes with traps `team/notes/open.md`, test `test/open.cjs`. The builder's own runs were green (open, list, desert, first, climb, gates). What the lead saw in the pictures and the builder says himself:
+- a round dark patch lies alone on the sand (picture 200 m out): the moon's shadow is only drawn 32 m around you, so the shadow of a rock is cut off from its rock. On the road nobody saw that. Let it fade out at the edge (`stage.js`, the call with `directionalShadowMap`)
+- from the road the ship's lamp is a small dot, the ship is dark, the far mountains are flat shapes; between 60 and 180 m there is little to find
+- never tried: raiders' cars out there, storms, every other test, four players split up far out
+- the first minute looks different, because the big towers left the roadside: look at it before it goes out
 
 **What a window holds (measured 30 Dec):** three helpers and the lead used 51 % in 30 minutes, 1.7 % a minute, and 6 % of the week. So a window is about 50 minutes of three helpers, not five hours, and the week holds about ten jobs of one hour. Tell every helper a fixed hour to hand in, 35 to 40 minutes after the start, and keep 20 % for merging, tests and the link.
 
@@ -67,11 +62,11 @@ At most three browsers at the same time on this machine, all helpers together: w
 The whole list with the state of each wish is the table at the top of `WISHES.md`. A window holds three helpers for about 40 minutes, so three jobs each time, all with a fixed hour to hand in.
 
 **The start at 07:01 UTC (11 am for the owner): three helpers at once**
-1. **O1 step 1, a and b, then c** (`PLAN_OPEN.md` part 16, it wins): one builder, alone in `world.js`, `places.js`, `desert.js`. Hand in after b if time is short: from there it can be shown.
-2. **The car you choose in the yard has to be put together** (the owner, 27 Dec): how, and which places in the code, is in `team/notes/after.md`; a draft is in `scratchpad/v2_cars_draft.patch` if it is still there.
-3. **A1, the jobs of the yard that are left, then searching** (`team/notes/actions2.md`, `PLAN_ACTIONS.md`).
+1. **O1 step 1 into the game:** the lead merges the patch and starts the whole test run at once; a **breaker** (`rust-rig-breaker`) goes at it: raiders' cars out there, storms, hunts, getting stuck, falling through, split screen, the first minute; one builder puts right what is found and the list above. Then `main` and the link.
+2. **The car you choose in the yard has to be put together** (the owner, 27 Dec): how, and which places in the code, is in `team/notes/after.md`; the draft is `team/notes/v2/cars_draft.patch`.
+3. **A1, the jobs of the yard that are left** (headlight, door, engine, petrol, fuse), first the start of the battery job (hands behind the grille), then searching (`team/notes/actions2.md`, `PLAN_ACTIONS.md`).
 
-**The start at 12:01 UTC:** a **breaker** for everything of the two windows before (hands, wheels, light, own view, yard jobs, bodies, road block), O1 step 1 d and e, A1 repairs.
+**The start at 12:01 UTC:** a **breaker** for the jobs of the yard, bodies and road blocks, O1 step 2 (they find you out there), A1 repairs.
 
 **After that:** O1 steps 2 to 5 (part 16), A1 cars, generator, people; **G2/E1** guns, aiming and AI (`team/notes/g2/`; aimed, some guns are a black disc), **S2** sound (critic first), **M2** raiders and friends with recorded movements (the mixer in `src/moves.js` can do it; needed: more in `tools/moves.mjs` `LIST`, a hook in `anim()`).
 Left over: claw, scream and getting up from lying as recorded movements (M1); the kick with a real controller (`recoil()` in `players.js`).
