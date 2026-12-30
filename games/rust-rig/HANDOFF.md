@@ -1,6 +1,6 @@
 # Where we are: read this first after every break
 
-Updated: 30 Dec 2026, 06:02 UTC. **Always two starts are armed**, one minute after the next reset and one after the reset after that (now 30 Dec, 07:01 and 12:01 UTC). First thing at every start: arm the one that is missing. The owner's clock is four hours ahead of UTC (they call 21:00 UTC "1 am"): give them times on their clock. A full run costs about 12% of the week, the week starts anew on 5 Jan, 09:00 UTC. **After the hands, the order is the table at the top of `WISHES.md`**, and somebody who did not build it checks every "done" in it (`rust-rig-owners-eye`).
+Updated: 30 Dec 2026, 07:13 UTC. **Always two starts are armed**, one minute after the next reset and one after the reset after that (now 30 Dec, 12:01 and 17:01 UTC). First thing at every start: arm the one that is missing. The owner's clock is four hours ahead of UTC (they call 21:00 UTC "1 am"): give them times on their clock. A full run costs about 12% of the week, the week starts anew on 5 Jan, 09:00 UTC. **After the hands, the order is the table at the top of `WISHES.md`**, and somebody who did not build it checks every "done" in it (`rust-rig-owners-eye`).
 
 ## The goal
 `GOAL.md`. In short: first how it looks, how it feels, fun and fear.
@@ -27,6 +27,13 @@ New in it since 29 Dec: the light (L1), the truck wheel nut by nut and the batte
 **For an update of the game link:** all tests green, `node build.mjs`, `cmp index.html test/out/game.html`, `node test/frame.cjs`, then publish `index.html` to the same artifact (never a new one), so the owner's link stays the same.
 
 ## In work right now
+**The run of 30 Dec, 07:01 to 12:00 UTC.** Starts armed: 12:01 and 17:01 UTC. Three helpers since 07:04 UTC, each saves as it goes into `/tmp/claude-0/s/931595994763/scratchpad` (S):
+- **Research and plan** for the open world as the owner wants it (D29, D31, D32): `S/r1/open-refs.md`, `S/r1/PLAN_OPEN_17.md`, `S/r1/loop.jpg`, hands in 07:45
+- **Breaker at the open desert** (O1 step 1): `S/notes/breaker-o1.md`, own copy `S/b1`, hands in 07:36. After that somebody puts right what is found, then `main` and the link
+- **A1 step 3:** start of the battery job, headlight, door, then engine and petrol: own copy `S/a3`, patch `S/a1-step3.patch`, notes `S/notes/actions3.md`, sheet `S/a3.jpg`, hands in 07:46
+- **The lead: the darker night** (D30): own copy `S/n1`, `src/look.js` (`LK.night`, `LK.dim`, the desert's `hi` and `mi`). Desert outside the lamp 34 of 255 before, 20 now; real black 4 % of the picture before, 30 % now; an infected in the lamp as bright as before
+
+### The run before
 **The run of 30 Dec, 02:01 to 07:00 UTC.** In `main` and in the link since 03:20: the battery (A1 step 2), bodies on each other, real loot only, the burst stops at walls (V2), road blocks that warn. The lamp at close work followed right after (see the top of `test/out/all.txt` and `CHANGES.md`).
 **O1 step 1, the open desert, is merged on the session branch only (`claude/intelligent-curie-gffrrs`), NOT in `main` and NOT in the link:** nobody but its builder has tried to break it. **The whole test run on it is green: 55 of 55, build b8decde6 (30 Dec, 04:28 UTC).** Since then only the sound that comes back was added (build 37b3be43; its whole run was started at 06:02 UTC, look at `test/out/all.txt`). If something else has to go out before it: `git revert` that one commit, the patch stays in `team/notes/o1/step1.patch`. Picture `team/notes/o1/step1.jpg`, notes with traps `team/notes/open.md`, test `test/open.cjs`. The builder's own runs were green (open, list, desert, first, climb, gates). What the lead saw in the pictures and the builder says himself:
 - the round dark patch on the sand in the picture 200 m out is right: the moon stands high behind the rock and it is the shadow of its wide head (every light's shadow switched off one by one, 30 Dec, 04:05 UTC). Nothing to do
