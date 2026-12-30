@@ -51,3 +51,6 @@ Bots alone showed that hiders won 17 of 20 quick rounds in 43 s. So a lever take
 - **Try first in Studio:** does an invisible body still throw a shadow? If not: a dark copy of the outline on the wall, placed by a ray from the lamp.
 - **Glass look:** Roblox has no such skin for a moving body. Try `Glass` or `ForceField` material, seen only by the hider's own team.
 - **The server decides** hits, levers, sides and noises. A cheater's computer knows where hidden players are, so hunters should only be sent what they may know, as far as Roblox lets us.
+
+## Lessons taken over from Rust Rig
+The whole list: `games/rust-rig/LESSONS.md` in `main` (the owner sent it on 30 Dec). For us that means now: this one house until it is right, before a second one. The owner plays it for five minutes and says what bugs them most, from a list. `O` shows the speed on the owner's computer. The owner is the ears: nobody who builds this can hear it, and all sounds are calculated so far. Recorded walks and recorded sounds (CC0 only, licence read) come before new mechanics.

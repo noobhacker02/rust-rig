@@ -26,7 +26,7 @@ const init = async () => {
 };
 const size = () => { const w = innerWidth, h = innerHeight; ren.setPixelRatio(Math.min(devicePixelRatio, 1.5) * S.res); ren.setSize(w, h, false); cam.aspect = vcam.aspect = w / h; cam.updateProjectionMatrix(); vcam.updateProjectionMatrix(); };
 // ---- the menu
-const KEYS = [['W A S D', 'walk'], ['Mouse', 'look'], ['Shift', 'sprint, loud'], ['C', 'creep, silent'], ['Space', 'jump'], ['E, hold', 'pull a lever'], ['Click', 'shoot'], ['Right click', 'aim closer'], ['R', 'reload'], ['1, 2', 'change gun'], ['P', 'physics sliders'], ['V', 'show the invisible']];
+const KEYS = [['W A S D', 'walk'], ['Mouse', 'look'], ['Shift', 'sprint, loud'], ['C', 'creep, silent'], ['Space', 'jump'], ['E, hold', 'pull a lever'], ['Click', 'shoot'], ['Right click', 'aim closer'], ['R', 'reload'], ['1, 2', 'change gun'], ['P', 'physics sliders'], ['V', 'show the invisible'], ['O', 'show speed']];
 const menu = () => {
  $('roles').innerHTML = [['', 'Surprise me'], ['Hider', 'Hider'], ['Hunter', 'Hunter']].map(([k, n]) => `<button data-r="${k}" aria-pressed="${S.role === k}">${n}</button>`).join('');
  const pausing = S.open === 'pause';
@@ -58,6 +58,7 @@ addEventListener('keydown', e => {
  keys[c] = true; const me = G.me;
  if (c === 'KeyV') { if (G.mode === 'test' || G.phase === 'over') { S.xray = !S.xray; G.say(S.xray ? 'You see the invisible now' : 'Invisible again'); } else G.say('Only in the physics room'); }
  if (c === 'KeyT' && G.mode === 'test') begin('test', me.team === 'Hider' ? 'Hunter' : 'Hider'); if (c === 'KeyF' && G.mode === 'test') { S.slow = !S.slow; G.say(S.slow ? 'Slow motion' : 'Normal speed'); }
+ if (c === 'KeyO') { S.show = !S.show; $('speed').hidden = !S.show; }
  if (c === 'KeyR' && me.on === 'alive') reload(me); if (c === 'Digit1' && me.on === 'alive') hold(me, 'shotgun'); if (c === 'Digit2' && me.on === 'alive') hold(me, 'revolver');
  if (c === 'Enter' && G.phase === 'over') begin(G.mode);
 });
@@ -124,7 +125,7 @@ const frame = (dt, k) => {
 const loop = t => {
  requestAnimationFrame(loop); const real = Math.min(0.1, (t - last) / 1000); last = t; if (S.manual) return;
  // the picture gets coarser when the computer cannot keep up, and finer again when it can
- S.fps += (1 / Math.max(real, 0.001) - S.fps) * 0.03; S.resT = (S.resT || 0) + real; if (S.resT > 2.5) { S.resT = 0; const r = S.fps < 48 ? Math.max(0.5, S.res - 0.1) : S.fps > 57 ? Math.min(1, S.res + 0.05) : S.res; if (r !== S.res) { S.res = r; size(); } }
+ S.fps += (1 / Math.max(real, 0.001) - S.fps) * 0.03; S.resT = (S.resT || 0) + real; if (S.show && (S.showT = (S.showT || 0) + real) > 0.4) { S.showT = 0; const g = S.card ||= (() => { const c = ren.getContext(), e = c.getExtension('WEBGL_debug_renderer_info'); return e ? c.getParameter(e.UNMASKED_RENDERER_WEBGL) : ''; })(); $('speed').textContent = `${Math.round(S.fps)} pictures a second, sharpness ${Math.round(S.res * 100)}%. ${g}`; } if (S.resT > 2.5) { S.resT = 0; const r = S.fps < 48 ? Math.max(0.5, S.res - 0.1) : S.fps > 57 ? Math.min(1, S.res + 0.05) : S.res; if (r !== S.res) { S.res = r; size(); } }
  if (S.open === 'pause') { frame(0.0001, 1); return; }
  const sp = S.slow ? 0.2 : 1; acc = Math.min(acc + real * sp * 60, 5); while (acc >= 1) { tick(); acc--; } frame(real, acc);
 };

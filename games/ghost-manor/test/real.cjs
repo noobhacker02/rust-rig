@@ -1,0 +1,12 @@
+// Like somebody who sits in front of it: clicks the menu, uses keys and mouse, pauses, goes on. The clock runs by itself.
+const {open, ok} = require('./lib.cjs');
+(async () => {
+ const {p, end} = await open(320, 180); await p.evaluate(() => (GM.S.manual = false)); const s = f => p.evaluate(f), wait = ms => p.waitForTimeout(ms);
+ await p.click('[data-r=Hunter]'); await p.click('[data-m=test]'); await wait(500); ok(await s(() => GM.S.open === 'play' && GM.G.me.team === 'Hunter'), 'the menu starts the physics room');
+ const z = await s(() => GM.G.me.p1.z); await p.keyboard.down('w'); await wait(1500); await p.keyboard.up('w'); ok((await s(() => GM.G.me.p1.z)) < z - 2, 'W walks');
+ const y = await s(() => GM.G.me.look); await p.mouse.move(100, 90); await p.mouse.down(); await p.mouse.move(180, 90, {steps: 5}); await p.mouse.up(); await wait(300); ok((await s(() => GM.G.me.look)) !== y, 'the mouse turns'); await p.mouse.down(); await wait(300); await p.mouse.up(); await wait(300); ok((await s(() => GM.G.stats.shots)) > 0, 'a click shoots');
+ await p.keyboard.press('o'); await wait(1200); ok(await s(() => /pictures a second/.test(document.getElementById('speed').textContent)), 'O shows the speed'); await p.keyboard.press('t'); await wait(500); ok(await s(() => GM.G.me.team === 'Hider'), 'T changes sides'); await p.keyboard.press('p'); await wait(300); await p.fill('#n-WalkSpeed', '20'); ok(await s(() => GM.CFG.WalkSpeed === 20), 'a slider turns a number'); await p.click('#t-copy'); ok(await s(() => /WalkSpeed = 20,/.test(document.getElementById('t-lua').value)), 'numbers for Roblox'); await p.click('#t-zero'); await p.click('#t-back'); await wait(300); ok(await s(() => GM.S.open === 'play' && GM.CFG.WalkSpeed === 15), 'back in the game');
+ await s(() => document.exitPointerLock()); await wait(300); if ((await s(() => GM.S.open)) === 'play') await p.keyboard.press('Escape'); await wait(300); ok(await s(() => GM.S.open === 'pause'), 'pause'); const t = await s(() => GM.W.now); await wait(400); ok((await s(() => GM.W.now)) === t, 'nothing moves while paused'); await p.click('[data-m=quick]'); await wait(800); ok(await s(() => GM.G.phase === 'hide' && GM.G.all.length === 4), 'from the pause into a quick round');
+ await s(() => { GM.G.t = 0.01; }); await wait(600); await s(() => { GM.G.t = 0.01; }); await wait(1200); ok(await s(() => GM.G.phase === 'over'), 'time up'); await p.keyboard.press('Enter'); await wait(600); ok(await s(() => GM.G.phase === 'hide'), 'Enter starts the next round');
+ await end();
+})();
