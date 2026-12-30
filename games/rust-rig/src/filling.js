@@ -3,7 +3,7 @@
 // y up from the ground, z to its back.
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {V, G, sin, cos, min, max, abs, hypot, PI, clamp, lerp, smooth, ease, rnd} from './core.js';
-import {TR, ENG} from './truck.js';
+import {TR, ENG, W as WINCH} from './truck.js';
 import {M, burst} from './look.js';
 import {S} from './sound.js';
 import {rumble} from './input.js';
@@ -14,7 +14,8 @@ import {note, save} from './gear.js';
 import {CARS} from './cars.js';
 import {Kit} from './world.js';
 import {CAN} from './cargo.js';
-import {v3, mix, add, at, way, Cable, group, elbow, pinch, ratchet, click, frame, FR, bayOpen, DRAW} from './fitting.js';
+import {v3, mix, add, at, way, Cable, group, elbow, pinch, ratchet, click, spark, frame, FR, bayOpen, DRAW} from './fitting.js';
+import {X} from './places.js';
 
 const a = v3(),
  b = v3(),
@@ -48,11 +49,11 @@ const LONG = {van: 0.42, diesel: 0.66},
  HANGS = [-0.33, 1.2, -2.86],
  SOCK = [-0.1125, 1.13, -2.68],
  /** the elbows go with the head: left and right of it and below the picture, or one looks into the open end of a sleeve */
- sides = p => {
+ sides = (p, x = 0.44, y = -0.5) => {
   TR.toLocal(p.cam.position, b);
   const c = [b.x, b.y, b.z];
   return [-1, 1].map(s => {
-   a.set(s * 0.44, -0.5, 0.05)
+   a.set(s * x, y, 0.05)
     .applyQuaternion(p.cam.quaternion)
     .applyQuaternion(TR.qi);
    return add(c, a.x, a.y, a.z);
@@ -544,7 +545,8 @@ const hangs = part => {
  const {n, a: x, s} = mouth(part);
  return part === 'fuel'
   ? {q: [n[0] - 0.03, n[1] - 0.115, n[2] - 0.075], d: norm([-1, 0.25, -0.2])}
-  : {q: [n[0] + s * 0.03, n[1] - 0.15, n[2] + s * 0.05], d: norm([s, 0.12, 0])};
+  : // (further down the skin of many cars stands further out)
+    {q: [n[0] + s * (0.03 + 0.15 * max(0, x[1] / abs(x[0]))), n[1] - 0.15, n[2] + s * 0.05], d: norm([s, 0.12, 0])};
 };
 /** the cap at q, its top along d, turned by spin. The chain goes along */
 function putCap(o, q, d, spin) {
@@ -662,7 +664,7 @@ export function drawCaps(d) {
  // knocked over in the middle: the hose falls back to the can, and nothing runs any more
  for (const p of P) {
   const g = p.hm?.can;
-  if (g?.out && p.H?.work?.job !== 'fill') {
+  if (g?.out && !/^(fill|siphon)$/.test(p.H?.work?.job)) {
    setHose(g, null, 0);
    runs(g, 0, 0);
   }
@@ -715,9 +717,12 @@ function pourAt(part, th, A, Q, lift = 0) {
 }
 /** the hose of a can: its end hangs down in front of it, or is k of the way into a mouth */
 const HOSE = {p: [0, 0.055, -0.2], d: [0, 0.13, -0.012]};
-function setHose(g, part, k) {
+function setHose(g, part, k, from) {
  const h = g.hose;
  if (!h) return;
+ // from: its other end is not on the pipe of the can but in a hand
+ h.p0 = from?.p || STUB;
+ h.d0 = from?.d || [0, 0.09, 0];
  let q = HOSE.p,
   d = HOSE.d;
  if (k > 0 && part) {
@@ -737,7 +742,7 @@ function setHose(g, part, k) {
   q = mix(q, e, over);
   d = mix(d, add(e2, -e[0], -e[1], -e[2]), over);
  }
- h.set(STUB, [0, 0.09, 0], q, d);
+ h.set(h.p0, h.d0, q, d);
  h.at = q;
  h.dir = norm(d);
  g.out = k > 0;
@@ -776,8 +781,8 @@ function runs(g, from, to, t) {
   n = o.c.n,
   k = o.c.k * 6;
  o.c.set(
-  STUB,
-  [0, 0.09, 0],
+  h.p0,
+  h.d0,
   h.at,
   h.dir.map(x => x * 0.13)
  );
@@ -786,11 +791,12 @@ function runs(g, from, to, t) {
  o.c.m.geometry.setDrawRange(i0 * k, max(0, i1 - i0) * k);
  if (t !== undefined)
   o.b.forEach((m, i) => {
-   const u = (t * 2.6 + i * 0.27) % 1,
+   // (t runs backwards when it comes out of the tank)
+   const u = (((t * 2.6 + i * 0.27) % 1) + 1) % 1,
     w = 1 - u,
-    p1 = [0, STUB[1] + 0.09, STUB[2]],
+    p1 = h.p0.map((x, j) => x + h.d0[j]),
     p2 = h.at.map((x, j) => x + h.dir[j] * 0.13);
-   m.position.set(...[0, 1, 2].map(j => w * w * w * STUB[j] + 3 * w * w * u * p1[j] + 3 * w * u * u * p2[j] + u * u * u * h.at[j]));
+   m.position.set(...[0, 1, 2].map(j => w * w * w * h.p0[j] + 3 * w * w * u * p1[j] + 3 * w * u * u * p2[j] + u * u * u * h.at[j]));
    m.visible = u < to && u > from;
    if (o.s) (o.s[i + 1].position.copy(m.position), (o.s[i + 1].visible = m.visible));
   });
@@ -813,6 +819,7 @@ const FILL = {cap: 0.5, in: 0.4, drops: 0.4, on: 0.54},
  flowT = (part, L) => max(0.02, min(L, room(part)) / RATE);
 job('fill', {
  name: 'this tank',
+ also: 'siphon',
  k: part => (part === 'fuel' ? 'po' : 'cp'),
  body: part => (part === 'fuel' ? null : part.c),
  t(part, p) {
@@ -1029,3 +1036,416 @@ function turnCap(p, W, on) {
  putCap(o, q, d, sp);
  pinch(p, 0, add(q, d[0] * 0.022, d[1] * 0.022, d[2] * 0.022), d, u < 0.34 ? 0.6 : 0.25);
 }
+
+// ---- and out of a tank again: cap off, the hose in, the can down on the ground, one sucks at the hose until it comes, and coughs. Then it runs by itself ----
+/** litres a second, and how long each step takes */
+const SLOW = 4,
+ SIP = {cap: 0.38, in: 0.36, suck: 0.64, out: 0.4, on: 0.5},
+ /** is there something to take, and does it fit in there */
+ more = (part, c) => part.c.fuel > 0.01 && CAN - c.L > 0.02;
+/** a cough: out of the throat, twice */
+const hack = p => {
+ for (const [t, v] of [
+  [0, 0.5],
+  [0.16, 0.34]
+ ]) {
+  S.noise(0.09, 760, v, 0, 'bandpass', 420, t);
+  S.tone(170, 95, 0.08, v * 0.5, 0, 'sawtooth', 700, t);
+ }
+ p.dv += G.calm ? 0.3 : 1;
+ rumble(p, 90, 0.5);
+};
+const SUCKMID = [
+ [0.3, () => S.noise(0.2, 1500, 0.16, 0, 'bandpass', 2600)],
+ [0.64, hack]
+];
+/** upright beside the tank and lower than it, or nothing runs by itself. The fuller, the deeper it hangs in the hand */
+function lowAt(part, L, A, Q) {
+ const {s, n, r} = axes(part);
+ waitAt(part, A, Q);
+ part.c.toWorld(A.set(n[0] + s * 0.31, n[1] - 0.43 - 0.07 * clamp(L / CAN, 0, 1), n[2] + r * 0.27), A);
+}
+/** a petrol tank gives what it has to a can */
+function sip(J, n) {
+ const c = J.part.c,
+  o = J.can;
+ n = min(n, c.fuel, CAN - o.L);
+ if (!(n > 0)) return;
+ o.L += n;
+ c.fuel -= n;
+ // (the last drop goes along, a tank with a thousandth of a litre is an empty one)
+ if (c.fuel < 0.01) {
+  o.L = min(CAN, o.L + c.fuel);
+  c.fuel = 0;
+ }
+}
+job('siphon', {
+ name: 'this tank',
+ also: 'fill',
+ k: 'cs',
+ body: part => part.c,
+ t: (part, p) => {
+  const c = p?.carry;
+  return c && more(part, c)
+   ? 'siphon petrol. ' + Math.floor(part.c.fuel) + ' L left, the can has ' + Math.floor(c.L + 0.05) + ' of ' + CAN + ' L'
+   : 'put the cap back on';
+ },
+ can: (p, part) => p.carry?.k === 'can' && (open(part) > 0 || more(part, p.carry)),
+ near(l, part, run) {
+  const {n, s} = axes(part);
+  return hypot(l.x - n[0], l.z - n[2]) < (run ? 1.9 : 1.55) && l.x * s > abs(n[0]) * 0.5;
+ },
+ at: part => mouth(part).n,
+ stand(part) {
+  const {n, s, r} = axes(part);
+  return [n[0] + s * 0.76, n[2] - r * 0.06];
+ },
+ h: () => 99,
+ fits: (J, p) => (J.k === 'cap' ? !open(J.part) : open(J.part) > 0) && J.can === (p.carry || null),
+ next(J, p) {
+  const part = J.part,
+   go = more(part, p.carry),
+   was = J.k;
+  J.can = p.carry;
+  J.k = !open(part)
+   ? 'cap'
+   : (was === 'cap' || !was) && go
+     ? 'in'
+     : was === 'in' && go
+       ? 'suck'
+       : was === 'suck' && go
+         ? 'run'
+         : was === 'run' || was === 'suck'
+           ? 'out'
+           : 'on';
+  J.T = J.k === 'run' ? max(0.02, min(part.c.fuel, CAN - J.can.L) / SLOW) : SIP[J.k];
+  J.n = ['cap', 'in', 'suck', 'run', 'out', 'on'].indexOf(J.k);
+  J.mid = J.k === 'cap' ? CAPMID : J.k === 'suck' ? SUCKMID : J.k === 'on' ? ONMID : null;
+  J.last = J.k === 'on';
+  p.cfill = null;
+  return J;
+ },
+ begin: p => void (p.oil = 'out'),
+ tick(p, J, d) {
+  if (J.k !== 'run') return;
+  sip(J, SLOW * d);
+  if ((p.gs = (p.gs || 0) - d) < 0) {
+   p.gs = 0.18;
+   S.pour?.(p.x, p.z, J.can.L / CAN, 0.4);
+  }
+ },
+ did(p, J) {
+  const part = J.part;
+  J.first = false;
+  if (J.k === 'cap') {
+   // (2: somebody takes petrol out here, see useIn in gear.js)
+   fits_(part)[slot(part)] = 2;
+   S.capoff?.(p.x, p.z);
+   rumble(p, 40, 0.35);
+  } else if (J.k === 'in') {
+   S.plug(p.x, p.z);
+   S.metal(p.x, p.z, 0.1);
+   rumble(p, 40, 0.3);
+  } else if (J.k === 'suck') S.glug?.(p.x, p.z);
+  else if (J.k === 'run') {
+   // (what the clock left over)
+   if (min(part.c.fuel, CAN - J.can.L) < 0.4) sip(J, 1);
+   S.drip?.(p.x, p.z);
+  } else if (J.k === 'out') S.scrub(p.x, p.z);
+  else {
+   delete fits_(part)[slot(part)];
+   S.capon?.(p.x, p.z);
+   rumble(p, 50, 0.45);
+   return true;
+  }
+  return false;
+ },
+ eye(part, W) {
+  const {n, s, r} = axes(part),
+   st = W.step,
+   u = W.u,
+   // down to the hose for it, and up again with a start
+   k = st === 'in' ? smooth(0.2, 1, u) : st === 'suck' || st === 'run' ? 1 : st === 'out' ? 1 - smooth(0.3, 1, u) : 0,
+   q = st === 'suck' ? smooth(0, 0.3, u) * (1 - smooth(0.64, 0.8, u)) : 0;
+  return [
+   [n[0] + s * (0.56 + 0.08 * k - 0.04 * q), n[1] + 0.66 - 0.08 * k - 0.17 * q, n[2] - r * (0.02 + 0.1 * k)],
+   [n[0] + s * (0.05 + 0.12 * k), n[1] + 0.02 - 0.1 * k + 0.06 * q, n[2] + r * (0.02 + 0.08 * k)]
+  ];
+ },
+ carry(p, W, A, Q) {
+  const u = W.u,
+   st = W.step,
+   part = W.part,
+   w = smooth(0, 1, W.w),
+   g = p.hm.can,
+   // it goes down while the hose goes in. Full it comes up slowly
+   k = st === 'in' ? smooth(0, 0.8, u) : st === 'suck' || st === 'run' ? 1 : st === 'out' ? 1 - smooth(0.2, 1, u) ** 1.4 : 0;
+  p.H.work.side = true;
+  waitAt(part, a2, q2);
+  lowAt(part, p.carry.L, a, q0);
+  a2.lerp(a, k);
+  q2.slerp(q0, k);
+  A.lerp(a2, w);
+  Q.slerp(q2, w);
+  g.position.copy(A);
+  g.quaternion.copy(Q);
+  let from = null;
+  if (st === 'suck') {
+   // its other end comes off the can and up to the lips, and back on the pipe after the cough
+   const e = smooth(0.1, 0.32, u) * (1 - smooth(0.68, 0.94, u)),
+    into = (o, dir) => {
+     o.applyQuaternion(p.cam.quaternion);
+     if (!dir) o.add(p.cam.position).sub(A);
+     o.applyQuaternion(q0.copy(Q).conjugate());
+     return [o.x, o.y, o.z];
+    };
+   if (e > 0) from = {p: mix(STUB, into(a.set(0.0, -0.135, -0.235)), e), d: mix([0, 0.09, 0], into(b.set(0.02, -0.06, -0.16), true), e)};
+  }
+  setHose(
+   g,
+   part,
+   (st === 'in' ? smooth(0.42, 1, u) : st === 'suck' || st === 'run' ? 1 : st === 'out' ? 1 - smooth(0.12, 0.8, u) : 0) * smooth(0.55, 1, W.w),
+   from
+  );
+  const on = W.on > 0 && W.w > 0.9;
+  // it climbs in the hose, stands in there for a moment, and then runs down into the can
+  if (st === 'suck' && on && u > 0.3) runs(g, 1 - 0.97 * smooth(0.3, 0.64, u) + 0.2 * smooth(0.68, 0.9, u), 1);
+  else if (st === 'run' && on) runs(g, 0.18 * (1 - smooth(0, 0.12, W.t)), 1, -W.t);
+  else if (st === 'out' && on && u < 0.7) runs(g, 0, 1 - smooth(0, 0.6, u));
+  else runs(g, 0, 0);
+ },
+ hold(p, W, A, Q) {
+  frame(W.part.c);
+  const st = W.step,
+   u = W.u,
+   c = FR_(p);
+  W.el = [c(-0.36, -0.5, -0.04), c(0.42, -0.52, 0.02)];
+  grab(p, 1, v3().set(0, 0.26, 0.02).applyQuaternion(Q).add(A), elbow(p, 1, v3()), v3().set(0, 0, -1).applyQuaternion(Q), 'can');
+  p.H.key = 'c';
+  const cap = st === 'cap' || st === 'on';
+  p.H.keyL = 'job' + (st === 'out' || st === 'run' ? 'in' : st);
+  // on its way from one to the next it goes round the skin of the car, not through it
+  way([mouth(W.part).s * 0.14, 0.03, 0], p.H.arc);
+  if (cap) turnCap(p, W, st === 'on');
+  else {
+   // the end in the tank, or the one it sucks at
+   const h = p.hm.can.hose,
+    f = st === 'suck' && u < 0.94,
+    l = f ? hypot(...h.d0) : 1,
+    q = a
+     .set(...(f ? h.p0.map((x, i) => x + (h.d0[i] / l) * 0.05) : h.at.map((x, i) => x + h.dir[i] * 0.066)))
+     .applyQuaternion(Q)
+     .add(A),
+    o = W.part.c.toLocal(q, b),
+    d = f
+     ? v3()
+        .set(...h.d0)
+        .negate()
+        .applyQuaternion(Q)
+        .applyQuaternion(q0.copy(W.part.c.q).conjugate())
+     : null;
+   pinch(p, 0, [o.x, o.y, o.z], d ? norm([d.x, d.y, d.z]) : mouth(W.part).a, f && u < 0.12 ? 0.5 : 0.12);
+  }
+  frame(null);
+ },
+ pose() {}
+});
+/** the cap at this tank was taken off to siphon, and there is nothing more to take: only the cap is left to do */
+TR.sipDone = (part, c) => open(part) === 2 && !more(part, c);
+/** which way it went at this tank when somebody let go */
+TR.sips = part => open(part) === 2;
+
+// ---- the fuse of the winch: the burnt one out and away, the new one in, and the lamp at the holder goes on ----
+/** where it lies (the holder: truckbody.js), where it is held up for a look, from where it is thrown, where the new one comes from and where it waits.
+ * Whoever does it looks at the truck: its right side is on their left */
+const LIES = [0.86, 0.914, -3.46],
+ LOOK = [0.75, 1.08, -3.64],
+ AWAY = [0.42, 1.13, -3.74],
+ POCKET = [1.22, 0.74, -3.86],
+ WAITS = [1.03, 0.99, -3.63],
+ /** the push bar beside it: something to hold on to */
+ PUSH = [0.475, 0.99, -3.6],
+ /** the bright spot beside the holder */
+ SPOT = [0.672, 0.888, -3.45];
+let fuse = null;
+function makeFuse() {
+ const one = (m, burnt) =>
+  group(TR.shape, k => {
+   k.cyl(m, 0, 0, 0, 0.031, 0.031, 0.13, 0, 0, PI / 2, 18);
+   for (const s of [-1, 1]) {
+    k.cyl(burnt ? M.rust : M.brass, s * 0.082, 0, 0, 0.0345, 0.0345, 0.044, 0, 0, PI / 2, 18);
+    k.cyl(burnt ? M.rust : M.brass, s * 0.108, 0, 0, 0.02, 0.026, 0.01, 0, 0, (-s * PI) / 2, 14);
+   }
+   // the old one: a hole burnt into its side. The new one: a white band
+   if (burnt)
+    for (const [x, r] of [
+     [-0.022, 0.5],
+     [0.028, -0.6]
+    ])
+     k.rb(M.rust, x, 0.03, 0, 0.022, 0.006, 0.034, 0.002, 0, r);
+   else k.cyl(M.white, 0, 0, 0, 0.0318, 0.0318, 0.03, 0, 0, PI / 2, 18);
+  });
+ fuse = {old: one(M.dark, true), neu: one(M.yellow, false), fly: null, t: 9};
+ // the lamp: dark glass, and the same one lit
+ fuse.box = group(TR.shape, k => {
+  k.cyl(M.steel, ...SPOT, 0.022, 0.024, 0.034, 0, 0, 0, 16);
+  k.cyl(M.dark, SPOT[0], SPOT[1] + 0.02, SPOT[2], 0.017, 0.017, 0.012, 0, 0, 0, 14);
+ });
+ fuse.lit = new V.Mesh(new V.SphereGeometry(0.019, 14, 10), X.warm);
+ fuse.lit.position.set(SPOT[0], SPOT[1] + 0.026, SPOT[2]);
+ // (nobody has to touch it, like a needle)
+ fuse.lit.userData.gauge = 1;
+ TR.shape.add(fuse.lit);
+ for (const g of [fuse.old, fuse.neu, fuse.box, fuse.lit]) g.traverse(o => (o.layers.set(0), (o.castShadow = false)));
+}
+const putFuse = (g, q, rx = 0, ry = 0, rz = 0) => (g.position.set(...q), g.rotation.set(rx, ry, rz));
+DRAW.push((d, near_) => {
+ if (!fuse) {
+  if (!near_) return;
+  makeFuse();
+ }
+ const f = fuse,
+  n = WINCH.fuse ? 3 : TR.fit.winch || 0;
+ f.t += d;
+ f.box.visible = near_;
+ // it flickers once or twice, then it burns: as long as there is a fuse in there and a battery in the truck
+ f.lit.visible = near_ && !TR.noB && (n > 2 || (n > 1 && f.busy && f.t < 1)) && (f.t > 0.3 || sin(f.t * 46) > 0);
+ if (f.busy) f.busy = false;
+ else {
+  f.neu.visible = near_ && n > 1;
+  putFuse(f.neu, LIES);
+  // let go before it is out: it lies in there again
+  f.old.visible = near_ && !n;
+  putFuse(f.old, LIES);
+ }
+ const w = f.fly;
+ if (!w) return;
+ // thrown away over the shoulder: it flies, hits the ground and lies there for a moment
+ w.t += d;
+ if (!w.down) {
+  w.v[1] -= 9.8 * d;
+  w.p = w.p.map((x, j) => x + w.v[j] * d);
+  w.r += 11 * d;
+  if (w.p[1] < 0.05) {
+   w.down = true;
+   w.p[1] = 0.04;
+   w.r = 0;
+   at(w.p, a);
+   S.metal(a.x, a.z, 0.2);
+  }
+ }
+ f.old.visible = near_;
+ putFuse(f.old, w.p, w.r, 0.6 + w.r * 0.4);
+ if (w.t > 6 || !n) f.fly = null;
+});
+const FUSE = [
+ {
+  k: 'out',
+  T: 0.66,
+  mid: [
+   [0.26, p => S.scrub(p.x, p.z)],
+   [
+    0.42,
+    p => {
+     click(0.8);
+     spark([LIES[0] + 0.08, LIES[1], LIES[2]], 4);
+     rumble(p, 40, 0.4);
+    }
+   ]
+  ],
+  did(p) {
+   if (fuse) fuse.fly = {t: 0, p: fuse.old.position.toArray(), v: [-2.7, -0.3, -1.6], r: 0};
+   S.noise(0.14, 900, 0.14, 0, 'bandpass', 500);
+  }
+ },
+ {
+  k: 'new',
+  T: 0.48,
+  did(p) {
+   S.plug(p.x, p.z);
+   click(1.2);
+   rumble(p, 60, 0.6);
+  }
+ },
+ {
+  k: 'hum',
+  T: 0.4,
+  mid: [
+   [
+    0.3,
+    p => {
+     // it takes: a spark, the lamp flickers, the drum gives a jerk
+     spark([LIES[0] - 0.09, LIES[1] + 0.03, LIES[2]], 6);
+     S.noise(0.05, 5200, 0.3, 0, 'bandpass', 1500);
+     if (fuse) fuse.t = 0;
+    }
+   ]
+  ],
+  did(p) {
+   WINCH.fuse = true;
+   S.tone(98, 100, 0.9, 0.16, 0, 'triangle', 500);
+   S.tone(196, 200, 0.7, 0.05, 0, 'sawtooth', 700, 0.05);
+   S.metal(p.x, p.z, 0.4);
+   rumble(p, 140, 0.6);
+   note(p, 'The winch has power');
+  }
+ }
+];
+job('fuse', {
+ name: 'the winch fuse',
+ k: 'fu',
+ t: () => (TR.fit.winch ? 'go on with' : 'fit') + ' the winch fuse',
+ steps: () => FUSE,
+ can: p => G.fuse && !WINCH.fuse && !p.carry,
+ near: (l, part, run) => l.z < -3.3 && l.z > -5.4 && abs(l.x) < (run ? 2.6 : 2.2),
+ at: () => LIES,
+ stand: () => [0.8, -4.14],
+ // right down to it: a fuse is no bigger than a hand
+ eye: () => [
+  [0.79, 1.27, -3.9],
+  [0.86, 0.93, -3.5]
+ ],
+ pose(p, W) {
+  if (!fuse) makeFuse();
+  const u = W.u,
+   f = fuse;
+  W.el = sides(p, 0.4, -0.6);
+  f.busy = true;
+  f.old.visible = !!f.fly;
+  // (the new one is there as soon as the hand is: it comes along from the pocket)
+  f.neu.visible = W.fin || W.step === 'hum' || W.w > 0.99;
+  // (from above, the back of the hand towards the eye, the fuse across between thumb and fingers)
+  const hold = (i, q, open = 0) => pinch(p, i, add(q, 0, 0.022, 0), UP, open),
+   lean = k => hand(p, 1, at(mix(AWAY, PUSH, k), v3()), elbow(p, 1, v3()), way([0.1, 1, 0.15], v3()), 0.9 - 0.65 * k);
+  if (W.fin || W.step === 'hum') {
+   // pressed down once more with the thumb, and away. The lamp is what one looks at
+   putFuse(f.neu, LIES);
+   const k = W.fin ? 1 : smooth(0.1, 0.8, u);
+   hold(0, add(LIES, 0.05 * k, 0.01 + 0.05 * k, -0.07 * k), 0.3 + 0.4 * k);
+   lean(1);
+   return;
+  }
+  if (W.step === 'out') {
+   // it sticks, it is worked loose, it comes out. A look at it, and off with it to the side
+   // (nothing moves before the hand is there: that takes it 0.2 s)
+   const k = smooth(0.46, 0.68, u),
+    go = smooth(0.74, 1, u),
+    j = u > 0.33 && u < 0.48 ? sin((u - 0.33) * 84) : 0,
+    q = add(mix(mix(LIES, LOOK, k), AWAY, go), 0, 0.02 * sin(PI * k), 0);
+   f.old.visible = true;
+   putFuse(f.old, q, -0.5 * k, 0.05 * j + 0.35 * k, 0.1 * j - 0.14 * k);
+   hold(1, u < 0.2 ? add(q, 0, 0.05 * (1 - smooth(0, 0.2, u)), 0) : q, u < 0.16 ? 0.6 : 0);
+   // the other hand has the new one already
+   const m = mix(POCKET, WAITS, smooth(0.45, 0.95, u));
+   putFuse(f.neu, m, 0, -0.3, 0.2);
+   hold(0, m);
+  } else {
+   const k = smooth(0.06, 0.76, u),
+    dn = clamp((u - 0.62) / 0.38, 0, 1) ** 2,
+    q = add(mix(WAITS, add(LIES, 0, 0.055, 0), k), 0, 0.03 * sin(PI * k) - 0.055 * dn, 0);
+   putFuse(f.neu, q, 0, -0.3 * (1 - k), 0.2 * (1 - k));
+   hold(0, q);
+   lean(smooth(0.1, 0.8, u));
+  }
+ }
+});

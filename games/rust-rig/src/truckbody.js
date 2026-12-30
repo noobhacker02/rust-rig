@@ -850,6 +850,15 @@ export function truckBody() {
  });
  b.use(ST.iron);
  b.bx(0, 0.665, -3.56, 0.74, 0.02, 0.24, 0.005);
+ // the holder for the fuse of the winch, open, on the right end of the bumper. What lies in it: filling.js
+ b.use(ST.black);
+ b.bx(0.86, 0.854, -3.46, 0.32, 0.03, 0.12, 0.006);
+ b.bx(0.86, 0.874, -3.405, 0.32, 0.05, 0.014, 0.004);
+ b.use(ST.brass);
+ for (const x of [0.778, 0.942]) {
+  b.bx(x, 0.873, -3.46, 0.034, 0.008, 0.07, 0.002);
+  for (const s of [-1, 1]) b.bx(x, 0.893, -3.46 + s * 0.038, 0.034, 0.045, 0.005, 0.002, s * 0.16);
+ }
  b.use(ST.paint2);
  b.pic(0, 0.56, -3.535, 0.42, 0.12, 0, PI, 0.04, PIC.p0, 1);
  // ---------------- bonnet (thrown off in one piece) ----------------

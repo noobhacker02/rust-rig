@@ -401,7 +401,29 @@ L.run(async b => {
     sec: 3.84,
     steps: body ? 3 : 4,
     deep
-   });
+   }),
+   /** and out of a car somebody left on the road: an empty can, 12 L in the tank */
+   siphon = (n, type, at, to, y, deep) => {
+    const J = {
+     n: 'siphon ' + n,
+     fill: 1,
+     k: 'can',
+     L: 0.01,
+     keep: 1,
+     road: () => (J.c = rig.addCar(type, rig.roadX(70) + 3, -70, 0, {fuel: 12, gang: 'scrap'})),
+     body: () => J.c,
+     at,
+     to,
+     mouth: [to[0], y, to[1]],
+     in: () => J.c.fuel < 0.01 && !J.c.caps?.['cap' + (at[0] > 0 ? 1 : 0)],
+     sum: c => c.L + J.c.fuel,
+     sec: 5.28,
+     steps: 4,
+     go: 130,
+     deep
+    };
+    return J;
+   };
   const whole = k => () => !TR.gone[k] && TR.parts[k] > 50,
    JOBS = [
     {n: 'engine', fill: 1, k: 'engine', at: [0.3, -3.98], to: [0, -2.4], in: whole('engine'), sec: 4.27, steps: 6, go: 114},
@@ -409,6 +431,27 @@ L.run(async b => {
     petrol('pickup', car('pickup'), [-1.75, 2.05], [-1.003, 2.09], 0.9, inSkin(1.003, 0.9, 2.09)),
     petrol('four by four', car('jeep'), [1.68, 0.79], [0.936, 0.75], 0.9, inSkin(0.936, 0.9, 0.75)),
     petrol('bus', car('bus'), [-1.77, 1.11], [-1.023, 1.15], 0.96, inSkin(1.023, 0.96, 1.15, -0.07)),
+    siphon('a pickup', 'pickup', [-1.76, 2.05], [-1.003, 2.09], 0.9, inSkin(1.003, 0.9, 2.09)),
+    siphon('a small car', 'hatch', [1.59, 0.85], [0.83, 0.81], 0.9, inSkin(0.83, 0.9, 0.81, 0.31)),
+    {
+     n: 'fuse',
+     fill: 1,
+     // nobody carries it, it comes out of the pocket. In the yard the engine and the battery would come first
+     free: 1,
+     at: [0.5, -4.4],
+     to: [0.6, -3.5],
+     prep: () => (TR.fix('engine', 100, 1), (TR.noB = false), (rig.W.fuse = false), (G.fuse = true)),
+     in: () => rig.W.fuse,
+     sec: 1.54,
+     steps: 3,
+     go: 50,
+     // the lamp of the holder is lit when it is in, and only then
+     lamp: () => {
+      let l = null;
+      TR.g.traverse(o => o.isMesh && o.userData.gauge && Math.hypot(o.position.x - 0.672, o.position.z + 3.45) < 0.02 && (l = o));
+      return l;
+     }
+    },
     {n: 'battery', k: 'battery', at: [-0.4, -3.98], to: [-0.4, -2.6], in: () => !TR.noB, sec: 2.65, steps: 3},
     {n: 'left headlight', k: 'lamp', at: [-0.76, -4.12], to: [-0.72, -3.0], in: whole('lampL'), sec: 2.0, steps: 4, deep: inRing(0)},
     {n: 'right headlight', k: 'lamp', off: 'lampR', at: [0.76, -4.12], to: [0.72, -3.0], in: whole('lampR'), sec: 2.0, steps: 4, deep: inRing(1)},
@@ -489,6 +532,7 @@ L.run(async b => {
     if (J.off) ((TR.parts[J.off] = 0), (TR.gone[J.off] = 1));
     J.prep?.();
     if (J.scrap) return void rig.give(q, 'scrap', 3);
+    if (J.free) return;
     const o =
      (J.L ? null : rig.items.find(o => o.k === J.k && !o.gone && !o.by && (J.sd === undefined || (o.sd || 0) === J.sd))) ||
      rig.addItem(J.k, q.x, q.z, {temp: true, ...(J.L ? {L: J.L} : {}), ...(J.sd === undefined ? {} : {sd: J.sd})});
@@ -506,12 +550,19 @@ L.run(async b => {
    };
   rig.join(['km', 'p1']);
   rig.start(0);
+  /** a new trip for it: in the yard, or out on the road with a car there */
+  const again = J => {
+   if (!J.road) return rig.trip(0);
+   rig.start(0);
+   J.road();
+   step(12);
+  };
   for (const J of JOBS) {
    const [A, B] = P,
     // until the first thing is done there: an engine has to be lifted in
     go = J.go || 80,
     after = (go / 60).toFixed(1);
-   rig.trip(0);
+   again(J);
    yard(J, A);
    yard(J, B, 5);
    root = J.body?.()?.g || TR.shape;
@@ -533,7 +584,10 @@ L.run(async b => {
     inn = 0,
     gap = 0,
     since = 0,
+    early = 0,
     spill = 0,
+    wet = 0,
+    lips = 0,
     held = null,
     rest = 9,
     moved = new Set(),
@@ -588,6 +642,13 @@ L.run(async b => {
      since = s;
     }
     held = at;
+    // the other end of the hose comes off the can and up to the lips
+    const o0 = g?.hose?.p0;
+    if (o0 && !lips && Math.hypot(o0[0], o0[1] - 0.29, o0[2] + 0.13) > 0.1) (n++, (lips = 1), marks.push(`sucked ${(s / 60).toFixed(2)}`));
+    // petrol that runs in the hose is seen as well
+    const run = (g?.juice?.b.some(m => m.visible) ? g.juice.b[0].position.y + g.juice.b[1].position.y : 0) + (o0 ? o0[0] * 3 + o0[1] : 0);
+    if (Math.abs(run - wet) > 0.002) since = s;
+    wet = run;
     // the end of its hose comes to the mouth and stays there
     if (J.keep && g?.tip && !A.lock) {
      g.updateWorldMatrix(true, true);
@@ -599,6 +660,7 @@ L.run(async b => {
      if (inn && s - inn < 100 && d > 0.05) bad.push(`${J.n}: the hose slips out of the tank`);
     }
     gap = Math.max(gap, (s - since) / 60);
+    if (J.lamp?.()?.visible && !(TR.fit.winch > 1 || J.in())) early++;
     if (ch.length) {
      ch.forEach(o => moved.add(o));
      rest = 0;
@@ -624,6 +686,11 @@ L.run(async b => {
    if (J.deep) did.push(`${J.n}: a hand is at most ${(deep * 1000).toFixed(0)} mm in the metal (${deepAt})`);
    if (deep > 0.0205) bad.push(`${J.n}: a hand is ${(deep * 1000).toFixed(0)} mm in the metal: ${deepAt}`);
    if (!J.in()) bad.push(`${J.n}: not done after ${sec.toFixed(2)} s`);
+   if (J.lamp) {
+    const l = J.lamp();
+    did.push(`${J.n}: the lamp ${l ? (l.visible ? 'burns' : 'is dark') : 'is missing'} at the end${early ? `, and ${early} pictures too early` : ''}`);
+    if (!l?.visible || early) bad.push(`${J.n}: the lamp ${early ? 'burns with no fuse in' : l ? 'stays dark' : 'is missing'}`);
+   }
    if (n < J.steps) bad.push(`${J.n}: the thing changes ${n} times before it is done, not ${J.steps}: one waits`);
    if (ring > 0) bad.push(`${J.n}: a ring fills up`);
    if (Math.abs(sec - J.sec) > 0.12) bad.push(`${J.n}: takes ${sec.toFixed(2)} s, not ${J.sec}`);
@@ -639,7 +706,7 @@ L.run(async b => {
    }
 
    // begun, let go: it stays. A friend goes on with empty hands, and needs less
-   rig.trip(0);
+   again(J);
    yard(J, A);
    yard(J, B, 5);
    root = J.body?.()?.g || TR.shape;
@@ -669,7 +736,7 @@ L.run(async b => {
    if (!J.in() || s / 60 > sec - 0.5) bad.push(`${J.n}: a friend cannot go on with it: ${J.in() ? 'done' : 'not done'} after ${(s / 60).toFixed(2)} s`);
 
    // knocked over in the middle with the button down all the time, a friend does it meanwhile, then they are back
-   rig.trip(0);
+   again(J);
    yard(J, A);
    yard(J, B, 5);
    const c3 = give(J, A);
@@ -696,7 +763,7 @@ L.run(async b => {
    else if (!J.in()) bad.push(`${J.n}: knocked over in the middle, and nobody can end it`);
 
    // done, let go, and the button again at once, with something else at their feet
-   rig.trip(0);
+   again(J);
    yard(J, A);
    yard(J, B, 5);
    give(J, A);
@@ -720,7 +787,7 @@ L.run(async b => {
    else did.push(`${J.n}: something else in the hands right after it: ${took || 'nothing'}, fine`);
 
    // a new trip in the middle of it, and another truck: clean
-   rig.trip(0);
+   again(J);
    yard(J, A);
    give(J, A);
    step(40);

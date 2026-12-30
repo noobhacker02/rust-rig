@@ -10,6 +10,7 @@ import {TR, W, ENG, PNT, FRONT} from './truck.js';
 import {offer} from './steps.js';
 import {CARS, NOSE, carNear, fitGun} from './cars.js';
 import {wheelAt} from './carwheel.js';
+import {frontAt, layFront} from './carfront.js';
 import {RA, hurtRaider} from './raiders.js';
 import {mapSvg, mapText} from './map.js';
 import {NOTES, readNote, readCount} from './notes.js';
@@ -817,8 +818,14 @@ export const PAGES = {
   const put = (n, t) => {
    c.fit('ram', n);
    S.craft?.();
-   note(p, t);
    save();
+   // in the yard it lies before the car then, and somebody lifts it on (carfront.js). The page has said what it had to
+   if (g?.yd && G.yard && n) {
+    layFront(c);
+    S.thud(p.x, p.z, 0.8);
+    p.menu.shut = G.t + 0.35;
+    note(p, 'There it lies. Lift it on');
+   } else note(p, t);
   };
   return {
    h: 'Front of the ' + CARN[c.type],
@@ -828,7 +835,7 @@ export const PAGES = {
       fr = g?.yd && G.yard;
      return {
       t: NOSE[n].n,
-      s: on ? 'On the car now. ' + d : (fr ? 'Free' : cost(q)) + '. ' + d,
+      s: on ? (c.front === 0 ? 'It lies before the car. ' : 'On the car now. ') + d : (fr ? 'Free' : cost(q)) + '. ' + d,
       ok: !on && (fr || can(p, q)),
       do() {
        if (!fr) pay(p, q);
@@ -1007,6 +1014,12 @@ export function stepMenu(p, q, hit, d) {
   pg = page(p),
   n = pg.r.length;
  m.rp -= d;
+ // it closes by itself after what was chosen
+ if (m.shut && G.t > m.shut) {
+  p.menu = null;
+  p.lock = true;
+  return;
+ }
  const y = abs(q.my) > 0.5 ? Math.sign(q.my) : 0;
  if (y && (y !== m.y || m.rp < 0)) {
   m.rp = y !== m.y ? 0.38 : 0.14;
@@ -1535,7 +1548,12 @@ function useIn(p, can) {
   // one press of the button goes one way: petrol in, or petrol out
   if (!p.q?.use) p.oil = 0;
   if (!can && cap?.first) return cap.o;
-  if (can && cap?.first && p.oil !== 'out') return cap.o;
+  // (a cap somebody took off to siphon: when the can is full or the tank dry it only has to go back on. In the yard petrol goes back in)
+  if (can && !G.yard && TR.sipDone(tank, can)) {
+   const s = offer(p, 'siphon', tank);
+   if (s) return s;
+  }
+  if (can && cap?.first && p.oil !== 'out' && !TR.sips(tank)) return cap.o;
   // petrol in: into a car of ours, into a dry one, or when nothing more goes into the can. Else petrol out
   if (can && p.oil !== 'out' && can.L > 0.05 && l.z > -0.6 && (c.fuel <= 0 || p.cfill === c || G.yard || c.ours || can.L > CAN - 0.5)) {
    if (cap) return cap.o;
@@ -1553,33 +1571,24 @@ function useIn(p, can) {
      soft: 1
     };
   }
-  if (can)
-   return l.z > -0.6
-    ? cap && p.oil !== 'out' && c.fuel <= 0
-      ? cap.o
-      : c.fuel > 0 && p.oil !== 'in'
-        ? can.L < CAN
-          ? {
-             k: 'cs',
-             t: 'Hold {use}: siphon petrol. ' + floor(c.fuel) + ' L left',
-             h: 99,
-             snd: 2,
-             tick(d) {
-              p.cfill = null;
-              p.oil = 'out';
-              const n = min(c.fuel, 4 * d, CAN - can.L);
-              c.fuel -= n;
-              can.L += n;
-              if (c.fuel <= 0.01) {
-               c.fuel = 0;
-               p.lock = true;
-              }
-              p.show = can.L / CAN;
-             }
-            }
-          : {k: 'cl2', t: 'This can is full', soft: 1}
-        : null
-    : null;
+  if (can) {
+   if (l.z <= -0.6) return null;
+   if (cap && p.oil !== 'out' && c.fuel <= 0) return cap.o;
+   if (c.fuel <= 0 || p.oil === 'in') return null;
+   if (can.L >= CAN) return {k: 'cl2', t: 'This can is full', soft: 1};
+   // by hand: the hose in, a mouthful of it, and it runs (filling.js)
+   const s = offer(p, 'siphon', tank);
+   if (s) return s;
+   if (abs(c.spd) > 0.6) return null;
+   return {
+    k: 'cl2',
+    t:
+     c.mat.elements[5] < 0.7
+      ? 'It has to stand on its wheels for that'
+      : floor(c.fuel) + ' L to siphon. The filler cap is further ' + (tank.m.n[2] > l.z ? 'back' : 'to the front'),
+    soft: 1
+   };
+  }
   if (abs(c.spd) < 1) {
    // by hand, step by step (carwheel.js)
    const w = wheelAt(p, c);
@@ -1602,14 +1611,17 @@ function useIn(p, can) {
        }
      : {k: 'cn', t: 'You need scrap to repair the car', soft: 1};
   }
+  // a front that lies there or hangs in half of its bolts
+  const nose = () => open(p, 'nose', {yd: 1, nose: 1, car: c}),
+   fr = !p.carry && frontAt(p, c, nose);
+  if (fr) return fr;
+  if (p.menu) return null;
   // at its nose in the yard: the fronts are free there, and the bench is far away
   if (G.yard && !p.carry && l.z < c.K.z0 + 0.5 && abs(l.x) < c.K.x + 0.2)
    return {
     k: 'cq',
     t: '{use}: ' + (c.up.ram ? 'change the front. Now: ' + NOSE[c.up.ram].n.toLowerCase() : 'choose a front for the ' + CARN[c.type]),
-    do() {
-     open(p, 'nose', {yd: 1, nose: 1, car: c});
-    }
+    do: nose
    };
   let s = -1,
    sd = 1.5;

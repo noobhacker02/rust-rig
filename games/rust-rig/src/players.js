@@ -2563,19 +2563,10 @@ function jobs(p) {
   }
   if (n.need === 'fuel' && !c && TR.fuel < (TR.tank || 100) - 8 && Cargo.litres() >= 1)
    return {k: 'pb', t: 'The filler cap. Bring a can from the back of the truck', soft: 1};
-  if (n.need === 'fuse' && G.fuse && !W.fuse && !c)
-   return {
-    k: 'fu',
-    at: n.p,
-    part: n.part,
-    t: 'Hold {use}: fit the winch fuse',
-    h: 1.2,
-    do() {
-     W.fuse = true;
-     S.ui(2);
-     S.metal(p.x, p.z, 0.4);
-    }
-   };
+  if (n.need === 'fuse') {
+   const w = offer(p, 'fuse', 'winch');
+   if (w) return w;
+  }
   if (n.need === 'tighten' && !c) {
    const w = offer(p, 'wheel', n.part);
    if (w) return w;

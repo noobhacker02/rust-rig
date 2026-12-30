@@ -633,6 +633,176 @@ L.run(async b => {
    if (!/front/.test(say || '') || got.join() !== '1,2,3,4') bad.push(`at the nose of the pickup: "${say}", chosen: ${got}`);
   });
 
+  // ---- a front by hand: chosen it lies before the car, two hands lift it on, then two bolts on each side. A friend can go on with it
+  is('a front by hand', () => {
+   const m4 = new V.Matrix4(),
+    o = new V.Vector3(),
+    e = new V.Vector3(),
+    box = new V.Box3();
+   for (const [t, n] of [
+    ['pickup', 1],
+    ['jeep', 3],
+    ['pickup', 2],
+    ['bus', 4]
+   ]) {
+    const name = `${t}, ${FRONTS[n]} by hand`,
+     /** chosen with buttons, by whoever stands before it */
+     choose = () => {
+      yard(['km', 'p1']);
+      const c = car(t),
+       [A, B] = P,
+       f = [place(c, 0, c.K.z0 - 1.35), place(c, 0, 0)];
+      for (const w of c.wh) if (w.off) c.fixWheel(w);
+      for (const q of [A, B]) q.menu = null;
+      put(A, f);
+      put(B, f, 1.2);
+      for (let i = 0; i < 40; i++) tick();
+      put(A, f);
+      for (let i = 0; i < 12; i++) tick();
+      tick([{use: true}]);
+      for (let i = 0; i < 4; i++) tick();
+      for (let i = 1; i < n; i++) {
+       tick([{my: -1}]);
+       tick();
+      }
+      tick([{use: true}]);
+      for (let i = 0; i < 40; i++) tick();
+      return [c, A, B, f];
+     },
+     away = c => {
+      const g = shown(c)[0]?.[1];
+      return g ? g.position.length() + Math.abs(g.rotation.x) : 0;
+     };
+    let [c, A, B, f] = choose();
+    const g = shown(c)[0]?.[1];
+    if (c.up.ram !== n || !g) {
+     bad.push(`${name}: it was not chosen (${c.up.ram})`);
+     A.menu = null;
+     continue;
+    }
+    if (A.menu) bad.push(`${name}: the page stays open, and nobody sees where it lies`);
+    A.menu = null;
+    if (away(c) < 0.2) {
+     bad.push(`${name}: it is on the car the moment the row is pressed, nobody lifts it`);
+     continue;
+    }
+    // on the ground, not in it and not over it
+    g.updateWorldMatrix(true, false);
+    const Q = g.geometry.attributes.position;
+    let low = 9;
+    for (let i = 0; i < Q.count; i++) {
+     o.fromBufferAttribute(Q, i).applyMatrix4(g.matrixWorld);
+     low = Math.min(low, o.y - rig.ground(o.x, o.z));
+    }
+    if (Math.abs(low) > 0.05) bad.push(`${name}: it lies ${(low * 100).toFixed(0)} cm over the ground`);
+    if (!/lift/.test(A.ms || '')) bad.push(`${name}: one reads "${A.ms}"`);
+    let s = 0,
+     ring = 0,
+     jump = 0,
+     alone = 0,
+     far = 0,
+     cross = 0,
+     still = 0,
+     gap = 0,
+     tool = 9,
+     when = '',
+     was = g.position.clone(),
+     k = c.front;
+    const marks = [];
+    while (s++ < 400 && !A.lock) {
+     tick([{use: true}]);
+     ring = Math.max(ring, A.show);
+     const d = g.position.distanceTo(was);
+     jump = Math.max(jump, d);
+     was.copy(g.position);
+     // as long as it moves both hands are at it
+     if (d > 0.004) {
+      g.updateWorldMatrix(true, false);
+      m4.copy(g.matrixWorld).invert();
+      for (const h of A.dh) {
+       let near = 9;
+       points(
+        {dh: [h], H: {tools: {}}},
+        a => {
+         o.copy(a).applyMatrix4(m4);
+         for (let i = 0; i < Q.count; i += 3) near = Math.min(near, o.distanceTo(e.fromBufferAttribute(Q, i)));
+        },
+        9
+       );
+       alone = Math.max(alone, near);
+      }
+     }
+     const b = c.frontRig?.bolt || [],
+      turn = b.reduce((x, q) => x + q.rotation.y, 0);
+     gap = turn === still && d < 1e-4 ? gap + 1 : 0;
+     if (gap > 42) bad.push(`${name}: nothing one sees for ${gap} pictures`);
+     still = turn;
+     // the left hand stays on the left of the right one
+     A.cam.updateMatrixWorld();
+     const x = A.dh.map(h => (h.updateWorldMatrix(true, false), o.setFromMatrixPosition(h.matrixWorld).project(A.cam).x));
+     if (A.H.work?.w > 0.95 && !A.H.work.fin && x[0] > x[1] - 0.05 && !cross++)
+      when = `${(s / 60).toFixed(2)} s, ${A.H.work.step}, ${x.map(x => x.toFixed(2))}`;
+     if (c.front !== k) {
+      marks.push((s / 60).toFixed(2));
+      // the tool is at the bolt that got tight, in the last picture before it was (after the fourth one it is put away)
+      if (k > 0) far = Math.max(far, tool);
+      k = c.front;
+     }
+     if (k > 0) {
+      const q = b[k - 1].getWorldPosition(new V.Vector3());
+      tool = 9;
+      points(A, (a, h) => A.dh.includes(h) || (tool = Math.min(tool, a.distanceTo(q))), 2);
+     }
+    }
+    did.push(
+     `${name}: ${(s / 60).toFixed(2)} s, a step done at ${marks.join(' ')}, it moves at most ${(jump * 100).toFixed(1)} cm in a picture, a hand at most ${(alone * 100).toFixed(1)} cm from it, the tool ${(far * 100).toFixed(1)} cm from its bolt`
+    );
+    if (c.front !== undefined || away(c) > 1e-3) bad.push(`${name}: not on after ${(s / 60).toFixed(2)} s, ${away(c).toFixed(2)} from its place`);
+    if (marks.length !== 5) bad.push(`${name}: ${marks.length} steps, not one lift and four bolts`);
+    if (ring > 0) bad.push(`${name}: a ring fills up, one waits`);
+    if (jump > 0.12) bad.push(`${name}: it jumps ${(jump * 100).toFixed(0)} cm in one picture`);
+    if (alone > 0.12) bad.push(`${name}: it moves with a hand ${(alone * 100).toFixed(0)} cm away`);
+    if (far > 0.04) bad.push(`${name}: the tool is ${(far * 100).toFixed(1)} cm from the bolt it tightens`);
+    if (cross) bad.push(`${name}: the hands cross in ${cross} pictures, first at ${when}`);
+
+    // let go before it hangs: it lies there again. After the first bolt: that one stays, and a friend goes on
+    [c, A, B, f] = choose();
+    A.menu = null;
+    const at = away(c);
+    for (let i = 0; i < 35; i++) tick([{use: true}]);
+    const up = Math.abs(away(c) - at);
+    for (let i = 0; i < 50; i++) tick();
+    if (up < 0.05 || Math.abs(away(c) - at) > 0.02 || c.front !== 0)
+     bad.push(`${name}: let go while lifting: moved ${up.toFixed(2)}, then ${(away(c) - at).toFixed(2)}, count ${c.front}`);
+    for (let i = 0; i < 300 && c.front !== 2; i++) tick([{use: true}]);
+    for (let i = 0; i < 40; i++) tick();
+    if (c.front !== 2 || away(c) > 1e-3) bad.push(`${name}: let go after one bolt: count ${c.front}`);
+    put(A, f, 1.5);
+    put(B, f);
+    s = 0;
+    while (s++ < 300 && c.front !== undefined) tick([{}, {use: true}]);
+    did.push(`${name}: a friend goes on after the first bolt and needs ${(s / 60).toFixed(2)} s`);
+    if (c.front !== undefined || s > 160) bad.push(`${name}: a friend cannot go on with it: count ${c.front} after ${(s / 60).toFixed(2)} s`);
+   }
+   // chosen, and driven off with nobody lifting it on: it stays behind. With one bolt it goes along
+   for (const k of [0, 2]) {
+    rig.start(0);
+    const z = 600,
+     x = rig.roadX(z),
+     c = rig.addCar('pickup', x, -z, 0, {fuel: 20}),
+     p = P[0];
+    c.fit('ram', 1);
+    c.front = k;
+    for (let i = 0; i < 20; i++) tick();
+    Object.assign(p, {x: c.p.x, z: c.p.z});
+    p.enterCar(c, 0);
+    for (let i = 0; i < 90; i++) tick([{gas: 0.8}]);
+    const on = shown(c).length;
+    did.push(`driven off with the front ${k ? 'on one bolt' : 'on the ground'}: ${on ? 'it goes along' : 'it stays there'} (${c.spd.toFixed(1)} m/s)`);
+    if (Math.abs(c.spd) < 1) bad.push(`driven off with a front: it does not drive, ${c.spd.toFixed(1)} m/s`);
+    if (on !== (k ? 1 : 0)) bad.push(`driven off with the front ${k ? 'on one bolt, it is gone' : 'on the ground, it slides along'}`);
+   }
+  });
   // ---- a car that has spat fire burns out like every other one (the timer of its flames had the name of what blows it up: the game stopped, 30 Dec)
   // ---- found by the breaker (30 Dec): petrol in and out in turns, a wheel that flies after its car, a friend who holds the driver up
   is('one press one way', () => {

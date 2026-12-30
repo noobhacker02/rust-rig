@@ -534,6 +534,7 @@ class Car {
    dst: 0
   });
   this.up = {};
+  this.front = undefined;
   this.mine = false;
   this.look = {paint: 0};
   if (this.dr) {
@@ -655,6 +656,8 @@ class Car {
   this.up[k] = n;
   // one front at a time: the one before comes off
   if (k === 'ram') {
+   // (put on by hand in the yard: carfront.js)
+   this.front = undefined;
    for (const q in this.kit) if (q.startsWith('ram')) this.kit[q].visible = false;
    k += n;
   }
@@ -933,7 +936,7 @@ export const NOSE = [
  {n: 'Front cage', my: 0.2, his: 1, man: 1, from: 3.4, brk: 0.25}
 ];
 /** the front of a car, when x z is in front of it */
-const nose = (c, x, z) => (c.up?.ram && -(x - c.p.x) * sin(c.yaw) - (z - c.p.z) * cos(c.yaw) > c.K.x * 1.2 ? NOSE[c.up.ram] : NOSE[0]);
+const nose = (c, x, z) => (c.up?.ram && c.front !== 0 && -(x - c.p.x) * sin(c.yaw) - (z - c.p.z) * cos(c.yaw) > c.K.x * 1.2 ? NOSE[c.up.ram] : NOSE[0]);
 /** the plough of a throws b to the side it is already on */
 const aside = (a, b, s) => {
  const q = sin(a.yaw),

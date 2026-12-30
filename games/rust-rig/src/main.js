@@ -112,6 +112,7 @@ import {
 } from './gear.js';
 import {CARS, stepCars, drawCars, resetCars, addCar, warmCars, fitGun} from './cars.js';
 import {drawWheels, stands} from './carwheel.js';
+import {drawFronts} from './carfront.js';
 import {torchGlare, hz, RA, CALLS, stepRaiders, poolRaiders, clearRaiders, spawnRaider, raidCars, stageRaiders, hurtRaider, boardTruck} from './raiders.js';
 import * as World from './world.js';
 import {stepWeeds, stepCactus, resetDesert, DESERT} from './desert.js';
@@ -1362,6 +1363,7 @@ export function render(n, d) {
  poseCargo();
  drawCars(n, d);
  drawWheels(d);
+ drawFronts(d);
  torchGlare();
  glareEnd();
  drawMirrors(n, TR, CARS, G.M, RA, P);
@@ -2030,6 +2032,7 @@ if (location.hash.startsWith('#debug')) {
    drawDrop(n, d);
    drawCars(n, d);
    drawWheels(d);
+   drawFronts(d);
    for (const p of P) posePlayer(p, n, d);
   },
   los,

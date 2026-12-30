@@ -1651,6 +1651,8 @@ export const pipesOf = t => {
  const [, , x, y0, , a, b] = KD[t];
  return {x: x + 0.22, y: max(0.32, y0 - 0.09), z: [a + (b - a) * 0.3, a + (b - a) * 0.72]};
 };
+/** the nose of a car: z where it ends, w half as wide as a front is, h the edge of the bonnet */
+export const noseOf = t => ({z: KD[t][0], w: KD[t][1], h: min(1.12, max(0.86, t === 'tanker' ? 1.1 : KD[t][4]))});
 // the other fronts, built when somebody puts one on. z: the nose, w: half its width, h: the edge of the bonnet
 const NOSES = {
  // sharpened pipes: a low row for the legs, a high one for the chest

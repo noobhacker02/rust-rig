@@ -17,7 +17,7 @@ import {TR} from './truck.js';
  *  Instead of steps: next(J, p) and fits(J, p), for a thing that keeps its own count (the nuts of a wheel, the petrol in a tank), and tick(p, J, d) for what
  *  runs all through a step
  *  body(part)      whose axes all of this is in, when it is not the truck: a car. key(part): a name for the part, when it is a thing and not a word
- *  begin(p, J)     the first moment of it */
+ *  begin(p, J)     the first moment of it. also: the job that is done at the same thing, only one of the two at a time */
 export const JOBS = {};
 export const job = (name, o) => (JOBS[name] = o);
 const v = new V.Vector3(),
@@ -108,7 +108,8 @@ export function offer(p, name, part, run) {
  if ((B.mat || B.g.matrixWorld).elements[5] < 0.7) return null;
  B.toLocal(l.set(p.x, B.p.y, p.z), l);
  if (!D.near(l, part, run)) return null;
- const o = P.find(o => o !== p && o.on && o.wj?.job === name && o.wj.part === part && G.t - o.wj.now < 0.2);
+ // (also: another job at the very same thing. Nobody pours into a tank somebody else siphons)
+ const o = P.find(o => o !== p && o.on && (o.wj?.job === name || (D.also && o.wj?.job === D.also)) && o.wj.part === part && G.t - o.wj.now < 0.2);
  if (o) return {k: 'nn', t: `Player ${o.i + 1} is at ${D.name}`, soft: 1};
  D.ready?.(part, p);
  const [x, y, z] = D.at(part);
