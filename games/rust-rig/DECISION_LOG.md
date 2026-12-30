@@ -8,6 +8,14 @@ The owner asked for it on 29 Dec: "write down each decision we make, in depth, a
 
 ---
 
+## D40. After the gate: check the whole game first, then sound and cut scenes (30 Dec, 17:45 UTC)
+- **By:** the owner: "you fix these first, and then we look into that, plus whatever is left in the list, in depth, properly". Sounds and cut scenes are "a major part which is left", they want "in-depth checks and analysis of the entire thing" and to plan the game themselves.
+- **Before:** after the gate the next job was sleep and saving. That moves back, its plan stays.
+- **Decided, the order:** 1. gate, map, hands: finished and tested. 2. The whole game checked by helpers who built none of it. 3. A plan with few questions, the owner decides. 4. Sound and cut scenes. 5. The rest.
+- **Why the check fits into the next round (30 Dec, 22:01 UTC):** a round costs about 12 % of the week (measured today: 72 to 78 % in 33 minutes with three builders), so after this one about half a round is left before 90 %. That is too little for a big build, and enough for a check. And the owner has the days until 5 Jan to play, to read it and to answer.
+- **Why sound and scenes together:** a scene lives from its voice and its music. Both need the same new thing first: recordings that may be sold, and a place in the game that plays them.
+- **What could be wrong:** a long list of faults that nobody can read. So: ten worst first with a picture each, the rest in a file.
+
 ## D39. How the rest of the week is used (30 Dec, 14:00 UTC)
 - **The choice:** 71 % of the weekly limit are used, it starts anew on 5 Jan, 09:00 UTC. A window up to 90 % costs about 11 % of it. Go on at every reset as ordered, or spread what is left over the days?
 - **Decided for now, by us:** go on as the owner ordered (run to 90 %, start again after the reset), the biggest open wish first: the gate with the red flare. **Stop at 90 % of the week too**, not only of the window. The owner is told and can say otherwise.

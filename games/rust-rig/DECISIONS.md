@@ -69,6 +69,7 @@ Only the owner changes these. If two lines disagree, the newer one counts. The f
 | 29 Dec | **Better guns and more guns; enemies act smarter AND guns aim like real ones** |
 | 30 Dec | **Push to git and fix all errors**, small ones too. An error that is "probably the machine" is looked into like any other |
 | 30 Dec | **All decisions of the owner are written down, nothing is missing**, and the work goes on |
+| 30 Dec | **First finish what is being built (gate, map, hands). Then check and analyse the whole game in depth and plan it together. Then everything that is left in the list.** Cut scenes and sounds are a major part of what is left |
 
 ## The open world (the owner, 30 Dec)
 - A trip takes as long as you like.

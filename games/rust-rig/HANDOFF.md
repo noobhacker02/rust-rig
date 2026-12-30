@@ -38,16 +38,15 @@ Two breakers have been at it. What they found is put right (MISTAKES 36 to 39) e
 
 Then: put together, esbuild to the newest version (not before the three have handed in: they share `node_modules`), a breaker who built none of it, repairs, the whole test run, `main` and the link.
 
-## Next, in this order
-The whole list with the state of each wish is the table at the top of `WISHES.md`. A window holds three helpers for about 40 minutes, so three jobs each time, all with a fixed hour to hand in. Briefs for all three: `team/notes/brief-next.md`.
+## Next, in this order (the owner, 30 Dec, 17:38 UTC; reasons: D40)
+The whole list with the state of each wish is the table at the top of `WISHES.md`.
 
-1. **The gate with the red flare** (part 17, steps 5 and 6 together: D30, D31): wall in the north, red round, three minutes, many infected where the flare is. The biggest wish that is open.
-2. **The map that opens as you explore** (part 17, step 7).
-3. **A1: fuse, siphoning by hand, the petrol pump, the front of a car seen being bolted on.** The fuse was promised to the owner for 30 Dec and is not done: a draft stands at the end of `team/notes/actions4.md`.
-4. A breaker for 1 to 3 who built none of it.
-
-**After that, plan part 17:** 8 a look-out you climb, 10 sleep and save, 9 by day they sleep, 11 radio, 12 the mast, 13 an end for every zone.
-**Then:** A1 generator, searching, people; **G2/E1** guns, aiming and AI (`team/notes/g2/`; aimed, some guns are a black disc), **S2** sound (critic first, `PLAN_SOUND.md`), **M2** raiders and friends with recorded movements (the mixer in `src/moves.js` can do it; needed: more in `tools/moves.mjs` `LIST`).
+1. **Finish what is at work** (the table above): gate with the red flare, map that opens, fuse, siphoning, front of a car by hand. A breaker who built none of it, repairs, whole test run, `main`, link.
+2. **30 Dec, 22:01 UTC, half a round is left before 90 % of the week: check the whole game in depth.** Helpers who built none of it play every zone from start to end, with one and with four players; they change nothing. Ten worst faults first, each with a picture, the rest in a file. What nobody has looked at yet stands in `team/notes/player.md` ("SKIPPED").
+3. **A plan of the game with the owner:** few questions, with pictures, only what they alone can decide. They also send what they notice themselves.
+4. **Sound** (`PLAN_SOUND.md`, critic first) and **cut scenes** (a list of moments first), together: both need recordings that may be sold and a place in the game that plays them.
+5. **Rest, sleep, a saved trip** (`team/notes/plan-sleep.md`, critic first).
+6. **G2/E1** guns, aiming and AI (`team/notes/g2/`; aimed, some guns are a black disc). Then radio and towers (part 17: 8, 11, 12), by day they sleep (9), wide zones with an end of their own (13), the other 17 actions by hand (A1), **M2** raiders and friends with recorded movements (the mixer in `src/moves.js` can do it; needed: more in `tools/moves.mjs` `LIST`).
 
 ## Small things that are known and open
 - **Safety check of 30 Dec (`team/notes/safety.md`): nothing bad**, and `tools/safe.mjs` (part of `test/list.cjs`) keeps it so. Open: esbuild to the newest version with the next new build (the old one has a warning, it is not in the game). If the repository becomes private, one run on GitHub costs 116 minutes of 2,000 free ones a month: then let it run for `main` only
@@ -64,7 +63,7 @@ The whole list with the state of each wish is the table at the top of `WISHES.md
 ## Traps
 - At most three browsers at the same time on this machine, all helpers together: with five the memory was full and one was killed ("Target crashed"). `test/all.sh` uses two
 - While `test/all.sh` runs nobody builds or changes `src` in that folder
-- Tell every helper a fixed hour to hand in, 35 to 40 minutes after the start, and keep 20 % for merging, tests and the link. Three helpers and the lead: 1.5 to 1.7 % a minute
+- Tell every helper a fixed hour to hand in, 35 to 40 minutes after the start, and keep 20 % for merging, tests and the link. Three helpers and the lead: 1.3 to 1.7 % of the window a minute, and one window up to 90 % costs about 12 % of the week
 - `prettier` never on `src/shell.html`. `git apply` from the root of the repository
 
 ## Checked and not checked

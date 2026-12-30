@@ -2,35 +2,38 @@
 
 What was decided from it is in `DECISIONS.md`. The owner's words are below the table. Newest first inside each part. If two lines disagree, the newer one wins.
 
-## Where every wish stands (29 Dec, 18:20 UTC)
+## Where every wish stands (30 Dec, 17:45 UTC)
 
-Gone through on the owner's word of 29 Dec ("check all stuff I wanted and what's done and what do we need to do, do it all"). **Checked on 29 Dec, 21:37 UTC by somebody who built none of it** (table with proof: `team/notes/owners-eye-2.md`): of 58 things called done, 50 are, 8 were only half. The table below says it as it is now.
+Gone through again on the owner's word of 30 Dec ("out of everything I have said, what's all done and what's all left"). Checked by somebody who built none of it on 29 Dec (`team/notes/owners-eye-2.md`); what came after that has its own breakers' reports.
 
-### To do, in this order
+### To do, in this order (the owner, 30 Dec: "fix these first, and then we look into that, plus whatever is left in the list, in depth, properly")
 
 | # | Asked for | Where it stands | Next step |
 |---|---|---|---|
-| 1 | **Hands that look real** (H1) | **Done 29 Dec, in the game link.** What the owner says about them is still open | A friend's left hand under the shotgun, a fitted hold for tyre, engine, battery, lamp, saw, extinguisher |
-| 2 | **Every action is a movement you see, not a wait** (A1) | **Wheel, battery, headlight, door and engine of the truck, the wheel of a car, petrol into truck and cars are done** (30 Dec). What is done stays done, a friend can go on. 20 more jobs to go | Fuse (draft in `team/notes/actions4.md`), petrol pump, siphoning. Then searching, repairs, generator, people |
-| 3 | **Light:** eyes that get used to the dark, lamps that glow, contrast (L1) | **Done 30 Dec, and darker** as the owner said: what no lamp reaches is half as bright as before | What the owner says about it. Infected in snow stand out least (2.4) |
-| 4 | **Open world: 4 big open areas, decisions about people and cargo** (O1) | **The first piece of the desert is built and somebody else has tested it** (30 Dec): 310 m of open land on each side, a track to the ship with her turning lamp. **Compass and day and night are built too** | Next: every place has its own bunch of enemies one can clear; then the wall, the flare and the three minutes; then the map (`PLAN_OPEN_17.md`). **New from the owner, 30 Dec (end of this file):** you do not know the way; a map that opens, radio towers to climb, a compass, day and night, sleep, start and end in every zone. The plan is changed for that first |
-| 5 | **All guns better, more guns, real aiming. Enemies and friends smarter** (G2, E1) | 16 guns, kick, hits you feel, raiders who run out of bullets and courage | Plan |
-| 6 | **Sound you are afraid of:** music that follows danger, echo, recorded voices (S2) | Plan written (`PLAN_SOUND.md`) | Critic, then build |
-| 7 | **Raiders and friends move like recorded people** (M2) | The infected do already (M1) | Plan |
-| 8 | **Clouds with depth, motion blur with a switch** (from the list of ten) | Nothing built | With the light |
-| 9 | **Everything made again, better:** cars, houses, props, bolder houses, snow that builds up | Pieces of it | After the open desert |
-| 10 | **A real app** (Windows first), Steam, selling | Nothing built | When the owner says so |
+| 1 | **The gate with the red flare. The map that opens. Fuse, siphoning, front of a car by hand** | At work since 30 Dec, 17:02 UTC | Breaker, repairs, whole test run, `main`, link |
+| 2 | **Check the whole game, in depth. Then plan the game together** | Asked for on 30 Dec. The last look at everything was on 29 Dec and left out a lot (`team/notes/player.md`, "SKIPPED") | Helpers play every zone from start to end, with one and with four. Every fault with a picture, worst first. Out of that a plan with the questions only the owner can decide |
+| 3 | **Sound** (S2) | **The biggest gap.** All 71 sounds are made by calculation, no recording, no music, no voice, no echo of a place, walls do nothing. Plan: `PLAN_SOUND.md` | Critic, then build |
+| 4 | **Cut scenes** | **One film in the whole game:** five pictures before the start, the voice on the radio is only written. No scene at a gate, at the start or end of a zone, when somebody dies, when you meet people | A list of the moments, plan, critic, build. Together with the sound: a scene without a voice is half a scene |
+| 5 | **Rest, sleep, a trip that is saved** | Plan: `team/notes/plan-sleep.md` | Critic, then build |
+| 6 | **All guns better, more guns, real aiming. Enemies and friends smarter** (G2, E1) | 16 guns, kick, hits you feel, raiders who run out of bullets and courage | Plan |
+| 7 | **Radio signals, radio towers you climb** (O1) | Planned (`PLAN_OPEN_17.md`, steps 8, 11, 12) | Build |
+| 8 | **Every zone wide and with an end of its own, decisions about people and cargo** (O1) | The desert is wide and gets its gate now. Forest, snow and city are still one road, the city ends at the bridge | One zone after the other |
+| 9 | **Every action is a movement you see, not a wait** (A1) | 9 jobs are, 3 more are at work. About 17 to go | Petrol pump, searching, repairs, generator, people |
+| 10 | **Raiders and friends move like recorded people** (M2) | The infected do already (M1) | Plan |
+| 11 | **Clouds with depth, motion blur with a switch** | Nothing built | With the light |
+| 12 | **Everything made again, better:** cars, houses, props, bolder houses, snow that builds up | Pieces of it | After the check: it says what is weakest |
+| 13 | **A real app** (Windows first), Steam, selling | Nothing built | When the owner says so |
 
-### What disappoints most tonight, worst first (found 29 Dec, 21:37 UTC)
+### What disappointed most on 29 Dec, worst first (found 21:37 UTC)
 
 | # | What | State |
 |---|---|---|
-| 1 | Every action is still a wait | 9 of 29 jobs are done by hand (A1) |
+| 1 | Every action is still a wait | 9 of 29 jobs are done by hand, 3 more at work on 30 Dec (A1) |
 | 2 | Guns and tools go 3 to 58 cm into a wall you stand at | **done** straight on. Turned or looking down, others still see up to 7 cm of a gun in it |
 | 3 | A fingertip in the scope of the hunting rifle; the flamethrower fills the picture when aimed | **done** |
 | 4 | The wrench covers the middle of the picture again (since the new hands) | **done**, bat and machete too |
 | 5 | You never see your hand open the truck door | **done** |
-| 6 | The motorway is 92 m long, six seconds | comes with the open desert (O1) |
+| 6 | The motorway is 92 m long, six seconds | open |
 | 7 | Bombs leave without an arm | **done** |
 | 8 | Dead bodies lie in each other | done 30 Dec: they lie on each other, feet go over them (`heaps.js`) |
 | 9 | The car you choose in the yard is finished: nothing to put together, one plough | **done 30 Dec**: a wheel off, petrol missing, four fronts to choose from (plough, spears, saws, cage), each does something else |
@@ -395,8 +398,8 @@ Goes first. What it means for the work: characters you can read at a glance (who
 | The start is random, for now let me select it | **built** |
 | Research with helpers: Dying Light, Mad Max | **done**: `team/notes/open-refs.md` |
 | Not unlimited enemies, a certain bunch in each area, they come back when you go far away | **built 30 Dec** (step 3 and 4, `src/bunch.js`): a cleared place stays clear while anybody is within 300 m. After 4 minutes away they come back one by one, the rest when a new night falls |
-| Flare, then a few minutes to get in, else dead; where the flare is it is always full of them | planned (step 5 and 6) |
-| A map that opens as you explore, a map for each zone | planned (step 7) |
+| Flare, then a few minutes to get in, else dead; where the flare is it is always full of them | at work since 30 Dec, 17:02 UTC (step 5 and 6) |
+| A map that opens as you explore, a map for each zone | at work since 30 Dec, 17:02 UTC (step 7) |
 | Radio towers you climb, radio signals | planned (step 8, 11, 12) |
 | Rest and sleep | planned (step 10) |
 | Every zone has an end | planned (step 13) |
@@ -405,3 +408,12 @@ Goes first. What it means for the work: characters you can read at a glance (who
 ## 30 Dec 2026, 14:55 UTC: is everything saved, and is it safe?
 - "Have you pushed all code to GitHub?" Yes, checked live: `main` 00e3fde, nothing left over here
 - "Is the repo actually safe and no issues in it? Check for bad stuff in our code in depth." Done, `team/notes/safety.md`: no malware, no keys, the game talks to nobody. Every new job keeps it that way
+
+## 30 Dec 2026, 17:38 UTC: what is done, what is left, and what comes next
+> "Okay, out of everything I have said, what's all done and what's all left? I feel cut scenes and sounds are a major part which is left, right? And in-depth checks and analysis of the entire thing. Plus I gotta plan the game as well. And I feel, and I know, there are a lot of issues. But okay, you know what, you fix these first, and then we look into that, plus whatever is left in the list, in depth, okay, properly."
+
+- **Cut scenes and sounds are a major part that is missing.** True, looked up in the code the same minute: one film, no recorded sound, no music, no voice.
+- **Check and analyse the entire game, in depth.** Everything, not only what was built last.
+- **The owner wants to plan the game.** So the check ends with a plan and the questions only they can answer, short and with pictures, not with a finished list of our own.
+- **They know of many faults.** Asked to send them just as they notice them, one word or a photo of the screen is enough.
+- **Order:** first finish what is being built (gate, map, hands), then the check, then the list above.
