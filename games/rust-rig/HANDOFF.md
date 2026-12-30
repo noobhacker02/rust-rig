@@ -98,5 +98,5 @@ node tools/names.mjs                         # names that new code uses and that
 Usage: `list_events` on the own session with kinds `rate_limit_event`, read `unifiedWindows`.
 
 ## The game link
-**Newest version: `1798586704-faba`, 29 Dec 23:25 UTC, build 1497a334** (use it as `base_version` for the next one).
+**Newest version: `1798600840-c744`, 30 Dec 03:20 UTC, build 5d3843e5** (use it as `base_version` for the next one).
 An artifact, private to the owner until they share it: https://claude.ai/artifact/KcfZ2iJ3vssBVgfSoEfs3w (slug `96bf4957-3feb-4a7e-b946-51beced68272`). First version 29 Dec 2026, 09:49 UTC, the same build as `index.html` of that day. A new version reloads the page for whoever is playing: not in the middle of an evening.
