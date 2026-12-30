@@ -8,6 +8,14 @@ The owner asked for it on 29 Dec: "write down each decision we make, in depth, a
 
 ---
 
+## D41. Pause until the owner says go, and the lessons for the next game (30 Dec, 18:05 UTC)
+- **By:** the owner: "stop for a while, save all stuff and push code to GitHub, we gotta restart later when I tell you, remember whatever we need to do in a document". And: "whatever we have learnt and what worked, make a doc, I wanna use it for a next game which is more important".
+- **What follows:** the order to run to 90 % and to start again after every reset rests. Both automatic starts are switched off (not deleted), no helper runs. The next session does nothing on the game before the owner says go.
+- **Decided by us: the newest work stays off `main` and out of the link.** Gate, map and hands are put together and their tests are green, but no breaker has looked at them. Possible was to send them out all the same, so that the owner can play them in the pause. Against it: what goes out was always looked at by somebody who did not build it, and twice such a look found something that stopped the game. The papers and the lessons are on `main`.
+- **Decided by us, the owner has not been asked yet:** ordinary flares burn white now, so that red always means "the gate opens" (`gear.js`). It is question 1 in `TODO.md`.
+- **Where it goes on:** `TODO.md`, "The first hour after go".
+- **Look at it again:** when the owner is back. Then ask first what they want: this game, or the next one.
+
 ## D40. After the gate: check the whole game first, then sound and cut scenes (30 Dec, 17:45 UTC)
 - **By:** the owner: "you fix these first, and then we look into that, plus whatever is left in the list, in depth, properly". Sounds and cut scenes are "a major part which is left", they want "in-depth checks and analysis of the entire thing" and to plan the game themselves.
 - **Before:** after the gate the next job was sleep and saving. That moves back, its plan stays.

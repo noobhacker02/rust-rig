@@ -1,14 +1,16 @@
 # Where we are: read this first after every break
 
-Updated: 30 Dec 2026, 17:07 UTC. **Always two starts are armed**, one minute after the next reset and one after the reset after that (now 30 Dec, 22:01 and 31 Dec, 03:01 UTC). First thing at every start: arm the one that is missing (next: 31 Dec, 08:01 UTC). The owner's clock is four hours ahead of UTC (they call 21:00 UTC "1 am"): give them times on their clock.
+**PAUSED since 30 Dec 2026, 18:05 UTC, on the owner's word:** "stop for a while, save all stuff and push code to GitHub, we gotta restart later when I tell you" (D41). Both automatic starts are switched off, no helper is running, **nothing begins by itself. Begin only when the owner says go.** What is left to do, in order, with the questions for the owner: **`TODO.md`**. What we learned, for their next game: `LESSONS.md`.
 
-**The week is nearly used up:** 71 % of the weekly limit on 30 Dec, 13:59 UTC. It starts anew on 5 Jan, 09:00 UTC. A window up to 90 % costs about 11 % of the week. So one full window and a bit are left before 90 % of the week. Stop at 90 % of the week too, so that the owner can still ask for something. The most important job comes first.
+Updated: 30 Dec 2026, 18:24 UTC. The owner's clock is four hours ahead of UTC (they call 21:00 UTC "1 am"): give them times on their clock.
+
+**Usage at the pause:** about 70 % of the window (starts anew at 22:00 UTC), 81 % of the week (starts anew on 5 Jan, 09:00 UTC). A window up to 90 % costs about 11 % of the week. Look at it first when it goes on.
 
 ## The goal
 `GOAL.md`. In short: first how it looks, how it feels, fun and fear.
 
 ## What to keep doing (the owner's standing orders)
-- Run until 90% of the usage limit, then push everything and go on after the reset, by itself. Nobody starts from zero.
+- (Rests since 30 Dec, 18:05 UTC, until the owner says go:) run until 90% of the usage limit, then push everything and go on after the reset, by itself. Nobody starts from zero.
 - Several helpers, all on the strongest model. Plan, review, build, review. Nobody reviews their own work.
 - Finished and tested steps go straight into `main`. Write down everything the owner says (`WISHES.md`), every decision in depth (`DECISION_LOG.md`).
 - Short, plain answers to the owner, with pictures.
@@ -27,22 +29,24 @@ Two breakers have been at it. What they found is put right (MISTAKES 36 to 39) e
 
 **For an update of the game link:** all tests green, `node build.mjs`, `cmp index.html test/out/game.html`, `node test/frame.cjs`, then publish `index.html` to the same artifact (never a new one), so the owner's link stays the same.
 
-## In work right now
-**The run of 30 Dec, 17:01 to 22:00 UTC (at work since 17:02 UTC).** Three builders side by side, each in its own copy of f2fbfaf in the scratchpad, briefs in `team/notes/brief-next.md`. If this text is still here and nothing newer: look in the scratchpad for `d1.patch`, `d2.patch`, `d3.patch` and in their copies for the notes.
+## Put together, but not out yet: gate, map, hands
+On the branch `claude/intelligent-curie-gffrrs` since 30 Dec, 18:12 UTC (commit 91c4595, build md5 287a13fb3a446c8bc788807d30fbe702). **Not on `main` and not in the game link, because no breaker has looked at it.**
 
-| Who | Job | First patch | Hands in |
-|---|---|---|---|
-| d1 | the gate with the red flare (`src/wall.js`, `test/flare.cjs`, notes `flare.md`) | 17:35 UTC | 18:05 UTC |
-| d2 | the map that opens (`test/chart.cjs`, notes `chart.md`) | in | **in, 17:44 UTC, put together with the rest.** Two faults found while looking at it and repaired: with four players the sheet covered the driver's picture too, and the words hung in the air until the paper was drawn |
-| d3 | fuse, siphoning, front of a car by hand (notes `actions5.md`) | in | **in, 17:43 UTC, put together with the rest.** The petrol pump is not begun |
+| Who | Job | State |
+|---|---|---|
+| d1 | the gate with the red flare (`src/wall.js`, `src/wallbody.js`, `test/flare.cjs`, notes `flare.md`) | in |
+| d2 | the map that opens (`src/chart.js`, `test/chart.cjs`, notes `chart.md`) | in. Two faults found while looking at it and repaired: with four players the sheet covered the driver's picture too, and the words hung in the air until the paper was drawn |
+| d3 | fuse, siphoning, front of a car by hand (notes `actions5.md`) | in. The petrol pump is not begun |
 
-Then: put together, esbuild to the newest version (not before the three have handed in: they share `node_modules`), a breaker who built none of it, repairs, the whole test run, `main` and the link.
+**Tests on exactly this build, 30 Dec, 18:12 to 18:24 UTC, three side by side:** green are `page`, all 12 scenes of `flare` (the scene `on` too, for the first time as a whole), `chart`, `work fuse`, `work siphon`, `yardcar`, `open`, `first 1`, `first 1,4`, `raiders`, `acts`, `gates`, `hunts`, `bunch`, `camp`. None was red. The others: see the end of this part.
+
+What is still open in these three: `TODO.md`, "Step 1". Then: the breaker (`team/notes/brief-breaker-3.md`), repairs, the whole run, esbuild to the newest version, `main`, the link.
 
 ## Next, in this order (the owner, 30 Dec, 17:38 UTC; reasons: D40)
 The whole list with the state of each wish is the table at the top of `WISHES.md`.
 
-1. **Finish what is at work** (the table above): gate with the red flare, map that opens, fuse, siphoning, front of a car by hand. A breaker who built none of it, repairs, whole test run, `main`, link.
-2. **30 Dec, 22:01 UTC, half a round is left before 90 % of the week: check the whole game in depth.** Helpers who built none of it play every zone from start to end, with one and with four players; they change nothing. Ten worst faults first, each with a picture, the rest in a file. What nobody has looked at yet stands in `team/notes/player.md` ("SKIPPED").
+1. **Finish what is put together** (the table above): gate with the red flare, map that opens, fuse, siphoning, front of a car by hand. A breaker who built none of it, repairs, whole test run, `main`, link.
+2. **Check the whole game in depth** (`team/notes/brief-check.md`). Helpers who built none of it play every zone from start to end, with one and with four players; they change nothing. Ten worst faults first, each with a picture, the rest in a file. What nobody has looked at yet stands in `team/notes/player.md` ("SKIPPED").
 3. **A plan of the game with the owner:** few questions, with pictures, only what they alone can decide. They also send what they notice themselves.
 4. **Sound** (`PLAN_SOUND.md`, critic first) and **cut scenes** (a list of moments first), together: both need recordings that may be sold and a place in the game that plays them.
 5. **Rest, sleep, a saved trip** (`team/notes/plan-sleep.md`, critic first).

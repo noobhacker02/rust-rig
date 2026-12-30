@@ -4,13 +4,15 @@ What was decided from it is in `DECISIONS.md`. The owner's words are below the t
 
 ## Where every wish stands (30 Dec, 17:45 UTC)
 
+**Paused since 30 Dec, 18:05 UTC, on the owner's word. It goes on when they say so. The list to go on from: `TODO.md`.**
+
 Gone through again on the owner's word of 30 Dec ("out of everything I have said, what's all done and what's all left"). Checked by somebody who built none of it on 29 Dec (`team/notes/owners-eye-2.md`); what came after that has its own breakers' reports.
 
 ### To do, in this order (the owner, 30 Dec: "fix these first, and then we look into that, plus whatever is left in the list, in depth, properly")
 
 | # | Asked for | Where it stands | Next step |
 |---|---|---|---|
-| 1 | **The gate with the red flare. The map that opens. Fuse, siphoning, front of a car by hand** | At work since 30 Dec, 17:02 UTC | Breaker, repairs, whole test run, `main`, link |
+| 1 | **The gate with the red flare. The map that opens. Fuse, siphoning, front of a car by hand** | Built and put together on 30 Dec, 18:12 UTC, on the branch, **not in the link yet**: no breaker has looked at it. What is open: `TODO.md` | Breaker, repairs, whole test run, `main`, link |
 | 2 | **Check the whole game, in depth. Then plan the game together** | Asked for on 30 Dec. The last look at everything was on 29 Dec and left out a lot (`team/notes/player.md`, "SKIPPED") | Helpers play every zone from start to end, with one and with four. Every fault with a picture, worst first. Out of that a plan with the questions only the owner can decide |
 | 3 | **Sound** (S2) | **The biggest gap.** All 71 sounds are made by calculation, no recording, no music, no voice, no echo of a place, walls do nothing. Plan: `PLAN_SOUND.md` | Critic, then build |
 | 4 | **Cut scenes** | **One film in the whole game:** five pictures before the start, the voice on the radio is only written. No scene at a gate, at the start or end of a zone, when somebody dies, when you meet people | A list of the moments, plan, critic, build. Together with the sound: a scene without a voice is half a scene |
@@ -417,3 +419,15 @@ Goes first. What it means for the work: characters you can read at a glance (who
 - **The owner wants to plan the game.** So the check ends with a plan and the questions only they can answer, short and with pictures, not with a finished list of our own.
 - **They know of many faults.** Asked to send them just as they notice them, one word or a photo of the screen is enough.
 - **Order:** first finish what is being built (gate, map, hands), then the check, then the list above.
+
+## 30 Dec 2026, 18:05 UTC: a pause, and what we learned for the next game
+
+> "Stop for a while, save all stuff and push code to GitHub as well, we gotta restart later when I tell you. Remember whatever we need to do in a document or something"
+
+> "Whatever we have learnt through developing this and what worked, make a doc for it, I wanna use it for a next game which is more important. Like all of in depth"
+
+> "Post it to GitHub, and what's the link, show me so I can use it, exactly which file, and images as well, push all of it once done"
+
+- **Paused.** Nothing starts by itself any more. It goes on when the owner says so (D41).
+- **What is left to do:** `TODO.md`, one list, in the owner's order.
+- **What we learned:** `LESSONS.md` with its pictures (`pictures/lessons-*`), and the same text as a page to read. Written so that a new game can begin with it.
