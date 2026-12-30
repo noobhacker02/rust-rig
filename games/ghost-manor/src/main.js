@@ -4,7 +4,7 @@ import {CFG, PANEL, MODES, GUNS, luau} from './config.js';
 import * as gun from './guns.js';
 import {G, startRound, step, drawAll, shoot, reload, hold, eye, aimDir, propNoise, leverNear, become, hurt, put, noise, place} from './game.js';
 import {makeNet, path} from './bots.js';
-import {start as soundOn, listen, play, ear, has} from './sound.js';
+import {start as soundOn, listen, play, ear, has, recorded} from './sound.js';
 import {middle, push as pushLimp} from './limp.js';
 import {roomAt} from './mapdata.js';
 const T = W.T, $ = i => document.getElementById(i), V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), keys = {}, FIX = {...CFG};
@@ -131,5 +131,5 @@ const loop = t => {
  const sp = S.slow ? 0.2 : 1; acc = Math.min(acc + real * sp * 60, 5); while (acc >= 1) { tick(); acc--; } frame(real, acc);
 };
 // for the tests: everything within reach
-window.GM = {G, W, S, CFG, MODES, T, keys, V, begin, tick, frame, step, become, hurt, put, hold, reload, noise, shoot, place, path, eye, aimDir, has, startRound, cam: () => cam, ren: () => ren, camTo: (p, l) => { cam.position.set(...p); cam.lookAt(...l); }, raw: () => { W.draw(1, W.now, cam.position); gun.draw(0.016); ren.clear(); ren.render(scene, cam); }, drawAll, setFire: v => (fire = v), luau, noiseOf: propNoise, sound: soundOn};
+window.GM = {G, W, S, CFG, MODES, T, keys, V, begin, tick, frame, step, become, hurt, put, hold, reload, noise, shoot, place, path, eye, aimDir, has, recorded, startRound, cam: () => cam, ren: () => ren, camTo: (p, l) => { cam.position.set(...p); cam.lookAt(...l); }, raw: () => { W.draw(1, W.now, cam.position); gun.draw(0.016); ren.clear(); ren.render(scene, cam); }, drawAll, setFire: v => (fire = v), luau, noiseOf: propNoise, sound: soundOn};
 init().catch(e => { console.error(e); $('lt').textContent = 'This browser cannot start the game: ' + e.message; });
