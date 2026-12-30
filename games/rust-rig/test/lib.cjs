@@ -42,7 +42,9 @@ const watch = (exports.watch = p => {
  };
  p.on('pageerror', e => once(String(e.stack), fail));
  p.on('console', m => {
-  if (m.type() === 'error') once(m.text(), fail);
+  // the sound device of the machine dropped out (GitHub, 30 Dec): not the game's doing, and `sounds.cjs` tests that the game gets its sound back
+  if (/^The AudioContext encountered an error from the audio device/.test(m.text())) once('the sound device of this machine dropped out', t => console.log(t));
+  else if (m.type() === 'error') once(m.text(), fail);
   else if (m.type() === 'warning') once('warning: ' + m.text(), t => console.log(t));
  });
  return p;

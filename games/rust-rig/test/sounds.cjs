@@ -3,6 +3,37 @@
 const L = require('./lib.cjs');
 L.run(async b => {
  L.build();
+ // the sound device drops out in the middle of a trip (a headset is pulled out, 30 Dec on GitHub): the browser puts the sound to sleep and leaves
+ // it like that. The game has to wake it up again
+ const q = await L.page(b, 200, 120);
+ const [was, ms, now] = await q.evaluate(async () => {
+  const A = window.AudioContext,
+   made = [];
+  window.AudioContext = class extends A {
+   constructor(...a) {
+    super(...a);
+    made.push(this);
+   }
+  };
+  rig.OPT.intro = 0;
+  rig.join(['p0']);
+  rig.start(0);
+  const c = made[0],
+   wait = async most => {
+    const t = performance.now();
+    while (c.state !== 'running' && performance.now() - t < most) await new Promise(r => setTimeout(r, 50));
+    return Math.round(performance.now() - t);
+   };
+  if (!c) return ['none'];
+  await wait(3000);
+  const was = c.state;
+  await c.suspend();
+  return [was, await wait(6000), c.state];
+ });
+ console.log(`the sound device drops out: ${was}, then ${now} after ${ms} ms`);
+ if (was !== 'running') L.fail('a trip has no sound: ' + was);
+ else if (now !== 'running') L.fail('the sound device dropped out and the game never got its sound back');
+ await q.close();
  const p = await L.page(b, 200, 120);
  const r = await p.evaluate(async () => {
   const S = rig.S,

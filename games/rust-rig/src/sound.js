@@ -13,6 +13,17 @@ let ac,
 const CARS_ = [];
 let preview = false;
 const ready = () => ac && (preview || ac.state === 'running' || ac.startRendering);
+// The sound device can drop out: a headset is pulled out, or the machine is too busy. The browser then puts the sound to sleep and leaves it
+// like that, and the game was silent until the next trip. So: ask for it again every second until it is back
+let asks = 0;
+const again = () => {
+ clearTimeout(asks);
+ asks = setTimeout(() => {
+  if (ac.state === 'running' || ac.state === 'closed') return;
+  ac.resume().catch(() => 0);
+  again();
+ }, 1000);
+};
 const weather = new Set(['wind', 'rain', 'roar', 'hiss', 'howl', 'area', 'insects']);
 const ground = {road: [1300, 0.24], sand: [700, 0.22], dirt: [620, 0.22], mud: [380, 0.32], snow: [2400, 0.15], ice: [3000, 0.15], wood: [420, 0.3]};
 // A loop preview fades on the audio clock. A live update takes back
@@ -193,7 +204,10 @@ export const S = {
 
  init(context) {
   try {
-   ac ??= context || new AudioContext();
+   if (!ac) {
+    ac = context || new AudioContext();
+    if (!ac.startRendering) ac.onstatechange = again;
+   }
    if (!ac.startRendering) ac.resume();
    if (B) return;
    const n = ac.sampleRate * 4;

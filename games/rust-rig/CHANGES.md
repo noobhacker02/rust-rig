@@ -8,6 +8,8 @@ Newest on top, in plain words. Pictures are in `pictures/`.
 
 **You see what your hands do.** At a wheel or the battery your lamp shines wide and soft over the whole job. (Before: a small bright circle, and the hand with the tool in the dark.)
 
+**The sound comes back.** If your headset or speaker drops out in the middle of a trip, the game gets its sound back after about a second. (Before: silent until the next trip.)
+
 **The dead lie on each other, not in each other.** Before, thirteen that fell on one spot were up to 20 cm deep in one another. Walk over a body and your feet go up and you get slower, and the body gives way a little.
 
 **What looks like loot is loot.** The painted petrol can in every pickup is gone, and so are the tins and boxes on the shelves that nobody could take. The shops are really plundered now: paper, flat boxes, shards.
