@@ -5662,9 +5662,10 @@ function pose_(p, n, d) {
    g.lerp(c.worldToLocal(v1.copy(W.look)), w);
    p.torch.intensity = lerp(p.torch.intensity, 430 * p.torch.position.distanceToSquared(W.look), w);
   }
-  // that near its edge would run right across the picture, and the eyes would get used to the bright side of it: wide and soft
-  p.torch.angle = lerp(0.52, 0.95, w);
-  p.torch.penumbra = lerp(0.75, 0.9, w); // never 1: that is how the shader knows a headlight
+  // that near its edge would run right across the picture, and the eyes would get used to the bright side of it: wide and soft, at a wheel too
+  const near = w || (W?.wi >= 0 && lit && p.mode === 'foot' ? W.w : 0);
+  p.torch.angle = lerp(0.52, 0.95, near);
+  p.torch.penumbra = lerp(0.75, 0.9, near); // never 1: that is how the shader knows a headlight
  }
  p.beam.visible = on && !(p.mode === 'car' && !p.cs);
  p.torch.shadow.autoUpdate = lit;

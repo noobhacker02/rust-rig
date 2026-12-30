@@ -45,6 +45,7 @@ Started 30 Dec 02:04 UTC, hand-in moved forward to 02:50. Work: scratchpad/a2 (w
 
 ## After merging (the lead, 30 Dec, 02:57)
 - The right sleeve filled a third of the picture at the red clamp, because its elbow was in front of the eyes (`ARMS`, `LOW` in `fitting.js`). Now it is out over the headlight, [-0.86, 1.52, -2.92] and [-0.9, 1.7, -2.94]: the arm comes in from below on the right. Lower than y 1.5 it goes through the lamp. **For the next jobs: look first where the elbow is on the screen, it belongs below and outside.**
-- The torch had a hard edge across the headlight and was too strong near: at a job in steps it is wide and soft now (angle 0.95, penumbra 1) and 430 instead of 620. Picture: `a1/battery-30dec.jpg`.
-- In a series of pictures in one page each one is darker than the one before: the eyes get used to the bright mudguard. In the game a job is 3 seconds long, so look at the first picture of a series, or reload the page.
+- The torch had a hard edge across the headlight and was too strong near: at a job in steps, and at a wheel, it is wide and soft now (angle 0.95, penumbra 0.9) and 430 instead of 620. **Never penumbra 1: that is how `stage.js` knows a headlight.** Pictures: `a1/battery-30dec.jpg` (played in real time), `a1/lamp-30dec.jpg` (wheel, before and after).
+- In a series of pictures in one page each one is darker than the one before. That is the picture script (`settle`), not the game: played frame by frame it stays bright to the end (`step(1)` and one `render` for each frame, 480 x 270, about 3 minutes).
+- **To repair next:** in the first tenth of a second the battery and the right hand are behind the bars of the grille, and one sees into the open upper end of the left sleeve (first picture of `battery-30dec.jpg`): who carries it stands too close, so the job has to begin with taking it back and up over the edge.
 - Not seen yet in a picture: the spark, the needles waking up. Not tried: a breaker on `steps.js`.

@@ -6,6 +6,8 @@ Newest on top, in plain words. Pictures are in `pictures/`.
 
 **You really put the battery in.** One foot on the bumper, you lower it into its tray, put the red clamp on, then the black one with a spark, and tighten both with a small ratchet. Then the truck wakes up. Stop half way and it stays like that; a friend can go on. (Before: hold the button and wait for a ring.) A truck without an engine or battery now has an empty place there.
 
+**You see what your hands do.** At a wheel or the battery your lamp shines wide and soft over the whole job. (Before: a small bright circle, and the hand with the tool in the dark.)
+
 **The dead lie on each other, not in each other.** Before, thirteen that fell on one spot were up to 20 cm deep in one another. Walk over a body and your feet go up and you get slower, and the body gives way a little.
 
 **What looks like loot is loot.** The painted petrol can in every pickup is gone, and so are the tins and boxes on the shelves that nobody could take. The shops are really plundered now: paper, flat boxes, shards.
