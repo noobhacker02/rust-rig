@@ -59,7 +59,13 @@ The whole list: `games/rust-rig/LESSONS.md` in `main` (the owner sent it on 30 D
 30 Dec 2026, 19:10 UTC. The breaker's 13 findings are repaired (hunters chased each other's noise, froze instead of shooting at a sound, changing guns skipped the wait, and ten smaller ones). Nobody else has looked at the repairs yet.
 Bots alone: hiders win 19 of 30 quick and 15 of 28 full rounds, about 55 s each. That is shorter than the clocks of 2 and 4 minutes.
 
-**Open questions to the owner:** 1. funny or really scary? (we go on with funny) 2. free sounds and walks from outside, CC0? (nothing is added before the yes) 3. time up: hunters win? (it is so now)
+**The owner's answers (30 Dec, evening):**
+| Question | Answer |
+|---|---|
+| What bugs you most? | Tries it tomorrow (31 Dec). Until then we do the testing |
+| Free sounds and walks from outside | Yes. They must also be allowed on Roblox. So CC0 only, licence text read, each one written into `CREDITS.md` |
+| Funny or really scary | Funny |
+| Time up: hunters win | Yes |
 
-**Next:** 1. a breaker looks at the repairs. 2. What the owner says after playing. 3. Longer rounds. 4. Recorded walks and sounds, if yes. 5. Paint grenade, light switches. 6. Shadow of an invisible body tried in Roblox Studio, then the port.
+**Next:** 1. a breaker looks at the repairs. 2. Longer rounds. 3. Recorded sounds and walks (CC0), funny ones. 4. What the owner says after playing. 5. Paint grenade, light switches. 6. Shadow of an invisible body tried in Roblox Studio, then the port.
 The owner (30 Dec, 19:05 UTC): start again by itself when the limit is over (2 am on their clock, UTC+4). One start is set for 22:01 UTC.
