@@ -8,6 +8,22 @@ The owner asked for it on 29 Dec: "write down each decision we make, in depth, a
 
 ---
 
+## D41. Pause until the owner says go, and the lessons for the next game (30 Dec, 18:05 UTC)
+- **By:** the owner: "stop for a while, save all stuff and push code to GitHub, we gotta restart later when I tell you, remember whatever we need to do in a document". And: "whatever we have learnt and what worked, make a doc, I wanna use it for a next game which is more important".
+- **What follows:** the order to run to 90 % and to start again after every reset rests. Both automatic starts are switched off (not deleted), no helper runs. The next session does nothing on the game before the owner says go.
+- **Decided by us: the newest work stays off `main` and out of the link.** Gate, map and hands are put together and their tests are green, but no breaker has looked at them. Possible was to send them out all the same, so that the owner can play them in the pause. Against it: what goes out was always looked at by somebody who did not build it, and twice such a look found something that stopped the game. The papers and the lessons are on `main`.
+- **Decided by us, the owner has not been asked yet:** ordinary flares burn white now, so that red always means "the gate opens" (`gear.js`). It is question 1 in `TODO.md`.
+- **Where it goes on:** `TODO.md`, "The first hour after go".
+- **Look at it again:** when the owner is back. Then ask first what they want: this game, or the next one.
+
+## D40. After the gate: check the whole game first, then sound and cut scenes (30 Dec, 17:45 UTC)
+- **By:** the owner: "you fix these first, and then we look into that, plus whatever is left in the list, in depth, properly". Sounds and cut scenes are "a major part which is left", they want "in-depth checks and analysis of the entire thing" and to plan the game themselves.
+- **Before:** after the gate the next job was sleep and saving. That moves back, its plan stays.
+- **Decided, the order:** 1. gate, map, hands: finished and tested. 2. The whole game checked by helpers who built none of it. 3. A plan with few questions, the owner decides. 4. Sound and cut scenes. 5. The rest.
+- **Why the check fits into the next round (30 Dec, 22:01 UTC):** a round costs about 12 % of the week (measured today: 72 to 78 % in 33 minutes with three builders), so after this one about half a round is left before 90 %. That is too little for a big build, and enough for a check. And the owner has the days until 5 Jan to play, to read it and to answer.
+- **Why sound and scenes together:** a scene lives from its voice and its music. Both need the same new thing first: recordings that may be sold, and a place in the game that plays them.
+- **What could be wrong:** a long list of faults that nobody can read. So: ten worst first with a picture each, the rest in a file.
+
 ## D39. How the rest of the week is used (30 Dec, 14:00 UTC)
 - **The choice:** 71 % of the weekly limit are used, it starts anew on 5 Jan, 09:00 UTC. A window up to 90 % costs about 11 % of it. Go on at every reset as ordered, or spread what is left over the days?
 - **Decided for now, by us:** go on as the owner ordered (run to 90 %, start again after the reset), the biggest open wish first: the gate with the red flare. **Stop at 90 % of the week too**, not only of the window. The owner is told and can say otherwise.
