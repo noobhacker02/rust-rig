@@ -42,6 +42,7 @@ The whole list with the state of each wish is the table at the top of `WISHES.md
 **Then:** A1 generator, searching, people; **G2/E1** guns, aiming and AI (`team/notes/g2/`; aimed, some guns are a black disc), **S2** sound (critic first, `PLAN_SOUND.md`), **M2** raiders and friends with recorded movements (the mixer in `src/moves.js` can do it; needed: more in `tools/moves.mjs` `LIST`).
 
 ## Small things that are known and open
+- **Safety check of 30 Dec (`team/notes/safety.md`): nothing bad.** With the next new build: esbuild to the newest version (old one has a warning, not in the game) and a small test `safe.cjs`. If the repository becomes private, one run on GitHub costs 116 minutes of 2,000 free ones a month: then let it run for `main` only
 - **From the two breakers of 30 Dec, not reached:** real save and load through the menu with the new car, half the nuts at speed, changing the truck with a job half done, out while on foot, a grab in the middle of a job, somebody leaves in the middle, last stand, a whole night in a house, driving up and down, the raid in the morning, a revenge raid of a camp with cars
 - By day infected who play dead get or lose their body 26 to 31 m away in plain sight (city: 46 times in a minute with four players). In every version so far (`bind()` in `monsters.js`)
 - Emptied camps stay empty for the whole trip; a new trip fills every place again; by day fewer run at the truck on the desert road (6 before, 1 now in one drive of 60 s): look again when the owner says it is too quiet

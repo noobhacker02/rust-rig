@@ -401,3 +401,7 @@ Goes first. What it means for the work: characters you can read at a glance (who
 | Rest and sleep | planned (step 10) |
 | Every zone has an end | planned (step 13) |
 | As long as you like | comes with sleep and saving (step 10) |
+
+## 30 Dec 2026, 14:55 UTC: is everything saved, and is it safe?
+- "Have you pushed all code to GitHub?" Yes, checked live: `main` 00e3fde, nothing left over here
+- "Is the repo actually safe and no issues in it? Check for bad stuff in our code in depth." Done, `team/notes/safety.md`: no malware, no keys, the game talks to nobody. Every new job keeps it that way
