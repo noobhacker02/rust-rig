@@ -9,7 +9,7 @@ This is the one list. The owner's own words are in `WISHES.md`, how everything w
 | What | Where | State |
 |---|---|---|
 | **The game one can play today** | The game link, and `index.html` on `main` | 30 Dec, 14:00 UTC, build 48b2cab5. Every test green, two breakers have been at it |
-| **The newer game:** gate with the red flare, map that opens, fuse, siphoning and the front of a car by hand | Branch `claude/intelligent-curie-gffrrs` | Built and put together. Tests: see `HANDOFF.md`. **No breaker has looked at it, so it is not on `main` and not in the link** |
+| **The newer game:** gate with the red flare, map that opens, fuse, siphoning and the front of a car by hand | Branch `claude/intelligent-curie-gffrrs` | Built and put together. 26 of the 64 test runs were done on it, all green (which ones: `HANDOFF.md`). **No breaker has looked at it, so it is not on `main` and not in the link** |
 
 ## The first hour after "go"
 
