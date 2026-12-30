@@ -364,3 +364,10 @@ Goes first. What it means for the work: characters you can read at a glance (who
 |---|---|---|
 | How is the light on your screen? | **Too bright** (the choice said: not scary enough, make the night darker) | The night gets darker, first thing at the next start |
 | How does putting on the wheel feel? | Haven't tried it yet | The other jobs keep that speed for now |
+
+> "Yes, that's a good way. But let's say you shoot the flare, then you have a few minutes to get in. If you don't, then you're dead. And where the flare is, it's always covered with infected. And there are not unlimited numbers of AI people: in certain areas a certain bunch, like how it is in Dying Light, so you can often clear places as well. Not like unlimited, but yes, they respawn if you leave or go too far, gotcha?" (30 Dec, about 05:45 UTC, about flares in place of the bell; typed fast, this is how we read it)
+
+- **Yes to flares, no bell.** You shoot one at the gate, they open, and **you have a few minutes to get in. Who is not in by then is dead.**
+- **Where the flare is, there are always many infected.** We read it as: the place where you find it is full of them (told to the owner like that, they can put it right).
+- **Not unlimited enemies.** Every area has its own bunch, infected or raiders. Kill them all and the place is clear. They come back when you leave or go too far away. Like in Dying Light.
+- Not answered yet: do you pick the zone at the start yourself, or does the game drop you somewhere?

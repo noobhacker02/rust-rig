@@ -74,9 +74,11 @@ Only the owner changes these. If two lines disagree, the newer one counts. The f
 - Nobody tells you where to go. You find out: a map that opens as you explore, radio signals, radio towers you climb, a compass at the top.
 - Dying Light is the reference for how enemies behave and how the world works, Mad Max for the towers. Research with helpers first.
 - The light is too bright: the night gets darker.
+- **A zone's gate opens with a flare** (no bell). After the shot you have a few minutes to get in, or you are dead. Where the flare is, there are always many infected.
+- **Enemies are not unlimited.** Certain areas have a certain bunch, you can clear a place. They come back when you leave or go too far.
 
 ## Waits for the owner
-- **How a zone's gate opens:** the bell is not a yes. The owner wants it explained first, then says yes or no. Their own idea: flares (30 Dec)
+- How a trip starts: you pick the zone, or the game drops you somewhere (asked 30 Dec)
 - The five ideas in `PLAN3.md` (truck as one of the crew, screens that lie, a load for every trip, nobody just sits there, no trip like the last): proposals, told to the owner on 27 Dec. No answer yet
 - Codex's finished work: does each piece wait for a yes, or does everything that passes go in by itself? Until then it waits for a yes
 - If there is a load: which one first, church bell, old dynamite, pig, or a huge infected asleep in a cage (plan 2a)

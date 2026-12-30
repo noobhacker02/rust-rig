@@ -8,6 +8,21 @@ The owner asked for it on 29 Dec: "write down each decision we make, in depth, a
 
 ---
 
+## D32. Enemies are not unlimited: every area has its own bunch (30 Dec)
+- **The choice:** today the game sends new infected and raiders again and again along the road (`G.spawnT`, `G.raidT` in `monsters.js`, hunts and waves in `story.js`).
+- **Decided, by the owner:** a certain bunch in certain areas, as in Dying Light. You can clear a place. They come back when you leave or go too far.
+- **Why:** clearing a place is a goal of its own, and a cleared place is where you can rest and sleep. Endless ones make every shot pointless.
+- **What follows:** every place and every piece of land gets a number of its own, and the game remembers who is dead while you are near. Chases and scares take theirs from the bunch of the area, not from nothing. More at night, more raiders in the morning (D29) means: the bunch is bigger then, not endless. The tests that count infected on the road (`first`, `beat`, `hunts`, `trip`) need new numbers.
+- **Open, we try and measure:** how far is too far (first try 300 m), and whether sleeping a night brings them back.
+- **The danger:** the road gets empty and boring once it is cleared. So the bunch comes back behind you, and what you hear in the distance stays.
+
+## D31. A zone's gate opens with a flare, and then the time runs (30 Dec)
+- **The choice:** a ship's bell on the truck (ours) or flares (the owner's idea). The owner wanted it explained first: "this goes way off the game's logic, which gates are we opening?".
+- **Decided, by the owner:** flares. After the shot a few minutes to get in, who is outside then is dead. Where the flare is, there are always many infected.
+- **Why:** everybody understands it at once: people on a wall have to see that you are human. It is loud in its own way: all infected around see it too.
+- **What follows:** the bell and the crank of `PLAN_OPEN.md` fall out of the gate (part 16 and step 4 have to be changed; the 60 L of petrol as a second way: ask when it is planned). New: a flare gun as a thing to find, red light that lies on everything while it burns, a clock you see and hear, the gate that closes. First try 3 minutes, from where you see the gate.
+- **Open:** where you go on after "dead": our idea is the last place where you slept.
+
 ## D30. The night gets darker (30 Dec)
 - **The choice:** the owner was asked how the light is on their own screen: good, too dark, too bright.
 - **Decided, by the owner:** too bright. We had feared the opposite.
