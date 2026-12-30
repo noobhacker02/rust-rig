@@ -1,0 +1,207 @@
+// The mansion and everything in it that can move: pictures (three) and bodies (Rapier) side by side.
+import * as T from 'three';
+import R from '@dimforge/rapier3d-compat';
+import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import {CFG} from './config.js';
+import {BLOCKS, RUGS, LEVERS, LIGHTS, PROPS, GLOWS, DOORS, HANGING, H} from './mapdata.js';
+import {KINDS, DOOR, HANGER} from './props.js';
+import {makeMaterials, glowTex} from './textures.js';
+export {R, T};
+/** who bumps into whom: [is, meets] */
+const grp = (a, b) => (a << 16) | b;
+export const GR = {wall: 1, prop: 2, who: 4, limp: 8, bit: 16, door: 32};
+const ALL = 0xffff;
+export const Q = {solid: grp(ALL, 1), move: grp(ALL, 1 | 2 | 32), shot: grp(ALL, 1 | 2 | 4 | 8 | 32), see: grp(ALL, 1 | 32)};
+export let world, scene, mats, props = [], doors = [], hangers = [], levers = [], lights = [], glows = [];
+const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
+const boxG = new T.BoxGeometry(1, 1, 1), cylG = new T.CylinderGeometry(0.5, 0.5, 1, 18), ballG = new T.SphereGeometry(0.5, 16, 12),
+ leafG = (() => { const g = new T.PlaneGeometry(1, 1, 2, 5), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i) + 0.5; p.setX(i, p.getX(i) * Math.sin(Math.PI * (0.12 + y * 0.86))); p.setZ(i, y * y * 3.4); } g.computeVertexNormals(); return g; })();
+const paint = (g, c) => { const n = g.attributes.position.count, a = new Float32Array(n * 3), k = new T.Color(c); for (let i = 0; i < n; i++) k.toArray(a, i * 3); g.setAttribute('color', new T.BufferAttribute(a, 3)); return g; };
+/** the simple shapes of a thing as one mesh. Leaves are thin, so they get both sides */
+export const shapeGeo = (parts, glow) => mergeGeometries(parts.filter(p => (p[0] === 'glow') === !!glow).flatMap(([f, x, y, z, w, h, d, c, tx = 0, ex = 0]) => {
+ const src = f === 'cyl' ? cylG : f === 'ball' || f === 'glow' ? ballG : f === 'leaf' ? leafG : boxG,
+  q = f === 'leaf' ? new T.Quaternion().setFromEuler(new T.Euler(0, Math.PI / 2 - ex, 0)).multiply(new T.Quaternion().setFromEuler(new T.Euler(0.35, 0, 0))) : f === 'arm' ? new T.Quaternion().setFromEuler(new T.Euler(0, ex, 0)) : new T.Quaternion().setFromEuler(new T.Euler(tx, 0, f === 'cyl' && ex ? Math.PI / 2 : 0)),
+  s = f === 'cyl' && ex ? V(h, w, d) : V(w, h, d), g = paint(src.clone().applyMatrix4(new T.Matrix4().compose(V(x, y, z), q, s)), c);
+ if (f !== 'leaf') return [g];
+ const b = g.clone(), i = b.index.array; for (let k = 0; k < i.length; k += 3) [i[k], i[k + 1]] = [i[k + 1], i[k]];
+ for (let k = 0; k < b.attributes.normal.array.length; k++) b.attributes.normal.array[k] *= -1;
+ return [g, b];
+}));
+const addShapes = (parts, body, groups, dens) => {
+ for (const [f, x, y, z, w, h, d, , tx = 0, ex = 0] of parts) {
+  if (f === 'leaf' || f === 'glow' || Math.max(w, h, d) < 0.3) continue;
+  const c = f === 'cyl' ? (ex ? R.ColliderDesc.cylinder(w / 2, h / 2) : R.ColliderDesc.cylinder(h / 2, w / 2)) : f === 'ball' ? R.ColliderDesc.ball(Math.min(w, h, d) / 2) : R.ColliderDesc.cuboid(w / 2, h / 2, d / 2),
+   q = new T.Quaternion().setFromEuler(new T.Euler(tx, f === 'arm' ? ex : 0, f === 'cyl' && ex ? Math.PI / 2 : 0));
+  world.createCollider(c.setTranslation(x, y, z).setRotation(q).setDensity(dens).setFriction(0.6).setRestitution(0.12).setCollisionGroups(groups), body);
+ }
+};
+/** box with the picture in real size, whatever size the box has */
+const blockGeo = (b, size) => {
+ const [w, h, d] = b.s, g = b.shape === 'ball' ? new T.SphereGeometry(0.5, 14, 10).scale(w, h, d) : b.shape === 'cyl' ? new T.CylinderGeometry(w / 2, w / 2, h, 10) : new T.BoxGeometry(w, h, d);
+ if (!b.shape && !b.fit) {
+  const [su, sv] = Array.isArray(size) ? size : [size, size], p = g.attributes.position, n = g.attributes.normal, uv = g.attributes.uv;
+  for (let i = 0; i < p.count; i++) {
+   const X = p.getX(i) + b.p[0], Y = p.getY(i) + b.p[1], Z = p.getZ(i) + b.p[2], ax = Math.abs(n.getX(i)) > 0.5, ay = Math.abs(n.getY(i)) > 0.5;
+   let u = ax ? Z : X, v = ay ? Z : Y;
+   // upright wood has upright grain
+   if (!Array.isArray(size) && b.m !== 'floor' && !ay && h > Math.max(w, d)) [u, v] = [v, u];
+   if (b.m === 'floor') [u, v] = [(u + v) * 0.707, (u - v) * 0.707];
+   uv.setXY(i, u / su, v / sv);
+  }
+ }
+ if (b.m === 'books') { const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) + b.row * 0.37, (uv.getY(i) * 0.97 + (b.row % 4)) / 4); }
+ if (b.r) g.rotateY(b.r);
+ return g.translate(...b.p);
+};
+export const makeMesh = (kind, mat) => { const m = new T.Mesh(kind.geo || (kind.geo = shapeGeo(kind.parts)), mat); m.castShadow = m.receiveShadow = true; return m; };
+const track = o => { const t = o.body.translation(), q = o.body.rotation(); o.p0 = V(t.x, t.y, t.z); o.p1 = o.p0.clone(); o.q0 = new T.Quaternion(q.x, q.y, q.z, q.w); o.q1 = o.q0.clone(); o.v0 = V(); o.mesh.position.copy(o.p1); o.mesh.quaternion.copy(o.q1); return o; };
+let propMat;
+export const addProp = (name, x, y, z, r = 0) => {
+ const k = KINDS[name], body = world.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(x, y + 0.02, z).setRotation(new T.Quaternion().setFromEuler(new T.Euler(0, r, 0))).setAngularDamping(0.8).setLinearDamping(0.1).setCcdEnabled(!!k.brk));
+ addShapes(k.parts, body, grp(GR.prop, ALL ^ GR.bit), 0.6 * (k.heavy || 1));
+ const o = track({name, kind: k, body, mesh: makeMesh(k, propMat), home: [x, y, z, r], quiet: 0, by: null, byT: -9});
+ body.userData = {prop: o}; body.sleep(); scene.add(o.mesh); props.push(o);
+ return o;
+};
+const drop = o => { world.removeRigidBody(o.body); scene.remove(o.mesh); };
+export const removeProp = o => { drop(o); props.splice(props.indexOf(o), 1); };
+/** everything back to its place */
+export const resetProps = () => {
+ props.forEach(drop); props.length = 0; shards.splice(0).forEach(drop);
+ PROPS.forEach(p => addProp(...p));
+ for (const d of doors) { d.body.setTranslation(d.at, true); d.body.setRotation(d.rot, true); d.body.setLinvel({x: 0, y: 0, z: 0}, true); d.body.setAngvel({x: 0, y: 0, z: 0}, true); }
+ for (const l of levers) { l.on = false; l.t = 0; }
+};
+// ---- pieces of broken vases
+const shards = [], shardGeo = new T.TetrahedronGeometry(0.42), shardMats = {};
+export const smash = (o, push) => {
+ const t = o.body.translation(), v = o.body.linvel(), c = o.kind.brk, big = o.name === 'plantbig' ? 1.7 : o.name === 'plate' ? 0.6 : 1;
+ shardMats[c] ||= new T.MeshStandardMaterial({color: c, roughness: 0.4, side: T.DoubleSide});
+ for (let i = 0; i < 9; i++) {
+  const a = i * 0.7, s = big * (0.6 + Math.random() * 0.7), body = world.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(t.x + Math.cos(a) * 0.4, t.y + 0.3 + (i % 3) * 0.5, t.z + Math.sin(a) * 0.4).setAngularDamping(1.2));
+  world.createCollider(R.ColliderDesc.ball(0.13 * s).setDensity(0.6).setFriction(1).setCollisionGroups(grp(GR.bit, GR.wall)), body);
+  body.setLinvel({x: v.x * 0.5 + Math.cos(a) * 9 + (push?.x || 0) * 14 * Math.random(), y: 6 + Math.random() * 14, z: v.z * 0.5 + Math.sin(a) * 9 + (push?.z || 0) * 14 * Math.random()}, true);
+  body.setAngvel({x: Math.random() * 20 - 10, y: 0, z: Math.random() * 20 - 10}, true);
+  const mesh = new T.Mesh(shardGeo, shardMats[c]); mesh.scale.set(s, s * 0.45, s); mesh.castShadow = true; scene.add(mesh);
+  shards.push(track({body, mesh, die: 14 + Math.random() * 4}));
+ }
+ while (shards.length > 90) drop(shards.shift());
+ removeProp(o);
+};
+// ---- questions to the house
+const ray = new R.Ray({x: 0, y: 0, z: 0}, {x: 0, y: 0, z: 1});
+/** what is hit first from a along d? */
+export const cast = (a, d, max, groups = Q.shot, not, pred) => { ray.origin = {x: a.x, y: a.y, z: a.z}; ray.dir = {x: d.x, y: d.y, z: d.z}; return world.castRayAndGetNormal(ray, max, true, undefined, groups, not, undefined, pred); };
+/** is there a wall between two points? */
+export const rayWall = (a, b, groups = Q.solid) => {
+ if (!world) return false;
+ const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, l = Math.hypot(dx, dy, dz);
+ if (l < 0.6) return false;
+ ray.origin = {x: a.x, y: a.y, z: a.z}; ray.dir = {x: dx / l, y: dy / l, z: dz / l};
+ return !!world.castRay(ray, l - 0.5, true, undefined, groups);
+};
+export const onRug = p => RUGS.some(r => p.x > r[0] && p.x < r[2] && p.z > r[1] && p.z < r[3]);
+// ---- building it
+export const build = async sc => {
+ await R.init();
+ scene = sc;
+ world = new R.World({x: 0, y: -CFG.Gravity, z: 0});
+ world.timestep = 1 / 60; world.lengthUnit = 3.5; world.numSolverIterations = 6;
+ mats = makeMaterials();
+ propMat = new T.MeshStandardMaterial({vertexColors: true, roughness: 0.5});
+ const by = {}, fixed = world.createRigidBody(R.RigidBodyDesc.fixed());
+ for (const b of BLOCKS) {
+  if (!b.ghost) world.createCollider(R.ColliderDesc.cuboid(b.s[0] / 2, b.s[1] / 2, b.s[2] / 2).setTranslation(...b.p).setFriction(0.7).setCollisionGroups(grp(GR.wall, ALL)), fixed);
+  if (b.m !== 'none') (by[b.m] ||= []).push(blockGeo(b, mats[b.m].userData.size).toNonIndexed());
+ }
+ for (const [m, l] of Object.entries(by)) {
+  const g = mergeGeometries(l), mesh = new T.Mesh(g, mats[m]);
+  mesh.receiveShadow = true; mesh.castShadow = !/^(floor|ceiling|paper|panel|night|lamp|rug|runner|art|books|log|clock)/.test(m); mesh.name = m;
+  scene.add(mesh);
+ }
+ // the walls themselves, so that light does not go through
+ // (they are "wood" blocks and throw shadows)
+ const anchor = fixed;
+ for (const d of DOORS) {
+  const q = new T.Quaternion().setFromEuler(new T.Euler(0, d.ax === 'z' ? -Math.PI / 2 : 0, 0)), at = {x: d.p[0], y: 0.05, z: d.p[2]};
+  const body = world.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(at.x, at.y, at.z).setRotation(q).setAngularDamping(1.6));
+  world.createCollider(R.ColliderDesc.cuboid(3.3, 4.8, 0.2).setTranslation(3.3, 4.85, 0).setDensity(0.12).setFriction(0.1).setCollisionGroups(grp(GR.door, GR.who | GR.prop | GR.limp)), body);
+  const j = R.JointData.revoluteWithAxes({x: at.x, y: 0.05, z: at.z}, {x: 0, y: 0, z: 0}, {x: 0, y: 1, z: 0}, {x: 0, y: 1, z: 0});
+  // the frame of a joint like this starts at the turn of the world, so the limits start there as well
+  const jt = world.createImpulseJoint(j, anchor, body, true), o = track({name: 'door', kind: DOOR, body, mesh: makeMesh(DOOR, propMat), at, rot: q.clone(), yaw: d.ax === 'z' ? -Math.PI / 2 : 0, quiet: 0, by: null, byT: -9, joint: jt});
+  body.userData = {prop: o}; scene.add(o.mesh); doors.push(o);
+ }
+ for (const h of HANGING) {
+  const L = H - h.y, kind = {snd: 'metal', parts: [...HANGER.parts, ['cyl', 0, L / 2 + 1, 0, 0.14, L - 1, 0.14, 0xb98532]]};
+  const body = world.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(h.p[0], h.y, h.p[2]).setAngularDamping(0.7).setLinearDamping(0.12));
+  world.createCollider(R.ColliderDesc.cylinder(0.5, 2.3).setDensity(0.5).setCollisionGroups(grp(GR.prop, GR.prop | GR.limp)), body);
+  world.createImpulseJoint(R.JointData.spherical({x: h.p[0], y: H, z: h.p[2]}, {x: 0, y: L, z: 0}), anchor, body, true);
+  const bulbs = new T.Mesh(shapeGeo(kind.parts, true), new T.MeshBasicMaterial({color: new T.Color(3.2, 2.5, 1.5)}));
+  const o = track({name: 'lamp', kind, body, mesh: makeMesh(kind, propMat), quiet: 0, by: null, byT: -9, n: h.n, hang: 1});
+  o.mesh.castShadow = false; o.mesh.add(bulbs); body.userData = {prop: o}; scene.add(o.mesh); hangers.push(o);
+ }
+ // levers
+ for (const l of LEVERS) {
+  const g = new T.Group(), n = V(0, 0, 1).applyAxisAngle(V(0, 1, 0), l.r), m = (geo, mat, x, y, z) => { const o = new T.Mesh(geo, mat); o.position.set(x, y, z); o.castShadow = true; g.add(o); return o; };
+  m(new T.BoxGeometry(2.6, 2.6, 0.3), new T.MeshStandardMaterial({color: 0x1d2024, roughness: 0.35, metalness: 0.6}), 0, 0, 0.15);
+  for (const s of [-0.75, 0.75]) { m(new T.BoxGeometry(0.6, 1.3, 0.2), mats.gold, s, 0, 0.35); m(new T.CylinderGeometry(0.12, 0.12, 0.3, 8).rotateX(Math.PI / 2), mats.gold, s, -1.05, 0.35); }
+  const arm = new T.Group(); arm.position.set(0, -0.2, 0.4); g.add(arm);
+  const put = (geo, mat, x, y, z) => { const o = new T.Mesh(geo, mat); o.position.set(x, y, z); o.castShadow = true; arm.add(o); };
+  for (const s of [-0.75, 0.75]) put(new T.BoxGeometry(0.16, 1.3, 0.12), mats.gold, s, 0.6, 0);
+  put(new T.CylinderGeometry(0.2, 0.2, 2.1, 12).rotateZ(Math.PI / 2), new T.MeshStandardMaterial({color: 0xc9882a, roughness: 0.35}), 0, 1.25, 0);
+  const bulb = m(new T.SphereGeometry(0.2, 12, 8), new T.MeshStandardMaterial({color: 0x330000, emissive: 0xff2010, emissiveIntensity: 3}), 1.05, 1.02, 0.35), gl = glow(V(...l.p).addScaledVector(n, 0.8).add(V(0, 1, 0)), 2, 0xff3018);
+  g.position.set(...l.p); g.rotation.y = l.r; scene.add(g);
+  levers.push({...l, on: false, t: 0, arm, bulb, gl, at: V(...l.p), n, stand: V(l.p[0] + n.x * 2.3, l.p[1] - 4.6, l.p[2] + n.z * 2.3), used: true});
+ }
+ // light
+ scene.add(new T.HemisphereLight(0x8a86a0, 0x5a3022, 1.35));
+ for (const l of LIGHTS) {
+  const s = new T.SpotLight(l.c, l.i, l.far, l.a, 0.5, 2);
+  s.position.set(...l.p); s.target.position.set(...l.aim); s.castShadow = true; s.shadow.mapSize.set(1024, 1024); s.shadow.camera.near = 0.6; s.shadow.bias = -0.002; s.shadow.normalBias = 0.05; s.shadow.autoUpdate = false; s.shadow.needsUpdate = true;
+  scene.add(s, s.target); lights.push({...l, light: s, i0: l.i});
+ }
+ for (const [x, y, z, c, i, r] of [[0, 12, -4, 0xffb070, 210, 44], [-41, 12, -21, 0xffb068, 120, 34], [-41, 13, 22, 0xffb070, 150, 34], [41, 12, -23, 0xffbe88, 130, 34], [40, 12, 20, 0xff9a5c, 45, 36]]) { const p = new T.PointLight(c, i, r, 1.7); p.position.set(x, y, z); scene.add(p); }
+ for (const g of GLOWS) glow(V(...g.p), g.s, g.c, g.fire);
+ // the fire: a few flames that lick
+ for (let i = 0; i < 5; i++) { const f = glow(V(57.8, 1.6, 18.2 + i * 0.9), 2.6, i % 2 ? 0xff5a14 : 0xffa030, 2 + i); f.s.scale.y = 4; }
+ resetProps(); world.step();
+};
+const glow = (p, s, c, fire) => { const m = new T.Sprite(new T.SpriteMaterial({map: glowTex, color: c, blending: T.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.55})); m.position.copy(p); m.scale.set(s, s, 1); scene.add(m); const g = {s: m, size: s, fire, y: p.y}; glows.push(g); return g; };
+export const setLever = (l, on) => { l.on = on; l.bulb.material.emissive.set(on ? 0x20ff50 : 0xff2010); l.gl.s.material.color.set(on ? 0x30ff60 : 0xff3018); };
+export let now = 0;
+/** one step of 1/60 s. noise(prop, how hard) is called when something is stopped suddenly */
+export const step = noise => {
+ now += 1 / 60;
+ world.gravity = {x: 0, y: -CFG.Gravity, z: 0};
+ for (const d of doors) {
+  // a weak spring shuts it, and it does not turn round further than a right angle
+  const q = d.body.rotation(); let a = 2 * Math.atan2(q.y, q.w) - d.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); d.open = a;
+  const w = d.body.angvel().y, lim = 1.65, m = 90;
+  if (Math.abs(a) > 0.03 || Math.abs(w) > 0.05) d.body.applyTorqueImpulse({x: 0, y: (-a * 0.5 - w * 0.05 + (Math.abs(a) > lim ? -(a - Math.sign(a) * lim) * 40 - w * 0.6 : 0)) * m / 60 * 4, z: 0}, true);
+ }
+ world.step();
+ for (const l of [props, doors, hangers, shards]) for (const o of l) {
+  if (o.body.isSleeping()) { if (!o.still) { o.still = true; o.p0.copy(o.p1); o.q0.copy(o.q1); o.v0.set(0, 0, 0); } continue; }
+  o.still = false;
+  const t = o.body.translation(), q = o.body.rotation(), v = o.body.linvel();
+  o.p0.copy(o.p1); o.q0.copy(o.q1); o.p1.set(t.x, t.y, t.z); o.q1.set(q.x, q.y, q.z, q.w);
+  if (o.kind) { const dv = Math.hypot(v.x - o.v0.x, v.y - o.v0.y, v.z - o.v0.z); if (dv > CFG.PropNoiseSpeed && now > o.quiet) { o.quiet = now + 0.22; noise(o, dv); } }
+  o.v0.set(v.x, v.y, v.z);
+ }
+ for (let i = shards.length; i--; ) if ((shards[i].die -= 1 / 60) < 0) drop(shards.splice(i, 1)[0]);
+ for (const o of props) if (o.p1.y < -20) { o.body.setTranslation({x: o.home[0], y: o.home[1] + 1, z: o.home[2]}, true); o.body.setLinvel({x: 0, y: 0, z: 0}, true); }
+};
+let turn = 0;
+/** k: how far between two steps (0 to 1). eye: where the camera is */
+export const draw = (k, t, eye, busy) => {
+ for (const l of [props, doors, hangers, shards]) for (const o of l) if (!o.still || o.mesh.userData.k !== 1) { const f = o.still ? 1 : k; o.mesh.position.lerpVectors(o.p0, o.p1, f); o.mesh.quaternion.slerpQuaternions(o.q0, o.q1, f); o.mesh.userData.k = f; }
+ for (const h of hangers) { const l = lights.find(l => l.on === h.n), p = V(0, 0.4, 0).applyQuaternion(h.mesh.quaternion).add(h.mesh.position); l.light.position.copy(p); l.light.target.position.copy(V(0, -12, -0.5).applyQuaternion(h.mesh.quaternion).add(h.mesh.position)); }
+ const fl = 1 + 0.5 * (Math.sin(t * 9.1) * 0.3 + Math.sin(t * 14.7) * 0.25 + Math.sin(t * 23.3) * 0.2);
+ for (const l of lights) if (l.flick) l.light.intensity = l.i0 * (1 + (fl - 1) * l.flick * 3);
+ for (const g of glows) if (g.fire) { const w = 1 + 0.16 * Math.sin(t * (7 + g.fire * 2.3) + g.fire); g.s.scale.x = g.size * w; if (g.fire > 1) { g.s.scale.y = 4.4 * (1 + 0.3 * Math.sin(t * (8 + g.fire * 1.7) + g.fire * 2)); g.s.position.y = g.y + g.s.scale.y * 0.2; } }
+ for (const l of levers) { l.arm.rotation.x += ((l.on ? 2.5 : l.t * 1.4) - l.arm.rotation.x) * 0.25; l.gl.s.visible = l.bulb.visible = l.used; }
+ // shadows: the two nearest lamps every picture, the others take turns
+ const near = lights.map(l => [l.light.position.distanceToSquared(eye), l]).sort((a, b) => a[0] - b[0]);
+ turn++;
+ near.forEach(([, l], i) => { if (i < 2 || (turn + i) % 4 === 0) l.light.shadow.needsUpdate = true; });
+};

@@ -1,0 +1,63 @@
+// Every number that decides how the game feels. Units are Roblox units: studs, studs a second, seconds, Parts of density like wood.
+// The panel in the game turns them, "Copy for Roblox" gives the same table as Luau.
+export const CFG = {
+ Gravity: 196.2,
+ CreepSpeed: 8,
+ WalkSpeed: 15,
+ SprintSpeed: 23,
+ HunterSpeed: 15,
+ HunterSprint: 20,
+ JumpSpeed: 46,
+ StaminaSeconds: 4.5,
+ PushForce: 1500, // how hard a body pushes furniture
+ WalkNoise: 26, // how far a step on wood can be heard
+ SprintNoise: 60,
+ RugQuiet: 0.45, // steps on a rug: this much of the distance
+ PropNoiseSpeed: 9, // a thing that is stopped this suddenly makes a noise
+ ShotPush: 16, // what one pellet gives to a thing
+ JerkForce: 1, // how wild a body flies when it is hit for the last time
+ ShimmerSpeed: 11, // faster than this a hider shimmers a little for hunters who are near
+ ShimmerRange: 26,
+ HideTime: 10,
+ FinaleTime: 60,
+ LeverHold: 1.3,
+ GiggleAfter: 15, // a hider who stays in one spot this long has to giggle
+ TurncoatWait: 6, // from the last hit until one is back as a hunter
+ HitShield: 0.35 // after a hit nothing else counts for this long
+};
+/** what each number is called in the panel: [name, least, most, step, group] */
+export const PANEL = {
+ CreepSpeed: ['Creep speed', 3, 14, 0.5, 'Moving'],
+ WalkSpeed: ['Walk speed', 8, 24, 0.5, 'Moving'],
+ SprintSpeed: ['Sprint speed', 12, 36, 0.5, 'Moving'],
+ HunterSpeed: ['Hunter walk', 8, 24, 0.5, 'Moving'],
+ JumpSpeed: ['Jump', 20, 80, 1, 'Moving'],
+ Gravity: ['Gravity', 40, 300, 1, 'Things'],
+ PushForce: ['Push furniture', 200, 6000, 50, 'Things'],
+ ShotPush: ['Shot push', 2, 60, 1, 'Things'],
+ JerkForce: ['Jerk when hit', 0.2, 3, 0.1, 'Things'],
+ PropNoiseSpeed: ['Bump needed for noise', 3, 30, 1, 'Things'],
+ WalkNoise: ['Walk heard from', 5, 80, 1, 'Giveaways'],
+ SprintNoise: ['Sprint heard from', 10, 120, 1, 'Giveaways'],
+ ShimmerSpeed: ['Shimmer above speed', 4, 30, 1, 'Giveaways'],
+ ShimmerRange: ['Shimmer seen from', 0, 60, 1, 'Giveaways']
+};
+/** levers: how many of the five in the house are needed */
+export const MODES = {
+ test: {name: 'Physics room', players: 4, hunters: 0, levers: 5, time: 0},
+ quick: {name: 'Quick round', players: 4, hunters: 1, levers: 3, time: 120},
+ full: {name: 'Full round', players: 8, hunters: 2, levers: 4, time: 240}
+};
+export const GUNS = {
+ shotgun: {name: 'Shotgun', mag: 4, pellets: 8, spread: 0.05, damage: 18, wait: 0.95, reload: 0.62, each: true, kick: 1, range: 160, noise: 200},
+ revolver: {name: 'Revolver', mag: 6, pellets: 1, spread: 0.008, damage: 50, wait: 0.42, reload: 1.9, kick: 0.55, range: 220, noise: 160, push: 3},
+ rifle: {name: 'Rifle', mag: 4, pellets: 1, spread: 0.003, damage: 100, wait: 0.9, reload: 1.7, kick: 0.9, range: 300, noise: 200, push: 5}
+};
+export const luau = () =>
+ '-- ReplicatedStorage/Configs/GameConfig\nlocal GameConfig = {\n' +
+ Object.entries(CFG).map(([k, v]) => `\t${k} = ${v},`).join('\n') +
+ '\n\tGuns = {\n' +
+ Object.entries(GUNS).map(([k, g]) => `\t\t${k} = { ${Object.entries(g).map(([a, b]) => `${a} = ${typeof b === 'string' ? `"${b}"` : b}`).join(', ')} },`).join('\n') +
+ '\n\t},\n\tModes = {\n' +
+ Object.entries(MODES).map(([k, g]) => `\t\t${k} = { ${Object.entries(g).map(([a, b]) => `${a} = ${typeof b === 'string' ? `"${b}"` : b}`).join(', ')} },`).join('\n') +
+ '\n\t},\n}\n\nreturn GameConfig\n';

@@ -1,0 +1,229 @@
+// People, rounds and rules. Nothing here draws the screen; main.js does that.
+import {T, R, world, GR, Q, levers, setLever, rayWall, onRug, resetProps, now, smash, removeProp} from './world.js';
+import {CFG, MODES, GUNS} from './config.js';
+import {SPAWN} from './mapdata.js';
+import {makeRig, setLook, pose, handsOn, strideOf, dispose} from './rig.js';
+import {goLimp, stepLimp, drawLimp, endLimp, middle} from './limp.js';
+import * as gun from './guns.js';
+import {play} from './sound.js';
+import {think, hear, newBrain} from './bots.js';
+const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
+export const G = {mode: 'test', phase: 'menu', t: 0, need: 3, pulled: 0, all: [], me: null, result: null, say: () => {}, ping: () => {}, noises: [], stats: {}};
+const NAMES = ['Biscuit', 'Moth', 'Pickles', 'Waffle', 'Tango', 'Nova', 'Bolt', 'Mango'], TALL = 5.5, LOW = 3, RAD = 0.92;
+let ctl;
+export const hiders = () => G.all.filter(a => a.team === 'Hider' && a.on !== 'out'), hunters = () => G.all.filter(a => a.team === 'Hunter' && a.on !== 'out');
+const shape = h => Math.max(0.05, h / 2 - RAD);
+const addActor = (i, team, me) => {
+ const body = world.createRigidBody(R.RigidBodyDesc.kinematicPositionBased()), col = world.createCollider(R.ColliderDesc.capsule(shape(TALL), RAD).setCollisionGroups((GR.who << 16) | (0xffff ^ GR.bit)), body);
+ const a = {i, name: me ? 'You' : NAMES[i % 8], me, body, col, h: TALL, p0: V(), p1: V(), v: V(), yaw: 0, look: 0, pitch: 0, phase: 0, phase0: 0, brain: me ? null : newBrain(), inp: {}};
+ body.userData = {actor: a}; G.all.push(a); become(a, team, i);
+ return a;
+};
+/** a new life in a team */
+export const become = (a, team, slot = 0, turncoat = false) => {
+ if (a.limp) { endLimp(a.limp); a.limp = null; }
+ if (a.rig) dispose(a.rig);
+ a.rig = makeRig(); a.team = team; a.on = 'alive'; a.hp = 100; a.stam = 1; a.duck = 0; a.air = 0; a.vis = 0; a.green = a.bump = a.shield = -9; a.still = 0; a.giggle = 0; a.pull = 0; a.kick = 0; a.v.set(0, 0, 0); a.ground = true; a.shotT = -9; a.pt = 0; a.fast = 0; a.push = V();
+ a.guns = {}; a.gun = null; a.held = null;
+ if (team === 'Hunter') { give(a, 'revolver'); if (!turncoat) give(a, 'shotgun'); }
+ // hunters come back where nobody stands near
+ const list = SPAWN[team]; let s = list[slot % list.length];
+ if (turncoat) s = list.map(q => [Math.min(...G.all.filter(b => b !== a && b.on === 'alive').map(b => Math.hypot(b.p1.x - q[0], b.p1.z - q[2])), 99), q]).sort((x, y) => y[0] - x[0])[0][1];
+ put(a, s[0], s[1] + 0.05, s[2]); a.yaw = a.look = team === 'Hunter' ? 0 : Math.atan2(s[0], s[2]); a.pitch = 0;
+ if (a.brain) a.brain = newBrain();
+ if (turncoat) a.shield = now + 2;
+};
+export const put = (a, x, y, z) => { a.p1.set(x, y, z); a.p0.copy(a.p1); a.h = TALL; a.col.setHalfHeight(shape(TALL)); a.body.setTranslation({x, y: y + TALL / 2, z}, true); a.col.setEnabled(true); };
+export const give = (a, k) => { a.guns[k] = {k, ammo: GUNS[k].mag}; hold(a, k); };
+export const hold = (a, k) => { if (!a.guns[k] || a.gun?.k === k) return; if (a.held) a.held.removeFromParent(); a.gun = a.guns[k]; a.gun.wait = 0.35; a.gun.load = 0; a.held = gun.gunMesh(k); a.rig.root.add(a.held); };
+// ---- noise: everybody who is near enough hears it, people and bots alike
+export const noise = (p, range, kind, who, snd, vol = 1) => {
+ if (snd) play(snd, who?.me ? null : p, who?.me ? vol * 0.55 : vol, range);
+ G.stats[kind] = (G.stats[kind] || 0) + 1;
+ for (const a of G.all) if (a.on === 'alive' && a !== who && a.brain) hear(a, p, range, kind);
+ if (G.me && G.me !== who && G.me.on === 'alive' && range >= 34) { const d = p.distanceTo(G.me.p1); if (d < range) G.ping(p, kind, 1 - d / range); }
+};
+export const propNoise = (o, dv) => {
+ const p = o.p1.clone(), hard = Math.min(1, dv / 45);
+ p.y += 0.5;
+ if (o.kind.brk && dv > 34) { smash(o); noise(p, 90, 'break', null, 'crash', 0.9); return; }
+ noise(p, 24 + hard * 55, 'thing', null, o.kind.snd, 0.25 + hard * 0.75);
+};
+// ---- moving
+const d3 = {x: 0, y: 0, z: 0};
+const move = a => {
+ const i = a.inp, dt = 1 / 60, hunter = a.team === 'Hunter', frozen = G.phase === 'hide' && hunter;
+ let wx = frozen ? 0 : i.x || 0, wz = frozen ? 0 : i.z || 0; const l = Math.hypot(wx, wz); if (l > 1) { wx /= l; wz /= l; }
+ // creeping: low. Under a table one stays low
+ let low = !!i.creep;
+ if (!low && a.h < TALL) low = !!world.intersectionWithShape({x: a.p1.x, y: a.p1.y + TALL / 2 + 0.1, z: a.p1.z}, {x: 0, y: 0, z: 0, w: 1}, new R.Capsule(shape(TALL) - 0.05, RAD - 0.06), undefined, Q.solid);
+ const h = low ? LOW : TALL;
+ if (h !== a.h) { a.h = h; a.col.setHalfHeight(shape(h)); a.body.setTranslation({x: a.p1.x, y: a.p1.y + h / 2, z: a.p1.z}, true); }
+ a.duck += ((low ? 1 : 0) - a.duck) * 0.2;
+ const run = i.sprint && !low && l > 0.1 && a.stam > 0 && !a.tired;
+ a.stam = Math.max(0, Math.min(1, a.stam + (run ? -dt / CFG.StaminaSeconds : dt / (CFG.StaminaSeconds * 1.4)))); if (a.stam === 0) a.tired = true; if (a.stam > 0.35) a.tired = false;
+ const top = (low ? CFG.CreepSpeed : run ? (hunter ? CFG.HunterSprint : CFG.SprintSpeed) : hunter ? CFG.HunterSpeed : CFG.WalkSpeed) * (a.pull ? 0 : 1);
+ const ax = wx * top - a.v.x, az = wz * top - a.v.z, al = Math.hypot(ax, az), am = (a.ground ? 150 : 50) * dt, f = al > am ? am / al : 1; a.v.x += ax * f; a.v.z += az * f;
+ if (a.ground && i.jump && !low && !frozen) { a.v.y = CFG.JumpSpeed; a.ground = false; a.jumped = now; }
+ a.v.y = a.ground ? -4 : Math.max(-120, a.v.y - CFG.Gravity * dt);
+ d3.x = (a.v.x + a.push.x) * dt; d3.y = a.v.y * dt; d3.z = (a.v.z + a.push.z) * dt; a.push.set(0, 0, 0);
+ const sp0 = Math.hypot(a.v.x, a.v.z);
+ if (a.v.y > 0) ctl.disableSnapToGround(); else ctl.enableSnapToGround(0.6);
+ ctl.computeColliderMovement(a.col, d3, undefined, Q.move);
+ let m = ctl.computedMovement();
+ // now and then the floor alone holds the body up for one step although nothing is in the way: ask again without pressing down
+ if (a.ground && sp0 > 3 && Math.hypot(m.x, m.z) < Math.hypot(d3.x, d3.z) * 0.5) { let wall = false; for (let k = 0; k < ctl.numComputedCollisions(); k++) if (Math.abs(ctl.computedCollision(k)?.normal1.y ?? 1) < 0.6) wall = true; if (!wall) { d3.y = 0.02; ctl.computeColliderMovement(a.col, d3, undefined, Q.move); m = ctl.computedMovement(); } }
+ const was = a.ground, fall = a.v.y, sp = Math.hypot(a.v.x, a.v.z);
+ a.ground = (ctl.computedGrounded() || d3.y === 0.02) && a.v.y <= 0;
+ for (let k = 0, n = ctl.numComputedCollisions(); k < n; k++) {
+  const c = ctl.computedCollision(k), b = c?.collider?.parent(); if (!b?.isDynamic() || sp < 0.5) continue;
+  const w = c.witness1, dx = a.v.x / sp, dz = a.v.z / sp, tx = w.x - a.p1.x, tz = w.z - a.p1.z; if (tx * dx + tz * dz < 0.1) continue;
+  const bv = b.linvel(), rel = sp - (bv.x * dx + bv.z * dz); if (rel <= 0) continue;
+  const J = Math.min(rel * b.mass() * 0.7, CFG.PushForce * dt); b.applyImpulseAtPoint({x: dx * J, y: J * 0.08, z: dz * J}, w, true);
+  const o = b.userData?.prop; if (o) { o.by = a; o.byT = now; if (sp > 9 && now > o.quiet + 0.2) { o.quiet = now + 0.35; noise(V(w.x, w.y, w.z), 20 + sp * 1.3, 'thing', null, o.kind.snd, 0.3 + sp / 50); } }
+ }
+ if (a.v.y > 0 && m.y < d3.y * 0.3) a.v.y = 0;
+ a.p0.copy(a.p1); const t = a.body.translation(); a.p1.set(t.x + m.x, t.y - a.h / 2 + m.y, t.z + m.z); a.body.setNextKinematicTranslation({x: a.p1.x, y: a.p1.y + a.h / 2, z: a.p1.z});
+ if (a.p1.y < -15) put(a, 0, 0.1, 30);
+ const rx = m.x / dt, rz = m.z / dt, real = Math.hypot(rx, rz); a.fast += (real - a.fast) * 0.35;
+ if (real < sp * 0.6) { a.v.x += (rx - a.v.x) * 0.3; a.v.z += (rz - a.v.z) * 0.3; }
+ a.air += ((a.ground ? 0 : 1) - a.air) * 0.2;
+ const rug = a.p1.y > 5 ? Math.abs(a.p1.x) < 3.5 : onRug(a.p1);
+ if (!was && a.ground && fall < -24) noise(a.p1.clone(), (rug ? 0.6 : 1) * 44, 'step', a, rug ? 'stepRug' : 'stepWood', 1);
+ // steps: the noise comes in the moment the foot is down
+ a.phase0 = a.phase;
+ if (a.ground && a.fast > 0.8) {
+  const p = a.phase + (a.fast * dt) / strideOf(a.fast); a.phase = p % 1;
+  if (p >= 1 || (a.phase0 < 0.5 && p >= 0.5)) if (!low && a.fast > 4) { const loud = (a.fast > (CFG.WalkSpeed + CFG.SprintSpeed) / 2 - 0.5 ? CFG.SprintNoise : CFG.WalkNoise) * (rug ? CFG.RugQuiet : 1); noise(a.p1.clone(), loud, 'step', a, rug ? 'stepRug' : 'stepWood', 0.35 + (loud / 60) * 0.65); if (hunter) play('whirr', a.me ? null : a.p1, 0.12, 30); }
+ } else a.phase += ((Math.round(a.phase * 2) / 2) - a.phase) * 0.1;
+ // which way the body looks
+ const aim = hunter || a.gun, want = aim ? a.look : a.fast > 1.5 ? Math.atan2(-a.v.x, -a.v.z) : a.yaw; let dy = want - a.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); a.yaw += dy * (aim ? 0.5 : 0.22);
+};
+/** nobody stands inside somebody else. A hunter who touches a hider feels it, and the hider shimmers */
+const apart = () => {
+ const l = G.all.filter(a => a.on === 'alive');
+ for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) {
+  const a = l[i], b = l[j], x = b.p1.x - a.p1.x, z = b.p1.z - a.p1.z, d = Math.hypot(x, z); if (d > RAD * 2 || Math.abs(a.p1.y - b.p1.y) > 4) continue;
+  const f = ((RAD * 2 - d) / 2) * 14, k = d || 1; a.push.x -= (x / k) * f; a.push.z -= (z / k) * f; b.push.x += (x / k) * f; b.push.z += (z / k) * f;
+  if (a.team !== b.team) { const h = a.team === 'Hider' ? a : b, u = h === a ? b : a; if (now > h.bump) { noise(h.p1.clone().setY(h.p1.y + 2.5), 40, 'thing', h, 'soft', 0.9); if (u.me) { G.say('You bumped into someone!'); play('soft', null, 0.8); } } h.bump = now + 0.7; }
+ }
+};
+// ---- guns
+export const eye = a => V(a.p1.x, a.p1.y + a.h - 0.55, a.p1.z);
+export const aimDir = a => V(-Math.sin(a.look) * Math.cos(a.pitch), Math.sin(a.pitch), -Math.cos(a.look) * Math.cos(a.pitch));
+export const reload = a => { const g = a.gun; if (g && !g.load && g.ammo < GUNS[g.k].mag) { g.load = GUNS[g.k].reload; if (!GUNS[g.k].each) play('pump', a.me ? null : a.p1, 0.6, 50, 0.8); } };
+export const shoot = (a, dir = aimDir(a)) => {
+ const g = a.gun; if (!g || a.on !== 'alive' || g.wait > 0 || G.phase === 'hide' || G.phase === 'over') return false;
+ const s = GUNS[g.k]; if (g.ammo < 1) { if (!g.load) { play('click', a.me ? null : a.p1, 0.5, 30); reload(a); } return false; }
+ if (g.load && !s.each) return false;
+ g.load = 0; g.ammo--; g.wait = s.wait; a.kick = 1; a.shotT = now;
+ const from = a.me && a.team === 'Hider' ? a.aimFrom || eye(a) : eye(a), right = V(-dir.z, 0, dir.x).normalize(), tip = eye(a).addScaledVector(dir, 2.6).addScaledVector(right, 0.5).add(V(0, -0.35, 0));
+ gun.muzzle(tip); noise(tip, s.noise, 'shot', a, g.k, a.me ? 1.5 : 1); gun.shell(tip.clone().addScaledVector(dir, -2), right, g.k === 'shotgun' ? 0xb01c14 : 0xb98532);
+ if (s.each) setTimeout(() => play('pump', a.me ? null : a.p1, 0.5, 40), 330);
+ G.stats.shots = (G.stats.shots || 0) + 1;
+ for (const [b, h] of gun.fire(g.k, from, dir, tip, a.col)) hurt(b, a, h.n * s.damage, h.p, dir);
+ return true;
+};
+export const hurt = (b, by, dmg, p, dir) => {
+ if (b.on !== 'alive' || b.team === by?.team || now < b.shield || G.phase === 'over') return;
+ // two hits for a hider, never one: there is always a moment to run
+ b.hp -= b.team === 'Hider' ? Math.min(60, dmg) : dmg; b.shield = now + CFG.HitShield; b.green = now + 1.4; b.still = 0;
+ G.stats.hits = (G.stats.hits || 0) + 1;
+ gun.sparks(p, dir.clone().negate(), b.team === 'Hider' ? 0x3cff55 : 0xffc23b, 12, 16);
+ if (by?.me) { play('hit', null, 0.9); G.hitT = now; } if (b.me) { play('boing', null, 0.6); G.hurtT = now; } else play('boing', p, 0.5, 60, 1.3);
+ if (b.hp > 0) return;
+ b.on = 'limp'; b.downT = now; b.col.setEnabled(false); b.pull = 0; if (b.held) { b.held.removeFromParent(); b.held = null; }
+ place(b, 1);
+ const y = p.y - b.p1.y; b.limp = goLimp(b.rig, b.v, dir, y > 4.5 ? 'head' : y > 2.8 ? 'chest' : 'legR', by?.gun?.k === 'revolver' ? 0.8 : 1);
+ G.stats.downs = (G.stats.downs || 0) + 1; if (by) by.score = (by.score || 0) + 1;
+ G.say(by?.me ? `You got ${b.name}!` : b.me ? (b.team === 'Hider' && G.phase !== 'final' ? 'Hit! You change sides...' : 'You are out!') : `${b.name} is ${b.team === 'Hider' && G.phase !== 'final' ? 'a turncoat now' : 'out'}`);
+};
+// ---- levers
+export const leverNear = a => levers.find(l => l.used && !l.on && Math.hypot(a.p1.x - l.stand.x, a.p1.z - l.stand.z) < 3.4 && Math.abs(a.p1.y - l.stand.y) < 2);
+const pulling = a => {
+ const l = a.team === 'Hider' && a.inp.use && (G.phase === 'hunt' || G.phase === 'free' || G.phase === 'hide') && leverNear(a);
+ if (!l) { a.pull = 0; return; }
+ if (!a.pull) play('tick', a.me ? null : l.at, 0.5, 30);
+ a.pull += 1 / 60 / CFG.LeverHold; l.t = Math.min(1, a.pull); a.yaw = Math.atan2(l.n.x, l.n.z);
+ if (a.pull < 1) return;
+ a.pull = 0; setLever(l, true); G.pulled++; noise(l.at.clone(), 130, 'lever', a, null); play('lever', l.at, 1, 160);
+ const left = G.need - G.pulled; G.say(left > 0 ? `${l.n} lever is on. ${left} to go` : `${l.n} lever is on`);
+ if (left <= 0 && G.phase === 'hunt') finale();
+};
+const finale = () => {
+ G.phase = 'final'; G.t = CFG.FinaleTime; play('finale', null, 0.8);
+ for (const a of hiders()) if (a.on === 'alive') { give(a, 'rifle'); a.hp = 100; }
+ G.say(G.me?.team === 'Hider' ? 'You have a rifle. Hunt the robots!' : 'The hiders have rifles. Watch out!', 5);
+};
+// ---- rounds
+const clear = () => { for (const a of G.all) { if (a.limp) endLimp(a.limp); dispose(a.rig); world.removeRigidBody(a.body); } G.all.length = 0; G.me = null; };
+/** role: 'Hider', 'Hunter' or nothing for chance. nobody: only bots play */
+export const startRound = (mode, role, nobody) => {
+ ctl ||= (() => { const c = world.createCharacterController(0.05); c.enableAutostep(0.9, 0.3, false); c.enableSnapToGround(0.6); c.setMaxSlopeClimbAngle(0.9); c.setApplyImpulsesToDynamicBodies(false); return c; })();
+ clear(); resetProps(); const M = MODES[mode]; Object.assign(G, {mode, pulled: 0, need: M.levers, result: null, stats: {}, hitT: -9, hurtT: -9, role});
+ for (const l of levers) setLever(l, false);
+ if (mode === 'test') { G.phase = 'free'; G.t = 0; role ||= 'Hunter'; const n = role === 'Hunter' ? 3 : 1; if (!nobody) G.me = addActor(0, role, true); for (let i = 0; i < n; i++) addActor(i + 1, role === 'Hunter' ? 'Hider' : 'Hunter'); }
+ else {
+  G.phase = 'hide'; G.t = CFG.HideTime; if (!role) role = Math.random() < M.hunters / M.players ? 'Hunter' : 'Hider';
+  const slots = Array.from({length: M.players}, (_, i) => (i < M.hunters ? 'Hunter' : 'Hider')), mine = slots.indexOf(role);
+  const off = (Math.random() * 8) | 0; slots.forEach((t, i) => { const a = addActor(t === 'Hider' ? i + off : i, t, !nobody && i === mine); if (a.me) G.me = a; });
+ }
+ world.step(); play('bell', null, 0.7);
+};
+const end = (who, why) => { if (G.phase === 'over') return; G.phase = 'over'; G.t = 9; G.result = {who, why}; const won = G.me && G.me.team === who; play(won ? 'win' : 'lose', null, 0.8); };
+const rules = () => {
+ if (G.phase === 'free') return;
+ G.t -= 1 / 60;
+ if (G.phase === 'hide' && G.t <= 0) { G.phase = 'hunt'; G.t = MODES[G.mode].time; play('bell', null, 0.8); G.say(G.me?.team === 'Hunter' ? 'Go! Listen for steps, watch the shadows' : 'The robots are coming'); if (G.pulled >= G.need) finale(); }
+ else if (G.phase === 'hunt') { if (!hiders().some(a => a.on === 'alive')) end('Hunter', 'Every hider was found'); else if (G.t <= 0) end('Hunter', 'Time ran out before the levers were pulled'); }
+ else if (G.phase === 'final') { if (!hunters().some(a => a.on === 'alive' || a.on === 'wait')) end('Hider', 'All robots are down'); else if (!hiders().some(a => a.on === 'alive')) end('Hunter', 'No hider made it'); else if (G.t <= 0) end('Hider', 'They held out to the end'); }
+};
+/** what others see of somebody. For hunters: 0 is nothing but the shadow */
+const giveaway = a => {
+ const base = Math.max(0, Math.min(1, (a.fast - CFG.ShimmerSpeed) / 12)); let v = base * 0.55;
+ if (now < a.bump) v = Math.max(v, 0.8); if (now - a.shotT < 0.7) v = 1; a.vis += (v - a.vis) * 0.12;
+};
+const after = a => {
+ const wait = now - a.downT;
+ if (a.limp) { stepLimp(a.limp); if (a.limp.t > 2.4) { gun.confetti(middle(a.limp)); endLimp(a.limp); a.last = middle(a.limp).clone(); a.limp = null; a.rig.root.visible = false; a.on = a.on === 'limp' ? 'wait' : a.on; if (G.phase === 'final' || (a.team === 'Hunter' && G.phase !== 'free')) a.on = 'out'; } return; }
+ if (a.on !== 'wait' || G.phase === 'over') return;
+ if (G.phase === 'final') { a.on = 'out'; return; }
+ if (G.phase === 'free') { if (wait > 3.4) become(a, a.team, (Math.random() * 8) | 0); }
+ else if (wait > CFG.TurncoatWait) { become(a, 'Hunter', 0, true); if (a.me) G.say('You are a robot now. Find your friends!', 4); }
+};
+export const step = () => {
+ rules();
+ for (const a of G.all) {
+  if (a.on !== 'alive') { after(a); continue; }
+  if (a.brain) { a.inp = {}; if (G.phase !== 'over') think(a); }
+  if (G.phase === 'over' && !a.me) a.inp = {};
+  move(a); pulling(a); giveaway(a);
+  const g = a.gun; a.kick *= 0.86;
+  if (g) { g.wait = Math.max(0, g.wait - 1 / 60); if (g.load && (g.load -= 1 / 60) <= 0) { const s = GUNS[g.k]; if (s.each) { g.ammo++; play('shell', a.me ? null : a.p1, 0.6, 45); g.load = g.ammo < s.mag ? s.reload : 0; if (!g.load) play('pump', a.me ? null : a.p1, 0.5, 45); } else { g.ammo = s.mag; g.load = 0; play('pump', a.me ? null : a.p1, 0.6, 45); } } }
+  // who camps has to giggle
+  a.still = a.fast < 1 && !a.pull && a.team === 'Hider' && G.phase === 'hunt' ? a.still + 1 / 60 : 0;
+  if (a.still > CFG.GiggleAfter) { a.still = CFG.GiggleAfter - 7; noise(a.p1.clone().setY(a.p1.y + 4), 46, 'giggle', a, 'giggle', 0.8); if (a.me) G.say('Oops, you giggled. Move!'); }
+ }
+ apart(); gun.step(1 / 60);
+};
+/** puts the body where it is, k between two steps */
+export const place = (a, k) => {
+ const r = a.rig; r.root.position.lerpVectors(a.p0, a.p1, k); r.root.rotation.set(0, a.yaw, 0);
+ const c = Math.cos(a.yaw), s = Math.sin(a.yaw), sp = Math.hypot(a.v.x, a.v.z) || 1, wx = a.v.x / sp, wz = a.v.z / sp;
+ let dp = a.phase - a.phase0; if (dp < -0.5) dp += 1;
+ pose(r, {speed: a.fast, fx: wx * c - wz * s, fz: wx * s + wz * c, phase: a.phase0 + dp * k, duck: a.duck, air: a.air, gun: a.gun ? 1 : 0, pitch: a.pitch, pull: a.pull, kick: a.kick}, now + a.i);
+ if (a.held) { a.held.position.set(0.3, 4.05 - a.duck * 1.9, -0.75 + a.kick * 0.3); a.held.rotation.set(a.pitch + a.kick * 0.2, 0, 0); handsOn(r, a.held, gun.LOOKS[a.gun.k].grip, gun.LOOKS[a.gun.k].fore); }
+};
+/** view: whose eyes. xray: everybody green */
+export const drawAll = (k, view, xray, first) => {
+ const eyeAt = view ? eye(view) : V(0, 5, 0);
+ for (const a of G.all) {
+  if (a.on === 'wait' || a.on === 'out') { a.rig.root.visible = false; continue; }
+  if (a.limp) drawLimp(a.limp, k); else place(a, k);
+  const mine = a === view; a.rig.root.visible = !(mine && first);
+  if (a.team === 'Hunter') setLook(a.rig, 'robot');
+  else if (a.limp || xray || now < a.green) setLook(a.rig, 'green');
+  else if (mine || !view || view.team === 'Hider' || G.phase === 'over') setLook(a.rig, 'glass', 1);
+  else { const d = eyeAt.distanceTo(a.p1); setLook(a.rig, 'glass', a.vis * (now < a.bump || now - a.shotT < 0.7 ? 1 : Math.max(0, 1 - d / CFG.ShimmerRange))); }
+ }
+};

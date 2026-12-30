@@ -1,0 +1,16 @@
+{
+ "name": "ghost-manor",
+ "private": true,
+ "type": "module",
+ "scripts": {
+  "build": "node build.mjs",
+  "test": "node test/play.cjs"
+ },
+ "dependencies": {
+  "@dimforge/rapier3d-compat": "0.21.0",
+  "three": "0.170.0"
+ },
+ "devDependencies": {
+  "esbuild": "^0.24.0"
+ }
+}

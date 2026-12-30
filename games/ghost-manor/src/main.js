@@ -1,0 +1,133 @@
+// The loop, the keys, the cameras and what is written on the screen.
+import * as W from './world.js';
+import {CFG, PANEL, MODES, GUNS, luau} from './config.js';
+import * as gun from './guns.js';
+import {G, startRound, step, drawAll, shoot, reload, hold, eye, aimDir, propNoise, leverNear, become, hurt, put, noise, place} from './game.js';
+import {makeNet, path} from './bots.js';
+import {start as soundOn, listen, play, ear, has} from './sound.js';
+import {middle, push as pushLimp} from './limp.js';
+import {roomAt} from './mapdata.js';
+const T = W.T, $ = i => document.getElementById(i), V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), keys = {}, FIX = {...CFG};
+const S = {open: 'load', xray: false, slow: false, zoom: 0, role: '', mode: 'test', sayT: 0, sens: 1, ears: true, drag: false, fps: 60, res: 1};
+let ren, scene, cam, vscene, vcam, vm = {}, acc = 0, last = 0, fire = false, camAt = V(), bobT = 0, sway = {x: 0, y: 0}, menuA = 0, watch = null, shake = 0, drop = 0;
+const init = async () => {
+ ren = new T.WebGLRenderer({canvas: $('c'), antialias: true, powerPreference: 'high-performance'});
+ ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFShadowMap; ren.toneMapping = T.ACESFilmicToneMapping; ren.toneMappingExposure = 1.35; ren.autoClear = false; ren.transmissionResolutionScale = 0.7;
+ scene = new T.Scene(); scene.background = new T.Color(0x080304); scene.fog = new T.Fog(0x140607, 45, 150);
+ cam = new T.PerspectiveCamera(75, 1, 0.12, 220); vcam = new T.PerspectiveCamera(46, 1, 0.05, 20); vscene = new T.Scene();
+ vscene.add(new T.HemisphereLight(0xffc89a, 0x3a1812, 1.5)); const d = new T.DirectionalLight(0xffb878, 1.9); d.position.set(-2, 4, 1); vscene.add(d); const f = new T.PointLight(0xffc070, 0, 12, 1); f.position.set(0.4, 0.1, -4); vscene.add(f); vscene.userData.f = f;
+ await W.build(scene); gun.init(); makeNet();
+ for (const k in GUNS) { vm[k] = gun.viewModel(k); vm[k].visible = false; vscene.add(vm[k]); }
+ size(); addEventListener('resize', size);
+ menu(); startRound('test', 'Hunter', true); S.open = 'menu'; $('load').hidden = true; $('menu').hidden = false;
+ // everything is drawn once with each surface, so that nothing stutters later
+ drawAll(1, null, false); ren.compile(scene, cam);
+ last = performance.now(); requestAnimationFrame(loop);
+};
+const size = () => { const w = innerWidth, h = innerHeight; ren.setPixelRatio(Math.min(devicePixelRatio, 1.5) * S.res); ren.setSize(w, h, false); cam.aspect = vcam.aspect = w / h; cam.updateProjectionMatrix(); vcam.updateProjectionMatrix(); };
+// ---- the menu
+const KEYS = [['W A S D', 'walk'], ['Mouse', 'look'], ['Shift', 'sprint, loud'], ['C', 'creep, silent'], ['Space', 'jump'], ['E, hold', 'pull a lever'], ['Click', 'shoot'], ['Right click', 'aim closer'], ['R', 'reload'], ['1, 2', 'change gun'], ['P', 'physics sliders'], ['V', 'show the invisible']];
+const menu = () => {
+ $('roles').innerHTML = [['', 'Surprise me'], ['Hider', 'Hider'], ['Hunter', 'Hunter']].map(([k, n]) => `<button data-r="${k}" aria-pressed="${S.role === k}">${n}</button>`).join('');
+ const pausing = S.open === 'pause';
+ $('modes').innerHTML = (pausing ? '<button data-m="back"><b>Go on</b><span>Back into the house</span></button>' : '') + Object.entries(MODES).map(([k, m]) => `<button data-m="${k}"><b>${m.name}</b><span>${{test: 'Try the guns, steps and furniture. No clock. T changes sides', quick: `Pull any ${m.levers} of 5 levers`, full: `Pull any ${m.levers} of 5 levers`}[k]}</span><i>${k === 'test' ? 'No end' : `${m.players} players, ${m.hunters} hunter${m.hunters > 1 ? 's' : ''}<br>${m.time / 60} minutes`}</i></button>`).join('');
+ $('keys').innerHTML = KEYS.map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join('');
+};
+$('roles').onclick = e => { const b = e.target.closest('button'); if (b) { S.role = b.dataset.r; menu(); } };
+$('modes').onclick = e => { const b = e.target.closest('button'); if (!b) return; soundOn(); b.dataset.m === 'back' ? resume() : begin(b.dataset.m); };
+const begin = (m, role = S.role) => { S.mode = m; S.slow = S.xray = false; startRound(m, role || undefined); S.sayT = 0; const me = G.me; S.lookY = me.look; if (m === 'test') G.say(role === 'Hider' ? 'You are the hider. Nobody can see you, but they can hear you' : 'Three hiders are in here. Shoot, listen, bump into things. V shows them', 6); else G.say(me.team === 'Hider' ? `Hide! Then pull any ${G.need} levers` : 'You are a hunter. Wait for the bell', 6); resume(); };
+const resume = () => { S.open = 'play'; $('menu').hidden = true; $('hud').hidden = false; $('tune').hidden = true; lock(); last = performance.now(); };
+const pause = () => { if (S.open !== 'play' && S.open !== 'tune') return; S.open = 'pause'; fire = false; for (const k in keys) keys[k] = false; $('menu').hidden = false; $('tune').hidden = true; menu(); };
+const lock = () => { try { const p = $('c').requestPointerLock(); p?.catch?.(() => (S.drag = true)); } catch { S.drag = true; } };
+document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) S.drag = false; else if (S.open === 'play' && !S.drag) pause(); });
+document.addEventListener('pointerlockerror', () => (S.drag = true));
+// ---- the panel with the numbers
+const tune = () => {
+ if (S.open === 'tune') { resume(); return; }
+ S.open = 'tune'; document.exitPointerLock?.(); let g = '', h = '<h2>Physics</h2>The game keeps running while you turn these.';
+ for (const [k, [n, a, b, s, gr]] of Object.entries(PANEL)) { if (gr !== g) h += `<h3>${(g = gr)}</h3>`; h += `<label for="n-${k}">${n}<output id="o-${k}">${CFG[k]}</output><input id="n-${k}" type="range" min="${a}" max="${b}" step="${s}" value="${CFG[k]}"></label>`; }
+ $('tune').innerHTML = h + '<button id="t-back">Back to the game</button><button id="t-zero">Normal numbers</button><button id="t-tidy">Tidy the house</button><button id="t-copy">Copy for Roblox</button><textarea id="t-lua" readonly hidden aria-label="Numbers for Roblox"></textarea>'; $('tune').hidden = false;
+ for (const k in PANEL) $('n-' + k).oninput = e => { CFG[k] = +e.target.value; $('o-' + k).textContent = CFG[k]; };
+ $('t-back').onclick = resume; $('t-zero').onclick = () => { for (const k in PANEL) { CFG[k] = FIX[k]; $('n-' + k).value = $('o-' + k).textContent = FIX[k]; } }; $('t-tidy').onclick = () => W.resetProps();
+ $('t-copy').onclick = () => { const t = $('t-lua'); t.hidden = false; t.value = luau(); navigator.clipboard?.writeText(t.value).then(() => ($('t-copy').textContent = 'Copied'), () => t.select()); };
+};
+// ---- keys and mouse
+addEventListener('keydown', e => {
+ if (e.repeat || S.open === 'load' || S.open === 'menu') return; const c = e.code; if (/^(Space|Tab|Arrow)/.test(c) && S.open === 'play') e.preventDefault();
+ if (c === 'KeyP') return tune(); if (c === 'Escape' && (S.open === 'tune' || S.drag)) return S.open === 'tune' ? resume() : pause(); if (S.open !== 'play') return;
+ keys[c] = true; const me = G.me;
+ if (c === 'KeyV') { if (G.mode === 'test' || G.phase === 'over') { S.xray = !S.xray; G.say(S.xray ? 'You see the invisible now' : 'Invisible again'); } else G.say('Only in the physics room'); }
+ if (c === 'KeyT' && G.mode === 'test') begin('test', me.team === 'Hider' ? 'Hunter' : 'Hider'); if (c === 'KeyF' && G.mode === 'test') { S.slow = !S.slow; G.say(S.slow ? 'Slow motion' : 'Normal speed'); }
+ if (c === 'KeyR' && me.on === 'alive') reload(me); if (c === 'Digit1' && me.on === 'alive') hold(me, 'shotgun'); if (c === 'Digit2' && me.on === 'alive') hold(me, 'revolver');
+ if (c === 'Enter' && G.phase === 'over') begin(G.mode);
+});
+addEventListener('keyup', e => (keys[e.code] = false)); addEventListener('blur', () => { for (const k in keys) keys[k] = false; fire = false; });
+addEventListener('mousemove', e => { if (S.open !== 'play' || !G.me || (!document.pointerLockElement && !(S.drag && e.buttons))) return; const k = 0.0022 * S.sens * (1 - S.zoom * 0.45), mx = Math.max(-220, Math.min(220, e.movementX)), my = Math.max(-220, Math.min(220, e.movementY)); G.me.look -= mx * k; G.me.pitch = Math.max(-1.45, Math.min(1.45, G.me.pitch - my * k)); sway.x += mx * 0.0004; sway.y += my * 0.0004; });
+$('c').addEventListener('mousedown', e => { if (S.open !== 'play') return; if (!document.pointerLockElement && !S.drag) return lock(); if (e.button === 0) fire = true; if (e.button === 2) keys.zoom = true; });
+addEventListener('mouseup', e => { if (e.button === 0) fire = false; if (e.button === 2) keys.zoom = false; }); addEventListener('contextmenu', e => e.preventDefault());
+// ---- what is written
+G.say = (t, s = 3) => { $('say').textContent = t; $('say').style.opacity = 1; S.sayT = s; };
+const pings = [];
+G.ping = (p, kind, k) => { if (!S.ears || pings.length > 5) return; const i = document.createElement('i'); $('ears').append(i); pings.push({i, p: p.clone(), t: 1, k}); };
+const hud = dt => {
+ const me = G.me; if (!me) return; if ((S.sayT -= dt) < 0) $('say').style.opacity = 0;
+ const t = Math.max(0, Math.ceil(G.t)), test = G.phase === 'free', txt = test ? '' : `${(t / 60) | 0}:${String(t % 60).padStart(2, '0')}`; if ($('clock').textContent !== txt) $('clock').textContent = txt;
+ const lv = `${G.pulled}/${G.need}`; if ($('lev').dataset.v !== lv) { $('lev').dataset.v = lv; $('lev').innerHTML = Array.from({length: G.need}, (_, i) => `<i class="${i < G.pulled ? 'on' : ''}"></i>`).join(''); }
+ const n = x => G.all.filter(a => a.team === x && a.on === 'alive').length, r = `${me.team === 'Hider' ? 'You are a hider' : 'You are a hunter'}<small>${test ? 'Physics room. P: sliders, T: change sides, F: slow motion' : `${{hide: 'Hunters start in', hunt: 'Pull the levers', final: 'Finale: the hiders have rifles', over: ''}[G.phase]}<br>${n('Hider')} hiders, ${n('Hunter')} hunters`}</small>`; if ($('role').dataset.v !== r) { $('role').dataset.v = r; $('role').innerHTML = r; }
+ const g = me.on === 'alive' && me.gun; $('cross').hidden = !g; $('cross').className = W.now - G.hitT < 0.15 ? 'hit' : ''; const a = g ? `<b>${g.load ? (GUNS[g.k].each ? g.ammo : '...') : g.ammo}</b>${GUNS[g.k].name}` : ''; if ($('ammo').dataset.v !== a) { $('ammo').dataset.v = a; $('ammo').innerHTML = a; }
+ $('stam').hidden = me.on !== 'alive' || me.stam > 0.99; $('stam').querySelector('i').style.width = me.stam * 100 + '%';
+ const l = me.on === 'alive' && me.team === 'Hider' && G.phase !== 'final' && leverNear(me); $('hint').hidden = !l; if (l) { $('hint').firstElementChild.textContent = me.pull ? 'Pulling...' : 'Hold E: pull the lever'; $('hint').querySelector('i').style.width = me.pull * 100 + '%'; }
+ for (let i = pings.length; i--; ) { const p = pings[i]; if ((p.t -= dt * 1.1) < 0) { p.i.remove(); pings.splice(i, 1); continue; } const w = Math.atan2(-(p.p.x - me.p1.x), -(p.p.z - me.p1.z)) - me.look; p.i.style.transform = `rotate(${-w}rad)`; p.i.style.opacity = p.t * (0.25 + 0.75 * p.k); }
+ $('flash').style.opacity = Math.max(0, 0.75 - (W.now - G.hurtT) * 1.2);
+ const over = G.phase === 'over'; $('over').hidden = !over; if (over && $('over').dataset.v !== G.result.why) { $('over').dataset.v = G.result.why; $('over').innerHTML = `<h1>${G.result.who === 'Hider' ? 'Hiders win' : 'Hunters win'}</h1><p>${G.result.why}<br>Next round in a moment. Enter: now</p>`; }
+};
+// ---- one picture
+const input = () => { const me = G.me; if (!me) return; const c = Math.cos(me.look), s = Math.sin(me.look), f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0), r = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0); me.inp = S.open === 'play' ? {x: r * c - f * s, z: -r * s - f * c, sprint: keys.ShiftLeft || keys.ShiftRight, creep: keys.KeyC, jump: keys.Space, use: keys.KeyE} : {}; };
+const tick = () => {
+ input(); step(); W.step(propNoise);
+ const me = G.me; if (me && me.on === 'alive' && me.gun && fire && S.open === 'play') { if (me.team === 'Hider') { me.aimFrom = camAt.clone().addScaledVector(aimDir(me), camAt.distanceTo(eye(me))); } if (shoot(me)) { shake = 1; me.pitch = Math.min(1.45, me.pitch + 0.028 * GUNS[me.gun.k].kick); drop = 1; } fire = !!keys.hold; }
+ if (me && me.on === 'alive' && me.gun?.ammo === 0 && !me.gun.load && me.gun.wait === 0) reload(me);
+ if (G.phase === 'over' && G.me && (G.t -= 0) !== undefined) { S.overT = (S.overT || 0) + 1 / 60; if (S.overT > 8) begin(G.mode); } else S.overT = 0;
+};
+const camera = (k, dt) => {
+ const me = G.me; let first = false;
+ if (!me) { menuA += dt * 0.05; const x = Math.sin(menuA) * 5; cam.position.set(x, 6.4, 34 - Math.cos(menuA) * 4); cam.lookAt(-9 + x * 0.6, 5, -20); return first; }
+ const at = me.p0.clone().lerp(me.p1, k), d = aimDir(me);
+ S.zoom += ((keys.zoom && me.gun ? 1 : 0) - S.zoom) * Math.min(1, dt * 14); shake *= Math.exp(-dt * 11);
+ const f = 75 - S.zoom * 26 + (me.fast > 17 ? 5 : 0) * (1 - S.zoom); if (Math.abs(cam.fov - f) > 0.05) { cam.fov += (f - cam.fov) * Math.min(1, dt * 9); cam.updateProjectionMatrix(); }
+ if (me.on === 'alive' && me.team === 'Hunter') {
+  first = true; const go = Math.min(1, me.fast / 8) * (me.ground ? 1 : 0.2), b = me.phase * Math.PI * 2;
+  cam.position.set(at.x, at.y + 5 - me.duck * 2.3 - Math.abs(Math.cos(b)) * 0.13 * go, at.z); cam.rotation.set(me.pitch + shake * 0.012, me.look, Math.sin(b) * 0.004 * go, 'YXZ');
+ } else {
+  // over the shoulder. The camera comes closer when a wall is in the way
+  const c = me.limp ? middle(me.limp) : me.on === 'alive' ? at.clone().setY(at.y + 4.9 - me.duck * 2) : me.last || at, r = V(Math.cos(me.look), 0, -Math.sin(me.look)), o = c.clone(), far = me.limp || me.on !== 'alive' ? 12 : 8.2 - S.zoom * 3.4;
+  if (me.on === 'alive') { const h = W.cast(o, r, 1.7, W.Q.solid); o.addScaledVector(r, Math.max(0, (h ? h.timeOfImpact : 1.7) - 0.35)); }
+  const b = d.clone().negate(); if (me.on !== 'alive') b.y = Math.max(0.35, b.y), b.normalize(); const h = W.cast(o, b, far + 0.5, W.Q.solid); S.dist = h ? Math.min(S.dist ?? far, h.timeOfImpact - 0.45) : (S.dist ?? far) + (far - (S.dist ?? far)) * Math.min(1, dt * 7);
+  cam.position.copy(o).addScaledVector(b, Math.max(0.2, S.dist)); cam.lookAt(o.clone().addScaledVector(d, 30));
+ }
+ camAt.copy(cam.position); return first;
+};
+const hands = (dt, first) => {
+ const me = G.me; for (const k in vm) vm[k].visible = first && me.gun?.k === k; if (!first || !me.gun) return;
+ const m = vm[me.gun.k], g = me.gun, s = GUNS[g.k], b = me.phase * Math.PI * 2, go = Math.min(1, me.fast / 10), z = S.zoom, k = me.kick * s.kick;
+ sway.x *= Math.exp(-dt * 9); sway.y *= Math.exp(-dt * 9);
+ const load = g.load ? 1 : 0; m.userData.l = (m.userData.l || 0) + (load - (m.userData.l || 0)) * Math.min(1, dt * 9); const l = m.userData.l, w = Math.min(1, g.wait / 0.35) * (me.shotT > W.now - 1 ? 0 : 1);
+ m.position.set(0.8 - z * 0.8 + Math.sin(b) * 0.035 * go - sway.x, -1.02 + z * 0.5 - Math.abs(Math.cos(b)) * 0.04 * go + sway.y - l * 0.3 - w * 0.6 - me.duck * 0.05, -2.9 + k * 0.42);
+ m.rotation.set(k * 0.3 - l * 0.35 - w * 0.5, 0.06 - z * 0.06 - sway.x * 0.8 + l * 0.35, l * 0.25 + Math.sin(b) * 0.01);
+ vscene.userData.f.intensity = 30 * gun.flashNow();
+};
+const frame = (dt, k) => {
+ const first = camera(k, dt); W.draw(k, W.now, cam.position); drawAll(k, G.me, S.xray, first); gun.draw(dt); hands(dt, first); if (S.open !== 'menu') hud(dt);
+ listen(cam.position, cam.getWorldDirection(V()));
+ ren.clear(); ren.render(scene, cam); if (first) { ren.clearDepth(); ren.render(vscene, vcam); }
+};
+const loop = t => {
+ requestAnimationFrame(loop); const real = Math.min(0.1, (t - last) / 1000); last = t; if (S.manual) return;
+ // the picture gets coarser when the computer cannot keep up, and finer again when it can
+ S.fps += (1 / Math.max(real, 0.001) - S.fps) * 0.03; S.resT = (S.resT || 0) + real; if (S.resT > 2.5) { S.resT = 0; const r = S.fps < 48 ? Math.max(0.5, S.res - 0.1) : S.fps > 57 ? Math.min(1, S.res + 0.05) : S.res; if (r !== S.res) { S.res = r; size(); } }
+ if (S.open === 'pause') { frame(0.0001, 1); return; }
+ const sp = S.slow ? 0.2 : 1; acc = Math.min(acc + real * sp * 60, 5); while (acc >= 1) { tick(); acc--; } frame(real, acc);
+};
+// for the tests: everything within reach
+window.GM = {G, W, S, CFG, MODES, T, keys, V, begin, tick, frame, step, become, hurt, put, hold, reload, noise, shoot, place, path, eye, aimDir, has, startRound, cam: () => cam, ren: () => ren, camTo: (p, l) => { cam.position.set(...p); cam.lookAt(...l); }, raw: () => { W.draw(1, W.now, cam.position); gun.draw(0.016); ren.clear(); ren.render(scene, cam); }, drawAll, setFire: v => (fire = v), luau, noiseOf: propNoise, sound: soundOn};
+init().catch(e => { console.error(e); $('lt').textContent = 'This browser cannot start the game: ' + e.message; });
