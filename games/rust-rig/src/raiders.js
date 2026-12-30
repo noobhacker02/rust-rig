@@ -936,7 +936,11 @@ const aimPt = (r, o) => {
  const p = r.tgt;
  if (p) {
   const b = p.body.p;
-  return inTruck(p) && p.seat < 2 ? o.copy(b[1]) : o.lerpVectors(b[1], b[0], 0.25);
+  if (inTruck(p) && p.seat < 2) return o.copy(b[1]);
+  o.lerpVectors(b[1], b[0], 0.25);
+  // a warning goes well over the head
+  if (r.over > 0) o.y += r.w.n ? 2.4 : 1.7;
+  return o;
  }
  return t ? o.set(t.x, t.y ?? ground(t.x, t.z) + 1.4, t.z) : o.set(r.x - sin(r.yaw) * 9, ground(r.x, r.z) + 1.3, r.z - cos(r.yaw) * 9);
 };
@@ -1598,12 +1602,24 @@ const ST = {
    r.gt = 9;
    return;
   }
-  if (up && (r.tgt || cs.st === 'deal')) {
+  // the others of a road block turn round when one shouts at somebody on foot, some later than others
+  const who = cs?.st === 'warn' && cs.foot && cs.t > 0.35 + r.nerve * 0.8 ? cs.who : null;
+  if (up && (r.tgt || cs.st === 'deal' || who)) {
    // guns up, nobody fires yet
-   const t = r.tgt || TR.p;
+   const t = r.tgt || who || TR.p;
    turn(r, atan2(-(t.x - r.x), -(t.z - r.z)), d, 5);
    r.low = lerp(r.low, cs.st === 'deal' && !r.post?.cover ? 0.55 : 0.0, ease(4, d));
-   if (!r.tgt) r.aimAt = TR.p;
+   if (!r.tgt) r.aimAt = t;
+   if (r.over > 0) {
+    const o = r.over;
+    r.over -= d;
+    if (o >= 0.45 && r.over < 0.45 && r.tgt && r.rel < 0) {
+     // no shaking hands for this one: it must not hit
+     r.warm = RT.aimTime;
+     fire(r, d);
+     r.warm = 0;
+    }
+   }
    r.kn = lerp(r.kn, 0, ease(5, d));
    r.cr = lerp(r.cr, 0.12, ease(5, d));
    if (cs.talk === r && cs.st === 'deal') {
@@ -3005,6 +3021,8 @@ function roles(cs) {
  }
 }
 const LINES = {stop: ['"Stop the truck!"', '"Stop! Engine off!"', '"You! Stop right there!"'], back: ['"Stay back!"', '"Not one more step!"']};
+/** on foot in front of a road block: who stays nearer than this and stares is told once more after `two` seconds, with a shot over the head, and shot at after `end` */
+const STARE = {near: 24, two: 4.5, end: 10};
 function campStep(cs, d) {
  const c = cs.camp;
  cs.t += d;
@@ -3059,6 +3077,8 @@ function campStep(cs, d) {
   } else {
    cs.st = 'warn';
    cs.foot = true;
+   cs.stay = cs.away = 0;
+   cs.last = false;
    say(pick(LINES.back), 2.4);
   }
   return;
@@ -3066,10 +3086,38 @@ function campStep(cs, d) {
  if (cs.st === 'warn') {
   for (const r of cs.squad) if (r.foe === null && r.b && r.s === 'idle') r.warm = 0;
   if (cs.foot && !(seen && block)) {
-   if (cs.t > (block ? 3.2 : 1.5) && (fe < (block ? 13 : 30) || (c.kind !== 'block' && (seen || foot)))) startFight(cs, (seen || foot)?.x, (seen || foot)?.z);
-   else if (!foot && cs.t > 7) {
+   const who = seen || foot;
+   if (who) {
+    cs.who ??= {x: 0, z: 0};
+    cs.who.x = who.x;
+    cs.who.z = who.z;
+    cs.away = 0;
+   } else cs.away += d;
+   if (cs.t > (block ? 3.2 : 1.5) && (fe < (block ? 13 : 30) || (c.kind !== 'block' && who))) startFight(cs, who?.x, who?.z);
+   else if (block && foot) {
+    // somebody busy at their own truck is left alone
+    const stares = fe < STARE.near && hypot(foot.x - TR.p.x, foot.z - TR.p.z) > 9;
+    cs.stay = max(0, cs.stay + (stares ? d : -d));
+    if (stares && !cs.last && cs.stay > STARE.two) {
+     const by = cs.squad.filter(r => r.b && r.tgt && r.s === 'idle' && r.rel < 0 && r.mag > 0).sort((p, q) => (p.w.n || 0) - (q.w.n || 0))[0];
+     cs.last = true;
+     say(pick(['"Last warning!"', '"I said stay back!"']), 2.2);
+     if (by) {
+      by.over = 0.9;
+      shout(by);
+     }
+    }
+    if (cs.last && cs.stay > STARE.end) {
+     say(pick(['"That\'s it. Shoot!"', '"You had your chance!"']), 2);
+     startFight(cs, foot.x, foot.z);
+    } else if (cs.last && !cs.stay) {
+     cs.last = false;
+     say('"Keep walking."', 2);
+    }
+   } else if (!foot && cs.t > 7 && cs.away > 3) {
     cs.st = 'calm';
     cs.foot = false;
+    for (const r of cs.squad) r.over = 0;
    }
    return;
   }

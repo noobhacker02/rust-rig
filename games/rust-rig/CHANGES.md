@@ -4,6 +4,8 @@ Newest on top, in plain words. Pictures are in `pictures/`.
 
 ## 30 Dec
 
+**A road block warns you properly.** Walk up to one on foot and all of them turn round and point their guns at you. Stay there and stare, and the second warning is a shot over your head. After ten seconds they mean it. Walk away in time and they let you go. (Before, one of them shouted once and then nothing happened, for as long as you liked.)
+
 **The light is new.** The city is no longer brown soup: walls are cold and dark, only fires and lamps are warm. You see the beams of the headlights in rain and fog, and beside them it is black. Infected stand out from the dark more than before in all four areas (twice as much in the city). When your lamps die it is darker than before at first, then your eyes find a bit of it back over some seconds. The same when you come out of a lit house.
 
 **You really put the wheel on.** You lift it onto the hub and push it home, then your fingers set eight nuts, one after the other, and the wheel wrench tightens each with a click. You feel every nut in the view, and the last one takes both hands. No ring on the screen: the nuts show how far you are. Let go after three, and three stay on; a friend can go on with the fourth. A loose wheel wobbles less with every nut. This is the first of all the actions that will no longer be a wait.

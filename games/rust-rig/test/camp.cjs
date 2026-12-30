@@ -107,7 +107,8 @@ L.run(async b => {
    return Array.prototype.push.call(this, q);
   };
   const NEED = ['see', 'lost', 'reload', 'heard'];
-  // four fights. Whoever keeps you down does not run empty in every one of them (none to three times in four fights): up to ten more until each shout was heard once
+  // four fights, two of them walked past at 15 m, partly in a house: hardly a shot there. Whoever keeps you down does not run empty in every one of them:
+  // up to ten more until each shout was heard once, all of them at 13 m in the open (at 15 m ten more were no use: red twice in nine runs on 29 Dec)
   for (let seed = 0; seed < 14 && (seed < 4 || !NEED.every(k => n[k])); seed++) {
    out.fights = seed + 1;
    rig.start(0);
@@ -126,7 +127,7 @@ L.run(async b => {
     const a = i / 60;
     x = c.x + (a < 14 ? 9 : a < 22 ? 9 + (a - 14) * 4 : a < 30 ? -10 : 9);
     z = c.z + (a < 22 ? 9 : a < 30 ? 14 : 9);
-    if (seed > 1) ((x += 3), (z -= 4 * Math.sin(a * 0.5)));
+    if (seed === 2 || seed === 3) ((x += 3), (z -= 4 * Math.sin(a * 0.5)));
     step(1, foot(x, z, 1.5));
     for (const r of cs.squad) {
      if (r.rel >= 0 && !(rel.get(r) >= 0) && r.role === 'sup' && r.tgt && r.b && cs.st === 'fight' && G.t - lastRel.t > 6.1) {
