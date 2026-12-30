@@ -30,9 +30,9 @@ Open: `camp.cjs 11` was red in two of nine runs on this build, not understood (M
 ## In work right now
 **This run (30 Dec, 02:01 to 07:00 UTC), three helpers at work since 02:06 UTC,** each in its own git worktree, each saves as it goes; the lead copies it into the repository:
 - **A1 step 2:** battery, headlight, door, engine, petrol, fuse as movements, and one small engine for all jobs (`steps.js`): `scratchpad/a2`, patch `a1-step2.patch`, notes `notes/actions2.md`
-- **O1 plan** for the open desert, with a drawn map: `notes/PLAN_OPEN.md`, `o1-map.png`. After it: critic, then the first step
+- **O1 plan** for the open desert: written, `PLAN_OPEN.md` with `team/notes/o1/map.jpg` and a rough trial (`before-after.jpg`). The critic reads it since 02:31 (`scratchpad/notes/critic-o1.md`). Then step 1 ("drive off the road, there is a world")
 - **V2:** dead bodies apart, pickup and four by four to put together, painted loot, the burst through walls: `scratchpad/v2`, patch `v2.patch`, notes `notes/after.md`
-- the lead: `camp.cjs 11` (MISTAKES 24), how long the game takes to open
+- the lead: `camp.cjs 11` understood and put right (MISTAKES 24), the warning at a road block (`STARE`, `test/warn.cjs`), on the session branch only so far. Now: how long the game takes to open
 Then: breaker, whole test run, main, link.
 
 ### The run before (29 Dec, 21:01 to 23:30 UTC)

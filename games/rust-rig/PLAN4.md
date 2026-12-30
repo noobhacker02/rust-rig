@@ -21,7 +21,7 @@ It is built on five reports of the same day: `team/notes/player.md` (marks for p
 | **F1** | Truck: a stronger start, sound and shake that go with it | feel | **done 29 Dec**, `PLAN_DRIVE.md` |
 | **S1** | Scares for the people in the truck, attacks come at the right moments, silence before | fear, fun | built 29 Dec, plan and what came out differently: `PLAN_SCARES.md` |
 | **A1** | Every action is a movement you see, not a wait (`PLAN_ACTIONS.md`). The owner: first after truck and hands | feel | step 1 (truck wheel) **done 30 Dec**, next: battery, door, lamp, fuse |
-| **O1** | Open world: four big open areas, decisions about people and cargo. The owner: after A1 | fun | plan to be written |
+| **O1** | Open world: four big open areas, decisions about people and cargo. The owner: after A1 | fun | `PLAN_OPEN.md` (30 Dec), at the critic |
 | **G2** | Every gun better, more guns, real aiming; enemies and friends act smarter. The owner: after O1 | fun, feel | |
 | **S2** | Music that follows danger, echo by place, recorded sounds | fear, feel | |
 | **E1** | Raiders and infected think better (rest of `PLAN_AI.md`) | fun | |
