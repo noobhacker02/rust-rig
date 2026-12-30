@@ -5664,7 +5664,7 @@ function pose_(p, n, d) {
   }
   // that near its edge would run right across the picture, and the eyes would get used to the bright side of it: wide and soft
   p.torch.angle = lerp(0.52, 0.95, w);
-  p.torch.penumbra = lerp(0.75, 1, w);
+  p.torch.penumbra = lerp(0.75, 0.9, w); // never 1: that is how the shader knows a headlight
  }
  p.beam.visible = on && !(p.mode === 'car' && !p.cs);
  p.torch.shadow.autoUpdate = lit;

@@ -11,3 +11,12 @@ Work: scratchpad/o2 (worktree on b538fc6). Patch: scratchpad/o1-step1.patch. Too
 - 03:19 d measured Medium (cost.cjs, same places): calls -20..+7 %, triangles -16..+5 % on the road and split up; at s -360 it was +31 %, thinned out (sow fewer below s -230, near squares 22 m) -> 2.06 M against 2.03 M. High still to measure. Workflow entry added (joining line). Prettier run.
 - tests on the source of 03:16: list, desert, climb 200 1, lies green. cablies, first 1,4, light, page running (o2-work/t/all.log).
 - blocked of the 14 tries for good: plane -60 left, house 260 left, garage -300 right.
+- 03:24 green on the source of 03:16: list desert climb lies cablies first light page. Left: open again, cost High, sheet
+- 03:29 spread() now always moves big towers/stones, sown stones all breakable; open green (10 of 14), sheet o2.jpg made. High measured: calls -19..+6 %, tri -19..+12 % (4 at s -360; thinned again after). Rerun: cost, desert, first
+- 03:30 FINAL SOURCE (patch 03:29, build byte-identical to the tested one). High, base -> mine: calls -18..+6 %, triangles -22..+7 % (4 at the start 6.43 -> 6.93 M); 4 split along the road 1022 -> 828 calls, 7.81 -> 6.70 M; 4 far out 790 / 6.13 M; alone far out 160-230 calls, 0.6-2.2 M.
+- On this source: open green, list/desert/first rerun. climb, lies, cablies, light, page were green on the source of 03:16 (since then only: fewer plants south of s -230, big towers always moved, sown stones always break).
+- NOT done / not checked: raiders' cars and hunts by car out there (only infected on foot tested), ship cannot be entered or climbed, camp has no decision with a price yet, only one track and one place, beam/lamp in storm fades (not looked at), weather pictures, the map does not show the land, Medium numbers on the last source, test/gates.cjs (gates.js: "nothing else comes" now only within 60 m of the road), hunts, trip, camp, photos.
+- Weak spots to see: land between 60 and 180 m is thin on things on the right side; far mountains have no detail; ship very dark from the far side; tower gardens can stand right in the way of the view.
+- Traps: R() rows in world.js/places.js must keep their number of calls (use apart()/own rng). spread() decides what blocks the 14 tries. rig.start(0) brings beat back: a hunt in a test needs G.beat.on = false. Tests with NB=1.
+- 03:32 Medium on the last source: see o2-work/cost-game1.txt (cmp.py cost-base1.txt cost-game1.txt); gates running
+- 03:33 also green on the last source: gates, climb 200 1. Handed in.
