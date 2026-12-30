@@ -35,6 +35,8 @@ Open: `camp.cjs 11` was red in two of nine runs on this build, not understood (M
 - load time, old (hands of 28 Dec) and new side by side on the busy test machine: 23.4 and 24.0 s against 24.8 and 24.9 s until the menu, 4 % more: not a problem
 - first look at all guns for G2: `team/notes/g2/`
 - the lead: `camp.cjs 11` understood and put right (MISTAKES 24), the warning at a road block (`STARE`, `test/warn.cjs`), on the session branch only so far. Now: how long the game takes to open
+- **O1 step 1** started early, 02:49 UTC, hands in at 03:35: `scratchpad/o2`, patch `o1-step1.patch`, notes `notes/open.md`
+- V2 has handed in (02:45): bodies, loot, burst are on the session branch (`b538fc6`), the cars in the yard are a draft (`team/notes/v2/cars_draft.patch`, how-to in `team/notes/after.md`)
 Then: breaker, whole test run, main, link.
 
 **What a window holds (measured 30 Dec):** three helpers and the lead used 51 % in 30 minutes, 1.7 % a minute, and 6 % of the week. So a window is about 50 minutes of three helpers, not five hours, and the week holds about ten jobs of one hour. Tell every helper a fixed hour to hand in, 35 to 40 minutes after the start, and keep 20 % for merging, tests and the link.

@@ -32,8 +32,8 @@ Gone through on the owner's word of 29 Dec ("check all stuff I wanted and what's
 | 5 | You never see your hand open the truck door | **done** |
 | 6 | The motorway is 92 m long, six seconds | comes with the open desert (O1) |
 | 7 | Bombs leave without an arm | **done** |
-| 8 | Dead bodies lie in each other | open, next |
-| 9 | The car you choose in the yard is finished: nothing to put together, one plough | open: the five fronts for cars, a wheel to fit |
+| 8 | Dead bodies lie in each other | done 30 Dec: they lie on each other, feet go over them (`heaps.js`) |
+| 9 | The car you choose in the yard is finished: nothing to put together, one plough | next: draft and how-to in `team/notes/after.md` |
 | 10 | No chase in the whole forest, the first one late | **done**: they wait in the dark between the trees. First chase after about 80 s. Open: raiders' cars cannot keep up in the forest |
 
 ### Half done
@@ -43,11 +43,11 @@ Gone through on the owner's word of 29 Dec ("check all stuff I wanted and what's
 | It must not lag | Fast in our tests. No number yet from the owner's computer ("Test this computer" in the settings) |
 | Keep it scarier | The road worker, quiet between fights, lights that go out are in. The owner has not said yet whether he scares or annoys |
 | A style of its own, people and guns with real detail | Much better than on 27 Dec. Light, cars and houses are what holds it back now |
-| Nothing goes through anything | Bodies, doors, wheels, hands are done and tested. Guns in walls: done straight on. Dead bodies in each other: see above. An arm 15 cm in a wall in the city (1j). The glowing one bursts through walls |
+| Nothing goes through anything | Bodies, doors, wheels, hands are done and tested. Guns in walls: done straight on. Dead bodies: done 30 Dec. An arm 15 cm in a wall in the city (1j). The glowing one no longer bursts through walls: done 30 Dec |
 | Settings for everything | A page for keys and buttons, a page for sound, how hard it is |
 | Controllers | Nobody has tried a real one here. Buttons cannot be changed |
 | Safe yard where you build your vehicle | Only the truck can be put together. Always the same yard ("at some random place") |
-| Anything that looks like loot must be real | A painted can in every pickup, painted goods on shelves |
+| Anything that looks like loot must be real | Done 30 Dec: no painted can in pickups, no painted goods on shelves, in windows and on tables. Suitcases in the traffic jam lie open and empty (not yet looked at in a picture) |
 | Real cars like in films, big roads full of them | One motorway of 92 m. Only the van was made again |
 | More fronts for cars, more places in the yard | Trucks have the full choice, cars get a plough, side plates and flame pipes |
 | Learn from other games and open code | A list is still open in `REFERENCES.md` |
