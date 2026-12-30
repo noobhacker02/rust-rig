@@ -1,6 +1,6 @@
 # Where we are: read this first after every break
 
-Updated: 30 Dec 2026, 03:48 UTC. **Always two starts are armed**, one minute after the next reset and one after the reset after that (now 30 Dec, 07:01 and 12:01 UTC). First thing at every start: arm the one that is missing. The owner's clock is four hours ahead of UTC (they call 21:00 UTC "1 am"): give them times on their clock. A full run costs about 12% of the week, the week starts anew on 5 Jan, 09:00 UTC. **After the hands, the order is the table at the top of `WISHES.md`**, and somebody who did not build it checks every "done" in it (`rust-rig-owners-eye`).
+Updated: 30 Dec 2026, 04:03 UTC. **Always two starts are armed**, one minute after the next reset and one after the reset after that (now 30 Dec, 07:01 and 12:01 UTC). First thing at every start: arm the one that is missing. The owner's clock is four hours ahead of UTC (they call 21:00 UTC "1 am"): give them times on their clock. A full run costs about 12% of the week, the week starts anew on 5 Jan, 09:00 UTC. **After the hands, the order is the table at the top of `WISHES.md`**, and somebody who did not build it checks every "done" in it (`rust-rig-owners-eye`).
 
 ## The goal
 `GOAL.md`. In short: first how it looks, how it feels, fun and fear.
@@ -20,9 +20,9 @@ Updated: 30 Dec 2026, 03:48 UTC. **Always two starts are armed**, one minute aft
 | **M1: infected move with movements recorded from real people.** Own walk, own stand, dragged foot, no sliding feet, waiting ones shamble | `PLAN4.md` M1, `src/moves.js`, `tools/moves.mjs` |
 | **First part of G1:** a runner rears up and snarls before it strikes; small bullets slow it, hard ones stop it; aim must be right up and down | `IMPROVEMENTS.md`, D13 in `DECISION_LOG.md` |
 
-## The state that is out (29 Dec, 23:27 UTC)
-`main`, `index.html` and the artifact have the same build (md5 5d3843e5464fa230b55203b61d926fa0, 30 Dec 03:19 UTC). 54 of 54 runs green on it (`bash test/all.sh`, about 20 minutes).
-New in it: the light (L1), the truck wheel nut by nut (A1 step 1), clear own view, guns pulled back at walls, hand on the truck door, throwing with the arm, raiders who wait in the dark in the forest (V1).
+## The state that is out (30 Dec, 04:03 UTC)
+`main`, `index.html` and the artifact have the same build (md5 17cb7f716449287622d93db1c98fb96e, 30 Dec 04:03 UTC). 54 of 54 runs green on it (`bash test/all.sh`, about 20 minutes).
+New in it since 29 Dec: the light (L1), the truck wheel nut by nut and the battery (A1), a wide soft lamp at both, clear own view, guns pulled back at walls, bodies on each other, real loot only, road blocks that warn.
 
 **For an update of the game link:** all tests green, `node build.mjs`, `cmp index.html test/out/game.html`, `node test/frame.cjs`, then publish `index.html` to the same artifact (never a new one), so the owner's link stays the same.
 
