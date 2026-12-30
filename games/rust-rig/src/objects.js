@@ -299,7 +299,7 @@ export function block(p, r, step = STEP, head = 1.6) {
     dx = p.x - c.x;
     dz = p.z - c.z;
     l = hypot(dx, dz) || 1e-4;
-    if (l < c.r + r) out(dx / l, dz / l, c.r + r - l, c, null);
+    if (l < c.r + r && !WD.inRing(c, p.x, p.z)) out(dx / l, dz / l, c.r + r - l, c, null);
    }
   });
  for (const o of rides()) {
@@ -327,9 +327,7 @@ export function block(p, r, step = STEP, head = 1.6) {
    out(dx / l, dz / l, l, null, o);
   }
  }
- const rx = roadX(-p.z);
- const E = WD.edge(-p.z);
- p.x = clamp(p.x, rx - E, rx + E);
+ WD.border(p);
  return HIT;
 }
 const spot = {x: 0, y: 0, z: 0, r: 0.32};

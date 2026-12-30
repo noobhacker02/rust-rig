@@ -319,6 +319,39 @@ export function near(z0, z1, f) {
     }
  }
 }
+/** how far beside the middle of the road */
+export const aside = p => abs(p.x - roadX(-p.z));
+/** which way the end of the land pushed somebody last */
+export const HOLD = {x: 0, z: 0};
+/**
+ * The land ends here, m metres before its edge. Everybody is pushed back straight away from the edge and slides along it.
+ * Only to move x to the edge was wrong: where the land gets narrow it threw whoever walked north five metres to the side for each metre, up onto a table mountain
+ */
+export function border(p, m = 0) {
+ const s = -p.z,
+  d = p.x - roadX(s),
+  over = abs(d) - edge(s) + m;
+ if (over <= 0) return false;
+ const k = (edge(s + 1) - edge(s - 1)) / 2,
+  q = 1 / (1 + k * k),
+  e = d < 0 ? -1 : 1;
+ p.x -= e * over * q;
+ p.z -= k * over * q;
+ HOLD.x = -e * sqrt(q);
+ HOLD.z = -k * sqrt(q);
+ return true;
+}
+/** the same for something that drives: what was driving at the edge is gone, along the edge it goes on */
+export function holdCar(p, v, m) {
+ if (!border(p, m)) return;
+ const u = v.x * HOLD.x + v.z * HOLD.z;
+ if (u < 0) {
+  v.x -= HOLD.x * u;
+  v.z -= HOLD.z * u;
+ }
+}
+/** a ring of stones round a table mountain keeps people from walking up. Whoever is inside it all the same may walk out */
+export const inRing = (w, x, z) => w.ring && hypot(x - w.ring[0], z - w.ring[1]) < w.ring[2];
 export function collide(o, r) {
  let hit = null;
  near(o.z - r - 1, o.z + r + 1, w => {
@@ -347,16 +380,14 @@ export function collide(o, r) {
     q = w.r + r;
    if (abs(dx) > q || abs(dz) > q) return;
    const l = hypot(dx, dz) || 1e-4;
-   if (l < q) {
+   if (l < q && !inRing(w, o.x, o.z)) {
     hit = w;
     o.x = w.x + (dx / l) * q;
     o.z = w.z + (dz / l) * q;
    }
   }
  });
- const rx = roadX(-o.z);
- const E = edge(-o.z);
- o.x = clamp(o.x, rx - E, rx + E);
+ border(o);
  return hit;
 }
 export function segHit(ax, az, bx, bz, w) {

@@ -33,7 +33,7 @@ L.run(async b => {
  if (mine()) {
   const o = await shot('raider-25m');
   ok(o.figure.times >= 5 && o.figure.points >= 50, 'raider 25 m ahead in the headlights: 5 times, 50 points (was 3.9 and 40)', o.figure);
-  ok(o.dark <= 32, 'desert: dark stays dark (32, was 33.8)', o.dark);
+  ok(o.dark <= 22, 'desert: what no lamp reaches is dark (22 of 255 at most, was 33.8; the owner on 30 Dec: too bright)', o.dark);
  }
  if (mine()) {
   const o = await shot('city-cab');
@@ -43,7 +43,7 @@ L.run(async b => {
  if (mine()) {
   const o = await shot('forest-torch');
   ok(o.times >= 4.5, 'wood with a torch: lit against unlit at least 4.5', o.times);
-  ok(o.dark <= 26, 'wood: dark stays dark (26, was 25.7)', o.dark);
+  ok(o.dark <= 15, 'wood: what no lamp reaches is dark (15 at most, was 19.4)', o.dark);
  }
  if (mine()) {
   const o = await shot('truck-lamps'),

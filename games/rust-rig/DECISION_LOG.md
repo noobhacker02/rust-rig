@@ -8,6 +8,21 @@ The owner asked for it on 29 Dec: "write down each decision we make, in depth, a
 
 ---
 
+## D34. The compass shows the truck and your friends, and nothing you have not found yourself (30 Dec)
+- **By:** us; that there is one is the owner's word (D32).
+- **Possible:** also places, missions, enemies, metres to go, as in most games.
+- **Decided:** north, the truck when you are not in it, your friends in their colour. Later: crosses you put on the map yourself, and the direction of the radio while somebody turns the antenna. Never enemies and never "go there".
+- **Why:** the owner wants to find the way themselves. A mark that says where to go ends the search.
+- **Ways out:** it can be switched off. The two gates (s 16 to 111) can be driven round through the sand now, by 11 of 14 lanes. That stays: leaving the road is a choice too. It gets its price when every piece of land has its own enemies (D31).
+
+## D33. How dark the night is (30 Dec)
+- **By:** the owner said "too bright", asked how the light is; the numbers are ours.
+- **Possible:** (a) turn the whole picture down: then lamps get weaker too, and it is only a darker picture; (b) take light away only where no lamp shines.
+- **Decided:** (b). Sky, moon and mirrored sky keep 22 % of what they had (`LK.night`), and the eyes must not take it back (`LK.dim`). Out of 255: desert outside the lamp 34 before, 17 to 20 now; wood 19 before, 11 now; an infected at 8 m in the lamp 97 before, 98 now.
+- **Why:** fear is what you can not see beside a small light. And from now on a lamp far away is a sign one follows: the ship in the desert is found by it.
+- **The danger:** too dark on a weak screen. Settings have "Brightness", and `test/light.cjs` guards both sides (dark stays dark, an infected in the lamp stands out).
+- **Look again:** when the owner has played it, and when the day comes (then this is the darkest hour, not the only light).
+
 ## D32. Enemies are not unlimited: every area has its own bunch (30 Dec)
 - **The choice:** today the game sends new infected and raiders again and again along the road (`G.spawnT`, `G.raidT` in `monsters.js`, hunts and waves in `story.js`).
 - **Decided, by the owner:** a certain bunch in certain areas, as in Dying Light. You can clear a place. They come back when you leave or go too far.

@@ -415,7 +415,7 @@ export function stepTrader(P, d) {
  const near = P.filter(p => p.on && p.mode === 'foot')
   .map(p => [hypot(p.x - b.x, p.z - b.z), p])
   .sort((x, y) => x[0] - y[0])[0];
- if (!b.seen && bd < 62 && abs(TR.p.z - b.z) < 70) {
+ if (!b.seen && bd < 62 && hypot(TR.p.x - b.x, TR.p.z - b.z) < 75) {
   b.seen = 1;
   G.say?.('A lantern by the road. Somebody is trading', 5);
  }

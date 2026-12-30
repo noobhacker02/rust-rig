@@ -118,6 +118,7 @@ import {startVision, visions, visible as visionOf} from './visions.js';
 import {dropIn, noRoom} from './join.js';
 import {stepBack} from './back.js';
 import {startYard, endYard, stepYard, goal} from './yard.js';
+import {drawCompass} from './compass.js';
 import {beginIntro, stepIntro, end as endIntro, cam as filmCam} from './intro.js';
 import {S} from './sound.js';
 import {DOOR} from './doors.js';
@@ -1008,8 +1009,10 @@ function menuHtml(p) {
      }</div>`
  }<div class="keys">${kc(p, 'use')}Choose ${kc(p, 'light')}${g.back && !tab ? 'Back' : 'Close'}</div>`;
 }
+const marks = [];
 function hud() {
- const el = $('hud').children;
+ const el = $('hud').children,
+  ob = $('obj');
  for (let i = 0; i < 4; i++) {
   const v = el[i],
    ps = vis[i];
@@ -1106,6 +1109,18 @@ function hud() {
     sc = cg.id === 'sniper' && A > 0.8;
    c[0].className = sc ? 'dot scope' : A > 0.5 ? 'dot off' : 'dot';
    c[8].className = p.htT > 0 && OPT.mark ? 'hm k' + p.htK : 'hm';
+   // the compass over the head: under the words when several share the screen, over them when one plays alone
+   const cp = c[9],
+    on = !!OPT.comp && !p.menu && !p.gr && !sc && !!ps[0].seen && up.length > 0;
+   if (cp.hidden !== !on) cp.hidden = !on;
+   if (on) {
+    marks.length = 0;
+    if (!up.some(q => q.mode === 'seat')) marks.push({k: 'truck', x: TR.g.position.x, z: TR.g.position.z});
+    for (const q of P) if (q.on && q.mode !== 'dead' && !ps.includes(q)) marks.push({k: 'one', c: OWN[q.i], x: q.x, z: q.z});
+    drawCompass(cp, ps[0].seen, marks);
+    const t = vis.length > 1 && r.y < 0.01 && +ob.style.opacity > 0 ? 34 : 8;
+    if (cp.t !== t) cp.style.top = (cp.t = t) + 'px';
+   }
   }
   const g = p.gr,
    q = c[4],
@@ -1131,15 +1146,17 @@ function hud() {
    q.children[2].firstElementChild.style.width = clamp(dr ? dr.n : k === 'match' ? g.kt / 1.35 : g.n, 0, 1) * 100 + '%';
   }
  }
- const o = G.msgT > 0 && G.msg ? G.msg : objective(),
-  ob = $('obj');
+ const o = G.msgT > 0 && G.msg ? G.msg : objective();
  if (ob.textContent !== o) {
   ob.textContent = o;
   ob.t0 = performance.now();
  }
  ob.style.zoom = OPT.text / 100;
  ob.style.opacity = P.some(p => p.on && p.menu) ? 0 : OPT.goal || G.msgT > 0 || performance.now() - (ob.t0 || 0) < 9000 ? 1 : 0;
- $('obj').className = (G.msgT > 0 ? 'big' : '') + (vis.length > 1 ? ' split' : '');
+ ob.className = (G.msgT > 0 ? 'big' : '') + (vis.length > 1 ? ' split' : '');
+ // one player: the words stand below the compass
+ const top = vis.length === 1 && !el[0].children[9].hidden ? Math.round((46 * +el[0].style.getPropertyValue('--z')) / (OPT.text / 100)) + 'px' : '';
+ if (ob.top_ !== top) ob.style.top = ob.top_ = top;
 }
 const PN = {fl: 'Front left wheel', fr: 'Front right wheel', rl: 'Rear left wheel', rr: 'Rear right wheel'};
 function cabText() {
@@ -1484,6 +1501,7 @@ export function render(n, d) {
   vw = seen.map(ps => {
    const r = ps[0].rect,
     cam = cabView(ps);
+   ps[0].seen = cam;
    cam.aspect = max(0.2, (r.w * W0) / (r.h * H0));
    cam.fov = clamp((2 * Math.atan(Math.tan(0.7) / max(cam.aspect, 0.75)) * 180) / PI, 56, 88) + OPT.fov;
    {

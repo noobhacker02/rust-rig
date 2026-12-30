@@ -3,7 +3,7 @@
 // and he follows you all night. He is real: he can be shot, the mirrors, the radio and the meter know him, and a shot makes him come for you.
 // Put him down and look away, and he does not lie there any more. The third time he stays down.
 import {G, V, sin, cos, min, max, abs, sign, hypot, atan2, wrap, rnd, pick, ease, clamp, lerp, smooth, PI} from './core.js';
-import {YZ, roadX, rside, inside, los, collide, near} from './world.js';
+import {YZ, roadX, rside, aside, inside, los, collide, near} from './world.js';
 import {TR, SEATS} from './truck.js';
 import {CARS} from './cars.js';
 import {S} from './sound.js';
@@ -31,9 +31,18 @@ const ride = () => {
  return p && !L.some(q => q.mode === 'seat') ? p.car : TR;
 };
 const dirT = () => ((ride().spd || 0) < -1 ? -1 : 1);
-/** e metres in front of the truck, d metres to the side of the middle of the road */
+/** is it on the road at all? */
+const road = () => aside(ride().p) < 16;
+/** e metres in front of the truck, d metres to the side of the middle of the road. Out in the open land: of the way it drives */
 const ahead = (e, d = 0) => {
- const s = -ride().p.z + e * dirT();
+ const r = ride();
+ if (!road()) {
+  const a = r.yaw ?? 0,
+   k = e * dirT(),
+   z = r.p.z - cos(a) * k - sin(a) * d;
+  return {x: r.p.x - sin(a) * k + cos(a) * d, z, s: -z};
+ }
+ const s = -r.p.z + e * dirT();
  return {x: roadX(s) + d, z: -s, s};
 };
 const free = (x, z, r = 0.5) => {
@@ -44,6 +53,7 @@ const free = (x, z, r = 0.5) => {
 };
 /** nothing to run into for e metres, and the road goes straight */
 const open = (e, L) => {
+ if (!road()) return true;
  const s = -TR.p.z,
   a = roadX(s + e / 2) - roadX(s),
   b = roadX(s + e) - roadX(s + e / 2);
@@ -123,7 +133,7 @@ const alone = (p, L) => L.length < 2 || L.every(q => q === p || hypot(q.x - p.x,
 export const SPOOKS = {
  // sprints across the road, right in front of the light
  cross: {
-  can: (L, sp) => sp > 4,
+  can: (L, sp) => sp > 4 && road(),
   go() {
    const sd = rnd() < 0.5 ? -1 : 1,
     sp = abs(ride().spd),
@@ -146,7 +156,7 @@ export const SPOOKS = {
  },
  // stands beside the road and only turns his head after you. Every second time he starts to run when you have passed him
  watch: {
-  can: (L, sp) => sp > 3,
+  can: (L, sp) => sp > 3 && road(),
   go() {
    const sd = rnd() < 0.5 ? -1 : 1;
    for (let i = 0; i < 8; i++) {
@@ -170,7 +180,7 @@ export const SPOOKS = {
  },
  // stands in the middle of the road. Then he comes
  block: {
-  can: (L, sp) => sp > 3,
+  can: (L, sp) => sp > 3 && road(),
   go() {
    for (let i = 0; i < 6; i++) {
     const q = ahead(FAR() + 3 + i * 1.5, (rnd() - 0.5) * 1.6);

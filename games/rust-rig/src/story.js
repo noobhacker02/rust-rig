@@ -4,7 +4,7 @@ import {resetBeat} from './beat.js';
 import {resetSpooks, FOL} from './spooks.js';
 import {yardGoal} from './yard.js';
 import {V, G, sin, cos, atan2, hypot, min, max, abs, PI, floor, sign, clamp, lerp, smooth, wrap, rnd, pick} from './core.js';
-import {ground, los, inside, roadX, roadYaw, LOG_S, GATE_S, END, CHECK, gate, genLamp, LAMPS, restore} from './world.js';
+import {ground, los, inside, aside, roadX, roadYaw, LOG_S, GATE_S, END, CHECK, gate, genLamp, LAMPS, restore} from './world.js';
 import {strike, puff, tracer, muzzle} from './look.js';
 import {TR, W, resetTruck, clearRigs, parkRig} from './truck.js';
 import {S} from './sound.js';
@@ -500,7 +500,7 @@ export const raidFits = (G.raidFits = () => {
   !CARS.some(c => c.who.some(w => w?.t === 'raider'))
  );
 });
-const offRoad = () => abs(TR.p.x - roadX(-TR.p.z));
+const offRoad = () => aside(TR.p);
 // ---- every step ----
 export function stepStory(d) {
  if (G.yard) {
@@ -561,7 +561,7 @@ export function stepStory(d) {
   }
  }
  // first fright: the headlights drop out and there is someone on the road
- if (G.stage === 0 && !G.cue.man && s > 176 && s < 262) {
+ if (G.stage === 0 && !G.cue.man && s > 176 && s < 262 && offRoad() < 26) {
   G.cue.man = G.t;
   const x = World.laneX(s + 34, Math.sign(TR.p.x - roadX(s)) || 1, 0);
   // the one who follows you, if he is not somewhere else just now
@@ -724,7 +724,8 @@ export function stepStory(d) {
   }
   if (f.hot) for (const m of M) if (m.b && m.s !== 'dead' && m.s !== 'off' && hypot(m.x - f.x, m.z - f.z) < 1) m.hp -= 70 * d;
  }
- // raiders come for the truck now and then
+ // raiders come for the truck now and then. They keep to the road: far out in the desert they do not find it, but they do when it comes back
+ if (offRoad() > 60) G.raidT = max(G.raidT, 8);
  if ((G.raidT -= d * (abs(TR.spd) > 3 ? 1 : 0.35)) < 0 && G.beat.may('raid') && raidFits()) {
   G.raidT = (95 + rnd() * 70) * G.mod.raid;
   // the forest has its own: they wait in the dark between the trees and put their lamps on when you are there

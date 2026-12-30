@@ -1195,12 +1195,7 @@ function sub(c, h) {
   cp.y = gy;
   v.y = max(0, v.y);
  }
- const rx = roadX(-cp.z);
- const E = WD.edge(-cp.z) - 8;
- if (abs(cp.x - rx) > E) {
-  cp.x = rx + sign(cp.x - rx) * E;
-  v.x *= 0.5;
- }
+ WD.holdCar(cp, v, 8);
  if (cp.z > 45 - S0) {
   cp.z = 45 - S0;
   v.z = min(0, v.z);

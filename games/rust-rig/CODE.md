@@ -41,6 +41,7 @@
 | `desert.js` | What stands in the desert besides grass: cactus, Joshua trees, slabs, bones, rolling tumbleweed |
 | `world.js` `places.js` | Road, ground, forest, collision (`collide`, `los`, `inside`), finding ways (`route`). Houses, camps, city |
 | `objects.js` `breaks.js` | Loose things as rigid bodies, climbing. Breaking, explosions |
+| `compass.js` | The strip at the top of each picture: direction, truck, friends. Marks for the map and the radio can be added there |
 | `look.js` `stage.js` `mats.js` `fx.js` `tracks.js` `prints.js` | Light, weather, last steps of the picture (`PL` = every area, `LK` = glow of lamps, eyes, light in the air; why: `PLAN_LIGHT.md`). Renderer and quality levels, how lamps throw light. Surfaces. Smoke, fire, sparks. Tyre and foot marks |
 | `settings.js` `input.js` `shell.html` | Settings, controllers and keys, the page with the menus |
 | `photos.js` | Photos of the best moments for the end screen |

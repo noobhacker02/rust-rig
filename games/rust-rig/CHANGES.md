@@ -4,6 +4,12 @@ Newest on top, in plain words. Pictures are in `pictures/`.
 
 ## 30 Dec
 
+**The night is dark.** You said "too bright". What no lamp reaches is now about half as bright as before, in all four areas, and in the wood nearly black. An infected in your lamp is as bright as before, so it stands out much more. Lamps, fires and the lit windows of a house are what you look for now. Too dark for you? Settings, Picture, Brightness.
+
+**A compass at the top.** It shows which way you look, where the truck stands and where your friends are, each in their colour. It never tells you where to go. Every picture on a split screen has its own. You can switch it off (Settings, Screen).
+
+**The desert is open.** 310 metres of land on each side of the road: dunes, table mountains, a dry river. Turn off the road almost anywhere. Far out on the left a lamp turns: there lies a ship in the sand, with a camp, things to take, and some who sleep beside it. (A first piece. The map, the radio towers, day and night and the rest come step by step.)
+
 **You really put the battery in.** One foot on the bumper, you lower it into its tray, put the red clamp on, then the black one with a spark, and tighten both with a small ratchet. Then the truck wakes up. Stop half way and it stays like that; a friend can go on. (Before: hold the button and wait for a ring.) A truck without an engine or battery now has an empty place there.
 
 **You see what your hands do.** At a wheel or the battery your lamp shines wide and soft over the whole job. (Before: a small bright circle, and the hand with the tool in the dark.)

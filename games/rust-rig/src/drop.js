@@ -2,7 +2,7 @@
 import {V, G, sin, cos, min, max, abs, hypot, PI, clamp, lerp, ease, atan2, wrap, rnd, pick, floor} from './core.js';
 import * as Look from './look.js';
 import {scene, puff} from './look.js';
-import {Kit, ground, WIDE, roadX, collide, inside, circ, lamp, LAMPS} from './world.js';
+import {Kit, ground, WIDE, aside, edge, roadX, collide, inside, circ, lamp, LAMPS} from './world.js';
 import {M, spawn, noise} from './monsters.js';
 import {spawnRaider} from './raiders.js';
 import {TR} from './truck.js';
@@ -142,6 +142,23 @@ export function resetDrop(k) {
   t: 0
  });
 }
+/** the truck is out in the open land: there, in front of it */
+function wild() {
+ const v = hypot(TR.v.x, TR.v.z),
+  a = v > 2 ? Math.atan2(TR.v.x, TR.v.z) : Math.atan2(-Math.sin(TR.yaw ?? 0), -Math.cos(TR.yaw ?? 0));
+ for (let i = 0; i < 60; i++) {
+  const e = 55 + rnd() * 45,
+   w = a + (rnd() - 0.5) * (0.7 + i * 0.05),
+   x = TR.p.x + Math.sin(w) * e,
+   z = TR.p.z + Math.cos(w) * e,
+   h = ground(x, z),
+   o = {x, z};
+  if (aside(o) > edge(-z) - 20 || inside(x, z) || [-1.5, 1.5].some(k => abs(ground(x + k, z) - h) > 0.6 || abs(ground(x, z + k) - h) > 0.6)) continue;
+  collide(o, 1.1);
+  if (hypot(o.x - x, o.z - z) < 0.01) return {x, z, y: h};
+ }
+ return null;
+}
 function place(s) {
  for (let i = 0; i < 40; i++) {
   const q = s + rnd() * 34,
@@ -164,7 +181,7 @@ export function stepDrop(P, d) {
    const late = s > D.at[i] + 90;
    D.at[i] = null;
    if (late) return;
-   const q = place(s + 95);
+   const q = aside(TR.p) > 40 ? wild() : place(s + 95);
    if (!q) return;
    off();
    Object.assign(D, q, {s: 'fall', t: 0, a: i, got: false, yaw: rnd() * 6, h: 68, cl: 0, heard: 0, w: rnd() * 6});

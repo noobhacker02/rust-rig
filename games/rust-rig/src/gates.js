@@ -372,7 +372,8 @@ export function resetGates(k) {
 }
 const side = (x, z) => {
  const s = -z;
- return s > S0 + 2 && s < S1 ? (x > roadX(s) ? 1 : 0) : -1;
+ // two hundred metres beside them, at the ship, one is not in the gates
+ return s > S0 + 2 && s < S1 && Math.abs(x - roadX(s)) < 26 ? (x > roadX(s) ? 1 : 0) : -1;
 };
 export function stepGates(P, d) {
  if (!GT.on) return;
@@ -405,7 +406,7 @@ export function stepGates(P, d) {
  for (const p of party) {
   const i = side(p.x, p.z);
   if (i >= 0) inS[i] = true;
-  if (-p.z > -75 && -p.z < S0 + 2) ahead = true;
+  if (-p.z > -75 && -p.z < S0 + 2 && Math.abs(p.x - roadX(-p.z)) < 60) ahead = true;
  }
  for (const i of [0, 1]) {
   if (inS[i] || ahead) {

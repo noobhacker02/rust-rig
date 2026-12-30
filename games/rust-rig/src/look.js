@@ -601,6 +601,8 @@ export const LK = {
  peak: 0.5, // it gets used to the lamps it looks at, not to the middle of everything: so it is black at first when they go out
  fast: 0.35, // seconds into the light
  slow: 2.4, // seconds into the dark
+ /** what is left of sky, moon and mirrored sky where no lamp reaches (the owner, 30 Dec: "too bright"). The lamps stay as they are */ night: 0.22,
+ dim: 1.12, // and so much less (power of two) is what the eyes expect then
  black: 1.2, // the lamps of the truck die: so much darker at first, and
  back: 1.5, // so many seconds until most of it is gone
  shaft: 24, // light in the air: of headlights and torches
@@ -832,8 +834,8 @@ const C = c => new V.Color(c),
    body: 0.85,
    hm: C('#6078a0'),
    hg: C('#46362a'),
-   hi: 0.55,
-   mi: 1.45,
+   hi: 0.5,
+   mi: 1.2,
    ex: 1.6,
    sat: 1.02,
    tint: C('#fffaf4'),
@@ -979,7 +981,10 @@ export function mood(s, n, d) {
   mx = k => lerp(lerp(lerp(PL[0][k], PL[1][k], f), PL[2][k], w), PL[3][k], c),
   pl = s < 340 ? 0 : s < 665 ? 1 : s < 1010 ? 2 : 3,
   play = G.mode === 'play',
-  NK = play ? G.mod.dark : 0;
+  NK = play ? G.mod.dark : 0,
+  // the nights are really dark. In the morning all of the light comes back
+  nk = lerp(LK.night, 1, min(1, dn * 1.25)),
+  nk2 = Math.sqrt(nk) * nk ** 0.25;
  // which weather now
  if (!forced) {
   if (pl !== wp || s < lastN - 60) {
@@ -1046,7 +1051,7 @@ export function mood(s, n, d) {
  const fg = scene.fog;
  mix4(fg.color, 'fog', f, w, c, dn);
  const st = now.cloud;
- fg.color.multiplyScalar(1 + 0.35 * G.snow - 0.1 * st);
+ fg.color.multiplyScalar((1 + 0.35 * G.snow - 0.1 * st) * nk2);
  fg.color.r += fl * 0.09;
  fg.color.g += fl * 0.11;
  fg.color.b += fl * 0.16;
@@ -1055,10 +1060,13 @@ export function mood(s, n, d) {
  setFogDensity(dens);
  mix4(SKY.top.value, 'top', f, w, c, dn);
  mix4(SKY.hor.value, 'hor', f, w, c, dn);
+ SKY.top.value.multiplyScalar(nk2);
+ SKY.hor.value.multiplyScalar(nk2);
  SKY.hor.value.r += fl * 0.05;
  SKY.hor.value.g += fl * 0.06;
  SKY.hor.value.b += fl * 0.09;
  mix4(SKY.lum.value, 'lum', f, w, c, dn);
+ SKY.lum.value.multiplyScalar(nk2);
  if (inside > 0.01) {
   const q = min(1, inside * 1.1);
   SKY.top.value.lerp(col.setRGB(0.02, 0.013, 0.0075), q);
@@ -1068,7 +1076,7 @@ export function mood(s, n, d) {
  SKY.cl.value = st;
  SKY.st.value = max(0, 1 - st * 0.8) * (1 - dn) * (1 - inside);
  // the city burns behind the towers, and later the sun
- const gl = c * (1 - dn) * (0.8 + (G.calm ? 0 : 0.12 * sin(n * 0.0021) + 0.08 * sin(n * 0.0057))),
+ const gl = c * (1 - dn) * nk2 * (0.7 + (G.calm ? 0 : 0.12 * sin(n * 0.0021) + 0.08 * sin(n * 0.0057))),
   gv = SKY.glow.value.setRGB(0.17 * gl + 0.4 * dn, 0.058 * gl + 0.22 * dn, 0.016 * gl + 0.1 * dn);
  SKY.gd.value.set(lerp(-0.55, 0.12, dn), 0.06, -1).normalize();
  const oc = 1 - inside,
@@ -1104,12 +1112,12 @@ export function mood(s, n, d) {
  } else if (wall[0].visible) drawWall(0, -900, 0, 0, 0, sc);
  mix4(hemi.color, 'hm', f, w, c, dn);
  mix4(hemi.groundColor, 'hg', f, w, c, dn);
- hemi.intensity = mx('hi') * 1.3 * now.dark * (1 + dn * 1.6) * (1 - 0.25 * inside) * (1 - 0.62 * NK) + fl * 2.2;
- moon.intensity = mx('mi') * (1 - st * 0.62) * (1 - dn * 0.5) * (1 - inside * 0.92) * (1 - 0.85 * NK) + fl * 11;
+ hemi.intensity = nk * mx('hi') * 1.3 * now.dark * (1 + dn * 1.6) * (1 - 0.25 * inside) * (1 - 0.62 * NK) + fl * 2.2;
+ moon.intensity = nk * mx('mi') * (1 - st * 0.62) * (1 - dn * 0.5) * (1 - inside * 0.92) * (1 - 0.85 * NK) + fl * 11;
  moon.color.set(fl > 0.05 ? '#cfe0ff' : '#9fb6da');
  if (inside > 0.02) hemi.color.lerp(col.set('#c08a55'), inside * 0.6);
  scene.environment = envs[s < 335 ? 0 : s < 660 ? 1 : s < 1010 ? 2 : 3];
- scene.environmentIntensity = (1.05 - LK.cloud * st) * (1 - 0.5 * inside) * (1 - 0.5 * NK) + fl * 5 + dn * 1.4;
+ scene.environmentIntensity = nk * (1.05 - LK.cloud * st) * (1 - 0.5 * inside) * (1 - 0.5 * NK) + fl * 5 + dn * 1.4;
  const gust = 1 + 0.4 * sin(n * 0.0007) * sin(n * 0.00023 + 1) + 0.18 * sin(n * 0.0019);
  G.wind = (now.wind + inside * 3.2) * gust;
  U.wind.value += (G.wind - U.wind.value) * ease(0.6, d);
@@ -1136,6 +1144,7 @@ export function mood(s, n, d) {
  o.sat.value = (mx('sat') * (1 - 0.1 * inside) * (G.opt?.sat ?? 100)) / 100;
  mix4(o.tint.value, 'tint', f, w, c);
  mix4(o.lift.value, 'lift', f, w, c);
+ o.lift.value.multiplyScalar(nk2);
  {
   const b = ((G.opt?.bright ?? 100) - 100) / 100;
   if (b > 0) o.lift.value.addScalar(b * 0.05);
@@ -1146,7 +1155,8 @@ export function mood(s, n, d) {
   // the sight range goes by its own thickness: how far enemies see and where they come from is a rule of the game, not a matter of the picture
   d2 = ((dens * mx('vd')) / mx('d')) ** 2;
  U.body.value = mx('body');
- EY = mx('ey');
+ // the eyes must not take the darkness back: what is lit stays as bright as it was
+ EY = mx('ey') - LK.dim * (1 - nk);
  G.white = w * (1 - c);
  G.vis = clamp(((-sw + sqrt(sw * sw + 4 * d2 * q)) / (2 * d2)) * 0.74 * (1 - 0.22 * G.rain) * (1 - 0.3 * G.snow) * (1 - 0.2 * G.dust), 6, 44 + 30 * dn);
  // lightning outside the forest (the story aims the forest ones)

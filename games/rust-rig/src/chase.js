@@ -1,6 +1,6 @@
 // The road chase: runners from the sides and behind, bodies thrown by the truck, and big ones that stop it dead.
 import {V, G, T, sin, cos, hypot, min, max, abs, PI, rnd, pick, clamp} from './core.js';
-import {ground, collide, inside, roadX, START, END} from './world.js';
+import {ground, collide, inside, aside, roadX, edge, START, END} from './world.js';
 import {burst, puff} from './look.js';
 import {TR} from './truck.js';
 import {S} from './sound.js';
@@ -166,15 +166,20 @@ export function stepChase(d, {M, RA, spawn, spawnRaider, say, TY}) {
   if (G.beat.may('road') && c < cap && all < cap + 1 && G.hunt?.ph !== 'quiet' && G.hunt?.ph !== 'attack') {
    const k = mov ? 1 + (n > 1 && rnd() < 0.5 ? 1 : 0) : 1,
     side = rnd() < 0.5 ? -1 : 1,
-    ahead = mov && rnd() < 0.62;
+    ahead = mov && rnd() < 0.62,
+    // in the open land 'ahead' is where the truck drives to, not where the road goes
+    wild = aside(TR.p) > 24,
+    ux = mov ? TR.v.x / hypot(TR.v.x, TR.v.z) : 0,
+    uz = mov ? TR.v.z / hypot(TR.v.x, TR.v.z) : -1;
    for (let i = 0; i < k && c + i < cap; i++)
     for (let q = 0; q < 6; q++) {
      const e = (ahead ? 46 + rnd() * 18 : -(20 + rnd() * 9)) * dir,
       zs = s + e;
      if (zs < START + 4 || zs > END - 14) break;
-     const x = roadX(zs) + (ahead ? side * (7 + rnd() * 7) : (rnd() - 0.5) * 9) + i * 1.3,
-      z = -zs - i * 1.1;
-     if (!clear(x, z, 0.4)) continue;
+     const w = (ahead ? side * (7 + rnd() * 7) : (rnd() - 0.5) * 9) + i * 1.3,
+      x = wild ? TR.p.x + ux * e * dir - uz * w : roadX(zs) + w,
+      z = wild ? TR.p.z + uz * e * dir + ux * w : -zs - i * 1.1;
+     if (!clear(x, z, 0.4) || (wild && aside({x, z}) > edge(-z) - 12)) continue;
      if (L.some(p => hypot(p.x - x, p.z - z) < 15)) continue;
      const man = spawnRaider && (G.stage === 0 || G.stage === 3) && rf < 2 && rnd() < 0.34;
      if (man) {
@@ -194,7 +199,7 @@ export function stepChase(d, {M, RA, spawn, spawnRaider, say, TY}) {
   }
  }
  // the big ones, one at a time, standing in one lane with the other lane free
- if (mov && dir > 0) {
+ if (mov && dir > 0 && aside(TR.p) < 12) {
   CH.far += v * d;
   if (CH.far > CH.big && !big && !raid && !down && !RA.deal && (!CH.big || G.beat.may('big'))) {
    const zs = s + 74;

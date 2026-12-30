@@ -1040,12 +1040,7 @@ function sub(h) {
   TR.p.y = gy;
   v.y = max(0, v.y);
  }
- const rx = roadX(-TR.p.z);
- const E = WD.edge(-TR.p.z) - 6;
- if (abs(TR.p.x - rx) > E) {
-  TR.p.x = rx + sign(TR.p.x - rx) * E;
-  v.x *= 0.5;
- }
+ WD.holdCar(TR.p, v, 6);
  if (TR.p.z > 82 - S0) {
   TR.p.z = 82 - S0;
   v.z = min(0, v.z);

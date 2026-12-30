@@ -51,11 +51,11 @@ jobs:
           - name: doors, climbing, friends
             run: node test/doors.cjs && node test/climb.cjs 200 1 && node test/friends.cjs && node test/give.cjs
           - name: light, dark and eyes
-            run: node test/light.cjs
+            run: node test/light.cjs && node test/compass.cjs
           - name: what bitten people see
             run: node test/lies.cjs && node test/cablies.cjs
           - name: joining, trying again, photos
-            run: node test/join.cjs && node test/again.cjs && node test/photos.cjs && node test/dog.cjs && node test/desert.cjs && node test/open.cjs
+            run: node test/join.cjs && node test/again.cjs && node test/photos.cjs && node test/dog.cjs && node test/desert.cjs && node test/open.cjs && node test/rim.cjs
           - name: desert and forest
             run: node test/trip.cjs '[[2,0,45],[1,1,40]]'
           - name: snow and city

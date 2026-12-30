@@ -176,7 +176,7 @@ export function mesaWalls(circ) {
    const a = (i / n) * PI * 2;
    let q = r + 9;
    while (q > r - 9 && q + rough(x, x + cos(a) * q, s + sin(a) * q) > r - 0.6) q -= 0.4;
-   circ(x + cos(a) * (q - 4.4), -s - sin(a) * (q - 4.4), 4.6);
+   circ(x + cos(a) * (q - 4.4), -s - sin(a) * (q - 4.4), 4.6, {ring: [x, -s, q - 4.4]});
   }
  }
 }
@@ -249,7 +249,8 @@ export function spread(lists, roadX) {
  let i = 0;
  for (const L of lists)
   for (const o of L) {
-   if (!o.c || o.c.brk || o.s > 322 || o.s < -400 || (R() > 0.86 && o.c.r < 1.5)) continue;
+   // the first look out of the cab keeps its red towers: one leaves the road further on
+   if (!o.c || o.c.brk || o.s > 322 || o.s < -240 || (R() > 0.86 && o.c.r < 1.5)) continue;
    const n = N[i++ % N.length],
     a = R() * 6.283,
     e = (4 + 17 * sqrt(R())) * (o.ky ? 1 : 1.15);
