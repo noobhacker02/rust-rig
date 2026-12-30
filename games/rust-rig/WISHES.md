@@ -11,9 +11,9 @@ Gone through on the owner's word of 29 Dec ("check all stuff I wanted and what's
 | # | Asked for | Where it stands | Next step |
 |---|---|---|---|
 | 1 | **Hands that look real** (H1) | **Done 29 Dec, in the game link.** What the owner says about them is still open | A friend's left hand under the shotgun, a fitted hold for tyre, engine, battery, lamp, saw, extinguisher |
-| 2 | **Every action is a movement you see, not a wait** (A1) | **The truck wheel and the battery are done** (30 Dec): eight nuts one by one; tray, two clamps, a spark, both tight. What is done stays done, a friend can go on. 26 more jobs to go | Headlight, door, engine, petrol, fuse. Then searching, repairs, cars, generator, people |
-| 3 | **Light:** eyes that get used to the dark, lamps that glow, contrast (L1) | **Done 30 Dec. The owner, 30 Dec: too bright, the night must get darker** | Infected in snow stand out least (2.4). A breaker |
-| 4 | **Open world: 4 big open areas, decisions about people and cargo** (O1) | **The first piece of the desert is built, not in the game yet** (30 Dec): 310 m of open land on each side, the truck leaves the road in 10 of 14 tries (0 before), a track to the ship with her turning lamp | Somebody else tests it, then it comes into the link. **New from the owner, 30 Dec (end of this file):** you do not know the way; a map that opens, radio towers to climb, a compass, day and night, sleep, start and end in every zone. The plan is changed for that first |
+| 2 | **Every action is a movement you see, not a wait** (A1) | **Wheel, battery, headlight and door of the truck are done** (30 Dec): nuts, clamps, plug, hinges and pins one by one. What is done stays done, a friend can go on. 24 more jobs to go | Engine, petrol, fuse. Then searching, repairs, cars, generator, people |
+| 3 | **Light:** eyes that get used to the dark, lamps that glow, contrast (L1) | **Done 30 Dec, and darker** as the owner said: what no lamp reaches is half as bright as before | What the owner says about it. Infected in snow stand out least (2.4) |
+| 4 | **Open world: 4 big open areas, decisions about people and cargo** (O1) | **The first piece of the desert is built and somebody else has tested it** (30 Dec): 310 m of open land on each side, a track to the ship with her turning lamp. **Compass and day and night are built too** | Next: every place has its own bunch of enemies one can clear; then the wall, the flare and the three minutes; then the map (`PLAN_OPEN_17.md`). **New from the owner, 30 Dec (end of this file):** you do not know the way; a map that opens, radio towers to climb, a compass, day and night, sleep, start and end in every zone. The plan is changed for that first |
 | 5 | **All guns better, more guns, real aiming. Enemies and friends smarter** (G2, E1) | 16 guns, kick, hits you feel, raiders who run out of bullets and courage | Plan |
 | 6 | **Sound you are afraid of:** music that follows danger, echo, recorded voices (S2) | Plan written (`PLAN_SOUND.md`) | Critic, then build |
 | 7 | **Raiders and friends move like recorded people** (M2) | The infected do already (M1) | Plan |
@@ -25,7 +25,7 @@ Gone through on the owner's word of 29 Dec ("check all stuff I wanted and what's
 
 | # | What | State |
 |---|---|---|
-| 1 | Every action is still a wait | the truck wheel and the battery are done, 26 jobs to go (A1) |
+| 1 | Every action is still a wait | wheel, battery, headlight and door are done, 24 jobs to go (A1) |
 | 2 | Guns and tools go 3 to 58 cm into a wall you stand at | **done** straight on. Turned or looking down, others still see up to 7 cm of a gun in it |
 | 3 | A fingertip in the scope of the hunting rifle; the flamethrower fills the picture when aimed | **done** |
 | 4 | The wrench covers the middle of the picture again (since the new hands) | **done**, bat and machete too |
@@ -382,3 +382,22 @@ Goes first. What it means for the work: characters you can read at a glance (who
 > "1 yes flares, and 2 it's random, but for now let me select it okay" (30 Dec, 05:50 UTC)
 
 - **The zone you start in is random. For now the owner picks it in the menu.**
+- **Done the same day:** all four zones are open in the menu, and "Random" (D36).
+
+### Where the wishes of 30 Dec stand (30 Dec, 08:00 UTC)
+
+| The owner said | State |
+|---|---|
+| The light is too bright | **built**: night half as bright |
+| At night more zombies, in the morning more raiders | **built**, first version (D35). By day they sleep in dark rooms: step 9 of `PLAN_OPEN_17.md` |
+| Day and night as in Dying Light | **built**: sun, evening, night, in all four zones |
+| A compass over the head | **built** |
+| The start is random, for now let me select it | **built** |
+| Research with helpers: Dying Light, Mad Max | **done**: `team/notes/open-refs.md` |
+| Not unlimited enemies, a certain bunch in each area, they come back when you go far away | planned, **next to be built** (step 3 and 4) |
+| Flare, then a few minutes to get in, else dead; where the flare is it is always full of them | planned (step 5 and 6) |
+| A map that opens as you explore, a map for each zone | planned (step 7) |
+| Radio towers you climb, radio signals | planned (step 8, 11, 12) |
+| Rest and sleep | planned (step 10) |
+| Every zone has an end | planned (step 13) |
+| As long as you like | comes with sleep and saving (step 10) |

@@ -8,6 +8,23 @@ The owner asked for it on 29 Dec: "write down each decision we make, in depth, a
 
 ---
 
+## D36. Every zone can be the start, and you choose the time of day (30 Dec)
+- **By:** the owner: the start is random, "but for now let me select it". The time of day in the menu is ours.
+- **Before:** forest, snow and city were locked in the menu until somebody had driven there.
+- **Decided:** all four are open, plus "Random". Below it: night, before sunrise, day, evening. The menu keeps the choice.
+- **Why the time:** the owner should be able to look at the day at once and not after nine minutes of driving. The normal start stays the night, nine minutes before the sun.
+- **Look again:** when every zone has its own end (step 13), the start is left to chance.
+
+## D35. Day and night: 36 minutes, one sun that is also the moon, and who is out when (30 Dec)
+- **By:** the owner: at night more infected, in the morning more raiders, day and night as in Dying Light. Lengths and numbers are ours, the owner is asked about the length.
+- **How long:** night 18, morning 3, day 12, evening 3. **Possible:** 20 minutes (one sees more of them, but no night is long enough to be afraid of), an hour or more (most evenings would end before the sun comes up). The clock stands still in the safe yard and in a pause.
+- **How it is made:** one light is moon and sun. It changes its place while it is out, so there is no new light and nothing gets slower. The sky, the mist and the far mountains take the colours of the hour. **Why not two lights:** every light costs time on every surface of the picture.
+- **Who is out:** infected 15 % more than before at night, 40 % of it by day, and a hunt by day is smaller. Raiders 20 % fewer at night, two and a half times as many in the morning, 30 % more by day. By day a raider sees you without a lamp as far as at night with one.
+- **What it looks like:** no blue holiday sky. Yellow haze, long shadows in the morning and evening. The lamps of the places are off by day, and headlights and torches hardly count against the sun.
+- **What had to go:** "the convoy leaves at dawn". With a real dawn after nine minutes that would be a lie. Now it waits at the bridge.
+- **The danger:** the day takes the fear away. That is why the night is longest, why the first nine minutes are dark, and why the next steps give the day its own trouble (raiders on the road, infected in every dark room).
+- **Look again:** after the owner has played one whole round.
+
 ## D34. The compass shows the truck and your friends, and nothing you have not found yourself (30 Dec)
 - **By:** us; that there is one is the owner's word (D32).
 - **Possible:** also places, missions, enemies, metres to go, as in most games.

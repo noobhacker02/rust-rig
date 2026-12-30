@@ -4,9 +4,15 @@ Newest on top, in plain words. Pictures are in `pictures/`.
 
 ## 30 Dec
 
+**The sun comes up.** You start in the dark. After nine minutes the sky turns red, the sun rises over the mountains in the east, and you see the land for the first time. Later it goes down in the west and the night is back. One round takes 36 minutes, half of it is night. At night more infected are out. In the morning more raiders. By day raiders see you from far away, even without your lamp, and street lamps are off. All four areas have a day.
+
+**You choose where and when you start.** Menu, "Choose the trip": every area is open now, or "Random". And the time of day: night, before sunrise, day, evening.
+
+**Headlight and door are put in by hand.** The headlight: plug the cable in, push the lamp into its bowl, turn it until it clicks, a slap, and it burns. A broken one comes out first. The door: you lift it onto the upper hinge (it hangs askew), then the lower one, knock both pins in with the wrench and push it shut. No ring on the screen any more. (Before: you held them in your hands and waited.)
+
 **The night is dark.** You said "too bright". What no lamp reaches is now about half as bright as before, in all four areas, and in the wood nearly black. An infected in your lamp is as bright as before, so it stands out much more. Lamps, fires and the lit windows of a house are what you look for now. Too dark for you? Settings, Picture, Brightness.
 
-**A compass at the top.** It shows which way you look, where the truck stands and where your friends are, each in their colour. It never tells you where to go. Every picture on a split screen has its own. You can switch it off (Settings, Screen).
+**A compass at the top.** It shows which way you look, where the truck stands and where your friends are, each in their colour. It never tells you where to go. Somebody behind you stands at its edge with a small arrow. Every picture on a split screen has its own. You can switch it off (Settings, Screen).
 
 **The desert is open.** 310 metres of land on each side of the road: dunes, table mountains, a dry river. Turn off the road almost anywhere. Far out on the left a lamp turns: there lies a ship in the sand, with a camp, things to take, and some who sleep beside it. (A first piece. The map, the radio towers, day and night and the rest come step by step.)
 

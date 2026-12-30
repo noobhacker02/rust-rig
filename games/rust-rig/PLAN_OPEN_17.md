@@ -4,6 +4,26 @@
 
 **In one minute.** You wake up in a desert and nobody tells you where to go. You look (light, smoke, shapes), you listen (the truck's radio), you climb, and you draw on one paper map. By day the infected sleep in the dark and the raiders drive. At night it is the other way round. Every place has its own number of enemies: shoot them and it is empty. One place, the worst, has the red flare. You shoot it at the wall in the north, the gate goes up, and the light in the sky is your clock: three minutes. Who is outside when it touches the sand is dead.
 
+## What the critic changed (30 Dec, 07:48 UTC). This wins over everything below
+Whole report: `team/notes/critic-17.md`. In the order of building:
+
+| Before | What changes | Why |
+|---|---|---|
+| 2 (sun) | **Built together with the sun:** more raiders in the morning, fewer infected by day, raiders see somebody without a lamp by day. The moon leaves the sky by day. "Leaves at dawn" is gone from every text | a sun that changes no rule is only a picture; by day the old moon hung where the sun should be |
+| 3 (bunches) | People who are sent to you start **45 to 57 m** away, not 45 to 70 | measured: from 62 m on they never moved. Without a body nobody walks (`monsters.js` 703), and a body comes at 60 m |
+| 3 | **Count inside `spawn()` and where somebody goes `off`**, not at every sender. Senders the plan forgot: the caller, the supply crate, the two gates, the thief, the raid that takes revenge. Whoever you shake off goes back into his bunch. Start from `gates.js` 280 to 318, it remembers its dead already | otherwise the numbers are wrong after the first drive |
+| 3 | **More than 82**, with bunches far out in the east, and none "inside" the ship: it has no inside | today about 3 new infected a minute are sent, so 82 are used up after a quarter of an hour |
+| 3 | **Whoever takes the flare wakes everybody there** | the owner: where the flare is, it is always full of them. Without this one creeps in by day and out again |
+| 5 and 6 (wall, three minutes) | **Come out together, never 5 alone**, with a test that drives from the desert into the next zone. "You are through" must not open the next "night" each time | step 5 alone shuts the only road to forest, snow and city, and no test would notice |
+| 5 | **A red round for the flare gun that is in the game**, no rocket on a tripod | the owner said "you shoot the flare", and the gun is there (`gear.js`) |
+| 5 | **How one learns about the flare belongs into this step:** the note with the red star in the caravan and "What we know" | otherwise the circle is not closed after step 6 |
+| 8 (look-out) | An aerial on the sign bridge, so the first thing one climbs is the owner's radio tower | the real mast only comes in step 12 |
+| 11 (radio) | First half: it only gets clearer when you drive towards it | twice as much work as it looks |
+
+**New order:** ~~1~~ ~~2~~ 3, then 4 with it (alone it only empties the road), 5+6, 7, 8, 10, 9, 11, 12, 13. Bigger than an hour: 3, 6, 10.
+**State, 30 Dec:** step 1 (compass, every zone in the menu, "Random") and step 2 (sun, `src/clock.js`, test `test/day.cjs`, picture `team/notes/o1/day-30dec.jpg`) are built. All four zones have a day, not only the desert: it was the same work. "Drive north" stays on the screen until the wall stands.
+**Not taken over:** a day of 8 minutes instead of 12 (a feeling, the owner is asked); it is one number in `clock.js`.
+
 ## a. One trip through the desert, for somebody who is told nothing
 The clock stands still in the yard. When you drive out it is nine minutes before sunrise.
 
