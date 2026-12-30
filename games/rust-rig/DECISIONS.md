@@ -67,7 +67,16 @@ Only the owner changes these. If two lines disagree, the newer one counts. The f
 | 29 Dec | **Decisions that count: the people you meet, and what you take along** |
 | 29 Dec | **Better guns and more guns; enemies act smarter AND guns aim like real ones** |
 
+## The open world (the owner, 30 Dec)
+- A trip takes as long as you like.
+- More infected at night, more raiders in the morning. You can rest and sleep.
+- You might start in any zone, and there is an end in every zone.
+- Nobody tells you where to go. You find out: a map that opens as you explore, radio signals, radio towers you climb, a compass at the top.
+- Dying Light is the reference for how enemies behave and how the world works, Mad Max for the towers. Research with helpers first.
+- The light is too bright: the night gets darker.
+
 ## Waits for the owner
+- **How a zone's gate opens:** the bell is not a yes. The owner wants it explained first, then says yes or no. Their own idea: flares (30 Dec)
 - The five ideas in `PLAN3.md` (truck as one of the crew, screens that lie, a load for every trip, nobody just sits there, no trip like the last): proposals, told to the owner on 27 Dec. No answer yet
 - Codex's finished work: does each piece wait for a yes, or does everything that passes go in by itself? Until then it waits for a yes
 - If there is a load: which one first, church bell, old dynamite, pig, or a huge infected asleep in a cage (plan 2a)

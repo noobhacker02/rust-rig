@@ -8,6 +8,20 @@ The owner asked for it on 29 Dec: "write down each decision we make, in depth, a
 
 ---
 
+## D30. The night gets darker (30 Dec)
+- **The choice:** the owner was asked how the light is on their own screen: good, too dark, too bright.
+- **Decided, by the owner:** too bright. We had feared the opposite.
+- **Why it matters:** no machine here shows what a real screen shows. It is the first word from one.
+- **What follows:** turn the night down first thing at the next start, sheet of old and new at the same places. It has to stay true that you see an infected in your lamp and at the edge of it, and that the dials can be read. Look if a slider for brightness is in the settings, so that every screen can be put right.
+
+## D29. In the open world nobody tells you the way (30 Dec)
+- **The choice:** we asked how long a trip through all four areas should take: one, two or three to four hours.
+- **Decided, by the owner:** as long as you like, and much more than was asked: night brings more infected, the morning more raiders; you rest and sleep; every zone can be the start and has an end; you do not know where to go and find out with a map that opens, radio signals, towers you climb and a compass.
+- **Why (theirs):** you have to figure it out yourself. References: Dying Light for enemies and world, Mad Max for the towers.
+- **What follows:** the plan (`PLAN_OPEN.md`) has to be changed before anything after step 1 is built: "Drive north" and the fixed row desert, forest, snow, city no longer fit; day and night need a sun, a sky and lamps that work by day; sleeping needs safe places and saving. First research with helpers, then a new part of the plan, then the critic.
+- **What stays from step 1:** wide land on both sides, a lamp you see from far away, the radio mast on the hill that is already in the plan. It fits what the owner wants.
+- **Open:** how you choose a zone, how long a day lasts, how a zone's gate opens (the bell is not a yes).
+
 ## D28. The open desert: the road stays, the land beside it opens, and you can leave the road anywhere (30 Dec)
 - **The choice:** (a) keep the road as the line everything hangs on and make the desert 310 m wide on each side; (b) a new map of its own; (c) a second road beside the first.
 - **Decided:** (a), after a rough trial that already runs, and changed by the critic: the truck leaves the road almost anywhere, enemies come after you out there from the first step on. **By:** the team (plan by one helper, review by another, places in the source checked by the lead). The wish, the four areas and the desert first are the owner's (D22).

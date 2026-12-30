@@ -12,8 +12,8 @@ Gone through on the owner's word of 29 Dec ("check all stuff I wanted and what's
 |---|---|---|---|
 | 1 | **Hands that look real** (H1) | **Done 29 Dec, in the game link.** What the owner says about them is still open | A friend's left hand under the shotgun, a fitted hold for tyre, engine, battery, lamp, saw, extinguisher |
 | 2 | **Every action is a movement you see, not a wait** (A1) | **The truck wheel and the battery are done** (30 Dec): eight nuts one by one; tray, two clamps, a spark, both tight. What is done stays done, a friend can go on. 26 more jobs to go | Headlight, door, engine, petrol, fuse. Then searching, repairs, cars, generator, people |
-| 3 | **Light:** eyes that get used to the dark, lamps that glow, contrast (L1) | **Done 30 Dec.** Not seen on a real graphics card yet | Infected in snow stand out least (2.4). A breaker |
-| 4 | **Open world: 4 big open areas, decisions about people and cargo** (O1) | **The first piece of the desert is built, not in the game yet** (30 Dec): 310 m of open land on each side, the truck leaves the road in 10 of 14 tries (0 before), a track to the ship with her turning lamp | Somebody else tests it, then it comes into the link. Then: they find you out there, the walker with the bell, the gate |
+| 3 | **Light:** eyes that get used to the dark, lamps that glow, contrast (L1) | **Done 30 Dec. The owner, 30 Dec: too bright, the night must get darker** | Infected in snow stand out least (2.4). A breaker |
+| 4 | **Open world: 4 big open areas, decisions about people and cargo** (O1) | **The first piece of the desert is built, not in the game yet** (30 Dec): 310 m of open land on each side, the truck leaves the road in 10 of 14 tries (0 before), a track to the ship with her turning lamp | Somebody else tests it, then it comes into the link. **New from the owner, 30 Dec (end of this file):** you do not know the way; a map that opens, radio towers to climb, a compass, day and night, sleep, start and end in every zone. The plan is changed for that first |
 | 5 | **All guns better, more guns, real aiming. Enemies and friends smarter** (G2, E1) | 16 guns, kick, hits you feel, raiders who run out of bullets and courage | Plan |
 | 6 | **Sound you are afraid of:** music that follows danger, echo, recorded voices (S2) | Plan written (`PLAN_SOUND.md`) | Critic, then build |
 | 7 | **Raiders and friends move like recorded people** (M2) | The infected do already (M1) | Plan |
@@ -346,3 +346,21 @@ Goes first. What it means for the work: characters you can read at a glance (who
 - **The hands are finished now**, past the stop at 90% (we asked, the owner said yes, for this one job).
 - **Start again at 1 am on the owner's clock (21:00 UTC), and after every refresh after that.** Two starts are always armed, so that one that fails does not break the chain. Times for the owner always on their clock.
 - **Every wish was gone through:** the table at the top of this file is new. All of it gets done, in that order.
+
+> "As long as you like. During nights you get more zombies and in the morning more raiders. You can rest and sleep like in Dying Light. Take reference of the AI and how the environment is from Dying Light, in depth, go research with agents next time okay. And we can choose, like, a map for each zone. And your goal is: you might start from some zone, but there's an end in all zones, or it can be used as a start. Where we need to go we don't know, and we need to figure that out with a map which opens as we explore, and also radio signals along the way. You have a radio, or a radio tower, you climb them like in Mad Max and then see what's up, so you find a proper direction, and you have a compass over your head" (30 Dec, 05:35 UTC, asked how long a trip through all four areas should take; typed fast, this is how we read it)
+
+- **As long as you like.** No fixed length. So resting, sleeping and going on another day belong to it.
+- **Night: more infected. Morning: more raiders.** Day and night go round, and each has its own danger.
+- **Rest and sleep**, like in Dying Light: safe places.
+- **Look at Dying Light in depth**, how its enemies behave and how its world works, with helpers, at the next start. We learn how it works; no names, characters or designs of others go in (the rule for everything).
+- **Every zone can be the start, and every zone has an end.** Each zone has its own map, and you can choose. (How exactly you choose is open: ask with a picture when it is planned.)
+- **You do not know where to go.** You find out: a map that opens where you have been, radio signals on the way, radio towers you climb (like in Mad Max) to look around and find the direction, and a compass at the top of the picture.
+
+> "Okay sure, or we can have flares. But this goes way off the game's logic: which gates are we opening? I don't know bro, tell me first, then I say yes or no" (30 Dec, 05:35 UTC, about the ship's bell on the truck)
+
+- **The bell is NOT a yes.** Explained to the owner the same minute: which gate, why something loud. Nothing of it is built before the yes. Their own idea: flares.
+
+| Asked on 30 Dec | Answer | What it means for us |
+|---|---|---|
+| How is the light on your screen? | **Too bright** (the choice said: not scary enough, make the night darker) | The night gets darker, first thing at the next start |
+| How does putting on the wheel feel? | Haven't tried it yet | The other jobs keep that speed for now |

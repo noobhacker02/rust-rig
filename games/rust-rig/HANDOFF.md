@@ -1,6 +1,6 @@
 # Where we are: read this first after every break
 
-Updated: 30 Dec 2026, 04:30 UTC. **Always two starts are armed**, one minute after the next reset and one after the reset after that (now 30 Dec, 07:01 and 12:01 UTC). First thing at every start: arm the one that is missing. The owner's clock is four hours ahead of UTC (they call 21:00 UTC "1 am"): give them times on their clock. A full run costs about 12% of the week, the week starts anew on 5 Jan, 09:00 UTC. **After the hands, the order is the table at the top of `WISHES.md`**, and somebody who did not build it checks every "done" in it (`rust-rig-owners-eye`).
+Updated: 30 Dec 2026, 05:38 UTC. **Always two starts are armed**, one minute after the next reset and one after the reset after that (now 30 Dec, 07:01 and 12:01 UTC). First thing at every start: arm the one that is missing. The owner's clock is four hours ahead of UTC (they call 21:00 UTC "1 am"): give them times on their clock. A full run costs about 12% of the week, the week starts anew on 5 Jan, 09:00 UTC. **After the hands, the order is the table at the top of `WISHES.md`**, and somebody who did not build it checks every "done" in it (`rust-rig-owners-eye`).
 
 ## The goal
 `GOAL.md`. In short: first how it looks, how it feels, fun and fear.
@@ -63,10 +63,12 @@ At most three browsers at the same time on this machine, all helpers together: w
 ## Next, in this order
 The whole list with the state of each wish is the table at the top of `WISHES.md`. A window holds three helpers for about 40 minutes, so three jobs each time, all with a fixed hour to hand in.
 
-**The start at 07:01 UTC (11 am for the owner): three helpers at once**
-1. **O1 step 1 into the game** (merged on the session branch; what the whole test run said is in "In work right now"): a **breaker** (`rust-rig-breaker`) goes at it: raiders' cars out there, storms, hunts, getting stuck, falling through, split screen, the first minute; one builder puts right what is found and the list above. Then `main` and the link.
-2. **The car you choose in the yard has to be put together** (the owner, 27 Dec): how, and which places in the code, is in `team/notes/after.md`; the draft is `team/notes/v2/cars_draft.patch`.
-3. **A1, the jobs of the yard that are left** (headlight, door, engine, petrol, fuse), first the start of the battery job (hands behind the grille), then searching (`team/notes/actions2.md`, `PLAN_ACTIONS.md`).
+**The start at 07:01 UTC (11 am for the owner). New word from the owner, 30 Dec, 05:35 UTC: end of `WISHES.md`, D29 and D30. It comes first**
+1. **The night darker** (D30, the owner: "too bright"): the lead, first thing, old and new side by side.
+2. **Research with helpers, in depth** (the owner asked for it): how Dying Light does day and night, enemies by day and by night, safe places, sleep, a world that tells things; how Mad Max does look-outs, map, scouting. Out comes `team/notes/open-refs.md` (what works, why, what we take, in our own way) and a new part of `PLAN_OPEN.md` (map that opens, compass, radio signals, towers to climb, start and end in every zone, day and night, sleep), then the critic. **Gate and bell: wait for the owner's yes or no.**
+3. **O1 step 1 into the game** (merged on the session branch; what the whole test run said is in "In work right now"): a **breaker** (`rust-rig-breaker`) goes at it: raiders' cars out there, storms, hunts, getting stuck, falling through, split screen, the first minute; one builder puts right what is found and the list above. Then `main` and the link.
+4. **The car you choose in the yard has to be put together** (the owner, 27 Dec): how, and which places in the code, is in `team/notes/after.md`; the draft is `team/notes/v2/cars_draft.patch`.
+5. **A1, the jobs of the yard that are left** (headlight, door, engine, petrol, fuse), first the start of the battery job (hands behind the grille), then searching (`team/notes/actions2.md`, `PLAN_ACTIONS.md`).
 
 **The start at 12:01 UTC:** a **breaker** for the jobs of the yard, bodies and road blocks, O1 step 2 (they find you out there), A1 repairs.
 
