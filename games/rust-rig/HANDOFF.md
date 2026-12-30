@@ -1,6 +1,6 @@
 # Where we are: read this first after every break
 
-Updated: 30 Dec 2026, 09:27 UTC. **Always two starts are armed**, one minute after the next reset and one after the reset after that (now 30 Dec, 12:01 and 17:01 UTC). First thing at every start: arm the one that is missing. The owner's clock is four hours ahead of UTC (they call 21:00 UTC "1 am"): give them times on their clock. A full run costs about 12% of the week, the week starts anew on 5 Jan, 09:00 UTC. **After the hands, the order is the table at the top of `WISHES.md`**, and somebody who did not build it checks every "done" in it (`rust-rig-owners-eye`).
+Updated: 30 Dec 2026, 09:27 UTC. **Always two starts are armed**, one minute after the next reset and one after the reset after that (now 30 Dec, 17:01 and 22:01 UTC). First thing at every start: arm the one that is missing. The owner's clock is four hours ahead of UTC (they call 21:00 UTC "1 am"): give them times on their clock. A full run costs about 12% of the week, the week starts anew on 5 Jan, 09:00 UTC. **After the hands, the order is the table at the top of `WISHES.md`**, and somebody who did not build it checks every "done" in it (`rust-rig-owners-eye`).
 
 ## The goal
 `GOAL.md`. In short: first how it looks, how it feels, fun and fear.
@@ -27,6 +27,17 @@ New in it since the version of 06:03 UTC: the open desert with its rim, **day an
 **For an update of the game link:** all tests green, `node build.mjs`, `cmp index.html test/out/game.html`, `node test/frame.cjs`, then publish `index.html` to the same artifact (never a new one), so the owner's link stays the same.
 
 ## In work right now
+**The run of 30 Dec, 12:01 to 17:00 UTC (at work since 12:06 UTC).** Three builders side by side, each in its own copy of `main` 459907a, each with a fixed hour to hand in. If this text is still here and nothing newer: look in the scratchpad for `c1.patch`, `c2.patch`, `c3.patch` and in their copies for `team/notes/yardcar.md`, `bunch.md`, `actions4.md`.
+
+| Who | Job | Hands in |
+|---|---|---|
+| c1 | the car in the yard has to be put together (wheel by hand, petrol, four fronts) | 12:46 UTC |
+| c2 | enemies are not unlimited: clear a place and it stays clear (part 17, steps 3 and 4) | 12:54 UTC |
+| c3 | engine, petrol and fuse by hand (A1 step 4) | 12:46 UTC |
+
+Then: put together, whole test run, a breaker who built none of it, repairs, `main` and the link. GitHub's run on 1c8852e was cancelled after 20 minutes because its machines were slow, not because of a red test: 45 minutes now.
+
+### The run before that
 **The run of 30 Dec, 07:01 to 12:00 UTC is done.** What it did:
 - **Research and plan** for the open world as the owner wants it: `PLAN_OPEN_17.md` (what the critic changed stands on top and wins), `team/notes/open-refs.md`, picture `team/notes/o1/loop.jpg`
 - **Steps 1 and 2 of that plan are built:** compass, zones and time in the menu, day and night (D34 to D36)
