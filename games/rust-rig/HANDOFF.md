@@ -20,9 +20,9 @@ Updated: 30 Dec 2026, 05:48 UTC. **Always two starts are armed**, one minute aft
 | **M1: infected move with movements recorded from real people.** Own walk, own stand, dragged foot, no sliding feet, waiting ones shamble | `PLAN4.md` M1, `src/moves.js`, `tools/moves.mjs` |
 | **First part of G1:** a runner rears up and snarls before it strikes; small bullets slow it, hard ones stop it; aim must be right up and down | `IMPROVEMENTS.md`, D13 in `DECISION_LOG.md` |
 
-## The state that is out (30 Dec, 04:03 UTC)
-`main`, `index.html` and the artifact have the same build (md5 17cb7f716449287622d93db1c98fb96e, 30 Dec 04:03 UTC). 54 of 54 runs green on it (`bash test/all.sh`, about 20 minutes).
-New in it since 29 Dec: the light (L1), the truck wheel nut by nut and the battery (A1), a wide soft lamp at both, clear own view, guns pulled back at walls, bodies on each other, real loot only, road blocks that warn.
+## The state that is out (30 Dec, 06:03 UTC)
+`main`, `index.html` and the artifact have the same build (md5 db4a73503595d3b4a8852b3388028756, 30 Dec 06:03 UTC). 54 of 54 runs green on it (`bash test/all.sh`, about 20 minutes).
+New in it since 29 Dec: the light (L1), the truck wheel nut by nut and the battery (A1), a wide soft lamp at both, the sound that comes back, clear own view, guns pulled back at walls, bodies on each other, real loot only, road blocks that warn.
 
 **For an update of the game link:** all tests green, `node build.mjs`, `cmp index.html test/out/game.html`, `node test/frame.cjs`, then publish `index.html` to the same artifact (never a new one), so the owner's link stays the same.
 
