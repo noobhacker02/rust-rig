@@ -8,3 +8,5 @@ Every job goes through the loop the owner asked for: plan, review of the plan, b
 Codex works on the same game: before each step read `games/rust-rig/TEAM.md` and `games/rust-rig/team/codex.md`, look for new `codex/*` branches and pull requests, check and test them and tell the owner what they do. Merge into `main` only when the owner says yes.
 Whenever the owner says something new about the game, add it to `WISHES.md` in the same turn, commit and push. When it is a decision, also to `DECISIONS.md`, and only what the owner really said. Every decision, the owner's and ours, goes into `DECISION_LOG.md` with the choice, the reasons and what follows.
 Helpers keep their own notes in `games/rust-rig/team/notes/` while they work. Save them on GitHub after every step.
+
+**Second game, since 30 Dec 2026: Ghost Manor** in `games/ghost-manor/` (hide and seek with invisible hiders, first a test in the browser, then Roblox). Start with its `README.md`: decisions, plan, where things are. It is worked on in the branch `claude/sharp-feynman-hhxtuu`. The owner has paused Rust Rig for a while in favour of it.

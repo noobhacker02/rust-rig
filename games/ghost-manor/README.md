@@ -27,6 +27,27 @@ Wanted later, not in the first test: paint grenade, switches that turn lights of
 8. **Bots** only know what a player could know: noise, moving things, shadows, a shimmer when somebody runs close by.
 9. **Numbers to turn** (speed, push, shot force, jerk...) in a panel, and a button that copies them as `GameConfig.luau`.
 
-**How we prove it:** a test in a real browser: a chair moves when walked into, creeping makes no step, sprint does, a shot moves a vase, a hit hider becomes a limp body and then a hunter, all levers give the rifle, both kinds of round come to an end by themselves with bots only, no errors. And pictures that are looked at.
+**How we prove it:** `test/play.cjs` in a real browser (see below), and pictures that are looked at (`test/look.cjs`).
 
-**What could go wrong:** too slow on a laptop (few lights with shadows, the house in few pieces, picture gets coarser by itself), bodies that shake or fly away (fixed step of 60 a second), bots stuck on chairs.
+## Changed after somebody else had read the plan
+| What the critic said | What we did |
+|---|---|
+| Spraying shots wins | Few shots, slow loud reload. A hider goes down after two hits, never one |
+| One hider camps, friends do the work | Any 3 of 5 levers (full: 4 of 5). Who stands still for 15 s giggles |
+| Turncoats snowball | Back after 6 s, with the revolver only |
+| Finale not defined | 60 s, no coming back, robots take two rifle hits. The rifle can be seen, and whoever shoots can be seen |
+| Too much at once | The physics room comes first in the menu. Rounds are there because the owner asked for both |
+
+Bots alone showed that hiders won 17 of 20 quick rounds in 43 s. So a lever takes 2.2 s, and the next one has power only 12 s later.
+
+## Where things are
+`src/config.js` every number. `mapdata.js` the house as lists of blocks. `props.js` furniture as lists of shapes. `world.js` builds both as pictures and bodies. `rig.js` the two bodies and how they walk. `limp.js` the last hit. `guns.js` guns, shots, sparks. `sound.js` every sound, calculated. `game.js` moving and rules. `bots.js` bots. `main.js` keys, cameras, screen. `shell.html` the page.
+
+`npm install`, `node build.mjs` makes `index.html`, which needs no internet. `node test/play.cjs feel`, `rules`, `quick 40`, `full 20`. `node test/look.cjs` makes pictures in `test/out/`. Never more than three browsers at once.
+
+## For Roblox: what goes over and what does not
+- **Goes over as it is:** the lists of the house and furniture, speeds, times, rules, guns (`Copy for Roblox` in the panel).
+- **Has to be tuned again there:** push, shot push, jerk. Roblox has another physics engine.
+- **Try first in Studio:** does an invisible body still throw a shadow? If not: a dark copy of the outline on the wall, placed by a ray from the lamp.
+- **Glass look:** Roblox has no such skin for a moving body. Try `Glass` or `ForceField` material, seen only by the hider's own team.
+- **The server decides** hits, levers, sides and noises. A cheater's computer knows where hidden players are, so hunters should only be sent what they may know, as far as Roblox lets us.

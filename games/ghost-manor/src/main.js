@@ -112,8 +112,8 @@ const hands = (dt, first) => {
  const m = vm[me.gun.k], g = me.gun, s = GUNS[g.k], b = me.phase * Math.PI * 2, go = Math.min(1, me.fast / 10), z = S.zoom, k = me.kick * s.kick;
  sway.x *= Math.exp(-dt * 9); sway.y *= Math.exp(-dt * 9);
  const load = g.load ? 1 : 0; m.userData.l = (m.userData.l || 0) + (load - (m.userData.l || 0)) * Math.min(1, dt * 9); const l = m.userData.l, w = Math.min(1, g.wait / 0.35) * (me.shotT > W.now - 1 ? 0 : 1);
- m.position.set(0.8 - z * 0.8 + Math.sin(b) * 0.035 * go - sway.x, -1.02 + z * 0.5 - Math.abs(Math.cos(b)) * 0.04 * go + sway.y - l * 0.3 - w * 0.6 - me.duck * 0.05, -2.9 + k * 0.42);
- m.rotation.set(k * 0.3 - l * 0.35 - w * 0.5, 0.06 - z * 0.06 - sway.x * 0.8 + l * 0.35, l * 0.25 + Math.sin(b) * 0.01);
+ m.position.set(0.8 - z * 0.52 + Math.sin(b) * 0.035 * go - sway.x, -1.02 + z * 0.12 + (g.k === 'revolver' ? 0.2 : 0) - Math.abs(Math.cos(b)) * 0.04 * go + sway.y - l * 0.3 - w * 0.6 - me.duck * 0.05, -2.9 + k * 0.42);
+ m.rotation.set(k * 0.3 - l * 0.35 - w * 0.5, 0.06 + z * 0.02 - sway.x * 0.8 + l * 0.35, l * 0.25 + Math.sin(b) * 0.01);
  vscene.userData.f.intensity = 30 * gun.flashNow();
 };
 const frame = (dt, k) => {

@@ -152,7 +152,7 @@ add('gold', 49, 3.4, -27, 1, 0.2, 1, G); add('gold', 49, 3.6, -27, 0.2, 1.6, 0.2
 export const HANGING = [{n: 'hall', p: [0, 0, 14], y: 13}, {n: 'dining', p: [-41, 0, 22], y: 11.2}];
 // ---- levers: [x, y, z, turn], the way out of the room behind you
 LEVERS.push(
- {n: 'Library', p: [-59.2, 4.6, -21.5], r: Math.PI / 2}, {n: 'Dining room', p: [-41, 4.6, 41.2], r: Math.PI}, {n: 'Study', p: [59.2, 4.6, -20], r: -Math.PI / 2},
+ {n: 'Library', p: [-59.2, 4.6, -21.5], r: Math.PI / 2}, {n: 'Dining room', p: [-41, 4.6, 41.2], r: Math.PI}, {n: 'Study', p: [59.2, 4.6, -22.7], r: -Math.PI / 2},
  {n: 'Lounge', p: [40, 4.6, 41.2], r: Math.PI}, {n: 'Landing', p: [0, LAND + 4.6, -41.2], r: 0}
 );
 // ---- things that move: [kind, x, y, z, turn]
