@@ -39,13 +39,13 @@ export const packChart = () => ({
 });
 /** o: from a save. What is known already stays, an old save without it changes nothing */
 export function addChart(o) {
- if (!o?.b) return;
+ if (!Array.isArray(o?.b)) return;
  o.b.forEach((t, z) => {
   const b = G.chart.b[z];
   // anything that is not such a list is left alone
-  if (b && t.length === b.length * 2 && /^[0-9a-f]*$/.test(t)) for (let i = 0; i < b.length; i++) b[i] |= parseInt(t.slice(i * 2, i * 2 + 2), 16);
+  if (b && t?.length === b.length * 2 && /^[0-9a-f]*$/.test(t)) for (let i = 0; i < b.length; i++) b[i] |= parseInt(t.slice(i * 2, i * 2 + 2), 16);
  });
- for (const n of o.n || []) G.chart.n[n] = 1;
+ if (Array.isArray(o.n)) for (const n of o.n) G.chart.n[n] = 1;
  if (o.r) G.redStar = true;
  redo();
 }
