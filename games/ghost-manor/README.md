@@ -67,5 +67,14 @@ Bots alone: hiders win 19 of 30 quick and 15 of 28 full rounds, about 55 s each.
 | Funny or really scary | Funny |
 | Time up: hunters win | Yes |
 
-**Next:** 1. a breaker looks at the repairs. 2. Longer rounds. 3. Recorded sounds and walks (CC0), funny ones. 4. What the owner says after playing. 5. Paint grenade, light switches. 6. Shadow of an invisible body tried in Roblox Studio, then the port.
+**The owner, 30 Dec, 19:12 UTC (their words, typing errors put right by us):** "fix it and shadows properly, and more stuff in the mansion which can be dropped, in depth and nicely, and make sure we are ready to post to Roblox later".
+
+**Next:**
+1. A breaker looks at the 13 repairs.
+2. Shadows done properly: every hider throws a clear one near every lamp, it fits the body and the feet, no flicker, no holes. Pictures in each room, before and after.
+3. More things that can be knocked over, dropped and broken, in every room (books, plates, pans, bottles, frames, candlesticks, a suit of armour). Each with its own noise. Watch the speed: 82 things now.
+4. Longer rounds.
+5. Recorded sounds and walks (CC0), funny ones.
+6. Ready for Roblox: the house, furniture, numbers and rules written out as files Roblox Studio can take, a list of what has to be tried there first (above all the shadow of an invisible body), only our own names and looks. Nothing is posted before the owner says so.
+7. What the owner says after playing. Then paint grenade and light switches.
 The owner (30 Dec, 19:05 UTC): start again by itself when the limit is over (2 am on their clock, UTC+4). One start is set for 22:01 UTC.
