@@ -103,7 +103,6 @@ export function mapSvg() {
 export const mapText = () => {
  const s = -TR.p.z,
   d = max(0, 1660 - s),
-  off = Math.round(Math.abs(TR.p.x - roadX(s)) / 10) * 10,
   far = live().length && live().every(p => Math.hypot(p.x - TR.p.x, p.z - TR.p.z) > 60);
- return `The arrow is the truck, ${off > 60 ? off + ' m out in the desert' : 'near ' + placeAt(s)}. ${d >= 1000 ? (d / 1000).toFixed(1) + ' km' : Math.round(d / 10) * 10 + ' m'} to the bridge.${far ? ' You are far from it.' : ''}`;
+ return `The arrow is the truck, near ${placeAt(s)}. ${d >= 1000 ? (d / 1000).toFixed(1) + ' km' : Math.round(d / 10) * 10 + ' m'} to the bridge.${far ? ' You are far from it.' : ''}`;
 };

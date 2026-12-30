@@ -16,7 +16,6 @@ import {RA, clearRaiders, stageRaiders, raidCars, hurtRaider} from './raiders.js
 import {litres} from './cargo.js';
 import {P, live, items, resetPlayer, seatFree, startGrab, hurt, aid} from './players.js';
 import {regrow} from './breaks.js';
-import {SHIP, SLEEP} from './open.js';
 import {scare, stepLies} from './lies.js';
 import {M, spawn, hurtM, stageM, clearM, noise} from './monsters.js';
 const v = new V.Vector3();
@@ -275,7 +274,7 @@ export function objective() {
    : 'The tank is empty. Look for petrol in cans, pumps and wrecks';
  if (s > CHECK[2] && s < GATE_S + 30 && (G.gateK >= 1 || G.power))
   return G.gateK >= 1 ? 'The gate is open. Drive through' : 'The gate is opening. Get back in ' + (TR.ghost ? 'the car' : 'the truck');
- if (s > 112 && s < 215 && TR.fuel < 26 && offRoad() < 60) return 'Fill the tank at the petrol station';
+ if (s > 112 && s < 215 && TR.fuel < 26) return 'Fill the tank at the petrol station';
  if (CHECK[3] && s >= CHECK[3] - 40)
   return G.stand
    ? G.stand.k >= 1
@@ -500,7 +499,6 @@ export const raidFits = (G.raidFits = () => {
   !CARS.some(c => c.who.some(w => w?.t === 'raider'))
  );
 });
-const offRoad = () => abs(TR.p.x - roadX(-TR.p.z));
 // ---- every step ----
 export function stepStory(d) {
  if (G.yard) {
@@ -540,25 +538,9 @@ export function stepStory(d) {
   say('A tree has fallen across the road', 5);
  }
  if (s > LOG_S + 9) G.logDone = true;
- if (!G.cue.stn && s > 112 && G.stage === 0 && offRoad() < 45) {
+ if (!G.cue.stn && s > 112 && G.stage === 0) {
   G.cue.stn = 1;
   say('A petrol station. There may be fuel left in the pumps', 6);
- }
- // the ship out in the desert: a light one sees, a track, and those who sleep there. They only come when somebody does
- if (G.stage === 0) {
-  const near = min(...L.map(p => hypot(p.x - SHIP.x, p.z + SHIP.s)));
-  if (!G.cue.lamp && s > -118 && s < -40 && offRoad() < 14) {
-   G.cue.lamp = 1;
-   say('A light far out on the left. A track leads there', 6);
-  }
-  if (!G.cue.ship && near < 112) {
-   G.cue.ship = 1;
-   for (const [t, x, z, w, o] of SLEEP) spawn(t, x, -z, w, 'idle', {...o});
-  }
-  if (!G.cue.camp && near < 34) {
-   G.cue.camp = 1;
-   say('Somebody kept a lamp burning here. Nobody answers', 6);
-  }
  }
  // first fright: the headlights drop out and there is someone on the road
  if (G.stage === 0 && !G.cue.man && s > 176 && s < 262) {
@@ -643,7 +625,7 @@ export function stepStory(d) {
      z = p.z + sin(a) * e;
     if (
      inside(x, z) ||
-     abs(x - roadX(-z)) > World.edge(-z) - 12 ||
+     abs(x - roadX(-z)) > 62 ||
      L.some(q => hypot(q.x - x, q.z - z) < 26 || (q.lamp && hypot(q.x - x, q.z - z) < 34 && abs(wrap(atan2(-(x - q.x), -(z - q.z)) - q.wyaw)) < 0.5))
     )
      continue;

@@ -981,7 +981,7 @@ function meet(c, o, W) {
  }
 }
 const TB = {},
- LOSS = {tree: 0.12, stone: 0.16, sign: 0.03, crate: 0.06, barrel: 0.09, boom: 0.1, fence: 0.05, fuel: 0.2, pane: 0.02},
+ LOSS = {tree: 0.12, sign: 0.03, crate: 0.06, barrel: 0.09, boom: 0.1, fence: 0.05, fuel: 0.2, pane: 0.02},
  solid = [],
  WB = {ox: 0, oz: 0, cy: 1, sy: 0, x0: 0, x1: 0, z0: 0, z1: 0};
 let gz = 0;
@@ -1196,9 +1196,8 @@ function sub(c, h) {
   v.y = max(0, v.y);
  }
  const rx = roadX(-cp.z);
- const E = WD.edge(-cp.z) - 8;
- if (abs(cp.x - rx) > E) {
-  cp.x = rx + sign(cp.x - rx) * E;
+ if (abs(cp.x - rx) > 66) {
+  cp.x = rx + sign(cp.x - rx) * 66;
   v.x *= 0.5;
  }
  if (cp.z > 45 - S0) {

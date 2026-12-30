@@ -820,7 +820,7 @@ export const bolt = new V.Mesh(
   side: V.DoubleSide,
   uniforms: {uF: U.flash},
   vertexShader:
-   'attribute vec3 e;attribute vec2 s;varying float x;varying float k;void main(){x=s.x;k=s.y;vec4 a=modelViewMatrix*vec4(position,1.),b=modelViewMatrix*vec4(e,1.);vec2 d=normalize(b.xy/b.z-a.xy/a.z+1e-6);a.xy+=vec2(-d.y,d.x)*s.x*s.y*max(1.2,-a.z*.02);gl_Position=projectionMatrix*a;gl_Position.z=min(gl_Position.z,gl_Position.w*.99999);}',
+   'attribute vec3 e;attribute vec2 s;varying float x;varying float k;void main(){x=s.x;k=s.y;vec4 a=modelViewMatrix*vec4(position,1.),b=modelViewMatrix*vec4(e,1.);vec2 d=normalize(b.xy/b.z-a.xy/a.z+1e-6);a.xy+=vec2(-d.y,d.x)*s.x*s.y*max(1.2,-a.z*.02);gl_Position=projectionMatrix*a;}',
   fragmentShader:
    'varying float x,k;uniform float uF;void main(){float r=abs(x);float c=smoothstep(.12,.0,r)*9.+pow(max(0.,1.-r),3.)*1.1;gl_FragColor=vec4(vec3(.62,.72,1.)*c*uF*(.3+.7*k),0.);}'
  })
@@ -988,7 +988,7 @@ const glareM = new V.Mesh(
   blendDstAlpha: V.OneFactor,
   uniforms: {hz: U.haze},
   vertexShader: `attribute vec4 A,B;attribute vec3 C;varying vec2 q;varying vec3 c;uniform float hz;
-void main(){vec3 t=cameraPosition-A.xyz;float e=max(length(t),.01),f=dot(t/e,B.xyz),k=smoothstep(.35,.98,f)*smoothstep(1.2,4.,e)*exp(-e*.006);k=k*k;q=position.xy;c=C*k*B.w;float s=A.w*(1.+e*.04)*(.45+.75*k)*(1.+hz*.5);vec4 m=viewMatrix*vec4(A.xyz,1.);m.xyz*=1.-min(.35,e*.5)/e;m.xy+=position.xy*s;gl_Position=k<.003?vec4(2.,2.,2.,1.):projectionMatrix*m;gl_Position.z=min(gl_Position.z,gl_Position.w*.99999);}`,
+void main(){vec3 t=cameraPosition-A.xyz;float e=max(length(t),.01),f=dot(t/e,B.xyz),k=smoothstep(.35,.98,f)*smoothstep(1.2,4.,e)*exp(-e*.006);k=k*k;q=position.xy;c=C*k*B.w;float s=A.w*(1.+e*.04)*(.45+.75*k)*(1.+hz*.5);vec4 m=viewMatrix*vec4(A.xyz,1.);m.xyz*=1.-min(.35,e*.5)/e;m.xy+=position.xy*s;gl_Position=k<.003?vec4(2.,2.,2.,1.):projectionMatrix*m;}`,
   fragmentShader: `varying vec2 q;varying vec3 c;void main(){float r=dot(q,q);if(r>1.)discard;float e=(1.-r)*(1.-r);gl_FragColor=vec4(c*(exp(-r*90.)*3.2+exp(-r*16.)*.5+exp(-r*4.)*.1)*e,0.);}`
  })
 );

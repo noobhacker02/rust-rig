@@ -1354,7 +1354,7 @@ function strike(p) {
  }
  if (n) return met(p, false);
  near(p.z - 2.4, p.z + 2.4, b => {
-  if (b.brk && !b.brk.o && !n) {
+  if (b.brk && b.brk.kind !== 'tree' && !n) {
    const cx = b.box ? clamp(p.x, b.x0, b.x1) : b.x,
     cz = b.box ? clamp(p.z, b.z0, b.z1) : b.z,
     dx = cx - p.x,
@@ -1753,7 +1753,7 @@ export function shoot(p) {
   }
   const x = v1.x - sin(a) * pt,
    z = v1.z - cos(a) * pt;
-  if (hit.brk && hit.brk.kind !== 'stone') smash(hit.brk, ux * 5, uz * 5, 1);
+  if (hit.brk) smash(hit.brk, ux * 5, uz * 5, 1);
   if (rnd() < 0.8) burst(2, x, y, z, 1.6, {s: 0.1, g: 0.6, l: 0.5, a: 0.4, r: 0.12, gn: 0.11, b: 0.1});
   if (rnd() < 0.4) puff(x, y, z, {vx: (rnd() - 0.5) * 4, vy: 2, vz: (rnd() - 0.5) * 4, s: 0.03, g: 0, l: 0.4, glow: 6, r: 1, gn: 0.6, b: 0.2, gr: 9});
  }
@@ -1817,7 +1817,7 @@ function kickHit(p) {
  n += kickLoose(p, p.x, y, p.z, fx, fz, 1.35, k);
  n += G.leaf.kick(p, fx, fz, k);
  near(p.z - 2, p.z + 2, w => {
-  if (w.brk && !w.brk.o) {
+  if (w.brk && w.brk.kind !== 'tree') {
    const dx = (w.box ? clamp(p.x, w.x0, w.x1) : w.x) - p.x,
     dz = (w.box ? clamp(p.z, w.z0, w.z1) : w.z) - p.z,
     d = hypot(dx, dz);

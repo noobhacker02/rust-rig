@@ -32,7 +32,6 @@ import {
  tube as bent,
  stand
 } from './world.js';
-import {edge, SHIP} from './open.js';
 let R = rng(77);
 /** something new in an old place: every box asks R for its shade, so R is lent a dice of its own meanwhile and nothing else on the road moves */
 const apart = (n, f) => {
@@ -51,23 +50,18 @@ export const GARAGES = [],
 // ---- chunks: one group per 40 m, hidden when nobody is near ----
 const CH = 40,
  CK = new Map();
-/** what stands far out in the desert has pieces of its own, with an x: from the road they are not drawn */
-export const chunk = (z, x) => {
- const n = floor(-z / CH),
-  far = x !== undefined && edge(-z) > 100 && abs(x - roadX(-z)) > 100,
-  k = far ? n + (x < 0 ? 0.25 : 0.75) : n;
+export const chunk = z => {
+ const k = floor(-z / CH);
  let c = CK.get(k);
  if (!c) {
-  c = {k, s0: n * CH, s1: n * CH + CH, g: new V.Group(), m: new Map()};
-  if (far) ((c.x0 = x), (c.x1 = x));
+  c = {k, s0: k * CH, s1: k * CH + CH, g: new V.Group(), m: new Map()};
   root.add(c.g);
   CK.set(k, c);
  }
- if (far) ((c.x0 = min(c.x0, x - 24)), (c.x1 = max(c.x1, x + 24)));
  return c;
 };
-export const put = (o, z, x) => {
- chunk(z, x).g.add(o);
+export const put = (o, z) => {
+ chunk(z).g.add(o);
  return o;
 };
 // XC = other things to hide when far away (trees, ground); small() = small loose things, hidden sooner
@@ -90,8 +84,6 @@ let fogRef = null;
 export const setFog = f => {
  fogRef = f;
 };
-/** what stands out in the open desert has an x of its own */
-const beside = (c, x, d) => c.x0 === undefined || (x > c.x0 - d && x < c.x1 + d);
 export function cull(eyes) {
  const fk = (G.farK || 1) * (eyes.length > 2 ? 0.75 : eyes.length > 1 ? 0.9 : 1),
   D = clamp(2.25 / max(0.008, fogRef?.density || 0.03), 46, 190);
@@ -99,7 +91,7 @@ export function cull(eyes) {
   let v = false;
   for (let i = 0; i < eyes.length && !v; i++) {
    const s = -eyes[i].z;
-   v = s > c.s0 - D && s < c.s1 + D && beside(c, eyes[i].x, D);
+   v = s > c.s0 - D && s < c.s1 + D;
   }
   c.g.visible = v;
   if (c.far) {
@@ -114,7 +106,7 @@ export function cull(eyes) {
   if (c.w) {
    for (const e of eyes) {
     const s = -e.z;
-    if (s > c.s0 - c.w && s < c.s1 + c.w && Math.abs(e.x - roadX(s)) > c.o && beside(c, e.x, c.w)) v = true;
+    if (s > c.s0 - c.w && s < c.s1 + c.w && Math.abs(e.x - roadX(s)) > c.o) v = true;
    }
    if (c.far_) {
     if (v) {
@@ -128,7 +120,7 @@ export function cull(eyes) {
   }
   for (let i = 0; i < eyes.length && !v; i++) {
    const s = -eyes[i].z;
-   v = s > c.s0 - d && s < c.s1 + d && beside(c, eyes[i].x, d);
+   v = s > c.s0 - d && s < c.s1 + d;
   }
   c.g.visible = v;
  }
@@ -1273,7 +1265,7 @@ export class At {
   return this.z - x * this.s + z * this.c;
  }
  buf(mt) {
-  const m = this.m || (this.ck ??= chunk(this.z, this.x)).m;
+  const m = this.m || (this.ck ??= chunk(this.z)).m;
   let b = m.get(mt);
   if (!b) m.set(mt, (b = new Buf()));
   return b;
@@ -1715,7 +1707,7 @@ export const glowBox = (k, x, y, z, w, h, d, c) => {
  const m = new V.Mesh(new V.BoxGeometry(w, h, d), new V.MeshBasicMaterial({color: c}));
  m.position.set(k.wx(x, z), k.y + y, k.wz(x, z));
  m.rotation.y = k.yaw;
- return put(leanTo(m, k), k.z, k.x);
+ return put(leanTo(m, k), k.z);
 };
 export const glowSign = (k, n, x, y, z, w, o = {}) => {
  const a = AU[n],
@@ -1963,18 +1955,23 @@ const MV = [],
  marks = q => {
   const o = new Map(),
    k = floor(-q.z / CH);
-  for (const c of CK.values()) if (abs(floor(c.k) - k) < 2) for (const b of c.m.values()) o.set(b, b.n);
+  for (let i = k - 1; i <= k + 1; i++) {
+   const c = CK.get(i);
+   if (c) for (const b of c.m.values()) o.set(b, b.n);
+  }
   return o;
  },
  marked = (o, q) => {
   const r = [],
    k = floor(-q.z / CH);
-  for (const c of CK.values())
-   if (abs(floor(c.k) - k) < 2)
+  for (let i = k - 1; i <= k + 1; i++) {
+   const c = CK.get(i);
+   if (c)
     for (const b of c.m.values()) {
      const a = o.get(b) || 0;
      if (b.n > a) r.push([b, a, b.n]);
     }
+  }
   return r;
  };
 export function car(k, type, x, z, yaw, o = {}) {
@@ -5745,58 +5742,10 @@ const hangY = (k, x, z) => ground(k.wx(x, z), k.wz(x, z)) - k.y,
    p = q;
   }
  };
-let HULK;
-/** the ship far out in the desert: open.js draws her from far away, with the lamp on her mast */
-export const ship = (x, y, z) => new V.Vector3(HULK.wx(x, z), HULK.y + y, HULK.wz(x, z));
-/** Somebody lived under her side and kept the lamp burning, so that others find the way. Nobody answers now */
-function shipCamp() {
- const h = HULK,
-  k = h.at(-14, hangY(h, -14, 3), 3, -0.3);
- for (const [w, y] of [
-  [0.62, 20.05],
-  [0.5, 20.75]
- ])
-  h.cyl(X.metal, '#26282a', 0, y, 6, w, w, 0.1, 0, 0, 0, 10);
- h.cyl(X.metal, '#26282a', 0, 21, 6, 0.06, 0.5, 0.45, 0, 0, 0, 10);
- glowBox(h, 0, 20.4, 6, 0.56, 0.56, 0.56, '#ffd9a0');
- h.lamp(0, 19.4, 5, '#ffc98a', 90, 46);
- // the way up is gone: only the lower steps still hang there
- for (let i = 0; i < 6; i++) h.bar(X.chrome, '#75797c', -5.75, 7.6 - i * 0.42, 1, -5.75, 7.6 - i * 0.42, 1.6, 0.03, 5);
- fireBarrel(k, 0, 0);
- tent(k, -4.6, 1.8, 0.5, '#6a6448');
- tent(k, -3.4, -4.6, 1.3, '#4f5d5a');
- chair(k, 1.5, 0.8, -1.9);
- chair(k, -1.2, -1.4, 0.5);
- table(k, 2.9, -2.6, 0.15);
- I.medbox(k, 2.8, -2.6, 0.3, {y: 1.04});
- I.crate(k, 3.9, 2.7, 0.35, {col: '#59603f'});
- I.crate(k, 5.2, -0.8, -0.5, {col: '#6a5238'});
- I.toolbox(k, 4.6, -3.4, 0.8);
- for (const [x, z, c] of [
-  [-1.6, 4.4, '#7a3a26'],
-  [-0.8, 4.9, '#4a5a4a'],
-  [-1.9, 5.3, '#7a3a26'],
-  [6.3, 3.4, '#5a4a3c']
- ])
-  barrel(k, x, z, c);
- container(k, 4.4, 8.4, 1.1, '#7a4a34', {gnd: 1, open: 1});
- car(k, 'pickup', -7.5, -7.4, 0.7, {col: '#8d8a7c'});
- for (const [n, x, z] of [
-  ['can', -1.1, 5.9],
-  ['can', -0.4, 5.8],
-  ['can', 4.6, 7.8],
-  ['ammo', 3.4, 1.7],
-  ['ammo', 3.6, 9],
-  ['antidote', 2.2, -3.6],
-  ['scrap', 5.4, 1.2],
-  ['scrap', -6.5, -1.6]
- ])
-  k.item(n, x, z);
-}
 function giants() {
  // a cargo ship the sea left behind
  {
-  const k = (HULK = siteAt(34, roadX(34) - SHIP.x, -1).at(0, -1.2, 0, 0.55)),
+  const k = siteAt(24, 42, -1).at(0, -1.2, 0, 0.55),
    L = 22,
    hw = t => 5.4 * (1 - max(0, t) ** 2.6) * (1 - max(0, -t) ** 7 * 0.45),
    st = [-1, -0.9, -0.6, -0.2, 0.2, 0.5, 0.72, 0.88, 0.97, 1].map(t => [t * L * (t > 0.9 ? 1.03 : 1), t]),
@@ -5851,7 +5800,6 @@ function giants() {
     [5.6, 1.3 + i * 0.3, -6 + R()]
    ]);
   for (let i = -5; i <= 5; i++) k.circ(0, i * 3.6, 4.6);
-  // two things she lost by the road
   const q = siteAt(24, 18, -1);
   I.crate(q.at(8, hangY(q, 8, 0), 0), 0, 0, 0.3, {col: '#59603f'});
   I.toolbox(q.at(6.5, hangY(q, 6.5, 0.6), 0.6), 0, 0, -0.2);
@@ -5923,7 +5871,7 @@ function giants() {
  }
  // a digging wheel from the mine
  {
-  const k = siteAt(210, 66, -1).at(0, 0, 0, 0.5),
+  const k = siteAt(190, 34, -1).at(0, 0, 0, 0.5),
    c = '#a8752a';
   k.geo(X.metal, c, new V.TorusGeometry(7, 0.7, 8, 26), 0, 5.4, 0);
   k.geo(X.metal, '#5a4a3c', new V.TorusGeometry(4.6, 0.3, 6, 20), 0, 5.4, 0);
@@ -8435,6 +8383,5 @@ export function buildPlaces() {
  apart(5211, railway);
  avenue();
  stranded();
- apart(5300, shipCamp);
  bake();
 }

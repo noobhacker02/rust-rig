@@ -44,26 +44,7 @@ float bm=pow(max(dot(v,normalize(bd)),0.),5.);c+=uF*vec3(.5,.6,.9)*((k*.8+.05)*(
 );
 sky.renderOrder = -10;
 sky.frustumCulled = false;
-// sky and far land have a scene of their own: see backdrop()
-const BACK = new V.Scene(),
- bCam = new V.PerspectiveCamera();
-BACK.matrixWorldAutoUpdate = false;
-BACK.add(sky);
-export {BACK};
-/** first what is far away, with a camera that reaches 1.6 km; then the depth is wiped, so everything near stands in front of it */
-function backdrop(cam) {
- if (!cam.parent) cam.updateMatrixWorld();
- bCam.fov = cam.fov;
- bCam.aspect = cam.aspect;
- bCam.near = 1;
- bCam.far = 1600;
- bCam.updateProjectionMatrix();
- bCam.matrixAutoUpdate = bCam.matrixWorldAutoUpdate = false;
- bCam.matrixWorld.copy(cam.matrixWorld);
- bCam.matrixWorldInverse.copy(cam.matrixWorld).invert();
- ren.render(BACK, bCam);
- ren.clearDepth();
-}
+scene.add(sky);
 sky.onBeforeRender = (r, s, cam) => {
  sky.position.setFromMatrixPosition(cam.matrixWorld);
  sky.updateMatrixWorld();
@@ -700,7 +681,6 @@ export function drawViews(views) {
   ren.setClearColor(scene.fog.color, 1);
   ren.clear();
   pre?.();
-  backdrop(cam);
   ren.render(scene, cam);
   const v = VW[i++];
   v.rect.set(X / w, Y / h, CW / w, CH / h);
