@@ -1,6 +1,6 @@
 # Where we are: read this first after every break
 
-Updated: 30 Dec 2026, 14:00 UTC. **Always two starts are armed**, one minute after the next reset and one after the reset after that (now 30 Dec, 17:01 and 22:01 UTC). First thing at every start: arm the one that is missing (next: 31 Dec, 03:01 UTC). The owner's clock is four hours ahead of UTC (they call 21:00 UTC "1 am"): give them times on their clock.
+Updated: 30 Dec 2026, 17:07 UTC. **Always two starts are armed**, one minute after the next reset and one after the reset after that (now 30 Dec, 22:01 and 31 Dec, 03:01 UTC). First thing at every start: arm the one that is missing (next: 31 Dec, 08:01 UTC). The owner's clock is four hours ahead of UTC (they call 21:00 UTC "1 am"): give them times on their clock.
 
 **The week is nearly used up:** 71 % of the weekly limit on 30 Dec, 13:59 UTC. It starts anew on 5 Jan, 09:00 UTC. A window up to 90 % costs about 11 % of the week. So one full window and a bit are left before 90 % of the week. Stop at 90 % of the week too, so that the owner can still ask for something. The most important job comes first.
 
@@ -28,7 +28,15 @@ Two breakers have been at it. What they found is put right (MISTAKES 36 to 39) e
 **For an update of the game link:** all tests green, `node build.mjs`, `cmp index.html test/out/game.html`, `node test/frame.cjs`, then publish `index.html` to the same artifact (never a new one), so the owner's link stays the same.
 
 ## In work right now
-Nothing. The next job is number 1 below, its brief is written: `team/notes/brief-next.md`.
+**The run of 30 Dec, 17:01 to 22:00 UTC (at work since 17:02 UTC).** Three builders side by side, each in its own copy of f2fbfaf in the scratchpad, briefs in `team/notes/brief-next.md`. If this text is still here and nothing newer: look in the scratchpad for `d1.patch`, `d2.patch`, `d3.patch` and in their copies for the notes.
+
+| Who | Job | First patch | Hands in |
+|---|---|---|---|
+| d1 | the gate with the red flare (`src/wall.js`, `test/flare.cjs`, notes `flare.md`) | 17:35 UTC | 18:05 UTC |
+| d2 | the map that opens (`test/chart.cjs`, notes `chart.md`) | 17:28 UTC | 17:44 UTC |
+| d3 | fuse, siphoning, front of a car, petrol pump by hand (notes `actions5.md`) | 17:28 UTC | 17:44 UTC |
+
+Then: put together, esbuild to the newest version (not before the three have handed in: they share `node_modules`), `test/safe.cjs`, a breaker who built none of it, repairs, the whole test run, `main` and the link.
 
 ## Next, in this order
 The whole list with the state of each wish is the table at the top of `WISHES.md`. A window holds three helpers for about 40 minutes, so three jobs each time, all with a fixed hour to hand in. Briefs for all three: `team/notes/brief-next.md`.
