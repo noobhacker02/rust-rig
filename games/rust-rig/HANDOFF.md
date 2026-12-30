@@ -1,6 +1,6 @@
 # Where we are: read this first after every break
 
-Updated: 30 Dec 2026, @TIME@ UTC. **Always two starts are armed**, one minute after the next reset and one after the reset after that (now 30 Dec, 12:01 and 17:01 UTC). First thing at every start: arm the one that is missing. The owner's clock is four hours ahead of UTC (they call 21:00 UTC "1 am"): give them times on their clock. A full run costs about 12% of the week, the week starts anew on 5 Jan, 09:00 UTC. **After the hands, the order is the table at the top of `WISHES.md`**, and somebody who did not build it checks every "done" in it (`rust-rig-owners-eye`).
+Updated: 30 Dec 2026, 09:27 UTC. **Always two starts are armed**, one minute after the next reset and one after the reset after that (now 30 Dec, 12:01 and 17:01 UTC). First thing at every start: arm the one that is missing. The owner's clock is four hours ahead of UTC (they call 21:00 UTC "1 am"): give them times on their clock. A full run costs about 12% of the week, the week starts anew on 5 Jan, 09:00 UTC. **After the hands, the order is the table at the top of `WISHES.md`**, and somebody who did not build it checks every "done" in it (`rust-rig-owners-eye`).
 
 ## The goal
 `GOAL.md`. In short: first how it looks, how it feels, fun and fear.
@@ -20,8 +20,8 @@ Updated: 30 Dec 2026, @TIME@ UTC. **Always two starts are armed**, one minute af
 | **M1: infected move with movements recorded from real people.** Own walk, own stand, dragged foot, no sliding feet, waiting ones shamble | `PLAN4.md` M1, `src/moves.js`, `tools/moves.mjs` |
 | **First part of G1:** a runner rears up and snarls before it strikes; small bullets slow it, hard ones stop it; aim must be right up and down | `IMPROVEMENTS.md`, D13 in `DECISION_LOG.md` |
 
-## The state that is out (30 Dec, @TIME@ UTC)
-`main`, `index.html` and the artifact have the same build (md5 @MD5@). @N@ of @N@ runs green on it (`bash test/all.sh`, about 25 minutes).
+## The state that is out (30 Dec, 09:27 UTC)
+`main`, `index.html` and the artifact have the same build (md5 dba76c06b3dab2d1e0cf183707ec5604). 58 of 58 runs green on it (`bash test/all.sh`, about 25 minutes).
 New in it since the version of 06:03 UTC: the open desert with its rim, **day and night** (`src/clock.js`), start zone and time of day in the menu, the darker night, the compass, headlight and door put in by hand (`src/panels.js`), and the repairs after two breakers (`team/notes/breaker-o1.md`, `team/notes/breaker-day.md`).
 
 **For an update of the game link:** all tests green, `node build.mjs`, `cmp index.html test/out/game.html`, `node test/frame.cjs`, then publish `index.html` to the same artifact (never a new one), so the owner's link stays the same.
@@ -107,5 +107,5 @@ node tools/names.mjs                         # names that new code uses and that
 Usage: `list_events` on the own session with kinds `rate_limit_event`, read `unifiedWindows`.
 
 ## The game link
-**Newest version: `@VER@`, 30 Dec @TIME@ UTC, build @MD8@** (use it as `base_version` for the next one).
+**Newest version: `@VER@`, 30 Dec 09:27 UTC, build dba76c06** (use it as `base_version` for the next one).
 An artifact, private to the owner until they share it: https://claude.ai/artifact/KcfZ2iJ3vssBVgfSoEfs3w (slug `96bf4957-3feb-4a7e-b946-51beced68272`). First version 29 Dec 2026, 09:49 UTC, the same build as `index.html` of that day. A new version reloads the page for whoever is playing: not in the middle of an evening.

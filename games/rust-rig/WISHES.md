@@ -384,7 +384,7 @@ Goes first. What it means for the work: characters you can read at a glance (who
 - **The zone you start in is random. For now the owner picks it in the menu.**
 - **Done the same day:** all four zones are open in the menu, and "Random" (D36).
 
-### Where the wishes of 30 Dec stand (30 Dec, 08:00 UTC)
+### Where the wishes of 30 Dec stand (30 Dec, 09:27 UTC; everything "built" is in `main` and in the link)
 
 | The owner said | State |
 |---|---|
