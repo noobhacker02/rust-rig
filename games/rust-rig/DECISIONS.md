@@ -51,6 +51,7 @@ Only the owner changes these. If two lines disagree, the newer one counts. The f
 | 29 Dec | **Building goes on again, until 90% usage, and again after every reset** ("run like this until our usage is like 90 percent and then once it resets we start again"). Replaces the 85% and the stop of 28 Dec |
 | 29 Dec | **The hands are finished past the 90% stop, this once** ("yes bro finish the hands now"; we asked). Then the stop at 90% counts again |
 | 29 Dec | **Start again at 1 am on the owner's clock (21:00 UTC) and after every refresh after that**, keep working and fixing |
+| 29 Dec | **Work and helpers remember across every limit:** go on from where it stopped, never from the start. Every decision is written down in depth (`DECISION_LOG.md`), and the goal (`GOAL.md`) |
 | 29 Dec | **Everything the owner asked for gets done.** The list with the order is at the top of `WISHES.md` |
 | 29 Dec | **Work the way the owner's other repositories do it** (`Dev-Skill`, `Agentic-dev-alpha`) |
 | 29 Dec | **What is there is not good enough: several agents, look at other people's code and resources, then fix everything in depth** |
@@ -66,11 +67,13 @@ Only the owner changes these. If two lines disagree, the newer one counts. The f
 | 29 Dec | **Open world: four big open areas**, one after the other, gates between them, free inside each one |
 | 29 Dec | **Decisions that count: the people you meet, and what you take along** |
 | 29 Dec | **Better guns and more guns; enemies act smarter AND guns aim like real ones** |
+| 30 Dec | **Push to git and fix all errors**, small ones too. An error that is "probably the machine" is looked into like any other |
+| 30 Dec | **All decisions of the owner are written down, nothing is missing**, and the work goes on |
 
 ## The open world (the owner, 30 Dec)
 - A trip takes as long as you like.
 - More infected at night, more raiders in the morning. You can rest and sleep.
-- You might start in any zone, and there is an end in every zone.
+- You might start in any zone, and there is an end in every zone. Every zone has its own map, and you can choose. (The four areas of 29 Dec stay, their fixed order does not.)
 - Nobody tells you where to go. You find out: a map that opens as you explore, radio signals, radio towers you climb, a compass at the top.
 - Dying Light is the reference for how enemies behave and how the world works, Mad Max for the towers. Research with helpers first.
 - The light is too bright: the night gets darker.
@@ -81,7 +84,7 @@ Only the owner changes these. If two lines disagree, the newer one counts. The f
 - How a trip starts: you pick the zone, or the game drops you somewhere (asked 30 Dec)
 - The five ideas in `PLAN3.md` (truck as one of the crew, screens that lie, a load for every trip, nobody just sits there, no trip like the last): proposals, told to the owner on 27 Dec. No answer yet
 - Codex's finished work: does each piece wait for a yes, or does everything that passes go in by itself? Until then it waits for a yes
-- If there is a load: which one first, church bell, old dynamite, pig, or a huge infected asleep in a cage (plan 2a)
+- If there is a load at all (the owner on the bell, 30 Dec: "this goes way off the game's logic"): old dynamite, pig, or a huge infected asleep in a cage (plan 2a). The bell is out
 - What "Show speed" says on the owner's computer (Settings, Screen), and which graphics card it has
 - The assets, and the licence of each. Sounds are welcome too
 - How the driving feels with a real controller, and how the game sounds. No machine here can feel or hear that

@@ -371,3 +371,11 @@ Goes first. What it means for the work: characters you can read at a glance (who
 - **Where the flare is, there are always many infected.** We read it as: the place where you find it is full of them (told to the owner like that, they can put it right).
 - **Not unlimited enemies.** Every area has its own bunch, infected or raiders. Kill them all and the place is clear. They come back when you leave or go too far away. Like in Dying Light.
 - Not answered yet: do you pick the zone at the start yourself, or does the game drop you somewhere?
+
+> "And push to git and fix all errors bro. What do you mean, it has errors?" (30 Dec, 05:36 UTC, about one red run on GitHub)
+
+- **Done the same hour:** the game now gets its sound back when a headset or speaker drops out (MISTAKES 28). Errors are fixed, never explained away.
+
+> "Write all my decisions down bro, make sure you have everything okay, and keep working on it" (30 Dec, 05:45 UTC)
+
+- **Checked against everything the owner typed since 29 Dec.** Three were missing in `DECISIONS.md` and are in it now: every zone has its own map, helpers remember across limits, fix all errors.
