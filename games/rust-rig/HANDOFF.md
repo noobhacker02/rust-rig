@@ -32,6 +32,7 @@ New in it since 29 Dec: the light (L1), the truck wheel nut by nut and the batte
 - the round dark patch on the sand in the picture 200 m out is right: the moon stands high behind the rock and it is the shadow of its wide head (every light's shadow switched off one by one, 30 Dec, 04:05 UTC). Nothing to do
 - from the road the ship's lamp is a small dot, the ship is dark, the far mountains are flat shapes; between 60 and 180 m there is little to find
 - never tried: raiders' cars out there, storms, four players split up far out
+- GitHub's run of `main` on 57f8c37 is green. The one before it (18e2c29) was red once: `trip.cjs` said "The AudioContext encountered an error from the audio device or the WebAudio renderer". Green in the next run and here every time, so probably their machine, **not looked into**. If it comes back: count how many sounds play at once in that test
 - if GitHub's run of `main` is red with "thirteen: only 11 of 13 bodies": known, a test that was red by chance (MISTAKES 27), put right on the session branch, goes to `main` with the next version
 - the first minute looks different, because the big towers left the roadside: look at it before it goes out
 
