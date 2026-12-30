@@ -3,7 +3,7 @@ import * as T from 'three';
 import R from '@dimforge/rapier3d-compat';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {CFG} from './config.js';
-import {BLOCKS, RUGS, LEVERS, LIGHTS, PROPS, GLOWS, DOORS, HANGING, H} from './mapdata.js';
+import {BLOCKS, RUGS, LEVERS, LIGHTS, PROPS, GLOWS, DOORS, HANGING, H, roomAt} from './mapdata.js';
 import {KINDS, DOOR, HANGER} from './props.js';
 import {makeMaterials, glowTex} from './textures.js';
 export {R, T};
@@ -201,8 +201,8 @@ export const draw = (k, t, eye, busy) => {
  for (const l of levers) { l.arm.rotation.x += ((l.on ? 2.5 : l.t * 1.4) - l.arm.rotation.x) * 0.25; l.gl.s.visible = l.bulb.visible = l.used; }
  // shadows: the two nearest lamps every picture, the others take turns
  const near = lights.map(l => [l.light.position.distanceToSquared(eye), l]).sort((a, b) => a[0] - b[0]);
- turn++;
+ turn++; const here = roomAt(eye.x, eye.z);
  // small things far away throw no shadow, nobody would see it
  if (turn % 10 === 0) for (const o of props) if (o.small ??= !/^(chair|velvet|sofa|low|side|stool|box|globe|plantbig|armour|stick)$/.test(o.name)) o.mesh.castShadow = o.p1.distanceToSquared(eye) < 900;
- near.forEach(([, l], i) => { if (i < 2 || (turn + i) % (i < 6 ? 4 : 12) === 0) l.light.shadow.needsUpdate = true; });
+ near.forEach(([, l], i) => { if (i < 2 || (turn + i) % (roomAt(l.p[0], l.p[2]) === here ? 2 : i < 6 ? 4 : 12) === 0) l.light.shadow.needsUpdate = true; });
 };

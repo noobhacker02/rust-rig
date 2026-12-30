@@ -56,10 +56,12 @@ Bots alone showed that hiders won 17 of 20 quick rounds in 43 s. So a lever take
 The whole list: `games/rust-rig/LESSONS.md` in `main` (the owner sent it on 30 Dec). For us that means now: this one house until it is right, before a second one. The owner plays it for five minutes and says what bugs them most, from a list. `O` shows the speed on the owner's computer. The owner is the ears: nobody who builds this can hear it, and all sounds are calculated so far. Recorded walks and recorded sounds (CC0 only, licence read) come before new mechanics.
 
 ## Where we are and what is next
-31 Dec 2026, about 2:50 am on the owner's clock (30 Dec, 22:50 UTC).
+31 Dec 2026, about 3 am on the owner's clock (30 Dec, 23:00 UTC).
 - **Shadows:** a second lamp on a wall in each room. Clear in 30 of 40 places, before 17 (`node test/shade.cjs`). The others are dark corners to hide in. Hall is the weakest: 5 of 8, the test asks for 6. Costs about 25 to 30 % more time for each picture, measured without a graphics card.
 - **147 things** to knock over, before 82: knights with loose helmets, books, bottles, pans, pots, teapots, cups, photos, tall candlesticks, gramophones, balls. Metal is louder.
-- **Rounds:** about 70 s with bots, before 55. Hiders win 23 of 36 quick and 7 of 14 full rounds. Whoever is not hit for 10 s is well again. Numbers for each kind of round stand in `MODES`.
+- **Rounds:** about 70 s with bots, before 55. Hiders win 31 of 50 quick rounds and 8 of 22 full ones: full rounds still favour the hunters. Whoever is not hit for 10 s is well again. Numbers for each kind of round stand in `MODES`.
+- **Sounds:** 33 recorded ones (`sounds/`, `CREDITS.md`), as loud as the calculated ones before. Nobody has listened to them: the owner is the ears.
+- **Checked** by two breakers tonight, all they found is repaired; nobody has looked at those last repairs. No more lamps with shadows: weak graphics cards are near their limit.
 - **Roblox:** `roblox/GhostManor.rbxlx`, see `roblox/README.md`. Not yet opened in Studio.
 
 **The owner's answers (30 Dec, evening):**
@@ -73,9 +75,9 @@ The whole list: `games/rust-rig/LESSONS.md` in `main` (the owner sent it on 30 D
 **The owner, 30 Dec, 19:12 UTC (their words, typing errors put right by us):** "fix it and shadows properly, and more stuff in the mansion which can be dropped, in depth and nicely, and make sure we are ready to post to Roblox later".
 
 **Next:**
-1. Repair what the last breaker found.
-2. Recorded sounds and walks (CC0), funny ones.
+1. Full rounds fairer.
+2. Recorded walks (CC0). More funny sounds, after the owner has listened to these.
 3. The four tests in `roblox/README.md`, together with the owner in Studio.
 4. Shadows in the middle of the hall. Rounds longer still.
 5. What the owner says after playing. Then paint grenade and light switches.
-The owner (30 Dec, 19:05 UTC): start again by itself when the limit is over (2 am on their clock, UTC+4). One start is set for 22:01 UTC.
+The owner (30 Dec, 19:05 UTC): start again by itself when the limit is over (2 am on their clock, UTC+4). That start has run (22:01 UTC). No other one is set.

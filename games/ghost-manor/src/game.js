@@ -46,7 +46,7 @@ export const noise = (p, range, kind, who, snd, vol = 1, by = who) => {
 };
 export const propNoise = (o, dv) => {
  if (!(now - o.byT < 3)) { // pushed by another thing: whoever set that one going is the cause of this noise too
-  const q = props.find(q => q !== o && now - q.byT < 3 && q.p1.distanceTo(o.p1) < 6); if (q) { o.by = q.by; o.byT = q.byT; }
+  let q = null, m = 9; for (const w of props) if (w !== o && now - w.byT < 3) { const d = w.p1.distanceTo(o.p1); if (d < 6 && d / 3 + now - w.byT < m) { m = d / 3 + now - w.byT; q = w; } } if (q) { o.by = q.by; o.byT = q.byT; }
  }
  const by = now - o.byT < 3 ? o.by : null, p = o.p1.clone(), hard = Math.min(1, dv / 45);
  p.y += 0.5;
