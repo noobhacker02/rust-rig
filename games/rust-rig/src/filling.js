@@ -1,6 +1,7 @@
 // What goes into a truck or a car: an engine into its bay, petrol into a tank. Jobs in steps (steps.js), built with the same things as the battery
 // (fitting.js) and the lamps and doors (panels.js). All places are in the axes of the truck, or of the car whose tank it is: x to its right,
 // y up from the ground, z to its back.
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {V, G, sin, cos, min, max, abs, hypot, PI, clamp, lerp, smooth, ease, rnd} from './core.js';
 import {TR, ENG} from './truck.js';
 import {M, burst} from './look.js';
@@ -11,6 +12,7 @@ import {hand, grab} from './hands.js';
 import {P, engineMesh, tally} from './players.js';
 import {note, save} from './gear.js';
 import {CARS} from './cars.js';
+import {Kit} from './world.js';
 import {CAN} from './cargo.js';
 import {v3, mix, add, at, way, Cable, group, elbow, pinch, ratchet, click, frame, FR, bayOpen, DRAW} from './fitting.js';
 
@@ -472,28 +474,63 @@ export function tanksOf(c) {
   return {c, i, m: {n: [s * x, y, z], a: norm([s, ny, 0]), s}, toString: () => c.type + i};
  }));
 }
+/** the cap itself, and the plate with the open pipe in it that is let into the skin of a car */
+const RISE = 0.012,
+ CAP = k => {
+  k.cyl(M.red, 0, 0.011, 0, 0.043, 0.046, 0.022, 0, 0, 0, 20);
+  for (let i = 0; i < 10; i++) k.rb(M.red, sin(i * 0.6283) * 0.045, 0.011, cos(i * 0.6283) * 0.045, 0.01, 0.02, 0.006, 0.002, 0, i * 0.6283);
+  k.rb(M.steel, 0, 0.03, 0, 0.066, 0.018, 0.012, 0.004);
+  k.cyl(M.rubber, 0, -0.006, 0, 0.032, 0.03, 0.014, 0, 0, 0, 16);
+ },
+ PLATE = k => {
+  k.cyl(M.steel, 0, -0.004, 0, 0.075, 0.08, 0.012, 0, 0, 0, 24);
+  k.cyl(M.steel, 0, 0.004, 0, 0.04, 0.042, 0.012, 0, 0, 0, 20);
+  k.cyl(M.rubber, 0, 0.0085, 0, 0.032, 0.032, 0.006, 0, 0, 0, 20);
+ };
+/** both, shut, in one piece: all there is to see of it from a few steps away. One thing to draw for each side of a car, not six */
+let shutG = null,
+ shutM = null;
+function shutMesh(part) {
+ if (!shutG) {
+  const all = [],
+   c = new V.Color();
+  for (const [make, y] of [
+   [PLATE, 0],
+   [CAP, RISE]
+  ]) {
+   const k = new Kit();
+   make(k);
+   for (const [m, L] of k.m)
+    for (const g of L) {
+     const n = g.attributes.position.count,
+      q = new Float32Array(n * 3);
+     c.set(m === M.red ? '#87271d' : m === M.steel ? '#4a4c4f' : '#1a1a1c');
+     for (let i = 0; i < n; i++) c.toArray(q, i * 3);
+     g.setAttribute('color', new V.BufferAttribute(q, 3));
+     all.push(g.translate(0, y, 0));
+    }
+  }
+  shutG = mergeGeometries(all);
+  shutM = new V.MeshStandardMaterial({vertexColors: true, roughness: 0.6, metalness: 0.3});
+ }
+ const m = new V.Mesh(shutG, shutM);
+ m.receiveShadow = true;
+ lay(m, part.m.n, part.m.a);
+ part.c.g.add(m);
+ return m;
+}
 let truckCap = null;
 /** cap k 0 to 1 on its way from the mouth to where it hangs, and the chain it hangs on */
 function makeCap(part) {
  const car = part !== 'fuel',
   par = car ? part.c.g : TR.shape,
   o = {part, p: null, u: 0, spin: 0, v: 0, t: 9};
- o.g = group(par, k => {
-  k.cyl(M.red, 0, 0.011, 0, 0.043, 0.046, 0.022, 0, 0, 0, 20);
-  for (let i = 0; i < 10; i++) k.rb(M.red, sin(i * 0.6283) * 0.045, 0.011, cos(i * 0.6283) * 0.045, 0.01, 0.02, 0.006, 0.002, 0, i * 0.6283);
-  k.rb(M.steel, 0, 0.03, 0, 0.066, 0.018, 0.012, 0.004);
-  k.cyl(M.rubber, 0, -0.006, 0, 0.032, 0.03, 0.014, 0, 0, 0, 16);
- });
+ o.g = group(par, CAP);
  o.w = new Cable(M.steel, 0.0028, 12, 4);
  par.add(o.w.m);
  if (car) {
-  // a plate with the open pipe in it, let into the skin
   const m = part.m;
-  o.plate = group(par, k => {
-   k.cyl(M.steel, 0, -0.004, 0, 0.075, 0.08, 0.012, 0, 0, 0, 24);
-   k.cyl(M.steel, 0, 0.004, 0, 0.04, 0.042, 0.012, 0, 0, 0, 20);
-   k.cyl(M.rubber, 0, 0.0085, 0, 0.032, 0.032, 0.006, 0, 0, 0, 20);
-  });
+  o.plate = group(par, PLATE);
   lay(o.plate, m.n, m.a);
  }
  for (const g of [o.g, o.w.m, o.plate]) g?.traverse(q => (q.layers.set(0), (q.castShadow = false)));
@@ -509,7 +546,6 @@ const hangs = part => {
   ? {q: [n[0] - 0.03, n[1] - 0.115, n[2] - 0.075], d: norm([-1, 0.25, -0.2])}
   : {q: [n[0] + s * 0.03, n[1] - 0.15, n[2] + s * 0.05], d: norm([s, 0.12, 0])};
 };
-const RISE = 0.012;
 /** the cap at q, its top along d, turned by spin. The chain goes along */
 function putCap(o, q, d, spin) {
  const {n, a: x, s} = mouth(o.part);
@@ -594,24 +630,33 @@ DRAW.push((d, near_) => {
  else restCap(o, d);
 });
 /** the caps of the cars: as soon as somebody comes near enough to see one */
+const SEEN = 24,
+ CLOSE = 4;
 export function drawCaps(d) {
  for (const c of CARS) {
   if (!c.g.visible && !c.tanks) continue;
-  // (from further away it is a few points in the paint, and nobody sees the one on the other side)
+  // 0: from further away it is a few points in the paint, and nobody sees the one on the other side. 1: shut, in one piece. 2: with its chain
   const see = [0, 0];
-  for (const p of P)
-   if (p.on && abs(p.x - c.p.x) + abs(p.z - c.p.z) < 40) {
-    const x = c.toLocal(a.set(p.x, c.p.y, p.z), a).x;
-    if (x < 0.9) see[0] = 1;
-    if (x > -0.9) see[1] = 1;
-   }
+  for (const p of P) {
+   const e = p.on ? hypot(p.x - c.p.x, p.z - c.p.z) : 99;
+   if (e > SEEN) continue;
+   const x = c.toLocal(a.set(p.x, c.p.y, p.z), a).x,
+    k = e < CLOSE ? 2 : 1;
+   if (x < 0.9) see[0] = max(see[0], k);
+   if (x > -0.9) see[1] = max(see[1], k);
+  }
   if (!see[0] && !see[1] && !c.tanks) continue;
   for (const part of tanksOf(c)) {
-   if (!see[part.i] && !part.cap) continue;
-   const o = capOf(part);
-   o.g.visible = o.w.m.visible = o.plate.visible = !!see[part.i];
-   if (o.busy) o.busy = false;
-   else if (see[part.i]) restCap(o, d);
+   const k = see[part.i],
+    all = k && (k > 1 || open(part) > 0 || part.cap?.busy);
+   if (all || part.cap) {
+    const o = capOf(part);
+    o.g.visible = o.w.m.visible = o.plate.visible = !!all;
+    if (o.busy) o.busy = false;
+    else if (all) restCap(o, d);
+   }
+   if (k && !all) part.far ??= shutMesh(part);
+   if (part.far) part.far.visible = !!k && !all;
   }
  }
  // knocked over in the middle: the hose falls back to the can, and nothing runs any more
@@ -811,6 +856,7 @@ job('fill', {
   if (part !== 'fuel' && can) p.cfill = part.c;
   return J;
  },
+ begin: p => void (p.oil = 'in'),
  tick(p, J, d) {
   if (J.k !== 'run') return;
   flow(p, J, min(J.can.L, RATE * d, room(J.part)));
@@ -894,13 +940,12 @@ job('fill', {
   W.el = [c(-0.36, -0.5, -0.04), c(lerp(0.44, 0.3, k), lerp(-0.5, -0.64, k), 0.02)];
   const g = v3().set(0, 0.26, 0.02).applyQuaternion(Q).add(A);
   grab(p, 1, g, elbow(p, 1, v3()), v3().set(0, 0, -1).applyQuaternion(Q), 'can');
-  // on its way from the hose to the can the left hand goes round, not through the car
-  if (st === 'run' && u < 0.02 + 0.03) p.H.arc.copy(way([s * 0.16, 0, 0], a));
   p.H.key = 'c';
-  p.H.keyL = 'job' + st;
-  if (st === 'cap' || st === 'on') turnCap(p, W, st === 'on');
-  else if (st === 'in') {
-   // it leads the hose in
+  const cap = st === 'cap' || st === 'on';
+  p.H.keyL = 'job' + (cap ? st : 'in');
+  if (cap) turnCap(p, W, st === 'on');
+  else {
+   // it leads the hose in and holds it there. (Not under the far end of the can: then the arms cross before the eyes)
    const h = p.hm.can.hose,
     q = a
      .set(...h.at.map((x, i) => x + h.dir[i] * 0.066))
@@ -908,10 +953,6 @@ job('fill', {
      .add(A),
     o = (W.part === 'fuel' ? TR : W.part.c).toLocal(q, b);
    pinch(p, 0, [o.x, o.y, o.z], mouth(W.part).a, 0.12);
-  } else {
-   // and then under the far end of the can: it carries most of it
-   const h = v3().set(0.02, -0.215, 0.05).applyQuaternion(Q).add(A);
-   hand(p, 0, h, elbow(p, 0, v3()), v3().set(1, 0, 0.35).applyQuaternion(Q), 0.75);
   }
   frame(null);
  },

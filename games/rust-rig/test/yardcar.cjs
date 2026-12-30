@@ -634,6 +634,151 @@ L.run(async b => {
   });
 
   // ---- a car that has spat fire burns out like every other one (the timer of its flames had the name of what blows it up: the game stopped, 30 Dec)
+  // ---- found by the breaker (30 Dec): petrol in and out in turns, a wheel that flies after its car, a friend who holds the driver up
+  is('one press one way', () => {
+   yard(['km']);
+   const p = P[0];
+   for (const t of ['pickup', 'jeep']) {
+    const c = car(t),
+     can = rig.addItem('can', p.x, p.z);
+    can.L = 0;
+    p.lock = false;
+    p.carry = can;
+    can.by = p;
+    const a = place(c, -(c.K.x + 0.75), 1.3);
+    Object.assign(p, {x: a.x, z: a.z, y: undefined, yaw: Math.atan2(a.x - c.p.x, a.z - c.p.z)});
+    for (let i = 0; i < 10; i++) tick();
+    const f = c.fuel;
+    let turns = 0,
+     was = 0,
+     last = c.fuel;
+    for (let i = 0; i < 200; i++) {
+     tick([{use: true}]);
+     const k = Math.sign(+(c.fuel - last).toFixed(4));
+     if (k && was && k !== was) turns++;
+     if (k) was = k;
+     last = c.fuel;
+    }
+    const got = can.L;
+    if (turns) bad.push(`${t}: with the button held down the petrol goes in and out in turns, ${turns} times`);
+    if (got < Math.min(f, 8) * 0.9) bad.push(`${t}: after 3 seconds only ${got.toFixed(2)} L are in the can`);
+    if (Math.abs(f - c.fuel - got) > 0.02) bad.push(`${t}: ${(f - c.fuel - got).toFixed(2)} L are lost`);
+    // the button up and down again: now it goes back in
+    for (let i = 0; i < 8; i++) tick();
+    for (let i = 0; i < 260; i++) tick([{use: true}]);
+    if (c.fuel < f - 0.3) bad.push(`${t}: what was siphoned cannot be poured back: ${c.fuel.toFixed(1)} of ${f.toFixed(1)} L`);
+    did.push(`${t}: ${got.toFixed(1)} L out, tank ${c.fuel.toFixed(1)} L after pouring them back`);
+    p.carry = can.by = null;
+    can.gone = true;
+   }
+   // out on the road: into a car of ours, or when nothing more goes into the can. Out of a car somebody left there
+   rig.join(['km']);
+   rig.start(0);
+   const at = (c, dz = 0) => {
+    const n = TR.tanksOf?.(c)[0].m.n || [-c.K.x, 1, 1.3],
+     a = place(c, n[0] - 0.75, n[2] + dz);
+    Object.assign(p, {mode: 'foot', seat: -1, car: null, x: a.x, z: a.z, y: undefined, vx: 0, vz: 0, lock: false, yaw: Math.atan2(a.x - c.p.x, a.z - c.p.z)});
+   };
+   for (const [what, ours, L, dz, re] of [
+    ['a full can at a car with 8 L in it', false, 20, 0, /pour/],
+    ['a can half full at a car somebody left there', false, 9, 0, /siphon/],
+    ['a can half full at our own car', true, 9, 0, /pour/],
+    ['an empty can at our own car', true, 0, 0, /siphon/],
+    ['a can half full at our own car, too far to the front', true, 9, -2.2, /further back/]
+   ]) {
+    const c = rig.addCar('pickup', rig.roadX(70) + 3, -70, 0, {fuel: 8, gang: 'scrap'}),
+     can = rig.addItem('can', c.p.x, c.p.z + 9);
+    can.L = L;
+    for (let i = 0; i < 12; i++) tick();
+    if (ours) {
+     p.enterCar(c, 0);
+     for (let i = 0; i < 4; i++) tick();
+     c.who[0] = null;
+    }
+    at(c, dz);
+    p.carry = can;
+    can.by = p;
+    for (let i = 0; i < 6; i++) tick();
+    if (!re.test(p.ms || '')) bad.push(`${what} reads "${p.ms}"`);
+    did.push(`${what}: "${p.ms}"`);
+    p.carry = can.by = null;
+    can.gone = true;
+    c.p.x += 300;
+   }
+   // on its side nobody pours anything
+   yard(['km']);
+   const c = car('pickup'),
+    can = rig.addItem('can', p.x, p.z);
+   can.L = 15;
+   p.carry = can;
+   can.by = p;
+   c.fuel = 5;
+   const a = place(c, -(c.K.x + 0.75), 1.3);
+   Object.assign(p, {x: a.x, z: a.z, y: undefined, yaw: Math.atan2(a.x - c.p.x, a.z - c.p.z)});
+   for (let i = 0; i < 10; i++) tick();
+   for (let i = 0; i < 100; i++) tick([{use: true}]);
+   if (!(c.fuel > 5.5)) bad.push('nothing runs into the pickup');
+   c.q.setFromAxisAngle(new V.Vector3(0, 0, 1).applyAxisAngle(new V.Vector3(0, 1, 0), c.yaw), 1.5);
+   c.p.y += 0.9;
+   for (let i = 0; i < 3; i++) tick([{use: true}]);
+   const g = c.fuel,
+    l = can.L;
+   for (let i = 0; i < 60; i++) tick([{use: true}]);
+   if (v.set(0, 1, 0).applyQuaternion(c.q).y < 0.6 && (Math.abs(c.fuel - g) > 0.01 || Math.abs(can.L - l) > 0.01))
+    bad.push('petrol runs into a car that lies on its side, or out of it');
+  });
+  is('the wheel goes along', () => {
+   rig.join(['km', 'p1']);
+   rig.start(0);
+   const [d, q] = P,
+    s = 62,
+    c = rig.addCar('pickup', rig.roadX(s), -s, 0, {fuel: 30, gang: 'scrap'});
+   for (let i = 0; i < 20; i++) tick();
+   c.loseWheel(c.wh[2], 1);
+   for (let i = 0; i < 60; i++) tick();
+   d.enterCar(c, 0);
+   rig.gain(q, 'part', 1);
+   const n = () => rig.have(q, 'part'),
+    had = n(),
+    [a, f] = atWheel(c, 2),
+    w = c.wh[2];
+   for (let i = 0; i < 60 && q.mode === 'move'; i++) tick();
+   Object.assign(q, {mode: 'foot', seat: -1, car: null, x: a.x, z: a.z, y: undefined, vx: 0, vz: 0, yaw: Math.atan2(a.x - f.x, a.z - f.z)});
+   for (let i = 0; i < 10; i++) tick();
+   for (let i = 0; i < 40; i++) tick([{}, {use: true}]);
+   if (!w.off || !w.lean || n() !== had - 1)
+    return void bad.push(
+     `begun and let go: off ${w.off}, leans ${!!w.lean}, parts ${had} to ${n()}, ${q.ms}, ${q.mode}, ${H(q.x - c.p.x, q.z - c.p.z).toFixed(1)} m from the car, it does ${c.spd.toFixed(2)} m/s`
+    );
+   // the friend only stands there. The driver wants to go
+   const z = c.p.z;
+   for (let i = 0; i < 150; i++) tick([{gas: 1}]);
+   const far = Math.abs(c.p.z - z);
+   if (far < 3) bad.push(`a friend who only stands at the wheel holds the car up: it drove ${far.toFixed(1)} m in 2.5 s`);
+   for (let i = 0; i < 260 && Math.abs(c.p.z - z) < 40; i++) tick([{gas: 1}]);
+   for (let i = 0; i < 300 && Math.abs(c.spd) > 0.05; i++) tick([{gas: c.spd > 0.1 ? -1 : 0}]);
+   for (let i = 0; i < 40; i++) tick();
+   const h = c.toWorld(v.set(w.x, 0, w.z), new V.Vector3()),
+    o = w.o.position,
+    e = H(o.x - h.x, o.z - h.z);
+   if (Math.abs(c.p.z - z) < 25) bad.push(`it only got ${Math.abs(c.p.z - z).toFixed(0)} m away`);
+   if (e > 1.8 || !w.o.visible) bad.push(`the wheel that was begun is ${e.toFixed(1)} m from its hub after the drive`);
+   did.push(`driven ${Math.abs(c.p.z - z).toFixed(0)} m, the wheel leans ${e.toFixed(2)} m from its hub`);
+   const [a2, f2] = atWheel(c, 2);
+   Object.assign(q, {x: a2.x, z: a2.z, y: undefined, vx: 0, vz: 0, yaw: Math.atan2(a2.x - f2.x, a2.z - f2.z)});
+   for (let i = 0; i < 10; i++) tick();
+   let jump = 0,
+    was = null;
+   for (let i = 0; i < 260 && (w.off || w.nuts < 5); i++) {
+    tick([{}, {use: true}]);
+    const g = w.o.getWorldPosition(new V.Vector3());
+    if (was) jump = Math.max(jump, g.distanceTo(was));
+    was = g;
+   }
+   if (w.off || w.nuts < 5) bad.push(`it does not go on again: ${/wheel|part/i.test(q.ms || '') ? q.ms : 'nothing is offered'}`);
+   if (jump > 0.3) bad.push(`the wheel jumps ${jump.toFixed(1)} m in one picture`);
+   if (n() !== had - 1) bad.push(`it took ${had - n()} parts, not one`);
+  });
   is('spits fire and burns out', () => {
    rig.join(['km']);
    rig.start(0);

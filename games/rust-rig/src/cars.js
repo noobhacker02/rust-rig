@@ -554,6 +554,7 @@ class Car {
    this.skin.geometry = carModel(this.type, this.gang).body;
    this.dm = null;
   }
+  this.ours = false;
   for (const w of this.wh) {
    w.hp = 100;
    w.off = false;
@@ -739,7 +740,7 @@ class Car {
   this.toWorld(p, p);
   p.y = ground(p.x, p.z) + y;
   q.setFromEuler(new V.Euler(0, this.yaw + s * 0.05, s * t, 'YXZ'));
-  return (w.lean = {p, q});
+  return (w.lean = {p, q, x: this.p.x, z: this.p.z, yaw: this.yaw});
  }
  loseWheel(w, k = 1) {
   if (w.off) return;
@@ -1527,7 +1528,8 @@ export function drawCars(n, d) {
     q.visible = c.dr.parts[NAME[i]] > 0;
     q.rotation.y = (i ? 1 : -1) * c.dr.doorA[i];
    }
-  c.swm.rotation.z = -c.st * 5;
+  // no further than the hands that hold it can go (players.js), else its spokes run through the fingers
+  c.swm.rotation.z = 0.8 * Math.tanh((-c.st * 5) / 0.8);
   const li = c.lights && !c.dead && (c.on || c.fuel > 0) ? 1 : 0;
   if (!c.dead) {
    E[1] = E[2] = li * 2;

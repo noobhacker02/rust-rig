@@ -104,11 +104,13 @@ export function offer(p, name, part, run) {
   B = own(D, part);
  // not at a truck that rolls: somebody may drive off in the middle of it
  if ((B === TR && TR.ghost) || abs(B.spd) > 0.6 || !D.can(p, part)) return null;
+ // nor at one that lies on its side or its roof
+ if ((B.mat || B.g.matrixWorld).elements[5] < 0.7) return null;
  B.toLocal(l.set(p.x, B.p.y, p.z), l);
  if (!D.near(l, part, run)) return null;
  const o = P.find(o => o !== p && o.on && o.wj?.job === name && o.wj.part === part && G.t - o.wj.now < 0.2);
  if (o) return {k: 'nn', t: `Player ${o.i + 1} is at ${D.name}`, soft: 1};
- D.ready?.(part);
+ D.ready?.(part, p);
  const [x, y, z] = D.at(part);
  return {
   k: typeof D.k === 'function' ? D.k(part) : D.k,

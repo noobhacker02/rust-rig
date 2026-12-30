@@ -2496,6 +2496,10 @@ const KINDS = s => {
 };
 /** up to n of a kind set out for `goal` from the places around p, as many as those still have (bunch.js). How many come */
 function bring(t, n, p, goal) {
+ // no body would be free for them, all of this kind stand round you already: then others come
+ const all = pool[t].filter(b => !b.fol),
+  busy = all.filter(b => b.by && b.by.s !== 'dead' && eyeD(b.by) < 28).length;
+ if (t !== 'runner' && busy && all.length - busy < n) t = 'runner';
  const L = G.bunch.take(n, p, t === 'digger' ? legal : null);
  for (const q of L) spawn(t, q.x, q.z, 0, 'hunt', {goal: {x: goal.x, z: goal.z}, gt: 20, hu: 1, bunch: q.bunch});
  return L.length;
@@ -2580,7 +2584,8 @@ function stepHunt(d) {
    // by day most of them stay in the shade
    const got = bring(HU.kind, max(1, Math.round(k * lerp(1, 0.6, G.clock.light))), p, p);
    if ((HU.kind === 'roofer' || HU.kind === 'lantern') && n > 1) bring('runner', n - 1, p, p);
-   if (!got) {
+   // somebody lives here, but there was no way for them now. (Nobody at all: all the signs, and nobody comes)
+   if (!got && L.some(p => G.bunch.one(p.x, p.z))) {
     calmNow(20);
     return;
    }
@@ -2602,6 +2607,7 @@ function stepHunt(d) {
    HU.om = 1;
    const m = M.find(q => q.hu === 2);
    if (m) cry(m, 0.7);
+   else if (HU.p) G.bunch.cry(HU.p);
   }
   if (HU.t <= 0) {
    HU.ph = 'quiet';
@@ -2658,7 +2664,9 @@ export function letGo(m, now) {
 export function giveUp(r) {
  for (const m of M)
   if (m.s === 'hunt' && !m.blk && m.t !== 'digger' && eyeD(m) > r && !watched(m)) {
-   if (m.ch || m.hu || m.am) letGo(m, true);
+   const b = m.bunch;
+   // sent, or lured far away from its place: gone, and counted again at home (bunch.js)
+   if (m.ch || m.hu || m.am || (b && hypot(m.x - b.x, m.z - b.z) > b.r + 25)) letGo(m, true);
    else {
     // it lives here: it goes back to standing about
     m.goal = m.tgt = null;

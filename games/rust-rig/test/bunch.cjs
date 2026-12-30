@@ -1,5 +1,5 @@
 // Enemies are not unlimited (src/bunch.js): every place has its own number. Clear it and it stays clear while somebody is near.
-// Nobody is made out of nothing, nobody gets lost, and it is still not empty. node test/bunch.cjs [ship back drive men list]
+// Nobody is made out of nothing, nobody gets lost, and it is still not empty. node test/bunch.cjs [ship back crate again stay drive men list]
 const L = require('./lib.cjs'),
  fs = require('fs'),
  path = require('path'),
@@ -103,6 +103,123 @@ const PARTS = {
     (slept > 12 && 'more at the ship than there are bodies for') ||
     (said.length !== 1 && 'said: ' + JSON.stringify(said)) ||
     (sum.full + sum.back !== sum.dead + sum.home + sum.out && 'the account is wrong')
+  };
+ },
+ // ---- the next three were found by the breaker (30 Dec)
+ // a supply crate is broken open. In the wood and in the snow only infected hear it, and never more raiders come than the area still has
+ crate: () => {
+  const {G, M, P, TR, RA, DROP} = rig,
+   out = {};
+  let bad = '';
+  for (const [k, dead, what] of [
+   [1, 0, 'wood'],
+   [2, 0, 'snow'],
+   [0, 1, 'desert without raiders']
+  ]) {
+   rig.join(['p0', 'p1', 'p2', 'p3']);
+   rig.start(k);
+   rig.tick(1 / 60, none4());
+   const s = -TR.p.z + 40,
+    x = rig.roadX(s) + 9,
+    p = P[0];
+   if (dead && G.bunch) {
+    const g = G.bunch.band(-s);
+    g.dead += g.home;
+    g.home = 0;
+   }
+   on().forEach((p, i) => Object.assign(p, {mode: 'foot', seat: -1, car: null, x: x + 1.2 + i, z: -s, y: undefined, carry: null, safe: 9}));
+   Object.assign(DROP, {s: 'down', x, z: -s, y: rig.ground(x, -s), h: 0, t: 9, heard: 1, a: k, cl: 1});
+   p.yaw = p.wyaw = Math.atan2(p.x - x, p.z + s);
+   const a = new Set(M),
+    b = new Set(RA),
+    job = G.dropHere(p);
+   job?.do();
+   const inf = M.filter(m => !a.has(m)).length,
+    men = RA.filter(r => !b.has(r)).length;
+   out[what] = `${inf} infected, ${men} raiders`;
+   if (!job) bad ||= what + ': the crate cannot be opened';
+   else if (men) bad ||= `${what}: ${men} raiders come out of nothing`;
+   else if (k && !inf) bad ||= what + ': nobody hears it';
+  }
+  return {...out, bad};
+ },
+ // a place is cleared, its neighbours live. They come, lose you there, and it is empty all the same: they go home
+ again: ([sec]) => {
+  const {G, M} = rig;
+  rig.join(['p0', 'p1']);
+  rig.start(0);
+  const b = G.bunch.all.find(b => /petrol/.test(b.name)),
+   seen = new Map();
+  let most = 0,
+   came = 0,
+   when = 0;
+  const go = (sec, at) => {
+   for (let i = 0; i < sec * 60; i++) {
+    const s = at(i / 60);
+    stand(rig.roadX(s) + (b.x - rig.roadX(-b.z)), s);
+    on().forEach(p => (p.yaw += 0.012));
+    // whoever gets near is shot after two seconds, some are only lost
+    for (const m of M)
+     if (m.s === 'hunt' && near(m) < 26) {
+      if (!seen.has(m)) (seen.set(m, 0), came++);
+      seen.set(m, seen.get(m) + 1 / 60);
+      if (seen.get(m) > 2) kill(m);
+     }
+    rig.tick(1 / 60, none4());
+    const n = G.bunch.left(b);
+    if (when && n > most) most = n;
+   }
+  };
+  go(0.1, () => -b.z);
+  for (const m of [...M]) if (m.bunch === b) kill(m);
+  ((b.dead += b.home), (b.home = 0));
+  go(6, () => -b.z);
+  when = 1;
+  const told = b.told;
+  go(sec, () => -b.z);
+  go(35, t => -b.z + Math.min(175, t * 10));
+  return {
+   told,
+   came,
+   'there again at most': most,
+   bad: (!told && 'it does not become clear') || (most && most + ' stand in a place that was cleared, somebody was near all the time')
+  };
+ },
+ // everybody around is dead, one player stays: nobody can come, and it is still not over. Signs, far cries, somebody who walks round you
+ stay: ([sec]) => {
+  const {G, M, P, S} = rig;
+  rig.join(['p0']);
+  rig.start(0);
+  const x = SHIP.x + 22,
+   s = SHIP.s - 22;
+  stand(x, s);
+  rig.tick(1 / 60, none4());
+  for (const m of [...M]) if (near(m) < 230) kill(m);
+  for (const b of G.bunch?.all || []) if (Math.hypot(b.x - x, b.z + s) < 230) ((b.dead += b.home), (b.home = 0));
+  let t = 0;
+  const L = [],
+   old = {};
+  // (steps of the others and of oneself are no fright)
+  for (const k of ['omen', 'scream', 'stray', 'radio', 'growl', 'jump'])
+   if (S[k]) {
+    old[k] = S[k];
+    S[k] = (...a) => (L.push([Math.round(t), k]), old[k].apply(S, a));
+   }
+  for (let i = 0; i < sec * 60; i++) {
+   t = i / 60;
+   stand(x, s);
+   P[0].yaw += 0.004;
+   P[0].wyaw = P[0].yaw;
+   rig.tick(1 / 60, none4());
+  }
+  Object.assign(S, old);
+  const at = [...new Set(L.map(l => l[0]))].filter((a, i, A) => !i || a - A[i - 1] > 8),
+   gap = Math.max(...[0, ...at, sec].map((a, i, A) => (i ? a - A[i - 1] : 0)));
+  return {
+   frights: at.length,
+   'longest without': gap,
+   list: at.map(a => a + ' ' + L.find(l => l[0] === a)[1]).join(', '),
+   bad: (gap > 110 && `${gap} s without anything at all`) || (at.length < sec / 75 && `only ${at.length} frights in ${sec} s`)
   };
  },
  // away for more than four minutes: some are back, six of ten at most, nobody near or in sight. And all of them when night falls again
@@ -269,13 +386,15 @@ const PARTS = {
     const e = near(m);
     if (!known.has(m)) {
      known.add(m);
-     if (real(m) && (m.s === 'hunt' || m.s === 'hold')) (sent.set(m, {t: G.t, x: m.x, z: m.z}), (spread = Math.max(spread, e)));
+     if (real(m) && (m.s === 'hunt' || m.s === 'hold')) (sent.set(m, {t: G.t, t0: G.t, x: m.x, z: m.z}), (spread = Math.max(spread, e)));
     }
     if (m.b && e < 25 && ['hunt', 'grab', 'drag'].includes(m.s) && !(m.dg?.under > 0.5)) met.add(m);
    }
    for (const o of RA) if (o.b && o.hp > 0 && near(o) < 45 && !['surrender', 'flee', 'idle', 'dead', 'off'].includes(o.s)) met.add(o);
    for (const [m, o] of sent)
-    if (G.t - o.t > 3) {
+    // (from the first sign to the attack it takes them eleven seconds, they are meant to stand until then. Not longer)
+    if (m.s === 'hold' && G.t - o.t0 < 14) Object.assign(o, {t: G.t, x: m.x, z: m.z});
+    else if (G.t - o.t > 3) {
      sent.delete(m);
      // whoever was left behind by the truck does not count
      if (!M.includes(m) || near(m) > 60 || m.s === 'off') continue;
@@ -374,6 +493,9 @@ L.run(async b => {
  await one('ship', [1, 300], 'ship, one player');
  await one('ship', [4, 120], 'ship, four players');
  await one('back');
+ await one('crate');
+ await one('again', [120]);
+ await one('stay', [300]);
  for (const a of [
   [1, 0, SEC],
   [4, 1, SEC],

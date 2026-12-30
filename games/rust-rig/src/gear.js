@@ -1532,12 +1532,32 @@ function useIn(p, can) {
   const tank = TR.tanksOf(c)[l.x > 0 ? 1 : 0],
    o = (can || !p.carry) && offer(p, 'fill', tank),
    cap = o && {o, first: o.at && c.caps?.['cap' + tank.i] && hypot(o.at.x - p.x, o.at.z - p.z) < 1.1};
+  // one press of the button goes one way: petrol in, or petrol out
+  if (!p.q?.use) p.oil = 0;
   if (!can && cap?.first) return cap.o;
+  if (can && cap?.first && p.oil !== 'out') return cap.o;
+  // petrol in: into a car of ours, into a dry one, or when nothing more goes into the can. Else petrol out
+  if (can && p.oil !== 'out' && can.L > 0.05 && l.z > -0.6 && (c.fuel <= 0 || p.cfill === c || G.yard || c.ours || can.L > CAN - 0.5)) {
+   if (cap) return cap.o;
+   if (abs(c.spd) > 0.6) return null;
+   const full = c.K.tank - c.fuel < 0.3,
+    lies = c.mat.elements[5] < 0.7;
+   if (!full || c.ours || can.L > CAN - 0.5)
+    return {
+     k: 'cl2',
+     t: full
+      ? 'The tank is full'
+      : lies
+        ? 'It has to stand on its wheels for that'
+        : 'The filler cap is further ' + (tank.m.n[2] > l.z ? 'back' : 'to the front'),
+     soft: 1
+    };
+  }
   if (can)
    return l.z > -0.6
-    ? cap && (cap.first || (can.L > 0.05 && (c.fuel <= 0 || p.cfill === c || G.yard)))
+    ? cap && p.oil !== 'out' && c.fuel <= 0
       ? cap.o
-      : c.fuel > 0
+      : c.fuel > 0 && p.oil !== 'in'
         ? can.L < CAN
           ? {
              k: 'cs',
@@ -1546,6 +1566,7 @@ function useIn(p, can) {
              snd: 2,
              tick(d) {
               p.cfill = null;
+              p.oil = 'out';
               const n = min(c.fuel, 4 * d, CAN - can.L);
               c.fuel -= n;
               can.L += n;

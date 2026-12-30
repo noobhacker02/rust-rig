@@ -647,14 +647,17 @@ export function stepStory(d) {
  G.spawnT -= d * (G.power && G.gateK < 1 ? 2 : 1);
  if (G.spawnT <= 0 && G.beat.may('amb')) {
   G.spawnT = ((G.stage ? (n > 1 ? 12 : 16) : n > 2 ? 16 : 21) + rnd() * 9) * (G.mod.spawn / G.clock.dead);
-  if (M.filter(m => m.s === 'hunt' && m.t === 'runner').length < cap) {
-   const p = pick(L),
-    // from the nearest place that still has somebody. None: only something to hear
-    q = p && G.bunch.take(1, p)[0];
+  const p = pick(L);
+  // nobody is left around here: only something to hear, far away
+  if (p && !G.bunch.one(p.x, p.z)) {
+   if (rnd() < 0.5) G.bunch.cry(p);
+  } else if (M.filter(m => m.s === 'hunt' && m.t === 'runner').length < cap) {
+   // from the nearest place that still has somebody
+   const q = p && G.bunch.take(1, p)[0];
    if (q) {
     spawn(rnd() < 0.2 ? 'crawler' : 'runner', q.x, q.z, 0, 'hunt', {goal: {x: p.x, z: p.z}, gt: 20, am: 1, bunch: q.bunch});
     if (rnd() < 0.7) S.growl(q.x, q.z, 1.4);
-   } else if (p && rnd() < 0.5) G.bunch.cry(p);
+   }
   }
  }
  // (before anybody is taken off the list: whose number were they?)

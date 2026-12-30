@@ -8,6 +8,15 @@ The owner asked for it on 29 Dec: "write down each decision we make, in depth, a
 
 ---
 
+## D38. How the enemies come to an end (30 Dec)
+- **By:** the owner (D32): "not unlimited", "a certain bunch like in Dying Light", "you can often clear places", "they respawn if you leave or go too far". The numbers are ours, first tries.
+- **Decided:** 19 places with a name, every 80 m of road and 17 spots far out in the desert have a number of their own. The ship 16 for two players (13 alone, 21 for four), a caravan 3, a piece of road those who stand there and 3 more. Whoever is sent after you comes from the nearest place that still has somebody, and from that side.
+- **When they come back:** nobody within 300 m for 4 minutes, then one a minute up to 60 %, all of them when a new night falls. Never within 120 m of anybody, never in sight. **Raiders** only with the morning, in cars.
+- **Why 4 minutes and 300 m:** long enough that a place you fought for is yours while you search it and sleep, short enough that the way back is not empty. Both numbers stand at the top of `src/bunch.js`.
+- **Outside the numbers, on purpose:** the road worker who follows you, the first fright, lies only a bitten player sees, the last fight at the bridge, one huge one for each night. They are there to frighten, not to be counted.
+- **How one notices it:** no counter, no mission. The low breathing of a place stops, one breath of wind, and one small line, once.
+- **What could be wrong:** too empty for somebody who clears everything and stays. Then two of three hunts stay away, the others give all signs and nobody comes. Look again when the owner has cleared the ship.
+
 ## D37. In the sun nobody comes out of nothing (30 Dec)
 - **What:** whoever is sent after you by day comes from behind something, from behind you, or from more than 80 metres away (cars of raiders: 150, behind the next bend or in the haze). If there is no such place, nobody comes that time. At night it stays as it was: the dark hides it.
 - **Who decided:** we did, after the breaker saw a runner appear 16 metres in front of the camera at noon.

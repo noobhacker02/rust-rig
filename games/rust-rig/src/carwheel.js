@@ -1,7 +1,7 @@
 // A wheel of a car, put on by hand like the one of the truck: lifted from where it leans, pushed on its studs, five nuts crosswise. The car keeps count of it
 // (w.nuts in cars.js), hands.js moves the hands. Here is what one sees of it, the hub, the wheel with its holes, the nuts and the stand under the
 // axle, and the job for steps.js. The same in the yard and out on the road: there a new wheel costs a part.
-import {V, G, sin, cos, min, max, abs, hypot, PI, clamp, ease, sign} from './core.js';
+import {V, G, sin, cos, min, max, abs, hypot, PI, clamp, ease, sign, wrap} from './core.js';
 import {Kit, ground} from './world.js';
 import {M, scene} from './look.js';
 import {S} from './sound.js';
@@ -173,6 +173,14 @@ export function drawWheels(d) {
     // let go on the way: it leans there again. A new one, out on the road, leans there now as well
     if (w.lean && !(abs(G.t - w.held) < 0.05)) {
      w.from = null;
+     // the car has gone on since: whoever drives takes the wheel along. Where the car stops it leans beside the hub again
+     const gone = hypot(c.p.x - w.lean.x, c.p.z - w.lean.z) + 1.5 * abs(wrap(c.yaw - w.lean.yaw)) > 0.3;
+     if (gone && c.who[0] && abs(c.spd) > 0.5) w.o.visible = false;
+     else if (gone && abs(c.spd) < 0.15) {
+      c.leanAt(w);
+      if (!w.o.visible) (w.o.position.copy(w.lean.p), w.o.quaternion.copy(w.lean.q));
+      w.o.visible = true;
+     }
      w.o.position.lerp(w.lean.p, ease(9, d));
      w.o.quaternion.slerp(w.lean.q, ease(9, d));
     }
@@ -242,7 +250,8 @@ job('cwheel', {
  // square in front of it. For lifting a step to the side, where one gets at both
  stand: (w, J) => [w.x + sign(w.x) * 0.98, w.z + (J.k === 'hang' && !w.from ? 0.26 : 0)],
  reach: 9,
- ready: w => w.c.prop(w),
+ // whoever only stands there does not keep somebody who wants to drive off
+ ready: (w, p) => (p.wj?.part === w || !(w.c.who[0] && abs(w.c.gas) > 0.05)) && w.c.prop(w),
  begin(p, J) {
   const w = J.part,
    c = w.c,

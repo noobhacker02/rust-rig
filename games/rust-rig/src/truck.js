@@ -2655,7 +2655,8 @@ export function drawTruck(n, d) {
   o.position.y = (a + b) / 2;
   o.rotation.z = atan2(b - a, 2);
  });
- swheel.children[0].rotation.z = -steerA * 5.5;
+ // no further than the hands that hold it can go (wheelHands), else its spokes run through the fingers
+ swheel.children[0].rotation.z = 0.85 * Math.tanh((-steerA * 5.5) / 0.85);
  for (let i = 0; i < 2; i++) {
   const k = i ? 'doorR' : 'doorL',
    side = i ? 1 : -1,

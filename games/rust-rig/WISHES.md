@@ -11,7 +11,7 @@ Gone through on the owner's word of 29 Dec ("check all stuff I wanted and what's
 | # | Asked for | Where it stands | Next step |
 |---|---|---|---|
 | 1 | **Hands that look real** (H1) | **Done 29 Dec, in the game link.** What the owner says about them is still open | A friend's left hand under the shotgun, a fitted hold for tyre, engine, battery, lamp, saw, extinguisher |
-| 2 | **Every action is a movement you see, not a wait** (A1) | **Wheel, battery, headlight and door of the truck are done** (30 Dec): nuts, clamps, plug, hinges and pins one by one. What is done stays done, a friend can go on. 24 more jobs to go | Engine, petrol, fuse. Then searching, repairs, cars, generator, people |
+| 2 | **Every action is a movement you see, not a wait** (A1) | **Wheel, battery, headlight, door and engine of the truck, the wheel of a car, petrol into truck and cars are done** (30 Dec). What is done stays done, a friend can go on. 20 more jobs to go | Fuse (draft in `team/notes/actions4.md`), petrol pump, siphoning. Then searching, repairs, generator, people |
 | 3 | **Light:** eyes that get used to the dark, lamps that glow, contrast (L1) | **Done 30 Dec, and darker** as the owner said: what no lamp reaches is half as bright as before | What the owner says about it. Infected in snow stand out least (2.4) |
 | 4 | **Open world: 4 big open areas, decisions about people and cargo** (O1) | **The first piece of the desert is built and somebody else has tested it** (30 Dec): 310 m of open land on each side, a track to the ship with her turning lamp. **Compass and day and night are built too** | Next: every place has its own bunch of enemies one can clear; then the wall, the flare and the three minutes; then the map (`PLAN_OPEN_17.md`). **New from the owner, 30 Dec (end of this file):** you do not know the way; a map that opens, radio towers to climb, a compass, day and night, sleep, start and end in every zone. The plan is changed for that first |
 | 5 | **All guns better, more guns, real aiming. Enemies and friends smarter** (G2, E1) | 16 guns, kick, hits you feel, raiders who run out of bullets and courage | Plan |
@@ -25,7 +25,7 @@ Gone through on the owner's word of 29 Dec ("check all stuff I wanted and what's
 
 | # | What | State |
 |---|---|---|
-| 1 | Every action is still a wait | wheel, battery, headlight and door are done, 24 jobs to go (A1) |
+| 1 | Every action is still a wait | 9 of 29 jobs are done by hand (A1) |
 | 2 | Guns and tools go 3 to 58 cm into a wall you stand at | **done** straight on. Turned or looking down, others still see up to 7 cm of a gun in it |
 | 3 | A fingertip in the scope of the hunting rifle; the flamethrower fills the picture when aimed | **done** |
 | 4 | The wrench covers the middle of the picture again (since the new hands) | **done**, bat and machete too |
@@ -33,7 +33,7 @@ Gone through on the owner's word of 29 Dec ("check all stuff I wanted and what's
 | 6 | The motorway is 92 m long, six seconds | comes with the open desert (O1) |
 | 7 | Bombs leave without an arm | **done** |
 | 8 | Dead bodies lie in each other | done 30 Dec: they lie on each other, feet go over them (`heaps.js`) |
-| 9 | The car you choose in the yard is finished: nothing to put together, one plough | next: draft and how-to in `team/notes/after.md` |
+| 9 | The car you choose in the yard is finished: nothing to put together, one plough | **done 30 Dec**: a wheel off, petrol missing, four fronts to choose from (plough, spears, saws, cage), each does something else |
 | 10 | No chase in the whole forest, the first one late | **done**: they wait in the dark between the trees. First chase after about 80 s. Open: raiders' cars cannot keep up in the forest |
 
 ### Half done
@@ -46,10 +46,10 @@ Gone through on the owner's word of 29 Dec ("check all stuff I wanted and what's
 | Nothing goes through anything | Bodies, doors, wheels, hands are done and tested. Guns in walls: done straight on. Dead bodies: done 30 Dec. An arm 15 cm in a wall in the city (1j). The glowing one no longer bursts through walls: done 30 Dec |
 | Settings for everything | A page for keys and buttons, a page for sound, how hard it is |
 | Controllers | Nobody has tried a real one here. Buttons cannot be changed |
-| Safe yard where you build your vehicle | Only the truck can be put together. Always the same yard ("at some random place") |
+| Safe yard where you build your vehicle | Truck, pickup and four by four are put together by hand (30 Dec). Always the same yard ("at some random place") |
 | Anything that looks like loot must be real | Done 30 Dec: no painted can in pickups, no painted goods on shelves, in windows and on tables. Suitcases in the traffic jam lie open and empty (not yet looked at in a picture) |
 | Real cars like in films, big roads full of them | One motorway of 92 m. Only the van was made again |
-| More fronts for cars, more places in the yard | Trucks have the full choice, cars get a plough, side plates and flame pipes |
+| More fronts for cars, more places in the yard | Fronts done 30 Dec: plough, spears, saws, cage. More places in the yard: open |
 | Learn from other games and open code | A list is still open in `REFERENCES.md` |
 | A load to carry (church bell, dynamite, a pig, a huge infected asleep in a cage) | A proposal of ours, waits for the owner's word. Would fit "what you take along" |
 
@@ -394,7 +394,7 @@ Goes first. What it means for the work: characters you can read at a glance (who
 | A compass over the head | **built** |
 | The start is random, for now let me select it | **built** |
 | Research with helpers: Dying Light, Mad Max | **done**: `team/notes/open-refs.md` |
-| Not unlimited enemies, a certain bunch in each area, they come back when you go far away | planned, **next to be built** (step 3 and 4) |
+| Not unlimited enemies, a certain bunch in each area, they come back when you go far away | **built 30 Dec** (step 3 and 4, `src/bunch.js`): a cleared place stays clear while anybody is within 300 m. After 4 minutes away they come back one by one, the rest when a new night falls |
 | Flare, then a few minutes to get in, else dead; where the flare is it is always full of them | planned (step 5 and 6) |
 | A map that opens as you explore, a map for each zone | planned (step 7) |
 | Radio towers you climb, radio signals | planned (step 8, 11, 12) |

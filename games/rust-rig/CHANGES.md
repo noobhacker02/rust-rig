@@ -4,6 +4,16 @@ Newest on top, in plain words. Pictures are in `pictures/`.
 
 ## 30 Dec
 
+**A place you clear stays clear.** Every place has its own number of infected now: the ship in the sand has the most, a caravan has three. When the last one falls the wind breathes once and you read, small: "Nobody left at the ship". It stays that way as long as one of you is near. Go far away for more than four minutes and some of them come back, the rest when a new night falls. Raiders have a number too: new ones only come with the morning, in their cars. (Before: new ones came for ever, wherever you were.)
+
+**Your car has to be put together too.** The pickup and the four by four in the yard stand there with a wheel off and hardly any petrol. You lift the wheel on, turn five nuts one after the other, and fill the tank. The line at the top says what is missing, the gate waits for it. No time for that? The bus is ready. Out on the road a lost wheel goes on the same way.
+
+**Four fronts for your car.** At the nose of the car in the yard: a plough throws other cars aside, spears for whoever stands in the way, saws take a wheel off the car you ram, a cage keeps your own car whole.
+
+**You lift the engine in yourself.** By its two rings, over the edge and down into the bay, three bolts, the hose with its clamp, the plug. Then it coughs once and the truck shakes.
+
+**You see the petrol run.** Cap off, hose in, and the can tips further the emptier it gets. The petrol runs through the clear hose, the needle climbs, the last drops, cap on. Truck and cars have a real filler now. (Before: hold the button at any side of the car.)
+
 **The sun comes up.** You start in the dark. After nine minutes the sky turns red, the sun rises over the mountains in the east, and you see the land for the first time. Later it goes down in the west and the night is back. One round takes 36 minutes, half of it is night. At night more infected are out. In the morning more raiders. By day raiders see you from far away, even without your lamp, and street lamps are off. All four areas have a day.
 
 **When you are bitten, you see its face.** The thing that crawls onto your windscreen is lit from below by your own instruments now. Only you see that, your friend sees nothing. (Before: in the darker night it was only a shadow.)

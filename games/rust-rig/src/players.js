@@ -2883,6 +2883,8 @@ export function enterCar(p, c, i) {
  p.car = c;
  p.cs = i;
  c.who[i] = p;
+ // whoever has sat in it wants petrol in there, not out of it (gear.js)
+ c.ours = true;
  p.lookP = 0;
  p.look = p.bY = c.seats[i].back ? PI : 0;
  p.lock = true;
@@ -3991,11 +3993,14 @@ function walk(p, q, d, hit) {
     p.hold = 0;
     p.wj = null;
    }
-  } else if (c.do && hit('use') && !p.lock) {
-   p.lock = true;
-   const seen = reaching(p, c);
-   c.do();
-   seen();
+  } else {
+   if (!q.use) ((p.hold = 0), (p.wj = null));
+   if (c.do && hit('use') && !p.lock) {
+    p.lock = true;
+    const seen = reaching(p, c);
+    c.do();
+    seen();
+   }
   }
  } else {
   p.hold = 0;
@@ -5094,8 +5099,9 @@ function pose_(p, n, d) {
     [hL, -1.4],
     [hR, 1.4]
    ]) {
-    const x = sin(th) * 0.185,
-     y = cos(th) * 0.185,
+    // (on the ring itself, carbody.js: else it moves inside the fist as soon as the wheel is turned)
+    const x = sin(th) * 0.17,
+     y = cos(th) * 0.17,
      rx = x * cos(tn) - y * sin(tn),
      ry = x * sin(tn) + y * cos(tn);
     o.set(w.x + rx, w.y + ry * cos(tl), w.z + ry * sin(tl));

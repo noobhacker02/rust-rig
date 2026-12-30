@@ -362,6 +362,41 @@ export const SPOOKS = {
     S.growl(m.x, m.z, 1.4);
    } else if (nd > 50 || m.st > 28) leave(m, d);
   }
+ },
+ // on foot, alone, in the dark: somebody walks round you, always where you do not look. Only steps. Look there and it is quiet. Then he is right behind you
+ round: {
+  can: L => G.clock.light < 0.3 && L.some(p => p.mode === 'foot' && !p.gr && alone(p, L)),
+  go(L) {
+   const p = pick(L.filter(q => q.mode === 'foot' && !q.gr && alone(q, L)));
+   start('round');
+   return Object.assign(now, {p, a: p.wyaw + PI + rnd() - 0.5, r: 12, sd: rnd() < 0.5 ? -1 : 1, st: 0, n: 0, q: 0});
+  },
+  tick(w, d) {
+   const p = w.p,
+    // the side he is on, and whether somebody looks there
+    at = r => [p.x - sin(w.a) * r, p.z - cos(w.a) * r];
+   if (!p.on || p.mode !== 'foot' || p.gr) return true;
+   if (w.q > 0) {
+    w.q += d;
+    if (w.q < w.len) return false;
+    w.a = p.wyaw + PI;
+    const [x, z] = at(1.6);
+    // (when he is dead for good it is somebody else)
+    FOL.n < LIVES ? S.radio(x, z, 2) : S.growl(x, z, 1.5);
+    S.step(x, z, 'dirt', 2.4);
+    fear([p], 0.55, 240);
+    return true;
+   }
+   w.a += w.sd * d * 0.42;
+   w.r = max(7, w.r - d * 0.45);
+   if ((w.st -= d) < 0) {
+    w.st = 0.46 + rnd() * 0.1;
+    S.step(...at(w.r), 'dirt', 2.6);
+    w.n++;
+   }
+   if ((w.n > 4 && abs(wrap(w.a - p.wyaw)) < 0.7) || w.n > 24) Object.assign(w, {q: 0.01, len: 1.7 + rnd() * 1.6});
+   return false;
+  }
  }
 };
 /** he stands at this place in the road, right now (outside the gate of the yard) */
@@ -377,13 +412,15 @@ G.wakeSpook = m => {
  hunt(m, 12);
  m.wait = 0.3 + rnd() * 0.3;
 };
-/** one that fits, never one of the last two, and none twice in two minutes. k: this one and no other */
+/** one that fits, never one of the last two, and none twice in two minutes: only when nothing else fits, after 80 seconds. k: this one and no other */
 export function spook(L, k) {
  if (now || (G.t < FOL.next && !k)) return false;
  const sp = abs(ride().spd || 0),
-  a = Object.keys(SPOOKS).filter(
-   q => (k ? q === k : q !== 'block' && !last.includes(q) && !(G.t - at[q] < 120)) && !(SPOOKS[q].jump && G.opt?.scare === 0) && SPOOKS[q].can(L, sp)
-  );
+  fit = Object.keys(SPOOKS).filter(
+   q => (k ? q === k : q !== 'block' && !(G.t - at[q] < 80)) && !(SPOOKS[q].jump && G.opt?.scare === 0) && SPOOKS[q].can(L, sp)
+  ),
+  rare = fit.filter(q => k || (!last.includes(q) && !(G.t - at[q] < 120))),
+  a = rare.length ? rare : fit;
  while (a.length) {
   const q = a.splice((rnd() * a.length) | 0, 1)[0];
   if (SPOOKS[q].go(L)) {

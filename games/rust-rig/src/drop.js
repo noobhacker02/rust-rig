@@ -9,7 +9,7 @@ import {TR} from './truck.js';
 import {S} from './sound.js';
 import {gain} from './bag.js';
 import {giveGun, note, WPN} from './gear.js';
-import {addItem} from './players.js';
+import {addItem, plain} from './players.js';
 export const DROP = {s: 'no'};
 const D = DROP,
  WIN = [
@@ -231,8 +231,7 @@ export function stepDrop(P, d) {
    noise(D.x, D.z, 55);
    const n = 1 + min(3, G.P.filter(p => p.on).length);
    G.beat.own(26);
-   // as many as still live around here
-   for (const q of G.bunch.take(n, D)) spawn('runner', q.x, q.z, 0, 'hunt', {goal: {x: D.x, z: D.z}, gt: 20, bunch: q.bunch});
+   infected(n);
   }
  }
  if (D.s !== 'open' && (D.pf = (D.pf || 0) - d) < 0) {
@@ -254,19 +253,23 @@ export function stepDrop(P, d) {
   });
  }
 }
-function come(t) {
+/** the infected who live around here run to the crate, as many as there still are */
+const infected = n => {
+ for (const q of G.bunch.take(n, D)) spawn('runner', q.x, q.z, 0, 'hunt', {goal: {x: D.x, z: D.z}, gt: 20, bunch: q.bunch});
+};
+/** one of the raiders of this area. Nobody left: nobody comes */
+function raider() {
+ if (G.bunch.band(D.z).home < 1) return;
  for (let i = 0; i < 12; i++) {
+  // (by day behind something, or from further away)
   const a = rnd() * 6.28,
-   x = D.x + sin(a) * (26 + rnd() * 10),
-   z = D.z + cos(a) * (26 + rnd() * 10),
-   q = {x, z};
+   e = 26 + rnd() * 10 + max(0, i - 6) * 4,
+   q = {x: D.x + sin(a) * e, z: D.z + cos(a) * e};
   collide(q, 0.5);
-  if (inside(q.x, q.z) || G.P.some(p => p.on && hypot(p.x - q.x, p.z - q.z) < 17)) continue;
-  {
-   const r = spawnRaider(q.x, q.z, {s: 'hunt'});
-   if (r) r.tgt = G.P.filter(p => p.on && p.mode === 'foot').sort((a, b) => hypot(a.x - D.x, a.z - D.z) - hypot(b.x - D.x, b.z - D.z))[0] || null;
-   return;
-  }
+  if (inside(q.x, q.z) || plain(q.x, q.z) || G.P.some(p => p.on && hypot(p.x - q.x, p.z - q.z) < 17)) continue;
+  const r = spawnRaider(q.x, q.z, {s: 'hunt'});
+  if (r) r.tgt = G.P.filter(p => p.on && p.mode === 'foot').sort((a, b) => hypot(a.x - D.x, a.z - D.z) - hypot(b.x - D.x, b.z - D.z))[0] || null;
+  return;
  }
 }
 G.dropHere = p => {
@@ -302,7 +305,8 @@ G.dropHere = p => {
    addItem('can', D.x + cos(D.yaw) * 1.25, D.z - sin(D.yaw) * 1.25, {temp: true, L: 20});
    note(p, 'Ammo, bandages, a medkit, petrol and a ' + WPN[g].n.toLowerCase());
    G.beat.own(32);
-   for (let i = 0; i < n; i++) come(D.a === 1 || D.a === 2 ? 'runner' : rnd() < 0.5 ? 'raider' : 'runner');
+   // in the wood and in the snow only infected hear it, elsewhere half of them are raiders
+   for (let i = 0; i < n; i++) D.a === 1 || D.a === 2 || rnd() < 0.5 ? infected(1) : raider();
    G.say?.('They heard that. Get back to the truck', 4);
   }
  };

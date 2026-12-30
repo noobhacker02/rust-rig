@@ -350,6 +350,7 @@ function joinLate(k) {
   const p = P[n - 1];
   dropIn(p);
   p.rect = {x: 0, y: 0, w: 1, h: 1, new: true};
+  G.bunch.join();
   held();
   size();
   nextIn();

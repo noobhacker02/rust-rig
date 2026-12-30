@@ -111,8 +111,9 @@ function where(x, z) {
   e = 1e9;
  for (const q of B.all) {
   if (q.own) continue;
-  // a named place goes before the road that runs through it
-  const d = flat(q, x, z) / (q.r || 1) + (q.name ? 0 : 0.4);
+  // a named place goes before the road that runs through it, up to its edge
+  const e_ = flat(q, x, z) / (q.r || 1),
+   d = q.name ? (e_ < 1 ? e_ - 2 : e_) : e_ + 0.4;
   if (d < e) ((e = d), (b = q));
  }
  return b;
@@ -172,6 +173,24 @@ export function fillBunch() {
  }
  B.fill = false;
 }
+/** somebody joins in the middle of a trip: more of them, wherever there still are some */
+B.join = () => {
+ const n = G.P.filter(p => p.on).length,
+  k = (CREW[n] || 1) / (CREW[n - 1] || 1) - 1;
+ if (!(k > 0)) return;
+ for (const b of B.all) {
+  if (b.own || b.told || b.home < 1) continue;
+  const m = Math.round(b.full * k);
+  b.home += m;
+  b.full += m;
+ }
+ for (const g of B.men) {
+  const m = Math.round(g.fresh * k);
+  g.home += m;
+  g.full += m;
+  g.fresh += m;
+ }
+};
 /** a bunch that nobody else gets anybody from (the second gate keeps its own) */
 export function ownBunch(name, x, s, n) {
  // whoever clears the place around it has to clear this one too
@@ -243,7 +262,7 @@ function came(m) {
  if (b) b.home--;
  else B.wild++;
 }
-/** who has died is off the number, who has lost you is at home again, in the nearest place */
+/** who has died is off the number, who has lost you is at home again: in the nearest place, or in its own when that one is cleared */
 function book() {
  for (const r of RA) if (r.s === 'dead') B.gone(r);
  for (const m of M) {
@@ -251,8 +270,11 @@ function book() {
   m.paid = true;
   const b = m.bunch;
   // (hp: whoever was killed and lost its body in the same step is dead all the same)
-  if (m.s === 'off' && m.hp > 0) (b.own ? b : where(m.x, m.z)).home++;
-  else {
+  if (m.s === 'off' && m.hp > 0) {
+   // never in one that was cleared: nobody stands up again there because a neighbour lost its way
+   const w = where(m.x, m.z);
+   (b.own || w.told ? b : w).home++;
+  } else {
    b.dead++;
    const h = b.host || b;
    if (!left(h) && !h.told) {
