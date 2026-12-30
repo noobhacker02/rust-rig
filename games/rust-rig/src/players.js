@@ -54,6 +54,7 @@ import {hurtM, freeM, nailM, noise, knockM} from './monsters.js';
 import {smash} from './breaks.js';
 import {yardHere} from './yard.js';
 import {job, offer, running, lendPeople} from './steps.js';
+import {Cable} from './cable.js';
 import {REACH_IN, boardStart, boardPose} from './board.js';
 import {hold, FIST, HALF} from './fingers.js';
 import {stepRacks} from './racks.js';
@@ -117,11 +118,26 @@ export function canMesh() {
  k.box(M.steel, 0.088, 0, 0, 0.004, 0.3, 0.03, 0.7);
  k.box(M.steel, 0.088, 0, 0, 0.004, 0.3, 0.03, -0.7);
  k.done(g);
+ // its hose: one sees the petrol in it. It hangs down in front, and goes into a tank when somebody pours (filling.js)
+ hoseMt ??= new V.MeshPhysicalMaterial({color: '#b5ab84', roughness: 0.25, transparent: true, opacity: 0.26, depthWrite: false});
+ const h = (g.hose = new Cable(hoseMt, 0.0138, 12, 8)),
+  t = (g.tip = new V.Group()),
+  q = new Kit();
+ h.set([0, 0.29, -0.13], [0, 0.09, 0], [0, 0.055, -0.2], [0, 0.13, -0.012]);
+ h.m.geometry.boundingSphere = new V.Sphere(new V.Vector3(0, 0.1, -0.2), 0.75);
+ h.m.frustumCulled = true;
+ g.add(h.m);
+ q.cyl(M.steel, 0, 0.012, 0, 0.0155, 0.0155, 0.05, 0, 0, 0, 12);
+ q.done(t);
+ t.position.set(0, 0.055, -0.2);
+ t.rotation.x = -0.09;
+ g.add(t);
  return g;
 }
+let hoseMt = null;
 const cap1 = s => s[0].toUpperCase() + s.slice(1);
 /** a whole engine: block, heads, pulleys, pipes. Each kind has its own colour and shape */
-export function engineMesh(e) {
+export function engineMesh(e, bare) {
  const g = new V.Group(),
   k = new Kit(),
   v = e === 'v8',
@@ -154,6 +170,13 @@ export function engineMesh(e) {
  k.cyl(M.steel, 0, -0.02, L / 2 + 0.05, 0.13, 0.15, 0.1, PI / 2, 0, 0, 18);
  k.put(M.steel, new V.TorusGeometry(0.03, 0.009, 6, 14), 0, 0.31, L * 0.38);
  k.put(M.steel, new V.TorusGeometry(0.03, 0.009, 6, 14), 0, 0.31, -L * 0.38);
+ // the plate it hangs on in the truck, with its three bolts, the pipe for the hose and the socket for the plug (filling.js. bare: the bolts are drawn there)
+ k.rb(M.dark, 0, 0.168, -L / 2 - 0.055, 0.5, 0.0112, 0.15, 0.004);
+ for (const s of [-1, 1]) k.rb(M.dark, s * 0.09, 0.14, -L / 2 + 0.01, 0.02, 0.06, 0.05, 0.004);
+ if (!bare) for (const x of [-0.2, 0, 0.2]) k.cyl(M.zinc, x, 0.206, -L / 2 - 0.07, 0.0116, 0.0116, 0.012, 0, 0, 0, 6);
+ k.cyl(M.steel, 0.07, 0.226, -L / 2 - 0.004, 0.0195, 0.0195, 0.09, -0.9, 0, 0, 14);
+ k.rb(M.rubber, -0.09, 0.183, -L / 2 - 0.03, 0.038, 0.026, 0.038, 0.004);
+ k.cyl(M.brass, -0.09, 0.198, -L / 2 - 0.03, 0.0105, 0.0105, 0.008, 0, 0, 0, 12);
  k.done(g);
  return g;
 }
@@ -2277,7 +2300,12 @@ function jobs(p) {
   const w = wheelHere(p);
   if (w) return w;
  }
- if (c?.k === 'engine' && !TR.ghost && abs(TR.spd) < 0.6) {
+ if (!c || c.k === 'engine') {
+  const e = offer(p, 'engine', 'engine');
+  if (e) return e;
+ }
+ // one for another, on the road: that is still one long lift
+ if (c?.k === 'engine' && !TR.ghost && !TR.gone.engine && abs(TR.spd) < 0.6) {
   const l = TR.toLocal(v1.set(p.x, TR.p.y, p.z), v1);
   if (l.z < -1.9 && l.z > -5.4 && abs(l.x) < 2.2)
    return {
@@ -2286,17 +2314,11 @@ function jobs(p) {
     h: G.yard ? 4 : 6,
     snd: 1,
     do() {
-     const o = TR.eng,
-      none = TR.gone.engine;
+     const o = TR.eng;
      TR.setEngine(c.e);
      TR.fix('engine', 100);
      TR.on = false;
-     if (none) {
-      p.carry = null;
-      c.by = null;
-      c.gone = true;
-      c.g.visible = false;
-     } else c.e = o;
+     c.e = o;
      S.metal(p.x, p.z, 1);
      note(p, 'Fitted. ' + cap1(ENG[TR.eng].d), 5);
      save();
@@ -2513,6 +2535,11 @@ function jobs(p) {
     }
    };
  }
+ // a tank somebody has left open: it goes before the rest only for whoever stands right at it
+ if (TR.fit.fuel && (!c || c.k === 'can')) {
+  const w = offer(p, 'fill', 'fuel');
+  if (w && (c || (w.at && hypot(w.at.x - p.x, w.at.z - p.z) < 1.05))) return w;
+ }
  for (const n of TR.partNear(p.x, p.z)) {
   const nm1 = NAMES[n.part];
   if (TR.gone[n.part]) continue;
@@ -2530,24 +2557,9 @@ function jobs(p) {
    };
   if (n.need === 'wheel' && !c) return {k: 'nw', t: 'This wheel is gone. Find it and bring it back'};
   if (n.need === 'fuel' && c?.k === 'can') {
+   const w = offer(p, 'fill', 'fuel');
+   if (w) return w;
    if (c.L < 0.05) return {k: 'pe', t: 'This can is empty', soft: 1};
-   if (TR.fuel < (TR.tank || 100) - 0.3)
-    return {
-     k: 'po',
-     at: n.p,
-     part: n.part,
-     t: 'Hold {use}: pour the petrol in. ' + Math.ceil(c.L) + ' L left',
-     h: 99,
-     snd: 2,
-     tick(d) {
-      const n = min(c.L, 8 * d, (TR.tank || 100) - TR.fuel);
-      if (c.L > 0 && c.L - n <= 0) G.cans++;
-      c.L -= n;
-      TR.fuel += n;
-      tally('f', n, p);
-      p.show = TR.fuel / (TR.tank || 100);
-     }
-    };
   }
   if (n.need === 'fuel' && !c && TR.fuel < (TR.tank || 100) - 8 && Cargo.litres() >= 1)
    return {k: 'pb', t: 'The filler cap. Bring a can from the back of the truck', soft: 1};
@@ -4391,6 +4403,7 @@ function holdPose(p, c, at) {
   }
   return;
  }
+ g.scale.setScalar(1);
  at(g.position, f, 0, -0.66 + pc * 0.42 + bob);
  g.quaternion.setFromAxisAngle(UPV, p.yaw + PI / 2);
  const L = (c.e === 'van' ? 0.42 : c.e === 'diesel' ? 0.66 : 0.54) * 0.38;
@@ -4448,6 +4461,7 @@ function seenHold(p, w, d) {
  aS.y = max(aS.y, (low - g.position.y) * p.sho);
  o.position.copy(g.position).add(aS);
  o.quaternion.copy(g.quaternion);
+ o.scale.copy(g.scale);
  hR.add(aS);
  if (!can) hL.add(aS);
 }

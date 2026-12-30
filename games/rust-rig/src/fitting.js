@@ -9,10 +9,12 @@ import {S} from './sound.js';
 import {rumble} from './input.js';
 import {job, offer, usedUp} from './steps.js';
 import {TOOL, tool, hand, grab, lay} from './hands.js';
+import {Cable} from './cable.js';
 import {P, battMesh} from './players.js';
 import {note, save} from './gear.js';
 
 // (panels.js, the lamps and doors, is built with the same things)
+export {Cable};
 export const v3 = () => new V.Vector3();
 const t0 = v3(),
  a = v3(),
@@ -22,77 +24,19 @@ const t0 = v3(),
  f = v3(),
  m0 = new V.Matrix4(),
  Y = new V.Vector3(0, 1, 0),
- UP = [0, 1, 0];
+ UP = [0, 1, 0],
+ /** whose axes everything here is measured in */
+ FR = {b: TR};
+export {FR};
+/** a job at a car says so before it places anything, and gives it back afterwards */
+export const frame = c => (FR.b = c || TR);
 export const mix = (p, q, k) => [lerp(p[0], q[0], k), lerp(p[1], q[1], k), lerp(p[2], q[2], k)],
  add = (p, x, y, z) => [p[0] + x, p[1] + y, p[2] + z],
- /** a place, or a direction, of the truck in the world */
- at = (p, o) => TR.toWorld(t0.set(p[0], p[1], p[2]), o),
- way = (p, o) => o.set(p[0], p[1], p[2]).applyQuaternion(TR.q);
+ /** a place, or a direction, of the truck in the world (or of the car whose turn it is: `frame`) */
+ at = (p, o) => FR.b.toWorld(t0.set(p[0], p[1], p[2]), o),
+ way = (p, o) => o.set(p[0], p[1], p[2]).applyQuaternion(FR.b.q);
 
 // ---- things ----
-/** a cable that goes along when one of its ends is moved: a tube along a curve from a (leaving it along da) to b (arriving from b + db) */
-export class Cable {
- constructor(mat, r, n = 14, k = 7) {
-  const g = new V.BufferGeometry(),
-   I = [];
-  this.r = r;
-  this.n = n;
-  this.k = k;
-  for (const w of ['position', 'normal']) g.setAttribute(w, new V.BufferAttribute(new Float32Array((n + 1) * k * 3), 3));
-  g.setAttribute(
-   'uv',
-   new V.BufferAttribute(
-    Float32Array.from({length: (n + 1) * k * 2}, (_, i) => (i % 2 ? (i >> 1) % k : Math.floor((i >> 1) / k)) / 7),
-    2
-   )
-  );
-  for (let i = 0; i < n; i++)
-   for (let j = 0; j < k; j++) {
-    const p = i * k + j,
-     q = i * k + ((j + 1) % k);
-    I.push(p, q, p + k, q, q + k, p + k);
-   }
-  g.setIndex(I);
-  this.m = new V.Mesh(g, mat);
-  this.m.frustumCulled = false;
-  this.m.receiveShadow = true;
- }
- set(p, dp, q, dq) {
-  const s = [...p, ...dp, ...q, ...dq].reduce((x, y) => x * 1.7 + y, 0);
-  if (s === this.s) return;
-  this.s = s;
-  const {n, k, r} = this,
-   A = this.m.geometry.attributes,
-   P = A.position.array,
-   N = A.normal.array;
-  b.set(0, 0, 0);
-  for (let i = 0, o = 0; i <= n; i++) {
-   const u = i / n,
-    w = 1 - u;
-   for (let j = 0; j < 3; j++) {
-    const x = [p[j], p[j] + dp[j], q[j] + dq[j], q[j]],
-     ax = 'xyz'[j];
-    a[ax] = w * w * w * x[0] + 3 * w * w * u * x[1] + 3 * w * u * u * x[2] + u * u * u * x[3];
-    c[ax] = w * w * (x[1] - x[0]) + 2 * w * u * (x[2] - x[1]) + u * u * (x[3] - x[2]);
-   }
-   c.normalize();
-   if (!i) b.set(abs(c.x) < 0.7 ? 1 : 0, 0, abs(c.x) < 0.7 ? 0 : 1);
-   b.addScaledVector(c, -b.dot(c)).normalize();
-   e.crossVectors(c, b);
-   for (let j = 0; j < k; j++, o += 3) {
-    const h = (j / k) * PI * 2;
-    f.copy(b).multiplyScalar(cos(h)).addScaledVector(e, sin(h));
-    N[o] = f.x;
-    N[o + 1] = f.y;
-    N[o + 2] = f.z;
-    P[o] = a.x + f.x * r;
-    P[o + 1] = a.y + f.y * r;
-    P[o + 2] = a.z + f.z * r;
-   }
-  }
-  A.position.needsUpdate = A.normal.needsUpdate = true;
- }
-}
 export const group = (par, make) => {
  const g = new V.Group(),
   k = new Kit();
@@ -121,7 +65,8 @@ export const elbow = (p, i, o) => {
  const J = p.H.work,
   k = smooth(0, 1, J.w),
   E = J.el[i];
- a.set(i ? -0.3 : 0.3, 0, 0).applyQuaternion(TR.q);
+ if (J.side) a.set(i ? 0.3 : -0.3, 0, 0).applyQuaternion(p.cam.quaternion);
+ else a.set(i ? -0.3 : 0.3, 0, 0).applyQuaternion(TR.q);
  o.copy(p.cam.position).add(a);
  o.y -= 0.5;
  return o.lerp(at(E, b), k);
@@ -138,7 +83,7 @@ export function pinch(p, i, q, up = UP, open = 0) {
  if (open) p.dh[i].open(open);
 }
 /** the ratchet with hand i on a bolt whose head is at q, the handle at angle h: 0 to the right of the truck, a quarter to its back */
-function ratchet(p, i, q, h, lift = 0) {
+export function ratchet(p, i, q, h, lift = 0) {
  const g = tool(p, 'ratch'),
   D = [cos(h), 0, sin(h)],
   E = elbow(p, i, v3()),
@@ -431,13 +376,15 @@ export function fitHere(p) {
 /** every job there is at the truck, and how its things are drawn (panels.js adds the lamps and the doors) */
 export const HERE = [['battery', 'battery']],
  DRAW = [];
+/** can one look into the engine bay? */
+export const bayOpen = () => TR.hoodT > 0 || TR.hood > 0.02 || TR.parts.bonnet <= 0;
 /** the things that are no part of the truck's meshes: only for somebody who is near and can see them */
 export function drawFit(d) {
  if (TR.ghost) return;
  const near_ = P.some(p => p.on && p.mode === 'foot' && abs(p.x - TR.p.x) + abs(p.z - TR.p.z) < 12);
  for (const f of DRAW) f(d, near_);
- if (near_ && (TR.hoodT > 0 || TR.hood > 0.02 || TR.parts.bonnet <= 0)) drawBattery(d);
- if (bat) bat.g.visible = near_ && (TR.hoodT > 0 || TR.hood > 0.02 || TR.parts.bonnet <= 0);
+ if (near_ && bayOpen()) drawBattery(d);
+ if (bat) bat.g.visible = near_ && bayOpen();
 }
 // (truck.js cannot ask for this file: it comes long before the hands)
 TR.drawFit = drawFit;

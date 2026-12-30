@@ -141,7 +141,7 @@ window.first = (n, LIM) => {
    R.items
     .filter(o => o.k === k && !o.gone && !o.by && o.z > 440 && !Object.values(claim).some(c => c.it === o))
     .sort((q, w) => H(q.x - TR.p.x, q.z - TR.p.z) - H(w.x - TR.p.x, w.z - TR.p.z))[0];
-  if (TR.gone.engine) a.push({id: 'engine', find: it('engine'), pos: o => o, put: world(0, -4.3), is: c => c.k === 'engine'});
+  if (TR.gone.engine) a.push({id: 'engine', hung: TR.fit?.engine > 0, find: it('engine'), pos: o => o, put: world(0, -4.3), is: c => c.k === 'engine'});
   if (TR.noB) a.push({id: 'battery', hung: TR.fit?.battery > 0, find: it('battery'), pos: o => o, put: world(0.5, -4.3), is: c => c.k === 'battery'});
   for (const [k, x] of [
    ['doorL', -1.9],
@@ -277,12 +277,12 @@ window.first = (n, LIM) => {
     }
     continue;
    }
-   // the nuts of a wheel somebody has just lifted on, the cables of a battery, a lamp on its cable, a door on one hinge
+   // the nuts of a wheel somebody has just lifted on, the cables of a battery, a lamp on its cable, a door on one hinge, an engine without its bolts
    const nuts = J.find(j => j.hung && !P.some(o => o !== p && o.on && o.wj?.part === j.id));
    if (nuts) {
     delete claim[i];
     const there = go(i, p, nuts.put, 0.55);
-    if (/^Hold.*(wheel|battery|headlight|door)/.test(p.ms || '')) {
+    if (/^Hold.*(wheel|battery|headlight|door|engine|V8)/.test(p.ms || '')) {
      pad.axes[0] = pad.axes[1] = 0;
      btn(i, 0, !p.lock);
     } else if (there) pad.axes[2] = Math.sin(T * 2) > 0 ? 0.5 : -0.5;

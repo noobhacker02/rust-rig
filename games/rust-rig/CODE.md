@@ -13,6 +13,7 @@
 | **Vehicles** | |
 | `truck.js` `truckbody.js` | `TR`, the truck: rigid body, damage, winch. Its looks |
 | `cars.js` `carbody.js` `bodies.js` | `CARS`, all other vehicles. `bodies.js` has the measurements |
+| `carwheel.js` | a wheel of a car put on by hand, in the yard and on the road: hub, nuts, stand and the job `cwheel` for `steps.js`. The car keeps the count (`w.nuts` in `cars.js`), `NOSE` in `cars.js` says what each front of a car does. Test: `test/yardcar.cjs` |
 | `ride.js` | A car as the main ride: `TR` rides along with it (`TR.ghost`) |
 | `drive.js` `doors.js` `sides.js` `wrecks.js` `cargo.js` `harpoon.js` `mirror.js` `coach.js` | Tyres and gears, doors, hub blades and flame pipes, dead cars that give way, what lies in the back, harpoon, mirrors, the panel workshop |
 | `deal.js` | The road number: which cars, loot, infected, weather and radio headline this trip has |
@@ -28,6 +29,7 @@
 | **Enemies and what happens** (Codex) | |
 | `raiders.js` | `RA`: people with guns, camps, chases, boarding, hazards on the road |
 | `beat.js` `spooks.js` `visit.js` | the beat of the night: `G.beat.may(who)` before anybody is sent, `G.beat.own(seconds)` when a player brings them on; the road worker who follows you (`G.fol`, state `'spook'`); the bangs at the yard gate |
+| `bunch.js` | Enemies are not unlimited: every place and piece of road has its own number. Whoever sends some asks `G.bunch.take(n, near)` or `G.bunch.one(x, z)` and gives `spawn()` the `bunch`, or says why not with `out: 'reason'` (`test/bunch.cjs list` shows every sender). Raiders: one number for each area, `G.bunch.band(z)`. The numbers and times stand at the top of the file |
 | `monsters.js` `mutants.js` `chase.js` | `M`: the infected, `HU` the hunt, `noise()`, animals, runners behind the truck |
 | `dog.js` `trader.js` `drop.js` `haul.js` | Dog, trader, supply crate, raider tanker |
 | `events.js` | Things that happen on the road (empty so far) |
@@ -48,7 +50,7 @@
 | `photos.js` | Photos of the best moments for the end screen |
 | `atwall.js` | Gun or tool at a wall: how far it has to come back and tilt so that nothing of it is in the wall. The own view and the body the others see ask the same |
 | `hands.js` | What hands do: reach, close, lift, and a movement and a tool for every repair. Only looks, the rules are in `players.js` and `gear.js` |
-| `steps.js` `fitting.js` `panels.js` | Jobs in steps: one engine for all of them (place, hand, tool, time, sound for every step; the thing itself is the store) and the jobs themselves: the battery and what all jobs share (cable, elbow, finger tips) in `fitting.js`, headlights and doors in `panels.js`. How to add one: `team/notes/actions2.md` |
+| `steps.js` `fitting.js` `panels.js` `filling.js` `cable.js` | Jobs in steps: one engine for all of them (place, hand, tool, time, sound for every step; the thing itself is the store) and the jobs themselves: the battery and what all jobs share (cable, elbow, finger tips) in `fitting.js`, headlights and doors in `panels.js`, the engine and petrol (the caps and mouths of the truck's tank and of every car, table `CAPS`) in `filling.js`. A job at a car says so with `body`. `cable.js`: a cable or hose between two ends. How to add one: `team/notes/actions2.md` |
 | `board.js` | How climbing into the truck and out of it looks |
 | `inv.js` `icons.json` | The inventory page: places, what the buttons do, how it is drawn. Pictures come from `tools/icons.cjs` |
 | `bag.js` | What people have with them: `have / use / put / can / pay`, always with the player. Nobody else touches the list |

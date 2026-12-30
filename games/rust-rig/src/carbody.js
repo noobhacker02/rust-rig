@@ -1,7 +1,7 @@
 // The coachwork of the smaller vehicles: hot-rod wings, fat tyres, big lamps. Model space: ground y 0, nose -z.
 import {V, sin, cos, hypot, PI, lerp, min, max, abs, sign} from './core.js';
 import {Coach, ST, tint, seq, spl, PIC, bake} from './coach.js';
-import {wheel, se, sc, reel, tarp} from './truckbody.js';
+import {wheel, hub, NUT, se, sc, reel, tarp, saw} from './truckbody.js';
 import {SPEC, bodies, hingeOf, dimOf, kitOf} from './bodies.js';
 const at = (S, t) => {
  const n = S.length - 1,
@@ -1160,7 +1160,7 @@ const clear = (t, z, w) => {
  for (const e of [H[0], H[1]]) if (abs(z - e) < w / 2 + 0.03) return z < e ? e - w / 2 - 0.05 : e + w / 2 + 0.05;
  return z;
 };
-function salvage(k, t, n, Q) {
+function salvage(k, t, n, Q, plain) {
  const patch = (k, x, y, z, w, h, s, tl) => patch_(k, x, y, clear(t, z, w), w, h, s, tl);
  const D = DIM[t],
   {f, r, x, py} = D,
@@ -1174,7 +1174,7 @@ function salvage(k, t, n, Q) {
  patch(k, -x - 0.08, py - 0.1, D.door - 0.45, 0.46, 0.36, P[3], 0.12);
  patch(k, x + 0.09, py + 0.1, r - 0.55, 0.42, 0.3, P[4], -0.14);
  patch(k, -x - 0.09, py, r - 0.6, 0.5, 0.34, P[0], 0.05);
- plough(k, D, n === 'toll' ? B : n === 'salt' ? A : ST.rusty);
+ if (!plain) plough(k, D, n === 'toll' ? B : n === 'salt' ? A : ST.rusty);
  if (D.eng) engine(k, D.eng);
  // cage and rails over the cab
  if (t !== 'buggy') {
@@ -1300,34 +1300,37 @@ function salvage(k, t, n, Q) {
    k.use(ST.iron);
    for (const q of [-0.55, 0.55]) k.ring(q * w, y, z, rr + 0.008, 0.018, 0, PI / 2, 0, 12, 4);
   };
-  lg(0.72, f - 0.46, 0.13, x + 0.28);
-  lg(0.98, f - 0.36, 0.1, x + 0.1);
-  k.use(ST.iron);
-  k.mirror(() => {
+  const ram = () => {
+   lg(0.72, f - 0.46, 0.13, x + 0.28);
+   lg(0.98, f - 0.36, 0.1, x + 0.1);
+   k.use(ST.iron);
+   k.mirror(() => {
+    k.tube(
+     [
+      [0.5, 0.62, f + 0.3],
+      [0.5, 0.72, f - 0.4]
+     ],
+     0.05,
+     6
+    );
+   });
+   k.cyl(0, 0.9, f - 0.12, 0.1, 0.1, 0.42, 0, 0, PI / 2, 10);
+   k.use(ST.rope);
+   for (let i = 0; i < 6; i++) k.ring(-0.13 + i * 0.052, 0.9, f - 0.12, 0.11, 0.022, 0, PI / 2, 0, 10, 4);
    k.tube(
     [
-     [0.5, 0.62, f + 0.3],
-     [0.5, 0.72, f - 0.4]
+     [0.05, 1, f - 0.14],
+     [0.12, 0.9, f - 0.6],
+     [0.14, 0.66, f - 0.62]
     ],
-    0.05,
-    6
+    0.016,
+    5,
+    {sm: 3}
    );
-  });
-  k.cyl(0, 0.9, f - 0.12, 0.1, 0.1, 0.42, 0, 0, PI / 2, 10);
-  k.use(ST.rope);
-  for (let i = 0; i < 6; i++) k.ring(-0.13 + i * 0.052, 0.9, f - 0.12, 0.11, 0.022, 0, PI / 2, 0, 10, 4);
-  k.tube(
-   [
-    [0.05, 1, f - 0.14],
-    [0.12, 0.9, f - 0.6],
-    [0.14, 0.66, f - 0.62]
-   ],
-   0.016,
-   5,
-   {sm: 3}
-  );
-  k.use(ST.worn);
-  k.ring(0.14, 0.56, f - 0.62, 0.075, 0.022, 0, 0.4, -0.5, 10, 5, PI * 1.45);
+   k.use(ST.worn);
+   k.ring(0.14, 0.56, f - 0.62, 0.075, 0.022, 0, 0.4, -0.5, 10, 5, PI * 1.45);
+  };
+  if (!plain) ram();
   for (const q of [-1, 1]) {
    const X = q * (x + 0.115),
     Z = D.door - 0.02;
@@ -1582,14 +1585,36 @@ function wheelGeo(t, low) {
   return c;
  }));
 }
+const loose = {};
+/** a wheel of that car as hands put it on, for the front or the back: by itself with five holes, what stays on the axle, how many metres further in than on the
+ * truck its nuts sit, and half its width */
+export function carWheel(t, i) {
+ const [r, w, q] = WH[t][i];
+ return (loose[r + ' ' + w] ??= (() => {
+  const seat = 0.175 * w + (0.05 * q.rim) / 0.27 + 0.017,
+   W = new Coach(),
+   H = new Coach(),
+   R = min(0.25, q.rim * 0.86);
+  wheel(W, r, w, {...q, bare: true, studs: 5, seat, flange: 0.116 / q.rim});
+  hub(H, 5, R);
+  // the end of the axle, and the plate the brake hangs on
+  H.use(ST.iron);
+  H.cyl(-0.24, 0, 0, 0.05, 0.05, 0.26, 0, 0, -PI / 2, 12);
+  H.cyl(-0.138, 0, 0, R * 1.04, R * 1.04, 0.012, 0, 0, -PI / 2, 22);
+  bake([W, H], {cell: 0.04, len: 0.22});
+  return {wheel: W.geo(), hub: H.geo(), dx: seat - NUT.x, h: w / 2, R: r};
+ })());
+}
+/** n: which gang welded on it, with a - behind it nothing sits on its nose (a car from the yard: what goes there somebody chooses) */
 export function carModel(t, n = 'scrap', low = false) {
  const key = t + n + (low ? '~' : '');
  if (made[key]) return made[key];
  const t0 = performance.now(),
-  Q = GANG[n] || GANG.scrap,
+  g = n.replace('-', ''),
+  Q = GANG[g] || GANG.scrap,
   k = new (low ? Lite : Coach)(),
   o = M[t](k, null, Q);
- if (t !== 'tanker') salvage(k, t, n, Q);
+ if (t !== 'tanker') salvage(k, t, g, Q, g !== n);
  if (!low) bake([k], {cell: 0.09, len: 0.8});
  const drs = low ? null : cutDoors(k, t),
   H = HINGE[t];
@@ -1626,6 +1651,157 @@ export const pipesOf = t => {
  const [, , x, y0, , a, b] = KD[t];
  return {x: x + 0.22, y: max(0.32, y0 - 0.09), z: [a + (b - a) * 0.3, a + (b - a) * 0.72]};
 };
+// the other fronts, built when somebody puts one on. z: the nose, w: half its width, h: the edge of the bonnet
+const NOSES = {
+ // sharpened pipes: a low row for the legs, a high one for the chest
+ 2: (k, z, w, h) => {
+  k.use(ST.iron);
+  k.tube(
+   [
+    [-w * 1.06, 0.5, z + 0.05],
+    [-w * 0.78, 0.52, z - 0.18],
+    [w * 0.78, 0.52, z - 0.18],
+    [w * 1.06, 0.5, z + 0.05]
+   ],
+   0.052,
+   9
+  );
+  k.tube(
+   [
+    [-w * 0.8, h - 0.1, z - 0.14],
+    [w * 0.8, h - 0.1, z - 0.14]
+   ],
+   0.036,
+   8
+  );
+  const spear = (x, y, l, up) => {
+   const e = [x * (1 + 0.16 * l), y + up, z - 0.18 - l];
+   k.use(ST.rusty);
+   k.tube([[x, y, z - 0.08], e], u => 0.03 - 0.006 * u, 7);
+   k.use(ST.worn);
+   k.tube([e, [e[0] + x * 0.03, e[1] + 0.02, e[2] - 0.2]], u => 0.042 * (1 - u) + 0.002, 7);
+  };
+  for (let i = 0; i < 7; i++) spear((i / 3 - 1) * w * 0.92, 0.52, 0.62 - 0.05 * abs(i - 3), 0.05 + 0.03 * (i % 2));
+  for (let i = 0; i < 4; i++) spear((i / 1.5 - 1) * w * 0.7, h - 0.1, 0.5 + 0.06 * (i % 2), 0.1);
+  k.use(ST.canvas);
+  k.bx(w * 0.36, h - 0.3, z - 0.2, 0.16, 0.34, 0.014, 0.004, 0.1, 0.1, 0.12);
+  k.bx(-w * 0.55, h - 0.27, z - 0.2, 0.11, 0.26, 0.014, 0.004, 0.14, -0.1, -0.08);
+ },
+ // two blades in forks, one in front of each wheel
+ 3: (k, z, w, h) => {
+  k.use(ST.iron);
+  k.tube(
+   [
+    [-w * 1.05, 0.62, z + 0.05],
+    [-w * 0.8, 0.62, z - 0.12],
+    [w * 0.8, 0.62, z - 0.12],
+    [w * 1.05, 0.62, z + 0.05]
+   ],
+   0.05,
+   9
+  );
+  k.tube(
+   [
+    [-w * 0.85, h, z - 0.06],
+    [w * 0.85, h, z - 0.06]
+   ],
+   0.034,
+   8
+  );
+  for (const x of [-0.8, -0.27, 0.27, 0.8])
+   k.tube(
+    [
+     [x * w, 0.62, z - 0.12],
+     [x * w, h, z - 0.06]
+    ],
+    0.026,
+    7
+   );
+  for (const q of [-1, 1]) saw(k, q * w * 0.6, 0.6, z - 0.56, 0.4, -q * 0.12);
+ },
+ // hoops and mesh from under the bumper to the top of the bonnet
+ 4: (k, z, w, h) => {
+  k.use(ST.iron);
+  for (const u of [-1, -0.5, 0, 0.5, 1])
+   k.tube(
+    [
+     [u * w, 0.34, z - 0.02],
+     [u * w * 1.04, 0.6, z - 0.2],
+     [u * w * 1.02, h, z - 0.18],
+     [u * w * 0.96, h + 0.17, z + 0.02],
+     [u * w * 0.92, h + 0.16, z + 0.5]
+    ],
+    0.036,
+    9,
+    {sm: 4}
+   );
+  for (const y of [0.42, h - 0.14, h + 0.1])
+   k.tube(
+    [
+     [-w * 1.1, y, z + 0.16],
+     [-w * 0.96, y, z - 0.15],
+     [w * 0.96, y, z - 0.15],
+     [w * 1.1, y, z + 0.16]
+    ],
+    0.03,
+    8
+   );
+  k.use(ST.worn);
+  for (let i = 0; i < 15; i++) {
+   const x = (i / 7 - 1) * w * 0.94;
+   k.tube(
+    [
+     [x, 0.42, z - 0.17],
+     [x, h + 0.1, z - 0.15]
+    ],
+    0.007,
+    4
+   );
+  }
+  for (let i = 1; i < 6; i++)
+   k.tube(
+    [
+     [-w * 0.95, 0.42 + (i * (h - 0.32)) / 6, z - 0.18],
+     [w * 0.95, 0.42 + (i * (h - 0.32)) / 6, z - 0.18]
+    ],
+    0.007,
+    4
+   );
+ }
+};
+const noses = {};
+/** n: 1 plough, 2 spears, 3 saws, 4 cage */
+export function carNose(t, n) {
+ if (n < 2) return n ? carKit(t).ram : null;
+ return (noses[t + n] ??= (() => {
+  const [z, w, , , y1] = KD[t],
+   k = new Coach(),
+   h = min(1.12, max(0.86, t === 'tanker' ? 1.1 : y1));
+  NOSES[n](k, z, w, h);
+  // two arms on each side that carry it
+  k.use(ST.iron);
+  k.mirror(() => {
+   k.tube(
+    [
+     [w * 0.55, 0.52, z - 0.14],
+     [w * 0.44, 0.47, z + 0.5]
+    ],
+    0.045,
+    8
+   );
+   k.tube(
+    [
+     [w * 0.55, h - 0.1, z - 0.12],
+     [w * 0.46, 0.62, z + 0.45]
+    ],
+    0.034,
+    7
+   );
+  });
+  bake([k], {cell: 0.07, len: 0.6});
+  return k.geo();
+ })());
+}
 export function carKit(t) {
  if (kits[t]) return kits[t];
  const [z0, w, x, y0, y1, a, b, yp] = KD[t],

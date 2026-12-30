@@ -2459,6 +2459,7 @@ const RS = 22,
  scene.add(ropeM);
 }
 g.add(bodyG, cabG, engG, glassG, bonG);
+TR.bay = engG;
 const rp = Array.from({length: RS + 1}, () => v3());
 function drawRope(n) {
  const vis = W.st !== 'stow';
@@ -2767,7 +2768,8 @@ export function drawTruck(n, d) {
  EM[9] = live && TR.fuel < 15 && bl ? 5 : 0.1;
  // engine shake, swinging skull, antenna
  const q = TR.on ? (0.0018 + 0.002 * TR.rpm) * (miss > 0 ? 3 : 1) : TR.crank ? 0.004 : 0;
- engG.visible = !TR.gone.engine;
+ // (an engine somebody fitted by hand is drawn by filling.js: it is the one they carried)
+ engG.visible = !TR.gone.engine && !TR.ownE;
  engG.position.set(sin(n * 0.11) * q * 2, sin(n * 0.137) * q * 2, 0);
  for (let i = 0, h = min(d, 0.05) / 2; i < 2; i++) {
   charm.va += (-90 * charm.a + ac.z * 5.5 + sin(n * 0.004) * 0.5 - charm.va * 1.1) * h;
@@ -2784,6 +2786,7 @@ export function drawTruck(n, d) {
  paintwork.glass.u.uChar.value = CHAR.value * 0.5;
  drawRope(n);
  TR.drawFit?.(d);
+ TR.drawCaps?.(d);
  // smoke, exhaust, dust
  const e = P_.engine,
   vx = TR.v.x,

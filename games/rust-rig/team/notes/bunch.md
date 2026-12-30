@@ -1,0 +1,34 @@
+# Bunches (c2, 30 Dec, window from 12:06 UTC)
+Job: enemies are no longer unlimited. Plan: `PLAN_OPEN_17.md` f, steps 3 and 4 together, `critic-17.md` 5 to 7.
+
+- 12:12 Pace of the old game measured first (`base.html`, `pace.cjs`, seed 11): desert 1 player 21 fights in 10 min, first enemy 12 s, longest without enemy or scare 22 s; 4 players 12, 14 s, 14 s. Forest 1 player 21, 5 s, 33 s; 4 players 24, 5 s, 15 s.
+- Trap: `feel-scripts/h.cjs` wants `GAME` = folder, `test/lib.cjs` wants `GAME` = file name. Own copy of `h.cjs` with the folder written in.
+- 12:14 `src/bunch.js` stands: places, pieces of road, 17 bunches far out in the desert, `take()`, `one()`, `came()` (called by `spawn()`), `book()` (called before anybody is taken off the list in `story.js`). All senders ask: hunt, caller, ambient, crate, runners, the one under the truck, the shadow in the light, whoever stands in for the road worker. Raiders: one number for each area (`B.men`), camps included; raids, runners on foot, thief, crate and the revenge raid take from it. Gates keep their own (`ownBunch`).
+- How it counts: at the start + come back = dead + out there + at home. A body that "plays dead" for real (`play: 2`) is nobody. If such a one gets up instead of a hunter without a body (`bind()`), it takes over the number.
+- The one huge one is now one for each night (two in the nights that belong to them), was one every 230 to 380 m.
+- 12:17 `test/bunch.cjs` written (ship, back, drive in four areas, list of all senders).
+- 12:22 `test/bunch.cjs ship back` green. Learned: several places can fall in one step, so the quiet lines wait in a list. A stray never runs at a truck faster than 9 m/s (old rule in `KIND.stray`), so a runner is sent instead.
+- 12:24 `drive` green in areas 0 to 2, 120 s each: the account holds in every step. The machine is full (three helpers), tests take twice as long.
+- 12:25 Old tests started on this build: hunts, gates, beat, raiders, acts. Results in `c2-work/r1/`.
+- 12:28 hunts, gates, beat green on the first state. Review of my own file found: the sleepers behind the gate belong to the motorway (else "Nobody left on the dead motorway" is a lie); a hunter left behind before it had a body stood there for ever, now it goes home; no raid is announced when no raider is left; sleepers in plain sight keep their body.
+- 12:30 Pace of the new state runs (`c2-work/pace-g2.txt`, same seed). Then the final list.
+- When nobody is left around: 6 of 10 hunts stay away without a sign, the others give all signs and nobody comes; now and then something answers from where the next ones are (`cry()`).
+- 12:31 Pace after (seed 11, same script): desert 1 player 21 fights in 10 min (21 before), first enemy 13 s (12), longest without enemy or scare 21 s (22). Desert 4 players 16 (12), 12 s (14), 12 s (14). Forest is still to come.
+- 12:31 Code frozen as `test/out/g4.html`, the final list runs on it: raiders, acts, bunch, open, desert, camp, camp 11, warn, hunts, day, page, first, trip, beat. Load of the machine 7 to 8, everything takes twice as long.
+- 12:36 On `g4` green so far: raiders (16 s), acts (23 s), bunch (235 s with 7 pages and a machine at load 7: now one page and 80 s for each drive instead of 120). List: 54 tests, all on GitHub's list.
+- 12:36 `take()` asked every 20 m of road in all four areas, 1 and 4 players: 3 asked, 3 got everywhere, 45 to 57 m away. So whoever is asked for finds a spot between trees and houses too.
+- Queue of what still has to run on `g4`: `c2-work/queue.txt` (`q.sh` takes the first line, results in `c2-work/r6/all.txt`).
+- 12:40 On `g4`: hunts GREEN (54 s), bunch GREEN (106 s at load 8, one page). Drives of 80 s: desert 1 player met 9 a minute, forest 4 players 7.5, snow 1 player 3.7, city 4 players 25.5. In every step: started + come back = dead + out there + at home, nobody without a number.
+- 12:40 In the forest and in the snow hardly anybody is SENT while the truck drives (0 and 1 in 80 s): whoever is met there stood there. Compare with `base.html` before that is called good.
+- New part `men` in the test: an area without raiders sends nobody all night, the morning brings new ones, in cars.
+- 12:43 The new test on the old game (`base.html`): RED, as it has to be: 3 new ones in 5 minutes at the cleared ship with 1 player, 4 in 2 minutes with 4 players. Met a minute in the same drives of 80 s, old and new: desert 1 player 9.7 / 9.0, forest 4 players 7.5 / 7.5, snow 1 player 3.0 / 3.7. So the forest is not emptier, although fewer are sent there while the truck drives (3 / 0).
+- 12:43 City 4 players, the same drive of 80 s, old and new: met 21.7 / 25.5 a minute. The raiders' part (`men`) is GREEN: 12 of them dead at night, no raid and none announced until 18:00 minutes of the clock, then 12 again, two cars with 5 people from 64 m away.
+- 12:44 On `g4`: camp GREEN (87 s), warn GREEN (22 s). The three patches: mine fits on c1 and on c3 (state of 12:42). c1 and c3 do not fit on each other: both change the same lines in `gear.js` and `steps.js`.
+- 12:45 The test now says who was sent and stood still, and allows a single one (behind a wall or a wreck).
+- 12:47 On `g4`: open GREEN (45 s), desert GREEN (17 s), first 1,4 GREEN (59 s: first enemy 2 s before the gate is passed, with 1 and with 4 players).
+- 12:48 On `g4`: trip `[[2,0,45],[1,1,40]]` GREEN (39 s); beat in two halves, quiet, one, hush ok so far. `tools/names.mjs`: 9 names, looked at, each is the same thing or an object of its own. `g4.html` is byte for byte what the source builds.
+- 12:49 On `g4`: beat (quiet, one, hush, again, held) GREEN (92 s); the city drive once more with the last form of the test GREEN (31 s), met 26.2 a minute, 7 sent and moved, nobody stood. day is running, then page, the forest pace with 4 players, camp 11.
+- Open: gates and the other half of beat (lamps, glass, ends, gate, yard) were green on `g1` only, the build before the last corrections.
+- 12:51 On `g4`: day GREEN (136 s; by day 21 came after the truck, 0 of them in plain sight).
+- Pace, before and after (seed 11, `pace.cjs`; after = build `g2`, two small corrections before the last one): desert 1 player 200 s: fights in 10 min 21 / 21, share of fight 42 / 48 %, first enemy 12 / 13 s, longest without enemy or scare 22 / 21 s, quiet of 20 s or more 32 32 / 31 25, scares in 10 min 24 / 15. Desert 4 players 150 s: 12 / 16, 72 / 71 %, 14 / 12 s, 14 / 12 s, none / none, scares 12 / 4. Fewer scares: single runs, 8 and 5, 3 and 1 of them, so it can be luck; look at it again.
+- 12:52 Handed in. Not run on the last build: camp 11, gates, the second half of beat, and the forest pace after the change (only the drives of `bunch.cjs` compare the forest). Restarting a trip fills every place again; nothing of the numbers is saved.

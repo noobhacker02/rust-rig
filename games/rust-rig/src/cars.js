@@ -9,7 +9,7 @@ import {coachMat, dentGeo, dentable, bake} from './coach.js';
 import {TR, ATLAS, flatBox, knock, IY} from './truck.js';
 import {T} from './core.js';
 import {tyre, box, gears, bumps, steerLimit, steady, WHEEL, GRAV} from './drive.js';
-import {carModel, carKit, GANG, HINGE} from './carbody.js';
+import {carModel, carKit, carNose, GANG, HINGE} from './carbody.js';
 import {SPEC, winOf, lampOf} from './bodies.js';
 import {stepDoors, resetDoors, fling, NAME} from './doors.js';
 import {gunMesh} from './props.js';
@@ -395,6 +395,10 @@ const wake = c => {
  c.zz = 0;
  c.asleep = false;
 };
+/** nuts on a wheel of a car. How many are tight is what the wheel itself knows (w.nuts), carwheel.js puts them on */
+export const NUTS = 5;
+/** so far a wheel is off the ground while a stand is under that corner */
+const LIFT = 0.045;
 class Car {
  constructor(type, gang) {
   const K = CAR[type],
@@ -490,6 +494,7 @@ class Car {
     return w;
    })
   );
+  this.wh.forEach((w, i) => Object.assign(w, {c: this, i}));
   this.bm = beam(12, 2.4, 0.05);
   this.bm.low = true;
   this.bm.position.set(0, M.lampY, K.z0 + 0.1);
@@ -554,7 +559,11 @@ class Car {
    w.off = false;
    w.fl = null;
    w.R = w.R0;
-   w.sp = w.a = w.n = w.ln = 0;
+   w.sp = w.a = w.n = w.ln = w.jack = w.run = 0;
+   w.nuts = NUTS;
+   w.bare = false;
+   w.lean = w.from = null;
+   w.rig?.reset();
    w.L = w.free - 0.05;
    if (w.o.parent !== this.g) this.g.add(w.o);
    w.o.visible = true;
@@ -616,18 +625,39 @@ class Car {
  }
  // fixing: a wheel goes back on its hub, a repair gives back a third of the car's strength and beats out the dents when it is nearly whole
  fixWheel(w) {
+  this.hangWheel(w);
+  w.nuts = NUTS;
+  w.jack = 0;
+  ev.sound('metal', this.p.x, this.p.z, 0.6);
+ }
+ /** it hangs on its studs, no nut is on yet. turn: how far round it was in the hands */
+ hangWheel(w, turn = 0) {
   scene.remove(w.o);
   this.g.add(w.o);
-  Object.assign(w, {off: false, fl: null, hp: 100, R: w.R0, sp: 0, a: 0, n: 0, L: w.free - 0.05});
+  Object.assign(w, {off: false, fl: null, lean: null, from: null, nuts: 0, run: 0, hp: 100, R: w.R0, sp: 0, n: 0, L: w.jack > 0 ? w.L : w.free - 0.05});
+  w.a += sign(w.x) * turn;
   w.o.visible = true;
   w.o.rotation.set(0, 0, 0);
   wake(this);
-  ev.sound('metal', this.p.x, this.p.z, 0.6);
  }
- /** bolted on at a garage: ram, armor, engine, tyres. They stay on this car */
- fit(k) {
-  this.up[k] = 1;
-  const g = carKit(this.type)[k];
+ /** a stand goes under that corner (put), and stays for as long as this is called. In the yard it stays until the wheel is on */
+ prop(w, put, t = 0.8) {
+  if (!(w.jack > 0)) {
+   if (!put || abs(this.spd) > 0.5) return;
+   wake(this);
+   if (t < 9) ev.sound('metal', this.p.x, this.p.z, 0.3);
+  }
+  w.jack = max(w.jack, t);
+ }
+ /** bolted on at a garage: ram (n: which front, see NOSE), armor, engine, tyres. They stay on this car */
+ fit(k, n = 1) {
+  this.up[k] = n;
+  // one front at a time: the one before comes off
+  if (k === 'ram') {
+   for (const q in this.kit) if (q.startsWith('ram')) this.kit[q].visible = false;
+   k += n;
+  }
+  const g = k.startsWith('ram') ? carNose(this.type, n) : carKit(this.type)[k];
   if (g) {
    const mk = (g, p) => {
      const m = new V.Mesh(g, this.mt);
@@ -655,7 +685,7 @@ class Car {
  }
  paint(n, c) {
   this.look.paint = n;
-  const a = new V.Color((GANG[this.gang] || GANG.scrap).a);
+  const a = new V.Color((GANG[this.gang.replace('-', '')] || GANG.scrap).a);
   this.mt.u.uKey.value.set(a.r, a.g, a.b);
   const q = new V.Color(c || '#fff');
   this.mt.u.uPw.value.set(q.r, q.g, q.b, n ? 1 : 0);
@@ -673,10 +703,49 @@ class Car {
   wake(this);
   ev.sound('metal', this.p.x, this.p.z, 0.5);
  }
+ /** in the yard a wheel is off from the start. It leans beside its hub and goes back on without a new part */
+ leanWheel(w) {
+  w.off = w.bare = true;
+  w.n = w.nuts = 0;
+  this.prop(w, true, Infinity);
+  scene.add(w.o);
+  this.leanAt(w);
+  w.o.position.copy(w.lean.p);
+  w.o.quaternion.copy(w.lean.q);
+  // (t over 9: it lies still)
+  w.fl = {v: v3(), lay: 0, h: this.yaw, t: 10};
+ }
+ /** where a wheel leans that belongs on this hub: beside it, further back, its top against the side of the car */
+ leanAt(w) {
+  const s = sign(w.x),
+   t = 0.19,
+   // half as wide as the tyre is, and its lower outer edge is what it stands on
+   h = w.R0 * 0.36,
+   z = w.z + w.R0 + 0.33,
+   y = w.R0 * cos(t) + h * sin(t) - 0.012,
+   p = v3(),
+   q = new V.Quaternion();
+  // as far out as the metal is there
+  this.g.updateMatrixWorld(true);
+  lean.set(
+   this.toWorld(t1.set(s * 2, y + w.R0 * cos(t) - h * sin(t) - 0.05, z), v3()),
+   this.toWorld(t1.set(s, 0, 0), v3())
+    .sub(this.toWorld(t2.set(0, 0, 0), v3()))
+    .negate()
+  );
+  lean.far = 1.6;
+  const hit = lean.intersectObject(this.skin, true).find(q => q.object.visible);
+  p.set(s * ((hit ? 2 - hit.distance : this.K.x * 0.93) + w.R0 * sin(t) + h * cos(t) + 0.004), 0, z);
+  this.toWorld(p, p);
+  p.y = ground(p.x, p.z) + y;
+  q.setFromEuler(new V.Euler(0, this.yaw + s * 0.05, s * t, 'YXZ'));
+  return (w.lean = {p, q});
+ }
  loseWheel(w, k = 1) {
   if (w.off) return;
   w.off = true;
-  w.n = 0;
+  w.n = w.nuts = w.jack = 0;
+  w.lean = w.from = null;
   w.o.getWorldPosition(t3);
   scene.add(w.o);
   w.o.position.copy(t3);
@@ -713,6 +782,7 @@ class Car {
   ev.boom(this.p.x, this.p.y + 0.3, this.p.z, 1);
  }
 }
+const lean = new V.Raycaster();
 const place = c => {
  const b = c.box;
  c.g.quaternion.copy(c.q);
@@ -852,6 +922,42 @@ function hitB(a, b) {
  return true;
 }
 // a knock in the plane. o = null (something fixed), 'truck', or another car
+/** Fronts for a car, put on in the yard and at a garage. my: what it still feels of a car or a big one it hits, his: what the other car gets,
+ * man, from: harm to whoever stands in the way, and from which speed on, brk: what fences, posts and walls do to it and take from its speed */
+export const NOSE = [
+ {n: 'none', my: 1, his: 1, man: 1, from: 3.4, brk: 1},
+ {n: 'Front plough', my: 0.35, his: 1.7, man: 1, from: 3.4, brk: 0.3, aside: 1},
+ {n: 'Spear rack', my: 0.75, his: 1.15, man: 2.6, from: 1.8, brk: 0.8},
+ {n: 'Saw blades', my: 0.65, his: 1.25, man: 1.4, from: 2.6, brk: 0.6, saw: 1},
+ {n: 'Front cage', my: 0.2, his: 1, man: 1, from: 3.4, brk: 0.25}
+];
+/** the front of a car, when x z is in front of it */
+const nose = (c, x, z) => (c.up?.ram && -(x - c.p.x) * sin(c.yaw) - (z - c.p.z) * cos(c.yaw) > c.K.x * 1.2 ? NOSE[c.up.ram] : NOSE[0]);
+/** the plough of a throws b to the side it is already on */
+const aside = (a, b, s) => {
+ const q = sin(a.yaw),
+  w = cos(a.yaw),
+  e = ((con.x - a.p.x) * w - (con.z - a.p.z) * q < 0 ? -1 : 1) * min(4, s * 0.35);
+ b.v.x += w * e;
+ b.v.z -= q * e;
+};
+/** the saws take the nearest wheel with them, once from every car */
+const sawOff = c => {
+ if (c.sawT === 1) return;
+ c.sawT = 1;
+ let w = null,
+  b = 2.4;
+ for (const q of c.wh)
+  if (!q.off) {
+   c.toWorld(t3.set(q.x, 0.3, q.z), t3);
+   const e = hypot(t3.x - con.x, t3.z - con.z);
+   if (e < b) {
+    b = e;
+    w = q;
+   }
+  }
+ if (w) c.loseWheel(w, 1);
+};
 function meet(c, o, W) {
  const {nx, nz} = con,
   rx = con.x - c.p.x,
@@ -863,12 +969,6 @@ function meet(c, o, W) {
   lx = 0,
   lz = 0,
   sh = 1;
- const plough = q => {
-  if (!q?.up?.ram || q === TR) return false;
-  const dx = con.x - q.p.x,
-   dz = con.z - q.p.z;
-  return -dx * sin(q.yaw) - dz * cos(q.yaw) > q.K.x * 1.2;
- };
  if (o) {
   const B = o === TR ? TR : o,
    m = o === TR ? T.mass : o.K.m,
@@ -921,21 +1021,7 @@ function meet(c, o, W) {
       c.v.z -= q * e;
       c.v.y += min(1.6, s * 0.14);
      }
-     /* the saws take a wheel with them */ if (TR.up.ram === 4 && s > 4.5 && c.sawT !== 1) {
-      c.sawT = 1;
-      let w = null,
-       b = 2.4;
-      for (const q of c.wh)
-       if (!q.off) {
-        c.toWorld(t3.set(q.x, 0.3, q.z), t3);
-        const e = hypot(t3.x - con.x, t3.z - con.z);
-        if (e < b) {
-         b = e;
-         w = q;
-        }
-       }
-      if (w) c.loseWheel(w, 1);
-     }
+     if (TR.up.ram === 4 && s > 4.5) sawOff(c);
     }
    }
   } else if (o) {
@@ -943,14 +1029,17 @@ function meet(c, o, W) {
    basis(o);
    imp(o, ra.set(lx, -0.12, lz), J.set(-jx, 0, -jz));
   }
-  let my = 1,
-   his = 1;
-  if (plough(c)) {
-   my = 0.35;
-   his = 1.7;
-  } else if (o && o !== TR && plough(o)) {
-   my = 1.7;
-   his = 0.35;
+  const a = nose(c, con.x, con.z),
+   b = o && o !== TR ? nose(o, con.x, con.z) : NOSE[0],
+   my = a.my * b.his,
+   his = b.my * a.his;
+  if (o && o !== TR && s > 2.5) {
+   if (a.aside) aside(c, o, s);
+   if (b.aside) aside(o, c, s);
+   if (s > 4.5) {
+    if (a.saw) sawOff(o);
+    if (b.saw) sawOff(c);
+   }
   }
   if (s > 2.6) {
    const at = v3(con.x, y, con.z),
@@ -1003,7 +1092,7 @@ function planar(c) {
    const sp = -(c.v.x + c.w.y * (con.z - c.p.z)) * con.nx - (c.v.z - c.w.y * (con.x - c.p.x)) * con.nz;
    if (sp > 2.2) {
     q.tc = time + 0.7;
-    const L = LOSS[q.brk.kind] ?? 0.08;
+    const L = (LOSS[q.brk.kind] ?? 0.08) * nose(c, con.x, con.z).brk;
     ev.hitBreakable(q.brk, c.v.x, c.v.z, hypot(c.v.x, c.v.z));
     c.v.x *= 1 - L;
     c.v.z *= 1 - L;
@@ -1050,13 +1139,18 @@ function sub(c, h) {
   pull = 0;
  for (const q of W4) if (q.hp < 30) pull += sign(q.x) * (q.f ? 0.05 : 0.02);
  for (const q of W4) {
-  if (q.off) continue;
+  const jack = q.jack > 0;
   ra.set(q.x, q.y, q.z).sub(K.C).applyQuaternion(c.q);
   const mx = cp.x + ra.x,
    my = cp.y + ra.y,
    mz = cp.z + ra.z,
    flat = q.hp < 30;
-  q.R = flat ? q.R0 - 0.08 : q.R0;
+  // no wheel and no stand: the bare hub hangs down to the ground
+  if (q.off && !jack) {
+   q.L = clamp(my - ground(mx, mz) - 0.2, q.free - 0.34, q.free);
+   continue;
+  }
+  q.R = jack ? q.R0 + LIFT : flat ? q.R0 - 0.08 : q.R0;
   normal(mx, mz, nn);
   const un = ey.dot(nn);
   let L = 9;
@@ -1087,6 +1181,15 @@ function sub(c, h) {
   N = clamp(N, 0, K.m * 30);
   q.n = N;
   q.pk = max(q.pk || 0, N);
+  if (jack) {
+   imp(c, ra, J.copy(nn).multiplyScalar(N * h));
+   if (q.off) q.n = 0;
+   // it does not slide about on it, and nobody drives off it
+   v.x *= 1 - 5 * h;
+   v.z *= 1 - 5 * h;
+   touch++;
+   continue;
+  }
   touch++;
   if (!N) continue;
   if (q.f) c.mu = sf.mu;
@@ -1155,7 +1258,7 @@ function sub(c, h) {
    if (u < -4 && !(c.ct > time)) {
     c.ct = time + 0.3;
     const at = v3(x, ground(x, z), z);
-    c.hurt((-u - 3) * 4, at);
+    c.hurt((-u - 3) * 4 * nose(c, x, z).brk, at);
     ev.crash(c, -u * 0.8, at);
     basis(c);
    }
@@ -1220,6 +1323,12 @@ function motor(c, d) {
  const run = c.on && !c.dead;
  gears(c.gb, d, press && !rev ? gas : 0, s, (c.wh[2].sp + c.wh[3].sp) / 2, run, (c.hp < 30 ? 0.75 : 1) * (c.who[0]?.t === 'raider' ? 1.35 : 1));
  c.drv = c.gb.out;
+ // it stands on something: the engine runs, but nobody drives off
+ if (c.wh.some(w => w.jack > 0)) {
+  c.drv = 0;
+  c.brk = K.m * 8;
+  return;
+ }
  if (press && rev) c.brk = K.m * 10.5 * abs(gas);
  else if (!press && abs(s) < 0.8) c.brk = K.m * 6;
  if (run) c.fuel = max(0, c.fuel - (abs(s) * 0.018 + 0.01) * d);
@@ -1261,16 +1370,21 @@ function runOver(c) {
  if (s < 1) return;
  const b = c.box;
  for (const m of G.M) {
-  if (m.s === 'dead' || m.s === 'rag' || m.s === 'away' || m.s === 'drag' || abs(m.x - c.p.x) > 5 || abs(m.z - c.p.z) > 5 || m.ct_ > time) continue;
-  if (!hitC(b, m.x, m.z, 0.35)) continue;
-  if (s > 3.4) {
-   m.ct_ = time + 0.6;
-   ev.ranOver(c, m, s);
-   c.v.multiplyScalar(m.t === 'brute' ? 0.6 : 0.95);
-   if (m.t === 'brute') c.hurt(s * 1.2);
-  } else {
+  if (m.s === 'dead' || m.s === 'rag' || m.s === 'away' || m.s === 'drag' || abs(m.x - c.p.x) > 5 || abs(m.z - c.p.z) > 5) continue;
+  // who has just been hit goes under it or over it. At a walking pace he is pushed along in front, spears in him or not
+  const was = m.ct_ > time,
+   slow = s < NOSE[0].from;
+  if ((was && !slow) || !hitC(b, m.x, m.z, 0.35)) continue;
+  const F = nose(c, m.x, m.z);
+  if (was || slow) {
    m.x -= con.nx * con.pen;
    m.z -= con.nz * con.pen;
+  }
+  if (!was && s > F.from) {
+   m.ct_ = time + 0.6;
+   ev.ranOver(c, m, s, F.man);
+   c.v.multiplyScalar(m.t === 'brute' ? 0.6 : 0.95);
+   if (m.t === 'brute') c.hurt(s * 1.2 * F.my);
   }
  }
 }
@@ -1284,6 +1398,17 @@ export function stepCars(d) {
  flatBox(TB);
  for (const c of CARS) {
   loose(c, d);
+  for (const w of c.wh) {
+   if (w.jack > 0 && (w.jack -= d) <= 0) wake(c);
+   // nuts that nobody put on: the others work loose one after the other, then the wheel goes its own way
+   if (w.off || w.nuts >= NUTS || abs(c.spd) < 1.5 || (w.run += abs(c.spd) * d) < 12) continue;
+   w.run = 0;
+   if (!w.nuts) c.loseWheel(w, 0.7);
+   else {
+    w.nuts--;
+    ev.sound('metal', c.p.x, c.p.z, 0.5);
+   }
+  }
   const busy =
    (c.dr && (c.dr.door[0] === 1 || c.dr.door[1] === 1 || (c.dr.doorA[0] > 0 && c.dr.door[0] === 0) || (c.dr.doorA[1] > 0 && c.dr.door[1] === 0))) ||
    abs(c.gas) > 0.05 ||
@@ -1528,10 +1653,12 @@ const postG = new V.CylinderGeometry(0.028, 0.045, 1, 10),
  postM = new V.MeshStandardMaterial({color: '#3a332c', roughness: 0.7, metalness: 0.5});
 export function addCar(type = 'sedan', x = 0, z = 0, yaw = 0, o = {}) {
  if (!CAR[type]) type = 'sedan';
- const g = type !== 'tanker' && GANG[o.gang] ? o.gang : 'scrap',
+ // (with a - behind it: from the yard, nothing on its nose yet. The save knows it by that)
+ const n = o.gang?.replace('-', ''),
+  g = type !== 'tanker' && GANG[n] ? o.gang : 'scrap',
   c = (pool[type + g] ||= []).pop() || new Car(type, g);
  c.init(x, z, yaw, o);
- fitGun(c, (!!GANG[o.gang] && g !== 'scrap') || !!o.gun);
+ fitGun(c, (!!GANG[n] && n !== 'scrap') || !!o.gun);
  CARS.push(c);
  return c;
 }
@@ -1540,7 +1667,10 @@ export function dropCar(c) {
  if (i < 0) return;
  CARS.splice(i, 1);
  c.g.visible = false;
- for (const w of c.wh) w.o.visible = false;
+ for (const w of c.wh) {
+  w.o.visible = false;
+  w.rig?.reset();
+ }
  (pool[c.type + c.gang] ||= []).push(c);
 }
 export function resetCars() {
@@ -1569,6 +1699,9 @@ export function pushOutCars(o, r) {
   sv.x = c.v.x + c.w.y * (o.z - c.p.z);
   sv.z = c.v.z - c.w.y * (o.x - c.p.x);
   sv.car = c;
+  // what it has in front: how hard it hits, and from which speed on
+  sv.k = nose(c, o.x, o.z).man;
+  sv.from = nose(c, o.x, o.z).from;
   return sv;
  }
  return null;
@@ -1578,6 +1711,8 @@ export function pushOutCars(o, r) {
 export function warmCars() {
  const a = [];
  for (const g in GANG) for (const k of [...DRIVES[g], ...(g === 'scrap' ? ['tanker', 'sedan'] : [])]) a.push([k, g], [k, g, true]);
+ // (those in the yard, with nothing on their nose)
+ a.unshift(['pickup', 'scrap-'], ['jeep', 'timber-'], ['bus', 'scrap-']);
  const go = () => {
   const m = a.shift();
   if (m) {

@@ -89,7 +89,7 @@ export function startRide(k) {
  if (!r) return load();
  const c = addCar(r.t, TR.p.x, TR.p.z, TR.yaw, {gang: r.g, fuel: Math.max(r.f || 0, 30)});
  if (!c) return load();
- for (const u in r.u || {}) if (r.u[u]) c.fit(u);
+ for (const u in r.u || {}) if (r.u[u]) c.fit(u, r.u[u]);
  if (r.l?.paint) c.paint(r.l.paint, PNT[r.l.paint]);
  if (r.m) fitGun(c, r.m);
  setRide(c);

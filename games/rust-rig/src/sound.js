@@ -602,6 +602,59 @@ export const S = {
   S.noise(0.02, 2500, 0.45 * v, p, 'bandpass', 1300, 0.035);
   S.tone(412, 398, 0.22, 0.05 * v, p, 'triangle', 2400, 0.01);
  },
+ /** a heavy lift: breath through the teeth, and the chain of the engine */
+ strain(x, z) {
+  const [v, p] = S.at(x, z);
+  S.noise(0.34, 620, 0.16 * v, p, 'bandpass', 380);
+  S.tone(118, 96, 0.3, 0.07 * v, p, 'sawtooth', 520, 0.02, 11);
+  for (const w of [0.05, 0.16]) S.noise(0.02, 3100, 0.12 * v, p, 'bandpass', 1500, w);
+ },
+ /** a dead engine turns over once, spits, and stands still */
+ cough(x, z, e) {
+  const [v, p] = S.at(x, z),
+   k = e === 'diesel' ? 0.8 : e === 'van' ? 1.2 : 1;
+  for (const [w, a] of [
+   [0, 0.7],
+   [0.09, 1],
+   [0.19, 0.8],
+   [0.33, 0.45]
+  ]) {
+   S.tone(86 * k, 38 * k, 0.11, 0.42 * v * a, p, 'sawtooth', 420, w);
+   S.noise(0.1, 340, 0.5 * v * a, p, 'lowpass', 130, w);
+  }
+  S.noise(0.4, 900, 0.16 * v, p, 'bandpass', 300, 0.36);
+  S.thud(x, z, 0.9);
+ },
+ /** a tin cap comes off a tank: the thread, a breath of vapour, and it falls on its chain */
+ capoff(x, z) {
+  const [v, p] = S.at(x, z);
+  S.noise(0.11, 5200, 0.14 * v, p, 'highpass', 0);
+  S.tone(1300, 1240, 0.06, 0.09 * v, p, 'triangle', 5000, 0.03);
+  for (const w of [0.12, 0.17, 0.25]) S.tone(2100, 2060, 0.05, 0.045 * v, p, 'sine', 7000, w);
+ },
+ /** and on again: it bites */
+ capon(x, z) {
+  const [v, p] = S.at(x, z);
+  S.noise(0.05, 1500, 0.3 * v, p, 'bandpass', 800);
+  S.tone(620, 540, 0.05, 0.16 * v, p, 'square', 2600, 0.02);
+ },
+ /** petrol runs into a tank. full: how full that is, so far its note has climbed. can: what is left in the can, it gulps slower the emptier it gets */
+ pour(x, z, full = 0.5, can = 0.5) {
+  const [v, p] = S.at(x, z),
+   f = 380 + 520 * full;
+  S.noise(0.21, f * (0.92 + 0.16 * rnd()), 0.2 * v, p, 'bandpass', f * 0.55);
+  S.tone(150 + 170 * full + 40 * rnd(), 250 + 190 * full, 0.07, 0.085 * v * (0.6 + 0.4 * can), p, 'sine', 900, 0.05);
+ },
+ /** the last gulp */
+ glug(x, z) {
+  const [v, p] = S.at(x, z);
+  for (const w of [0, 0.1]) S.tone(210, 340, 0.08, 0.13 * v, p, 'sine', 1000, w);
+ },
+ drip(x, z) {
+  const [v, p] = S.at(x, z);
+  S.tone(720, 1250, 0.045, 0.1 * v, p, 'sine', 4000);
+  S.noise(0.02, 2400, 0.07 * v, p, 'bandpass', 1200);
+ },
  // ---- guns ----
  // how a sound arrives from over there: loudness, side, how much top is left, and how late
  far(x, z) {

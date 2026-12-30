@@ -32,6 +32,16 @@ const made = (p, out = []) => {
  return out;
 };
 let bad = 0;
+/** what the cars, the bodies and all other classes can do. A field with such a name on one of them takes it away: `c.fit = {}` for the cap of a tank, and
+ *  `c.fit('ram')` stopped the game for whoever filled a car up first (30 Dec) */
+const CAN = {},
+ OWNER = {c: 'Car', car: 'Car', b: 'Body', body: 'Body'};
+for (const f of readdirSync(SRC).filter(f => f.endsWith('.js')))
+ for (const c of acorn.parsers.acorn.parse(readFileSync(SRC + f, 'utf8'), {filepath: f}).body) {
+  const d = c.declaration || c;
+  if (d.type === 'ClassDeclaration')
+   CAN[d.id.name] = new Set(d.body.body.filter(m => m.type === 'MethodDefinition' && m.kind === 'method').map(m => m.key.name));
+ }
 for (const f of readdirSync(SRC).filter(f => f.endsWith('.js'))) {
  const text = readFileSync(SRC + f, 'utf8'),
   tree = acorn.parsers.acorn.parse(text, {filepath: f}),
@@ -65,6 +75,16 @@ for (const f of readdirSync(SRC).filter(f => f.endsWith('.js'))) {
    put(n, S, C.find(c => c.has('arguments')) || S);
    C = [S, ...C];
   }
+  if (n.type === 'AssignmentExpression' && n.left.type === 'MemberExpression' && !n.left.computed) {
+   const o = n.left.object,
+    who = o.type === 'Identifier' ? o.name : o.type === 'MemberExpression' && !o.computed ? o.property.name : '';
+   if (CAN[OWNER[who]]?.has(n.left.property.name)) {
+    bad++;
+    console.log(
+     `FAIL ${f}:${lineOf(n.range?.[0] ?? n.start)} ${who}.${n.left.property.name} is something every ${OWNER[who]} can do, and here it is written over`
+    );
+   }
+  }
   if (n.type === 'Identifier') {
    if (C.some(c => c.has(n.name)) || HERE.has(n.name) || told.has(n.name)) return;
    told.add(n.name);
@@ -88,5 +108,5 @@ for (const f of readdirSync(SRC).filter(f => f.endsWith('.js'))) {
  };
  walk(tree, [], null, '');
 }
-console.log(bad ? `RED: ${bad} names nobody has made` : 'GREEN: every name in src is there');
+console.log(bad ? `RED: ${bad} names nobody has made, or that are taken` : 'GREEN: every name in src is there');
 process.exit(bad ? 1 : 0);

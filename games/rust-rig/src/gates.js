@@ -3,6 +3,7 @@
 import {V, G, sin, cos, hypot, min, max, PI, rng, smooth} from './core.js';
 import {ground, roadX, roadYaw, root, addBreakable, collide, keepCirc} from './world.js';
 import {spawn} from './monsters.js';
+import {ownBunch} from './bunch.js';
 import {CH} from './chase.js';
 import {RA, spawnRaider, dropRaider} from './raiders.js';
 import {TR} from './truck.js';
@@ -271,21 +272,23 @@ const POSTS = [
   ]
  ];
 const alive = q => q.s !== 'dead' && q.s !== 'off';
+// the infected have a number of their own (bunch.js): whoever ran after somebody and lost them is back in it
+const waits = i => (kind(i ? 1 : -1) !== 'infected' ? GT.n[i] : GT.here[i] ? min(GT.n[i], GT.bed.home) : GT.bed.home);
 /** put the people of one side there */
 function wakeSide(i) {
- const n = GT.n[i];
- GT.n[i] = 0;
  const e = i ? 1 : -1,
   k = kind(e),
-  L = GT.crew[i];
+  L = GT.crew[i],
+  n = waits(i);
+ GT.n[i] = 0;
  for (let j = 0; j < n; j++) {
   const [s, q] = (k === 'raiders' ? POSTS : BEDS[i])[j],
    p = spot(s, e * q);
   collide(p, 0.45);
   L.push(
    k === 'raiders'
-    ? spawnRaider(p.x, p.z, {yaw: PI + roadYaw(s), gun: ['shotgun', 'pistol', 'rifle', 'smg'][j], rank: 'normal'})
-    : spawn('runner', p.x, p.z, j * 2.4, 'idle', {nap: 2})
+    ? spawnRaider(p.x, p.z, {yaw: PI + roadYaw(s), gun: ['shotgun', 'pistol', 'rifle', 'smg'][j], rank: 'normal', out: 'the gate remembers its own'})
+    : spawn('runner', p.x, p.z, j * 2.4, 'idle', {nap: 2, bunch: GT.bed})
   );
  }
  GT.here[i] = true;
@@ -322,6 +325,7 @@ export function resetGates(k) {
  GT.here = [false, false];
  GT.crew = [[], []];
  GT.n = [-1, 1].map(e => (kind(e) === 'raiders' ? min(4, 2 + (n > 1) + (n > 3)) : 5));
+ GT.bed = ownBunch('behind the gate', roadX(62) + (kind(1) === 'infected' ? 9 : -9), 62, GT.on ? 5 : 0);
  for (const e of [-1, 1]) {
   const g = boards[kind(e)],
    y = roadYaw(BOARD),
@@ -410,7 +414,7 @@ export function stepGates(P, d) {
  }
  for (const i of [0, 1]) {
   if (inS[i] || ahead) {
-   if (GT.n[i] > 0) wakeSide(i);
+   if (waits(i) > 0) wakeSide(i);
   } else if (GT.here[i]) sleepSide(i, party);
   if (inS[i]) for (const m of GT.crew[i]) if (m.nap > 1) m.nap = 1;
  }

@@ -14,9 +14,10 @@ import {supply, save as saveKit, resetUse} from './gear.js';
 import {CARS, resetCars} from './cars.js';
 import {RA, clearRaiders, stageRaiders, raidCars, hurtRaider} from './raiders.js';
 import {litres} from './cargo.js';
-import {P, live, plain, items, resetPlayer, seatFree, startGrab, hurt, aid} from './players.js';
+import {P, live, items, resetPlayer, seatFree, startGrab, hurt, aid} from './players.js';
 import {regrow} from './breaks.js';
-import {SHIP, SLEEP} from './open.js';
+import {SHIP} from './open.js';
+import {resetBunch, fillBunch, stepBunch} from './bunch.js';
 import {scare, stepLies} from './lies.js';
 import {M, spawn, hurtM, stageM, clearM, noise} from './monsters.js';
 const v = new V.Vector3();
@@ -151,7 +152,9 @@ export function loadStage(k, fresh) {
  }
  let n = 0;
  for (const p of P) if (p.on) resetPlayer(p, n++);
+ resetBunch();
  stageM(s - 10, END + 50);
+ fillBunch();
  stageRaiders(s - 10);
  resetUse(s);
  say(
@@ -165,9 +168,11 @@ export function loadStage(k, fresh) {
  );
  G.cue.start = G.t;
 }
-export const say = (G.say = (t, k = 5) => {
+/** soft: small and thin, something one notices and not an order */
+export const say = (G.say = (t, k = 5, soft = false) => {
  G.msg = t;
  G.msgT = k;
+ G.soft = soft;
 });
 // ---- the last stand: the convoy's gate needs a minute, and everything on the bridge heard you coming ----
 const STAND = 60,
@@ -224,7 +229,7 @@ function standBy(s, d, L) {
   if (M.filter(m => m.s === 'hunt' && m.b).length < 4 + n * 2.4) {
    const z = -(s - 46 - rnd() * 14),
     q = pick(L);
-   if (q && -z > BR0) spawn(rnd() < 0.22 ? 'crawler' : 'runner', (rnd() - 0.5) * 11, z, 0, 'hunt', {goal: {x: q.x, z: q.z}, gt: 40});
+   if (q && -z > BR0) spawn(rnd() < 0.22 ? 'crawler' : 'runner', (rnd() - 0.5) * 11, z, 0, 'hunt', {goal: {x: q.x, z: q.z}, gt: 40, out: 'the last stand'});
    if (rnd() < 0.6) S.growl(0, z, 1.5);
   }
  }
@@ -232,7 +237,7 @@ function standBy(s, d, L) {
   t.big = 1;
   const z = -(s - 58);
   if (-z > BR0) {
-   spawn('brute', (rnd() - 0.5) * 5, z, 0, 'hunt', {goal: {x: TR.p.x, z: TR.p.z}, gt: 60});
+   spawn('brute', (rnd() - 0.5) * 5, z, 0, 'hunt', {goal: {x: TR.p.x, z: TR.p.z}, gt: 60, out: 'the last stand'});
    S.scream(0, z, 0.42);
    G.shake = max(G.shake, 0.3);
    say('Something huge is on the bridge', 4);
@@ -329,7 +334,7 @@ G.onPower = () => {
  say('The power is on, and something heard it', 5);
  const x = roadX(GATE_S - 42) - 16,
   z = -(GATE_S - 42);
- spawn('brute', x, z, PI, 'hunt', {goal: {x: gate.x, z: gate.z + 8}, gt: 60});
+ spawn('brute', x, z, PI, 'hunt', {goal: {x: gate.x, z: gate.z + 8}, gt: 60, out: 'the power station'});
  G.brute = true;
  S.scream(x, z, 0.42);
  G.spawnT = 2;
@@ -370,8 +375,10 @@ function underStep(d, s, L) {
  if (!u) {
   G.parkT = sp < 0.4 ? G.parkT + d : 0;
   if (G.parkT < G.underW || s < 120 || G.stand || (G.power && G.gateK < 1) || !G.beat.may('under')) return;
-  const b = L.map(beside).find(Boolean);
-  if (!b) return;
+  const b = L.map(beside).find(Boolean),
+   from = b && G.bunch.one(TR.p.x, TR.p.z);
+  // (nobody left around here: nobody crawls in)
+  if (!from) return;
   if (
    M.some(m => m.b && (m.s === 'hunt' || m.s === 'grab') && hypot(m.x - TR.p.x, m.z - TR.p.z) < 18) ||
    RA.some(r => r.b && hypot(r.x - TR.p.x, r.z - TR.p.z) < 40)
@@ -382,7 +389,7 @@ function underStep(d, s, L) {
   const lx = -sign(b.x) * 0.75,
    lz = clamp(b.z, -1.2, 2.2);
   TR.toWorld(v.set(lx, 0, lz), v);
-  G.under = {t: 0, sn: 0, lx, lz, m: spawn('crawler', v.x, v.z, TR.yaw, 'lurk', {spd2: 0})};
+  G.under = {t: 0, sn: 0, lx, lz, m: spawn('crawler', v.x, v.z, TR.yaw, 'lurk', {spd2: 0, bunch: from})};
   return;
  }
  const m = u.m;
@@ -494,6 +501,8 @@ export const raidFits = (G.raidFits = () => {
  const s = -TR.p.z;
  return (
   !RA.deal &&
+  // (nobody left who could come: no raid is announced)
+  G.bunch.band(TR.p.z).home > 0 &&
   s < END - 220 &&
   !P.some(p => p.on && p.mode === 'down') &&
   !M.some(m => m.blk && m.b && m.s !== 'dead' && hypot(m.x - TR.p.x, m.z - TR.p.z) < 60) &&
@@ -552,16 +561,12 @@ export function stepStory(d) {
   G.cue.stn = 1;
   say('A petrol station. There may be fuel left in the pumps', 6);
  }
- // the ship out in the desert: a light one sees, a track, and those who sleep there. They only come when somebody does
+ // the ship out in the desert: a light one sees, a track, and those who sleep there (bunch.js)
  if (G.stage === 0) {
   const near = min(...L.map(p => hypot(p.x - SHIP.x, p.z + SHIP.s)));
   if (!G.cue.lamp && s > -118 && s < -40 && offRoad() < 14) {
    G.cue.lamp = 1;
    say('A light far out on the left. A track leads there', 6);
-  }
-  if (!G.cue.ship && near < 112) {
-   G.cue.ship = 1;
-   for (const [t, x, z, w, o] of SLEEP) spawn(t, x, -z, w, 'idle', {...o});
   }
   if (!G.cue.camp && near < 34) {
    G.cue.camp = 1;
@@ -573,7 +578,7 @@ export function stepStory(d) {
   G.cue.man = G.t;
   const x = World.laneX(s + 34, Math.sign(TR.p.x - roadX(s)) || 1, 0);
   // the one who follows you, if he is not somewhere else just now
-  G.man = spawn('runner', x, -(s + 34), PI, 'stand', {fol: !FOL.m && !FOL.n});
+  G.man = spawn('runner', x, -(s + 34), PI, 'stand', {fol: !FOL.m && !FOL.n, out: 'the first fright'});
   if (G.man.fol) FOL.m = G.man;
  }
  if (G.man) {
@@ -643,25 +648,17 @@ export function stepStory(d) {
  if (G.spawnT <= 0 && G.beat.may('amb')) {
   G.spawnT = ((G.stage ? (n > 1 ? 12 : 16) : n > 2 ? 16 : 21) + rnd() * 9) * (G.mod.spawn / G.clock.dead);
   if (M.filter(m => m.s === 'hunt' && m.t === 'runner').length < cap) {
-   const p = pick(L);
-   for (let i = 0; i < 18 && p; i++) {
-    const a = rnd() * 6.28,
-     e = 30 + rnd() * 10,
-     x = p.x + cos(a) * e,
-     z = p.z + sin(a) * e;
-    if (
-     inside(x, z) ||
-     plain(x, z) ||
-     abs(x - roadX(-z)) > World.edge(-z) - 12 ||
-     L.some(q => hypot(q.x - x, q.z - z) < 26 || (q.lamp && hypot(q.x - x, q.z - z) < 34 && abs(wrap(atan2(-(x - q.x), -(z - q.z)) - q.wyaw)) < 0.5))
-    )
-     continue;
-    spawn(rnd() < 0.2 ? 'crawler' : 'runner', x, z, 0, 'hunt', {goal: {x: p.x, z: p.z}, gt: 16, am: 1});
-    if (rnd() < 0.7) S.growl(x, z, 1.4);
-    break;
-   }
+   const p = pick(L),
+    // from the nearest place that still has somebody. None: only something to hear
+    q = p && G.bunch.take(1, p)[0];
+   if (q) {
+    spawn(rnd() < 0.2 ? 'crawler' : 'runner', q.x, q.z, 0, 'hunt', {goal: {x: p.x, z: p.z}, gt: 20, am: 1, bunch: q.bunch});
+    if (rnd() < 0.7) S.growl(q.x, q.z, 1.4);
+   } else if (p && rnd() < 0.5) G.bunch.cry(p);
   }
  }
+ // (before anybody is taken off the list: whose number were they?)
+ stepBunch(d);
  for (let i = M.length; i--;) if (M[i].s === 'off' && !M[i].b) M.splice(i, 1);
  if (G.power && G.gateK < 1) {
   G.gateK = min(1, G.gateK + d / 9);

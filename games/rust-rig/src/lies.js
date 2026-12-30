@@ -80,7 +80,9 @@ export function scare(p) {
     live().some(q => q !== p && hypot(q.x - x, q.z - z) < 9)
    )
     continue;
-   const m = spawn('runner', x, z, 0, 'dash', {goal: {x: gx, z: gz}, dt: 3.4});
+   // one of those who live here. Nobody left: then it is only something that runs through the light
+   const from = G.bunch.one(x, z),
+    m = spawn('runner', x, z, 0, 'dash', {goal: {x: gx, z: gz}, dt: 3.4, ...(from ? {bunch: from} : {out: 'only a lie'})});
    S.step(x, z, 'dirt', 2.2);
    S.gurgle(x, z);
    p.calm = 30 + rnd() * 30;

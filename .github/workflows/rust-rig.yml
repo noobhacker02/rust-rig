@@ -28,13 +28,15 @@ jobs:
           - name: page
             run: node test/list.cjs && node test/page.cjs && node test/frame.cjs && node test/menu.cjs && node test/bench.cjs && node test/feel.cjs
           - name: first time player
-            run: node test/first.cjs 1,4
+            run: node test/first.cjs 1,4 && node test/yardcar.cjs
           - name: other roads
             run: node test/deal.cjs 25 && node test/lamps.cjs
           - name: gates, weight and clothes
             run: node test/gates.cjs && node test/weight.cjs && node test/clothes.cjs && node test/wall.cjs && node test/sounds.cjs && node test/grip.cjs
           - name: raiders and hunters
             run: node test/raiders.cjs && node test/acts.cjs && node test/hunts.cjs
+          - name: every place has its own number of enemies
+            run: node test/bunch.cjs
           - name: guns kick, hits are felt
             run: node test/shots.cjs && node test/drive.cjs && node test/motor.cjs
           - name: quiet, waves and the one who follows you
@@ -44,7 +46,7 @@ jobs:
           - name: on foot in front of a road block
             run: node test/warn.cjs
           - name: hands and bodies
-            run: node test/work.cjs && node test/hands.cjs && node test/view.cjs && node test/arms.cjs && node test/limbs.cjs && node test/jumps.cjs
+            run: node test/work.cjs && node test/work.cjs fill && node test/hands.cjs && node test/view.cjs && node test/arms.cjs && node test/limbs.cjs && node test/jumps.cjs
           - name: infected move like living things
             run: node test/moves.cjs && node test/limbs.cjs infected
           - name: blows, hits, new guns

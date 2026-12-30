@@ -26,7 +26,7 @@ export function resetHaul(k) {
 }
 function crew(c, list) {
  c.who ??= [];
- for (const [seat, o] of list) spawnRaider(c.p.x, c.p.z, {car: c, seat, ...o});
+ for (const [seat, o] of list) spawnRaider(c.p.x, c.p.z, {car: c, seat, out: 'the crew of the tanker', ...o});
 }
 function start(i) {
  const s = -TR.p.z + 74,

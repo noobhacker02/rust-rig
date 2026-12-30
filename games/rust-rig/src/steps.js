@@ -14,7 +14,10 @@ import {TR} from './truck.js';
  *  near(l, part)   may it be begun from there (l: the player in the axes of the truck)
  *  k, t(part)      the short name of the rules, and what is written
  *  eye, carry, pose  the picture: hands.js
- *  Instead of steps: next(J) and fits(J), for a thing that keeps its own count (the nuts of a wheel) */
+ *  Instead of steps: next(J, p) and fits(J, p), for a thing that keeps its own count (the nuts of a wheel, the petrol in a tank), and tick(p, J, d) for what
+ *  runs all through a step
+ *  body(part)      whose axes all of this is in, when it is not the truck: a car. key(part): a name for the part, when it is a thing and not a word
+ *  begin(p, J)     the first moment of it */
 export const JOBS = {};
 export const job = (name, o) => (JOBS[name] = o);
 const v = new V.Vector3(),
@@ -24,15 +27,17 @@ let P = [];
 /** players.js lends who there is */
 export const lendPeople = a => (P = a);
 const count = part => TR.fit[part] || 0;
+/** what it belongs to: the truck, or the car whose tank it is */
+const own = (D, part) => D.body?.(part) || TR;
 /** what comes next there */
-function next(D, J) {
- if (D.next) return D.next(J);
+function next(D, J, p) {
+ if (D.next) return D.next(J, p);
  const L = D.steps(J.part),
   n = count(J.part),
   s = L[n];
  return Object.assign(J, {n, k: s.k, T: s.T, did: s.did, mid: s.mid, last: n === L.length - 1});
 }
-const fits = (D, J) => (D.fits ? D.fits(J) : J.n === count(J.part));
+const fits = (D, J, p) => (D.fits ? D.fits(J, p) : J.n === count(J.part));
 /** seconds from here to the end */
 const left = (D, part) =>
  D.steps(part)
@@ -42,17 +47,19 @@ const left = (D, part) =>
 /** every step of the rules while the button is down */
 export function goOn(p, c, d) {
  const D = JOBS[c.job],
+  B = own(D, c.part),
   old = p.wj;
  // the same step goes on only when nothing came between: knocked over, grabbed, let go, a new trip, or somebody else did it meanwhile
  const J =
-  old?.job === c.job && old.part === c.part && G.t - old.now < 0.2 && G.t >= old.now && fits(D, old)
+  old?.job === c.job && old.part === c.part && G.t - old.now < 0.2 && G.t >= old.now && fits(D, old, p)
    ? old
-   : (p.wj = next(D, {job: c.job, part: c.part, t: 0, first: true}));
+   : (p.wj = next(D, {job: c.job, part: c.part, t: 0, first: true}, p));
+ if (J !== old) D.begin?.(p, J);
  J.now = G.t;
  // whoever does it stands where one gets at it
  const [x, z] = D.stand(c.part, J),
   [ax, , az] = D.at(c.part, J);
- TR.toWorld(v.set(x, 0, z), v);
+ B.toWorld(v.set(x, 0, z), v);
  const dx = v.x - p.x,
   dz = v.z - p.z,
   far = hypot(dx, dz) || 1,
@@ -60,7 +67,7 @@ export function goOn(p, c, d) {
  p.x += dx * k;
  p.z += dz * k;
  if (p.hold < 0.45 || far > 0.6) {
-  TR.toWorld(v.set(ax, 0, az), v);
+  B.toWorld(v.set(ax, 0, az), v);
   p.yaw += wrap(atan2(p.x - v.x, p.z - v.z) - p.yaw) * ease(11, d);
  }
  p.show = 0;
@@ -72,6 +79,8 @@ export function goOn(p, c, d) {
  // what is heard in the middle of a step, in that very moment
  for (const [u, f] of J.mid || []) if (J.t < u * J.T && J.t + d >= u * J.T) f(p, J);
  J.t += d;
+ // what goes on all through it: petrol runs
+ D.tick?.(p, J, d);
  while (J.t >= J.T - 1e-9) {
   J.t -= J.T;
   const end = D.did ? D.did(p, J) : (J.did(p, J), J.last);
@@ -86,15 +95,16 @@ export function goOn(p, c, d) {
    p.lock = true;
    return;
   }
-  next(D, J);
+  next(D, J, p);
  }
 }
 /** the same questions for every job. Gives what the list of things to do wants, or nothing */
 export function offer(p, name, part, run) {
- const D = JOBS[name];
+ const D = JOBS[name],
+  B = own(D, part);
  // not at a truck that rolls: somebody may drive off in the middle of it
- if (TR.ghost || abs(TR.spd) > 0.6 || !D.can(p, part)) return null;
- TR.toLocal(l.set(p.x, TR.p.y, p.z), l);
+ if ((B === TR && TR.ghost) || abs(B.spd) > 0.6 || !D.can(p, part)) return null;
+ B.toLocal(l.set(p.x, B.p.y, p.z), l);
  if (!D.near(l, part, run)) return null;
  const o = P.find(o => o !== p && o.on && o.wj?.job === name && o.wj.part === part && G.t - o.wj.now < 0.2);
  if (o) return {k: 'nn', t: `Player ${o.i + 1} is at ${D.name}`, soft: 1};
@@ -103,12 +113,12 @@ export function offer(p, name, part, run) {
  return {
   k: typeof D.k === 'function' ? D.k(part) : D.k,
   // the same job to the end, or it would start again when the thing is out of the hands
-  key: name + part,
+  key: name + (D.key ? D.key(part) : part),
   job: name,
   part,
-  at: TR.toWorld(new V.Vector3(x, y, z), new V.Vector3()),
-  t: 'Hold {use}: ' + D.t(part),
-  h: D.h ? D.h(part) : left(D, part),
+  at: B.toWorld(new V.Vector3(x, y, z), new V.Vector3()),
+  t: 'Hold {use}: ' + D.t(part, p),
+  h: D.h ? D.h(part, p) : left(D, part),
   go: goOn
  };
 }

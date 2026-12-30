@@ -320,6 +320,8 @@ export function spawnRaider(x, z, o = {}) {
   r.z = r.car.p.z;
  }
  RA.push(r);
+ // whose number he is (bunch.js)
+ G.bunch.cameMan(r);
  return r;
 }
 function bind(r) {
@@ -361,7 +363,7 @@ function drop(r) {
  }
 }
 export function clearRaiders() {
- for (const r of RA) drop(r);
+ for (const r of RA) (drop(r), G.bunch.gone(r));
  RA.length = 0;
  RA.deal = null;
  RA.camps.length = 0;
@@ -1473,7 +1475,7 @@ function step1(r, d) {
     else {
      S.thud(r.x, r.z, 1.6);
      G.shake = max(G.shake, 0.35);
-     r.hp -= s * 15 * mass;
+     r.hp -= s * 15 * mass * (v.k || 1);
     }
     blood(r, 8);
     r.vx = v.x;
@@ -2729,6 +2731,21 @@ function driveCar(c, d) {
  if (abs(er) > 1.2 && v > 7) c.gas = min(c.gas, -0.3);
  c.hand = want === 0 && v < 4;
 }
+/** up to n of a camp get into their cars: those who are still alive and whom nobody sees go. How many */
+function leave(cs, n) {
+ const L = cs.squad.filter(
+  r => !r.car && !r.on && /^(idle|hunt|cover|hold)$/.test(r.s) && !(r.b && live().some(p => hypot(p.x - r.x, p.z - r.z) < 90 && los(p.x, p.z, r.x, r.z)))
+ );
+ L.length = min(L.length, n);
+ for (const r of L) {
+  drop(r);
+  r.s = 'off';
+  G.bunch.gone(r);
+ }
+ // nobody is left to be searched
+ if (L.length && cs.squad.every(r => r.s === 'off')) cs.told = 0;
+ return L.length;
+}
 /** n cars full of raiders. They come from behind, or from ahead if there is not enough road behind */
 /** beside the road where no tree stands, as if a track came out there. 0: nowhere, then they come on the road */
 const sideTrack = (s, sd) =>
@@ -2754,8 +2771,11 @@ export function raidCars(n = 1, o = {}) {
   types = (Cars.DRIVES?.[gang] || ['buggy', 'sedan']).filter(t => t !== 'van' && t !== 'box' && t !== 'bus');
  if (!cars.length) n = max(n, nP() > 2 && G.stage ? 3 : 2);
  n = clamp(n + (nP() > 3 && G.stage ? 1 : 0), 1, 4 - cars.length);
- const had = cars.length;
- for (let i = 0; i < n; i++) {
+ const had = cars.length,
+  seats = 1 + (nP() > 1 ? 2 : 1) + (nP() > 3 ? 1 : 0);
+ // as many as there still are (bunch.js): of the camp that goes after you, or of those who are on the road around here
+ let men = o.cs ? leave(o.cs, n * seats) : G.bunch.band(TR.p.z).home;
+ for (let i = 0; i < n && men > 0; i++) {
   // in the forest nobody keeps up with a truck: they wait in front, in the dark beside the road, and pull out when you are there
   const ahead = o.dark || (behind && (had + i === 2 || (had + i === 1 && n + had === 2)));
   let S_ = clamp(o.dark ? s + 80 + i * 10 : ahead ? s + 78 : s - dir * (62 + i * 13), lo + 4, World.END - 4),
@@ -2783,7 +2803,8 @@ export function raidCars(n = 1, o = {}) {
   c.ai = null;
   c.v.set(-sin(yaw), 0, -cos(yaw)).multiplyScalar(o.dark ? 0 : behind ? 13 : 5);
   c.who ??= [];
-  const crew = min(c.seats?.length || 2, 1 + (nP() > 1 ? 2 : 1) + (nP() > 3 ? 1 : 0));
+  const crew = min(men, c.seats?.length || 2, seats);
+  men -= crew;
   for (let q = 0; q < crew; q++)
    spawnRaider(x, z, {
     car: c,
@@ -2794,9 +2815,7 @@ export function raidCars(n = 1, o = {}) {
    });
   cars.push(c);
  }
- if (had) {
-  return cars.length;
- }
+ if (had || !cars.length) return cars.length;
  RA.chase = {
   cars,
   gang,
@@ -2889,7 +2908,7 @@ function stepChase(d) {
 // ---- stealing petrol ----
 /** one raider creeps up to the parked truck with a hose and a can */
 export function raidSiphon() {
- if (RA.some(r => r.s === 'sneak' || r.s === 'siphon')) return null;
+ if (G.bunch.band(TR.p.z).home < 1 || RA.some(r => r.s === 'sneak' || r.s === 'siphon')) return null;
  for (let i = 0; i < 24; i++) {
   const a = rnd() * 6.28,
    e = 26 + rnd() * 12,
@@ -3209,7 +3228,7 @@ function campStep(cs, d) {
    const a = c.cars?.length ? 1 + (nP() > 2 && c.cars.length > 1) : 0;
    // right in front of the two gates they wait until those are behind you
    if (a && G.atGates()) G.raidT = min(G.raidT, 20);
-   else if (a) G.beat.later(() => raidCars(a, {behind: true}));
+   else if (a) G.beat.later(() => raidCars(a, {behind: true, cs}));
   }
   if (cs.lost > 25 && dist > 60) {
    cs.st = 'calm';
@@ -3772,7 +3791,11 @@ export function stepRaiders(d) {
    r.isFar = e > (r.isFar ? 21 : 25);
   }
  }
- for (let i = RA.length - 1; i >= 0; i--) if (RA[i].s === 'off' && !RA[i].cs) RA.splice(i, 1);
+ for (let i = RA.length - 1; i >= 0; i--)
+  if (RA[i].s === 'off') {
+   G.bunch.gone(RA[i]);
+   if (!RA[i].cs) RA.splice(i, 1);
+  }
  light(d);
  stepTorches();
  director(d);

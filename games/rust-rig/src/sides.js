@@ -112,7 +112,8 @@ export const blow = (G.blow = p => {
  const c = p.car;
  if (c) {
   if (!c.up?.pipes || c.fuel < 1 || c.dead) return false;
-  c.blow = 0.12;
+  // (not `blow`: that is how a car blows up, and one that had spat fire once could not do it any more. The game stopped)
+  c.spit = 0.12;
   p.sc = max(p.sc || 0, 0.12);
   return true;
  }
@@ -173,8 +174,8 @@ export function stepSides(d) {
  cut -= d;
  spikes(d);
  for (const c of CARS)
-  if (c.blow > 0) {
-   c.blow -= d;
+  if (c.spit > 0) {
+   c.spit -= d;
    c.fuel = max(0, c.fuel - 0.7 * d);
    const q = (c.pp_ ??= pipesOf(c.type));
    burn(c, q.x, q.y + 0.06, q.z, d);

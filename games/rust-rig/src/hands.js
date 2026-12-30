@@ -242,7 +242,7 @@ function steps(p, W) {
  W.first = J.first;
  W.last = J.last;
  W.u = min(1, J.t / J.T);
- if (J.job !== 'wheel') {
+ if (J.job !== 'wheel' && J.job !== 'cwheel') {
   W.how = 'steps';
   // a new step: where the hands and the things were at its start is asked anew
   if (W.step !== J.k) ((W.step = J.k), (W.t = 0), (W.was = undefined));
@@ -250,7 +250,9 @@ function steps(p, W) {
   W.part = J.part;
   return;
  }
- W.wi = ['fl', 'fr', 'rl', 'rr'].indexOf(J.part);
+ // (a wheel of a car is the thing itself)
+ W.cw = J.job === 'cwheel' ? J.part : null;
+ W.wi = W.cw ? (W.cw.x > 0 ? 1 : 0) : ['fl', 'fr', 'rl', 'rr'].indexOf(J.part);
  if (W.how !== (J.k === 'hang' ? 'fit' : 'nuts')) {
   W.how = J.k === 'hang' ? 'fit' : 'nuts';
   W.t = 0;
@@ -458,13 +460,19 @@ export function bendFor(p, d) {
   perch = 0;
  if (W?.wi >= 0 && s === W.s) {
   // at a wheel: the head goes to one place in front of the hub, from where one sees all eight nuts past the own hands
-  facing(W.wi);
+  facing(W);
   W.p0 ??= p.pitch;
   const fit = W.how === 'fit',
-   u = fit ? W.u : 1,
+   u = fit ? inHand(W) : 1,
+   // one looks at the wheel of a car where it leans, then goes over to the hub with it
+   q = fit && W.cw && !W.cw.from ? smooth(0.2, 0.62, W.u) : 1,
    out = fit ? lerp(1.02, 0.84, smooth(0.45, 1, u)) : 0.68,
    up = fit ? 0.42 : 0.33,
-   k = w * (fit ? smooth(-0.05, 0.42, u) : 1);
+   k = w * (fit && !W.cw ? smooth(-0.05, 0.42, u) : 1);
+  if (q < 1 && W.cw.lean) {
+   S.lerp(W.cw.lean.p, 1 - q);
+   turn = clamp(wrap(atan2(p.x - S.x, p.z - S.z) - p.yaw), -0.7, 0.7) * w;
+  }
   B.copy(S).addScaledVector(X, out).addScaledVector(U, up);
   const e = (p.y ?? 0) + (p.eh || 1.64);
   dip = clamp(e - B.y, 0, (p.eh || 1.64) - 0.8) * k;
@@ -478,11 +486,12 @@ export function bendFor(p, d) {
   A.set(B.x - p.x, 0, B.z - p.z);
  } else if (W?.how === 'steps' && s === W.s) {
   // the job says where the eye goes, so that one sees past the own hands what changes, and what it looks at
-  const [a, b] = JOBS[W.job].eye(W.part, W),
+  const Q = JOBS[W.job].body?.(W.part) || TR,
+   [a, b] = JOBS[W.job].eye(W.part, W),
    e = (p.y ?? 0) + (p.eh || 1.64);
   W.p0 ??= p.pitch;
-  TR.toWorld(A.set(...a), B);
-  TR.toWorld(A.set(...b), T);
+  Q.toWorld(A.set(...a), B);
+  Q.toWorld(A.set(...b), T);
   (W.look ??= v3()).copy(T);
   const l = hypot(T.x - B.x, T.z - B.z);
   nod = clamp(W.p0 + atan2(B.y - T.y, l), -0.5, 1.3) * w;
@@ -652,24 +661,44 @@ const X = v3(),
  /** a nut that is only set on stands this far from its seat, and this far out it comes over the end of the stud */
  SET = 0.007,
  TIP = 0.036;
-function facing(i) {
- const o = TR.wheels[i];
+/** the wheel one is at. o: its hub (h), what turns with it (s) and its nuts (out: how far from their seat, rv, yv: how it is knocked). side: 1 on the right.
+ * n nuts, x: how far out they sit, ord: in which order, at(j, out, turn, place): move one. R: from its middle to a hand under it, w: how far out that hand is.
+ * A car's wheel has the same (carwheel.js) */
+let Q = null;
+const TRW = [];
+/** how far a wheel is on its way from the hands to the hub. That of a car is lifted from where it leans first */
+const inHand = W => (W.cw ? clamp((W.u - 0.2) / 0.8, 0, 1) : W.u);
+function facing(W) {
+ const i = W.wi;
+ Q = W.cw
+  ? W.cw.rig.Q
+  : (TRW[i] ??= {
+     o: TR.wheels[i],
+     side: i % 2 ? 1 : -1,
+     n: NUT.n,
+     x: NUT.x,
+     ord: ORDER,
+     R: 0.597,
+     w: 0.2,
+     at: (j, out, turn, at) => TR.nutAt(i, j, out, turn, at)
+    });
+ const o = Q.o;
  o.h.updateWorldMatrix(true, false);
  o.s.updateWorldMatrix(true, false);
  S.setFromMatrixPosition(o.h.matrixWorld);
- X.setFromMatrixColumn(o.h.matrixWorld, 0).multiplyScalar(i % 2 ? 1 : -1);
+ X.setFromMatrixColumn(o.h.matrixWorld, 0).multiplyScalar(Q.side);
  U.copy(UP).addScaledVector(X, -X.y).normalize();
  Z.crossVectors(U, X);
 }
 /** how a nut has to be turned for the lever to stand at angle a (0 to the right, a quarter up): its corners fit the socket */
 function turnFor(i, a) {
- C2.copy(Z).multiplyScalar(cos(a)).addScaledVector(U, sin(a)).transformDirection(m0.copy(TR.wheels[i].s.matrixWorld).invert());
+ C2.copy(Z).multiplyScalar(cos(a)).addScaledVector(U, sin(a)).transformDirection(m0.copy(Q.o.s.matrixWorld).invert());
  return atan2(-C2.y, C2.z);
 }
 /** the wheel in the hands: down in front of the studs, up with the whole back, turned until the holes fit, and on */
 function hang(p, W) {
- const o = TR.wheels[W.wi],
-  u = W.u,
+ const o = Q.o,
+  u = inHand(W),
   up = smooth(0.34, 0.54, u),
   // it is heavy: it sinks a little before it comes up, and trembles as long as only the arms hold it
   shake = 0.006 * (1 - smooth(0.62, 0.8, u)) * smooth(0.2, 0.36, u);
@@ -681,14 +710,16 @@ function hang(p, W) {
  q0.setFromRotationMatrix(m0.extractRotation(o.s.matrixWorld));
  if (W.eighth === undefined) {
   C0.set(0, 1, 0).applyQuaternion(box.q).applyQuaternion(q1.copy(q0).invert());
-  W.eighth = Math.round(atan2(C0.z, C0.y) / (TAU / 8)) * (TAU / 8);
+  W.eighth = Math.round(atan2(C0.z, C0.y) / (TAU / Q.n)) * (TAU / Q.n);
  }
  const seek = 0.17 * (1 - smooth(0.5, 0.8, u)) * cos(u * 21);
  q0.multiply(q1.setFromAxisAngle(C0.set(1, 0, 0), W.eighth + seek));
- const k = smooth(-0.05, 0.36, u) * smooth(0, 1, W.w);
+ const k = W.cw ? smooth(0, 0.5, u) : smooth(-0.05, 0.36, u) * smooth(0, 1, W.w);
  P1.lerp(A, k);
  Q1.slerp(q0, k);
- moved(p, box, P1, Q1, true);
+ // (over there it goes in a bow, a hand's breadth off the ground)
+ if (W.cw) ((P1.y += 0.09 * sin(PI * k)), W.cw.rig.put(P1, Q1));
+ else moved(p, box, P1, Q1, true);
  // from the top of the tyre round to its sides and under it, where one can lift
  for (let i = 0; i < 2; i++) {
   if (u > (i ? 0.7 : 0.78)) continue;
@@ -699,8 +730,8 @@ function hang(p, W) {
    .addScaledVector(U, sin(a));
   // (a little away from it while they go round)
   C0.copy(P1)
-   .addScaledVector(C1, 0.597 + 0.03 * sin(PI * k))
-   .addScaledVector(X, 0.2);
+   .addScaledVector(C1, Q.R + 0.03 * sin(PI * k))
+   .addScaledVector(X, Q.w);
   E.copy(C0).addScaledVector(X, 0.34).addScaledVector(C1, 0.06).addScaledVector(U, -0.05);
   hand(p, i, C0, E, C2.crossVectors(X, C1).multiplyScalar(s), 0.75);
  }
@@ -710,11 +741,20 @@ function hang(p, W) {
   .multiplyScalar(0.09)
   .addScaledVector(Z, u > 0.78 ? -0.07 : 0.05);
  if (u > 0.7) {
-  palm(p, 1, h0.copy(P1).addScaledVector(Z, 0.43).addScaledVector(U, -0.05).addScaledVector(X, 0.28), 1);
+  palm(
+   p,
+   1,
+   h0
+    .copy(P1)
+    .addScaledVector(Z, Q.R - 0.167)
+    .addScaledVector(U, -0.05)
+    .addScaledVector(X, Q.w + 0.08),
+   1
+  );
   p.H.key = 'push';
  }
  if (u > 0.78) {
-  fingers(p, firstNut(W.wi, ORDER[0]), 0.7);
+  fingers(p, firstNut(W.wi, Q.ord[0]), 0.7);
   p.H.keyL = 'nutL';
  }
 }
@@ -722,8 +762,8 @@ function hang(p, W) {
 const firstNut = (i, j) => nutPos(i, j, 0.14, C3).addScaledVector(Z, -0.1).addScaledVector(U, -0.08);
 /** nut j: where it is with its seat `out` metres away */
 const nutPos = (i, j, out, v) => {
- const b = ((j + 0.5) / 8) * TAU;
- return TR.wheels[i].s.localToWorld(v.set(NUT.x + out, cos(b) * NUT.r, sin(b) * NUT.r));
+ const b = ((j + 0.5) / Q.n) * TAU;
+ return Q.o.s.localToWorld(v.set(Q.x + out, cos(b) * NUT.r, sin(b) * NUT.r));
 };
 const far2 = (p, a, b) => {
  // from a point to a stretch
@@ -780,7 +820,7 @@ function setNut(p, i, j, q, from, up, a0 = 0.7, a1 = 0.7) {
    .addScaledVector(X, 0.05 * sin(PI * a));
  }
  // (the job begins with it: not before the fingers are there)
- if (p.hold > 0.13) TR.nutAt(i, j, out, turn, a < 1 ? C0 : null);
+ if (p.hold > 0.13) Q.at(j, out, turn, a < 1 ? C0 : null);
  fingers(p, C0, lerp(a0, a1, a) + 0.3 * (1 - s) - 0.15);
 }
 /** finger tips round a nut at c, the forearm from the left, a below level. In the plane of the wheel: it rises out of it by itself */
@@ -813,16 +853,16 @@ const WORK = {
   const W = p.H.work,
    i = W.wi,
    u = W.u,
-   o = TR.wheels[i],
-   j = ORDER[W.n],
-   next = ORDER[W.n + 1],
+   o = Q.o,
+   j = Q.ord[W.n],
+   next = Q.ord[W.n + 1],
    up = lerp(...WIDE, clamp(((W.unit || 0.36) - 0.2) / 0.16, 0, 1));
   if (!(W.n >= 0)) return;
   o.busy = 1;
   if (W.was !== W.n) {
    // the one before is tight: the wheel knocks against the hub on that side
    if (W.was !== undefined) {
-    nutPos(i, ORDER[W.was], 0, C0).sub(S);
+    nutPos(i, Q.ord[W.was], 0, C0).sub(S);
     o.rv += (C0.dot(U) / NUT.r) * 2;
     o.yv += (C0.dot(Z) / NUT.r) * 2;
    }
@@ -845,7 +885,7 @@ const WORK = {
   // the left hand first: the brace goes where it has been
   if (fetch && u < 0.42) setNut(p, i, j, u / 0.42, firstNut(i, j), up);
   else {
-   TR.nutAt(i, j, W.fin ? 0 : max(1e-4, W.out0 * (1 - bite)), turnFor(i, pull > 0 ? a : up));
+   Q.at(j, W.fin ? 0 : max(1e-4, W.out0 * (1 - bite)), turnFor(i, pull > 0 ? a : up));
    if (!W.last) setNut(p, i, next, clamp(fetch ? (u - 0.42) / 0.56 : u / 0.9, 0, 1), nutPos(i, j, 0.06, C3), up, W.arm0, W.arm);
   }
   // the brace: off the one before, across, and on this one
@@ -857,7 +897,7 @@ const WORK = {
     .addScaledVector(Z, 0.15 * far)
     .addScaledVector(U, -0.2 * far);
   } else if (k < 1) {
-   nutPos(i, ORDER[W.n - 1], 0, C0);
+   nutPos(i, Q.ord[W.n - 1], 0, C0);
    C3.lerp(C0, 1 - smooth(0.25, 1, k)).addScaledVector(X, 0.055 * min(1, 1.7 * sin(PI * k)));
   }
   // with the last bit of it the arms tremble
@@ -1194,6 +1234,8 @@ function moved(p, g, P, Q, arm) {
  g.q.copy(Q);
 }
 const box = {p: null, q: null},
+ P2 = v3(),
+ Q2 = new V.Quaternion(),
  P1 = v3(),
  Q1 = new V.Quaternion();
 /** the front passenger at work in the cab, every step while the button is held. at = place in the truck's own axes */
@@ -1249,15 +1291,15 @@ export function poseHands(p, d) {
  };
  ahead();
  if (W?.wi >= 0) {
-  // a wheel of the truck: everything is measured from its hub
-  facing(W.wi);
+  // a wheel: everything is measured from its hub
+  facing(W);
   W.s.copy(S);
   W.has = true;
   F.copy(X).negate();
   R.copy(Z);
  } else if (W?.how === 'steps') {
   // a job in steps: everything is measured in the axes of the truck
-  TR.toWorld(A.set(...JOBS[W.job].at(W.part, W)), S);
+  (JOBS[W.job].body?.(W.part) || TR).toWorld(A.set(...JOBS[W.job].at(W.part, W)), S);
   W.s.copy(S);
   W.has = true;
   F.set(S.x - p.x, 0, S.z - p.z).normalize();
@@ -1383,6 +1425,18 @@ export function poseHands(p, d) {
   H.key = 'job' + W.step;
   JOBS[W.job].pose(p, W, d);
   return (H.busy = 2);
+ }
+ if (W?.cw && W.how === 'fit') {
+  // nobody carries it: it is lifted from where it leans
+  if (W.w > 0 && W.on > 0 && W.cw.off && (W.cw.from || W.cw.lean)) {
+   W.cw.rig.pose(P1, Q1);
+   box.p = P2.copy(P1);
+   box.q = Q2.copy(Q1);
+   H.key = 'lift';
+   hang(p, W);
+   return (H.busy = 2);
+  }
+  return 0;
  }
  if (W && WORK[W.how] && W.w > 0 && W.on > (W.fin ? 0.38 : 0)) {
   H.key = WORK[W.how](p, W.t, d) || W.how;

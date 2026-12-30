@@ -34,7 +34,8 @@ const HOLE = 0.064,
  round = (n, r, f) => {
   for (let i = 0; i < n; i++) f(cos(((i + 0.5) / n) * PI * 2) * r, sin(((i + 0.5) / n) * PI * 2) * r);
  };
-/** bare: the wheel by itself, as it lies on the ground or in the hands: no hub in it, a hole for that in the middle and eight for the studs */
+/** bare: the wheel by itself, as it lies on the ground or in the hands: no hub in it, a hole for that in the middle and eight for the studs (studs: another
+ * number of them, seat: how far out the nuts sit, both for the cars) */
 export function wheel(k, r, w, o = {}) {
  const rr = o.rim || r * 0.55,
   h = w / 2,
@@ -274,7 +275,7 @@ export function wheel(k, r, w, o = {}) {
    {flip: true}
   );
   k.use(ST.black);
-  round(NUT.n, NUT.r, (y, z) => k.cyl(NUT.x - 0.0005, y, z, 0.0145, 0.0145, 0.002, 0, 0, -PI / 2, 10));
+  round(o.studs || NUT.n, NUT.r, (y, z) => k.cyl((o.seat || NUT.x) - 0.0005, y, z, 0.0145, 0.0145, 0.002, 0, 0, -PI / 2, 10));
  } else if (o.big) {
   k.use(ST.worn);
   round(NUT.n, NUT.r, (y, z) => k.cyl(NUT.x + NUT.h / 2, y, z, NUT.w, NUT.w, NUT.h, 0, 0, -PI / 2, 6));
@@ -285,15 +286,15 @@ export function wheel(k, r, w, o = {}) {
  }
  return k;
 }
-/** what stays on the axle when a wheel is off: the drum, the face the wheel is pressed against, its cap and the eight studs */
-function hub(k) {
+/** what stays on the axle when a wheel is off: the drum, the face the wheel is pressed against, its cap and the eight studs. n: how many, R: the drum */
+export function hub(k, n = NUT.n, R = 0.25) {
  const turn = (p, n) => k.lathe(p, n, 0, 0, 0, 0, 0, -PI / 2);
  k.use(ST.iron);
  turn(
   [
    [0, -0.127],
-   [0.25, -0.127, 0.3],
-   [0.25, -0.023, 0.3],
+   [R, -0.127, 0.3],
+   [R, -0.023, 0.3],
    [0.13, -0.012],
    [0.122, 0.1],
    [0.113, 0.119, 0.7],
@@ -304,8 +305,39 @@ function hub(k) {
  k.use(ST.steel);
  turn([[0.0605, 0.11], ...CAP], 20);
  k.use(ST.worn);
- round(NUT.n, NUT.r, (y, z) => k.cyl(0.15, y, z, 0.0105, 0.0095, 0.066, 0, 0, -PI / 2, 9));
+ round(n, NUT.r, (y, z) => k.cyl(0.15, y, z, 0.0105, 0.0095, 0.066, 0, 0, -PI / 2, 9));
 }
+/** a blade from a saw mill in its fork, teeth to the front. Truck and cars wear the same ones */
+export const saw = (k, x, y, z, R, ry) =>
+ k.at(x, y, z, 0, ry, 0, () => {
+  const N = 18,
+   P = [];
+  for (let i = 0; i < N; i++) {
+   const a = (i / N) * PI * 2,
+    b = ((i + 0.62) / N) * PI * 2;
+   P.push([cos(a) * R * 0.8, sin(a) * R * 0.8], [cos(a + 0.02) * R, sin(a + 0.02) * R], [cos(b) * R * 0.85, sin(b) * R * 0.85]);
+  }
+  k.use({...ST.worn, w: 0.18});
+  k.at(0, 0, 0, 0, PI / 2, 0, () => {
+   k.panel((u, v) => [u, v, 0], P, {t: 0.014, b: 0.003, o: [0, 0, 1], max: 0.2});
+   k.panel((u, v) => [u, v, -0.014], P, {t: 0.002, b: 0.0005, o: [0, 0, -1], max: 0.2});
+  });
+  k.use(ST.iron);
+  k.cyl(0, 0, 0, R * 0.26, R * 0.26, 0.05, 0, 0, PI / 2, 16);
+  k.cyl(0, 0, 0, 0.035, 0.035, 0.2, 0, 0, PI / 2, 10);
+  for (const q of [-1, 1]) {
+   k.tube(
+    [
+     [q * 0.075, 0.02 - 0.0, 0],
+     [q * 0.075, 0.02, R * 0.6],
+     [q * 0.075, 0.02, R + 0.1]
+    ],
+    0.028,
+    7
+   );
+   k.bolt(q * 0.1, 0, 0, q, 0, 0, 0.03);
+  }
+ });
 /** steel cable wound on an iron reel, standing upright */
 export function reel(k, x, y, z, r = 0.2, h = 0.5) {
  const c = r * 0.45;
@@ -1361,8 +1393,22 @@ export function truckBody() {
   b.ring(-1, 0.8, z, 0.243, 0.012, 0, 0, 0, 24, 5);
   b.bx(-0.86, 1.0, z, 0.3, 0.04, 0.05, 0.006, 0, 0, -0.2);
  }
- b.use(ST.red);
- b.cyl(-1.15, 1.02, 1.86, 0.05, 0.05, 0.05, 0, 0, 0.6, 12);
+ // the pipe one fills it through, clear of the bed. Its cap is a thing of its own (filling.js)
+ b.use(ST.steel);
+ b.tube(
+  [
+   [-1.19, 0.8, 1.76],
+   [-1.29, 0.805, 1.76],
+   [-1.316, 0.86, 1.76],
+   [-1.325, 0.965, 1.76]
+  ],
+  0.034,
+  12,
+  {sm: 4}
+ );
+ b.ring(-1.325, 0.962, 1.76, 0.036, 0.006, PI / 2, 0, 0, 20, 6);
+ b.use(ST.black);
+ b.cyl(-1.325, 0.957, 1.76, 0.032, 0.032, 0.006, 0, 0, 0, 14);
  b.use(ST.olive);
  b.pic(-1.2415, 0.82, 2.0, 0.3, 0.09, 0, -PI / 2, 0, PIC.fuelt);
  b.use(ST.black);
@@ -3088,39 +3134,9 @@ export function upgradeParts() {
      7
     );
   });
-  const saw = (x, y, z, R, ry) =>
-   k.at(x, y, z, 0, ry, 0, () => {
-    const N = 18,
-     P = [];
-    for (let i = 0; i < N; i++) {
-     const a = (i / N) * PI * 2,
-      b = ((i + 0.62) / N) * PI * 2;
-     P.push([cos(a) * R * 0.8, sin(a) * R * 0.8], [cos(a + 0.02) * R, sin(a + 0.02) * R], [cos(b) * R * 0.85, sin(b) * R * 0.85]);
-    }
-    k.use({...ST.worn, w: 0.18});
-    k.at(0, 0, 0, 0, PI / 2, 0, () => {
-     k.panel((u, v) => [u, v, 0], P, {t: 0.014, b: 0.003, o: [0, 0, 1], max: 0.2});
-     k.panel((u, v) => [u, v, -0.014], P, {t: 0.002, b: 0.0005, o: [0, 0, -1], max: 0.2});
-    });
-    k.use(ST.iron);
-    k.cyl(0, 0, 0, R * 0.26, R * 0.26, 0.05, 0, 0, PI / 2, 16);
-    k.cyl(0, 0, 0, 0.035, 0.035, 0.2, 0, 0, PI / 2, 10);
-    for (const q of [-1, 1]) {
-     k.tube(
-      [
-       [q * 0.075, 0.02 - 0.0, 0],
-       [q * 0.075, 0.02, R * 0.6],
-       [q * 0.075, 0.02, R + 0.1]
-      ],
-      0.028,
-      7
-     );
-     k.bolt(q * 0.1, 0, 0, q, 0, 0, 0.03);
-    }
-   });
-  saw(0, 0.7, -4.06, 0.5, 0);
-  saw(-0.84, 0.66, -3.98, 0.44, 0.2);
-  saw(0.84, 0.66, -3.98, 0.44, -0.2);
+  saw(k, 0, 0.7, -4.06, 0.5, 0);
+  saw(k, -0.84, 0.66, -3.98, 0.44, 0.2);
+  saw(k, 0.84, 0.66, -3.98, 0.44, -0.2);
  }
  // 5: cage over the nose: hoops, wire mesh over the grille, bars in front of the lamps
  {

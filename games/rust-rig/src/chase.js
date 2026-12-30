@@ -173,9 +173,10 @@ export function stepChase(d, {M, RA, spawn, spawnRaider, say, TY}) {
     uz = mov ? TR.v.z / hypot(TR.v.x, TR.v.z) : -1;
    for (let i = 0; i < k && c + i < cap; i++)
     for (let q = 0; q < 6; q++) {
-     // by day nobody may appear in front of the windscreen: behind something, or behind the truck
-     const front = ahead && (G.clock.light < 0.2 || q < 3),
-      e = (front ? 46 + rnd() * 18 : -(20 + rnd() * 9)) * dir,
+     // by day nobody may appear in front of the windscreen: behind something, or behind the truck.
+     // Not further than 57 m: without a body nobody runs. From behind only while the truck is slow enough to be caught
+     const front = abs(v) > 6.5 || (ahead && (G.clock.light < 0.2 || q < 3)),
+      e = (front ? 46 + rnd() * 9 : -(45 + rnd() * 9)) * dir,
       zs = s + e;
      if (zs < START + 4 || zs > END - 14) break;
      const w = (front ? side * (7 + rnd() * 7) : (rnd() - 0.5) * 9) + i * 1.3,
@@ -183,7 +184,10 @@ export function stepChase(d, {M, RA, spawn, spawnRaider, say, TY}) {
       z = wild ? TR.p.z + uz * e * dir + ux * w : -zs - i * 1.1;
      if (!clear(x, z, 0.4) || (wild && aside({x, z}) > edge(-z) - 12)) continue;
      if (L.some(p => hypot(p.x - x, p.z - z) < 15) || plain(x, z)) continue;
-     const man = spawnRaider && (G.stage === 0 || G.stage === 3) && rf < 2 && rnd() < 0.34;
+     const man = spawnRaider && (G.stage === 0 || G.stage === 3) && rf < 2 && rnd() < 0.34 && G.bunch.band(z).home > 0,
+      // they live along this piece of road. Nobody left: nobody runs
+      from = G.bunch.one(x, z);
+     if (!man && !from) break;
      if (man) {
       const r = spawnRaider(x, z, {s: 'hunt'});
       if (r) {
@@ -191,8 +195,12 @@ export function stepChase(d, {M, RA, spawn, spawnRaider, say, TY}) {
        rf++;
       }
      } else {
-      const t = G.stage === 1 ? pick(['runner', 'runner', 'stray', 'roofer']) : pick(['runner', 'runner', 'runner', 'stray']),
-       m = spawn(t, x, z, 0, 'hunt', {gt: 12, goal: {x: TR.p.x + TR.v.x * 2, z: TR.p.z + TR.v.z * 2}});
+      // (a stray does not run after a truck faster than nine metres a second, it would only stand there)
+      const t =
+        G.stage === 1
+         ? pick(['runner', 'runner', abs(v) < 8.5 ? 'stray' : 'runner', 'roofer'])
+         : pick(['runner', 'runner', 'runner', abs(v) < 8.5 ? 'stray' : 'runner']),
+       m = spawn(t, x, z, 0, 'hunt', {gt: 12, goal: {x: TR.p.x + TR.v.x * 2, z: TR.p.z + TR.v.z * 2}, bunch: from});
       m.ch = true;
       m.Y = {...TY[t], v: SPRINT[t] || TY[t].v};
      }
@@ -200,8 +208,9 @@ export function stepChase(d, {M, RA, spawn, spawnRaider, say, TY}) {
     }
   }
  }
- // the big ones, one at a time, standing in one lane with the other lane free
- if (mov && dir > 0 && aside(TR.p) < 12) {
+ // the big ones: one for each night, two in the nights that belong to them. In one lane, with the other lane free
+ if (CH.round !== G.clock.n) ((CH.round = G.clock.n), (CH.bigs = 0));
+ if (mov && dir > 0 && aside(TR.p) < 12 && CH.bigs < Math.round(1 / G.mod.big)) {
   CH.far += v * d;
   if (CH.far > CH.big && !big && !raid && !down && !RA.deal && (!CH.big || G.beat.may('big'))) {
    const zs = s + 74;
@@ -209,8 +218,9 @@ export function stepChase(d, {M, RA, spawn, spawnRaider, say, TY}) {
     const x = roadX(zs) + (rnd() < 0.5 ? -1 : 1) * 1.7;
     if (clear(x, -zs, 0.8)) {
      const t = G.stage === 0 ? 'brute' : pick(['hauler', 'brute']),
-      m = spawn(t, x, -zs, PI, 'idle', {wait: 0});
+      m = spawn(t, x, -zs, PI, 'idle', {wait: 0, out: 'one huge one for each night'});
      m.blk = true;
+     CH.bigs++;
      m.Y = {...TY[t], v: TY[t].v * 0.45};
      CH.far = 0;
      CH.big = (230 + rnd() * 150) * G.mod.big;
@@ -225,6 +235,7 @@ export function stepChase(d, {M, RA, spawn, spawnRaider, say, TY}) {
 export function resetChase() {
  CH.t = 9;
  CH.big = 0;
+ CH.bigs = 0;
  CH.far = 0;
  CH.told = 0;
  CH.hits = 0;

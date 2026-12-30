@@ -35,6 +35,7 @@ import {
 import * as OP from './open.js';
 import {ship} from './places.js';
 import './rig.js';
+import './filling.js';
 import {notesInit, readCount, NOTES} from './notes.js';
 import {stepTracks, clearTracks} from './tracks.js';
 import {motor, puffs, puffHz, loudOf, NOTE} from './motor.js';
@@ -110,6 +111,7 @@ import {
  relK
 } from './gear.js';
 import {CARS, stepCars, drawCars, resetCars, addCar, warmCars, fitGun} from './cars.js';
+import {drawWheels, stands} from './carwheel.js';
 import {torchGlare, hz, RA, CALLS, stepRaiders, poolRaiders, clearRaiders, spawnRaider, raidCars, stageRaiders, hurtRaider, boardTruck} from './raiders.js';
 import * as World from './world.js';
 import {stepWeeds, stepCactus, resetDesert, DESERT} from './desert.js';
@@ -759,14 +761,14 @@ Object.assign(CARS.ev, {
          ? S.noise(0.1, 2000, 0.1 * k * S.at(x, z)[0], 0, 'bandpass')
          : S.metal(x, z, 0.5 * k);
  },
- ranOver(c, o, v) {
+ ranOver(c, o, v, k = 1) {
   if (!o) return;
   const vx = c.v.x,
    vz = c.v.z;
-  if (o.t === 'raider') hurtRaider(o, v * 16, vx * 0.9, vz * 0.9, true, 3);
+  if (o.t === 'raider') hurtRaider(o, v * 16 * k, vx * 0.9, vz * 0.9, true, 3);
   else if (o.t) {
-   o.hp -= v * 8;
-   hurtM(o, v * 8, vx * 0.9, vz * 0.9, true, 3);
+   o.hp -= v * 8 * k;
+   hurtM(o, v * 8 * k, vx * 0.9, vz * 0.9, true, 3);
   } else if (o.mode === 'foot') {
    hurt(o, v * 2.2);
    if (o.mode === 'foot') knock(o, vx, 2.8, vz, 1.6);
@@ -1175,7 +1177,7 @@ function hud() {
  }
  ob.style.zoom = OPT.text / 100;
  ob.style.opacity = P.some(p => p.on && p.menu) ? 0 : OPT.goal || G.msgT > 0 || performance.now() - (ob.t0 || 0) < 9000 ? 1 : 0;
- ob.className = (G.msgT > 0 ? 'big' : '') + (vis.length > 1 ? ' split' : '');
+ ob.className = (G.msgT > 0 && !G.soft ? 'big' : '') + (vis.length > 1 ? ' split' : '');
  // one player: the words stand below the compass
  const top = vis.length === 1 && !el[0].children[9].hidden ? Math.round((46 * +el[0].style.getPropertyValue('--z')) / (OPT.text / 100)) + 'px' : '';
  if (ob.top_ !== top) ob.style.top = ob.top_ = top;
@@ -1358,6 +1360,7 @@ export function render(n, d) {
  drawDrop(n, d);
  poseCargo();
  drawCars(n, d);
+ drawWheels(d);
  torchGlare();
  glareEnd();
  drawMirrors(n, TR, CARS, G.M, RA, P);
@@ -2005,6 +2008,7 @@ if (location.hash.startsWith('#debug')) {
   RA,
   World,
   addCar,
+  stands,
   addItem,
   addLoose,
   spawnRaider,
@@ -2023,6 +2027,8 @@ if (location.hash.startsWith('#debug')) {
    drawTrader(P, n, d);
    drawDog(P, n, d);
    drawDrop(n, d);
+   drawCars(n, d);
+   drawWheels(d);
    for (const p of P) posePlayer(p, n, d);
   },
   los,

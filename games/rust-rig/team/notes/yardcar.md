@@ -1,0 +1,11 @@
+- 12:15 draft applied, wheel job (src/carwheel.js, hands.js facing/Q, steps.js on/key/begin, cars.js nuts/jack/lean) written and builds; not looked at yet. Next: pictures (/tmp/claude-0/s/931595994763/scratchpad/c1-work/pic.cjs), then test/yardcar.cjs, then the four fronts
+- 12:22 test/yardcar.cjs has: not whole, gate, drive out with 1 and 4 (buttons only). 1 player green (45 s). Yard cars have a plain nose now (gang name with -). Next: scene by hand (time, hands, let go, new trip), road, fronts measured; pictures of the fronts j4.js
+- 12:27 hands and tool measured: tool 1.0 cm from every nut, a hand 2.9 cm from the wheel while it moves, no jump over 8 cm, 3.00 s. Trap: rig.pose did not draw the cars, so a wheel measured there was in the wrong frame. drawCars is in pose now.
+- 12:31 the test found: after the last nut the car stayed 4.5 cm high until it was moved (asleep, nobody woke it). did: jack 0.001 instead of 0, so stepCars wakes it. Slow victims are pushed along, not driven through. Whole test 59 s: must get shorter
+- 12:33 yardcar.cjs green, all scenes, 58 s (28 s of it are 10 pictures of the fronts: now 7). Bus has a plain nose too. Next: base red, pictures of the road case and the bus, final tests
+- 12:35 yardcar.cjs on base.html: RED, 46 wrong. Now pictures of the road case (j5), then the final tests
+- 12:37 the picture test of the fronts was noisy (the fires change 210 points by themselves) and slow (26 s): it compares outlines now. Trap for others: do not compare two pictures of the yard
+- 12:39 final build of 12:33 (only test/yardcar.cjs changed after it). list, page, work green on it, the rest is running
+- Open, for whoever goes on: (1) the front is not seen being bolted on, it is there when the row of the page is pressed. (2) Cars found on the road keep the blade their gang welded on, a new front sits over it (the plough did so before). Those in the yard have a plain nose: gang name with a - behind it. (3) The stand is there and gone in one picture, behind the wheel for whoever works. (4) A door that swings goes through a wheel that leans beside it
+- 12:42 on the final build GREEN: yardcar (44 s), list, page, first 1,4, work, weight. gates, after and again are running. yardcar on base.html: RED, 46 wrong
+- 12:45 also GREEN on the final build: gates, after. again: not finished when I handed in

@@ -115,6 +115,8 @@ export function spawn(t, x, z, yaw = 0, s = 'idle', o = {}) {
   for (let i = 0; i < 40 && !out(); i++) m.x += roadX(-m.z) > m.x ? 1 : -1;
  }
  M.push(m);
+ // whose number he is (bunch.js). Whoever is outside the numbers says why: o.out
+ G.bunch.came(m);
  return m;
 }
 const used = () => {
@@ -128,6 +130,8 @@ const used = () => {
   for (const p of G.P) if (p.on) e = min(e, hypot(p.x - m.x, p.z - m.z));
   return e;
  };
+/** does somebody look at this one now? By day one sees far, at night only what a lamp shows */
+const inView = o => plain(o.x, o.z) || watched(o);
 const bind = m => {
   const fits = q => !q.by && !!q.fol === !!m.fol,
    none = !pool[m.t].some(fits);
@@ -139,6 +143,7 @@ const bind = m => {
      o.b &&
      (!none || (o.t === m.t && !!o.fol === !!m.fol)) &&
      (o.s !== 'idle' || eyeD(o) > 24 || m.s !== 'hunt') &&
+     !(o.s === 'idle' && inView(o)) &&
      // whoever plays dead near somebody keeps the body, unless a hunter needs it and nobody is looking: nobody may be gone while you look
      (o.s === 'idle' || o.s === 'dead' || (o.play && o.s === 'rag' && (eyeD(o) > 26 || (m.s === 'hunt' && eyeD(o) > 8 && !watched(o)))))
     ) {
@@ -161,6 +166,8 @@ const bind = m => {
      o.play = o.rt = 0;
      o.hu = m.hu;
      m.hu = 0;
+     // (a real dead one that gets up takes the number of the one it stands in for)
+     if (!o.bunch) ((o.bunch = m.bunch), (o.out = m.out), (m.bunch = null));
      m.s = 'off';
     }
    }
@@ -706,6 +713,8 @@ function stepM1(m, d, Y) {
   for (const p of live()) e = min(e, hypot(p.x - m.x, p.z - m.z));
   if (e < (M.length > 40 ? 60 : 72) && m.s !== 'away') bind(m);
   if (m.s === 'away' && (m.away -= d) < 0) m.s = 'stalk';
+  // sent out, and left behind before it had a body: home again
+  if (e > 95 && (m.hu || m.ch || m.am) && (m.s === 'hunt' || m.s === 'hold')) m.s = 'off';
   return;
  }
  m.wait -= d;
@@ -776,7 +785,7 @@ function stepM1(m, d, Y) {
    if (m.nail) ((m.nail = null), (m.nk = 0));
    const s = hypot(v.x, v.z),
     into = byCar || (m.x - TR.p.x) * v.x + (m.z - TR.p.z) * v.z > 0;
-   if (s > 3.6 && into) {
+   if (s > (byCar ? v.from + 0.2 : 3.6) && into) {
     const big = HULK(m);
     if (!byCar && big) {
      if ((m.rh || 0) > G.t) return;
@@ -805,7 +814,7 @@ function stepM1(m, d, Y) {
      S.thud(m.x, m.z, 1.6);
      G.shake = max(G.shake, 0.45);
      for (const p of live()) if (p.seat >= 0) rumble(p, 200, 0.9);
-     m.hp -= s * (big ? 22 : 17);
+     m.hp -= s * (big ? 22 : 17) * v.k;
      blood(m, 10);
      if (m.hp <= 0) {
       m.hp = 1;
@@ -859,9 +868,13 @@ function stepM1(m, d, Y) {
  // runs across the edge of the light and is gone
  if (m.s === 'dash') {
   if ((m.dt -= d) < 0 || moveTo(m, m.goal, TY.runner.v * 1.35, d) < 1.2) {
-   if (nd < 11) {
+   if (nd < 11 && m.bunch) {
     m.s = 'hunt';
     m.gt = 6;
+   } else if (nd < 11 && (m.past = (m.past || 0) + 1) < 4) {
+    // a lie: it does not turn on anybody, it runs on into the dark
+    m.dt = 2;
+    m.goal = {x: m.x - sin(m.yaw) * 12, z: m.z - cos(m.yaw) * 12};
    } else {
     drop(m);
     m.s = 'off';
@@ -2481,22 +2494,11 @@ const KINDS = s => {
  if (s < 1010) return ['runner', 'crawler', 'runner'];
  return ['roofer', 'runner', 'runner', 'lantern'];
 };
-/** n of a kind arrive out of sight, r metres from p, and head for `goal` */
-function bring(t, n, p, goal, r0 = 27) {
- let a0 = rnd() * 6.28,
-  made = 0;
- const L = live();
- for (let i = 0; i < 30 && made < n; i++) {
-  const a = a0 + (rnd() - 0.5) * (i < 12 ? 1 : 5),
-   e = r0 + rnd() * 9,
-   x = p.x + cos(a) * e,
-   z = p.z + sin(a) * e;
-  if (inside(x, z) || abs(x - roadX(-z)) > edge(-z) - 14 || (t === 'digger' && !legal(x, z)) || L.some(q => hypot(q.x - x, q.z - z) < 21) || plain(x, z))
-   continue;
-  spawn(t, x, z, 0, 'hunt', {goal: {x: goal.x, z: goal.z}, gt: 20, hu: 1});
-  made++;
- }
- return made;
+/** up to n of a kind set out for `goal` from the places around p, as many as those still have (bunch.js). How many come */
+function bring(t, n, p, goal) {
+ const L = G.bunch.take(n, p, t === 'digger' ? legal : null);
+ for (const q of L) spawn(t, q.x, q.z, 0, 'hunt', {goal: {x: goal.x, z: goal.z}, gt: 20, hu: 1, bunch: q.bunch});
+ return L.length;
 }
 // ---------------------------------------------------------------- the hunt: long quiet, signs, silence, then all at once
 export const HU = (G.hunt = {ph: 'calm', t: 40, n: 0, kind: ''});
@@ -2517,7 +2519,13 @@ function stepHunt(d) {
   let w = null,
    wd = 14;
   for (const o of M)
-   if (o.b && !['grab', 'drag', 'ride', 'stand', 'spook'].includes(o.s) && !o.lp && !(o.play && o.s === 'rag' && eyeD(o) < 26)) {
+   if (
+    o.b &&
+    !['grab', 'drag', 'ride', 'stand', 'spook'].includes(o.s) &&
+    !o.lp &&
+    !(o.play && o.s === 'rag' && eyeD(o) < 26) &&
+    !(o.s === 'idle' && inView(o))
+   ) {
     const e = eyeD(o) + (o.s === 'dead' ? 25 : o.s === 'idle' ? 8 : 0);
     if (e > wd) {
      wd = e;
@@ -2546,6 +2554,8 @@ function stepHunt(d) {
     HU.t = 9;
     return;
    }
+   // nobody is left around here: mostly it stays quiet. Now and then there are all the signs, and nobody comes
+   if (!L.some(p => G.bunch.one(p.x, p.z)) && rnd() < 0.65) return void calmNow(45);
    HU.ph = 'sign';
    HU.t = HU.len = 6.5;
    HU.kind = pick(KINDS(s));
@@ -2568,8 +2578,8 @@ function stepHunt(d) {
    HU.ids = M.length;
    const p = HU.p;
    // by day most of them stay in the shade
-   const got = bring(HU.kind, max(1, Math.round(k * lerp(1, 0.6, G.clock.light))), p, p, 33);
-   if ((HU.kind === 'roofer' || HU.kind === 'lantern') && n > 1) bring('runner', n - 1, p, p, 34);
+   const got = bring(HU.kind, max(1, Math.round(k * lerp(1, 0.6, G.clock.light))), p, p);
+   if ((HU.kind === 'roofer' || HU.kind === 'lantern') && n > 1) bring('runner', n - 1, p, p);
    if (!got) {
     calmNow(20);
     return;

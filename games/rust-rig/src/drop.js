@@ -231,7 +231,8 @@ export function stepDrop(P, d) {
    noise(D.x, D.z, 55);
    const n = 1 + min(3, G.P.filter(p => p.on).length);
    G.beat.own(26);
-   for (let i = 0; i < n; i++) come('runner');
+   // as many as still live around here
+   for (const q of G.bunch.take(n, D)) spawn('runner', q.x, q.z, 0, 'hunt', {goal: {x: D.x, z: D.z}, gt: 20, bunch: q.bunch});
   }
  }
  if (D.s !== 'open' && (D.pf = (D.pf || 0) - d) < 0) {
@@ -261,15 +262,11 @@ function come(t) {
    q = {x, z};
   collide(q, 0.5);
   if (inside(q.x, q.z) || G.P.some(p => p.on && hypot(p.x - q.x, p.z - q.z) < 17)) continue;
-  if (t === 'raider') {
+  {
    const r = spawnRaider(q.x, q.z, {s: 'hunt'});
    if (r) r.tgt = G.P.filter(p => p.on && p.mode === 'foot').sort((a, b) => hypot(a.x - D.x, a.z - D.z) - hypot(b.x - D.x, b.z - D.z))[0] || null;
    return;
   }
-  const m = spawn(t, q.x, q.z, a, 'hunt');
-  m.goal = {x: D.x, z: D.z};
-  m.gt = 14;
-  return;
  }
 }
 G.dropHere = p => {

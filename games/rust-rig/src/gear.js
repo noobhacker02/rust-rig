@@ -7,7 +7,9 @@ import * as World from './world.js';
 import {scene, puff, burst} from './look.js';
 import {gunMesh, propMesh, warmGuns, caseSetup, stepCases, drawCases} from './props.js';
 import {TR, W, ENG, PNT, FRONT} from './truck.js';
-import {CARS, carNear, fitGun} from './cars.js';
+import {offer} from './steps.js';
+import {CARS, NOSE, carNear, fitGun} from './cars.js';
+import {wheelAt} from './carwheel.js';
 import {RA, hurtRaider} from './raiders.js';
 import {mapSvg, mapText} from './map.js';
 import {NOTES, readNote, readCount} from './notes.js';
@@ -596,9 +598,18 @@ const CARN = {
   van: 'van',
   tanker: 'tanker'
  },
- carIn = g => g?.bay && CARS.find(c => !c.dead && hypot(c.p.x - g.bay.x, c.p.z - g.bay.z) < (g.bay.r || 5) + 2.5 && !c.who.some(w => w?.t === 'raider'));
+ // g.car: one of several, chosen before (the yard has three)
+ carsIn = g =>
+  g?.bay ? CARS.filter(c => !c.dead && hypot(c.p.x - g.bay.x, c.p.z - g.bay.z) < (g.bay.r || 5) + 2.5 && !c.who.some(w => w?.t === 'raider')) : [],
+ carIn = g => (g?.car && !g.car.dead ? g.car : carsIn(g)[0]);
+// fronts for a car: NOSE in cars.js says what each does
+const NOSES = [
+ [1, {scrap: 6}, 'Throws other cars aside, goes through fences. You feel a third of it'],
+ [2, {scrap: 5, part: 1}, 'Deadly to whoever stands in the road, even when you drive slowly'],
+ [3, {scrap: 6, part: 2}, 'Takes a wheel off the car you ram'],
+ [4, {scrap: 5}, 'Walls, posts and the big ones do almost no harm to your car']
+];
 const CUPS = [
- ['ram', 'Front plough', {scrap: 6}, 'Hits harder and takes less when you ram'],
  ['armor', 'Side plates', {scrap: 8}, 'Takes far more before it burns'],
  ['engine', 'Straight pipes and tuning', {part: 2, scrap: 3}, 'More pull, higher top speed'],
  ['tyres', 'Wide tyres', {part: 2, scrap: 2}, 'Grip in sand, mud and snow. Harder to burst'],
@@ -624,6 +635,14 @@ export const PAGES = {
   return {
    h: 'Improve the ' + CARN[c.type],
    r: [
+    {
+     t: 'Front of the ' + CARN[c.type],
+     s: c.up.ram ? NOSE[c.up.ram].n + ' fitted' : 'Plough, spears, saws or a cage',
+     ok: true,
+     do() {
+      open(p, 'nose', {...g, car: c});
+     }
+    },
     ...CUPS.map(([k, t, q, d]) => ({
      t,
      s: c.up[k] ? 'Fitted' : cost(q) + '. ' + d,
@@ -730,18 +749,14 @@ export const PAGES = {
      open(p, 'guns', g);
     }
    },
-   ...(carIn(g)
-    ? [
-       {
-        t: 'Improve the ' + CARN[carIn(g).type],
-        s: 'The car in the garage',
-        ok: true,
-        do() {
-         open(p, 'car', g);
-        }
-       }
-      ]
-    : []),
+   ...carsIn(g).map(c => ({
+    t: 'Improve the ' + CARN[c.type],
+    s: g.yd ? 'Its front is free here' : 'The car in the garage',
+    ok: true,
+    do() {
+     open(p, 'car', {...g, car: c});
+    }
+   })),
    {
     t: 'Improve the truck',
     s: inBay(g) ? (g.yd && G.yard?.gift ? 'One part from the pile is free' : '') : 'Park the truck inside first',
@@ -795,6 +810,37 @@ export const PAGES = {
    }
   ]
  }),
+ /** the same page as the truck's front, for a car. Free in the yard */
+ nose: (p, g) => {
+  const c = carIn(g);
+  if (!c) return PAGES.car(p, g);
+  const put = (n, t) => {
+   c.fit('ram', n);
+   S.craft?.();
+   note(p, t);
+   save();
+  };
+  return {
+   h: 'Front of the ' + CARN[c.type],
+   r: [
+    ...NOSES.map(([n, q, d]) => {
+     const on = c.up.ram === n,
+      fr = g?.yd && G.yard;
+     return {
+      t: NOSE[n].n,
+      s: on ? 'On the car now. ' + d : (fr ? 'Free' : cost(q)) + '. ' + d,
+      ok: !on && (fr || can(p, q)),
+      do() {
+       if (!fr) pay(p, q);
+       put(n, 'Fitted: ' + NOSE[n].n);
+      }
+     };
+    }),
+    ...(c.up.ram ? [{t: 'Take it off', s: 'You see more road', ok: true, do: () => put(0, 'The front is off')}] : [])
+   ],
+   back: g.nose ? undefined : 'car'
+  };
+ },
  front: (p, g) => ({
   h: 'Front of the truck',
   r: [
@@ -1482,22 +1528,15 @@ function useIn(p, can) {
  const c = (!p.carry || can) && carNear(p.x, p.z, 1.5);
  if (c && !c.dead) {
   const l = c.toLocal(v.set(p.x, ground(p.x, p.z), p.z), v);
+  // the filler on this side of it (filling.js). A cap that hangs open goes first for whoever stands right at it
+  const tank = TR.tanksOf(c)[l.x > 0 ? 1 : 0],
+   o = (can || !p.carry) && offer(p, 'fill', tank),
+   cap = o && {o, first: o.at && c.caps?.['cap' + tank.i] && hypot(o.at.x - p.x, o.at.z - p.z) < 1.1};
+  if (!can && cap?.first) return cap.o;
   if (can)
    return l.z > -0.6
-    ? can.L > 0.05 && (c.fuel <= 0 || p.cfill === c) && c.fuel < c.K.tank - 0.3
-      ? {
-         k: 'cp',
-         t: 'Hold {use}: pour the petrol in. Tank ' + floor(c.fuel) + ' of ' + c.K.tank + ' L',
-         h: 99,
-         snd: 2,
-         tick(d) {
-          p.cfill = c;
-          const n = min(can.L, 8 * d, c.K.tank - c.fuel);
-          can.L -= n;
-          c.fuel += n;
-          p.show = c.fuel / c.K.tank;
-         }
-        }
+    ? cap && (cap.first || (can.L > 0.05 && (c.fuel <= 0 || p.cfill === c || G.yard)))
+      ? cap.o
       : c.fuel > 0
         ? can.L < CAN
           ? {
@@ -1521,23 +1560,10 @@ function useIn(p, can) {
         : null
     : null;
   if (abs(c.spd) < 1) {
-   const w = c.wh.find(w => w.off && hypot(l.x - w.x * 1.5, l.z - w.z) < 1.15);
-   if (w)
-    return have(p, 'part') > 0
-     ? {
-        k: 'cw',
-        t: 'Hold {use}: fit a new wheel. Uses 1 part',
-        h: 3,
-        snd: 1,
-        do() {
-         if (have(p, 'part') > 0 && w.off) {
-          use(p, 'part');
-          c.fixWheel(w);
-          note(p, 'The wheel is on');
-         }
-        }
-       }
-     : {k: 'cn', t: 'You need a part to fit a wheel', soft: 1};
+   // by hand, step by step (carwheel.js)
+   const w = wheelAt(p, c);
+   if (w) return w;
+   if (c.wh.some(w => w.off && !w.lean && hypot(l.x - w.x * 1.5, l.z - w.z) < 1.15)) return {k: 'cn', t: 'You need a part to fit a wheel', soft: 1};
    if (l.z < 0 && abs(l.x) < c.K.x + 0.25 && c.hp < c.hp0 * 0.8)
     return have(p, 'scrap') > 0
      ? {
@@ -1555,6 +1581,15 @@ function useIn(p, can) {
        }
      : {k: 'cn', t: 'You need scrap to repair the car', soft: 1};
   }
+  // at its nose in the yard: the fronts are free there, and the bench is far away
+  if (G.yard && !p.carry && l.z < c.K.z0 + 0.5 && abs(l.x) < c.K.x + 0.2)
+   return {
+    k: 'cq',
+    t: '{use}: ' + (c.up.ram ? 'change the front. Now: ' + NOSE[c.up.ram].n.toLowerCase() : 'choose a front for the ' + CARN[c.type]),
+    do() {
+     open(p, 'nose', {yd: 1, nose: 1, car: c});
+    }
+   };
   let s = -1,
    sd = 1.5;
   c.seats.forEach((q, i) => {

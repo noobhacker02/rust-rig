@@ -70,7 +70,9 @@ const look = (x, z, o) => atan2(-(o.x - x), -(o.z - z));
 /** he appears. After the third time somebody else has to do it */
 function him(k, x, z, yaw, o) {
  const mine = FOL.n < LIVES && !FOL.m,
-  m = spawn('runner', x, z, yaw, 'spook', {...o, sk: k, st: 0, fol: mine, am: 1});
+  // his three lives are outside the numbers. Who comes after him is one of those who live here, as long as there are any
+  from = !mine && G.bunch.one(x, z),
+  m = spawn('runner', x, z, yaw, 'spook', {...o, sk: k, st: 0, fol: mine, am: 1, ...(from ? {bunch: from} : {out: 'the one who follows you'})});
  if (mine) {
   FOL.m = m;
   FOL.met++;

@@ -7,7 +7,7 @@ import {S} from './sound.js';
 import {P, items, addItem, resetPlayer} from './players.js';
 import {newGun, hasKit, save, open} from './gear.js';
 import {cargo} from './cargo.js';
-import {addCar} from './cars.js';
+import {CARS, NUTS, addCar} from './cars.js';
 import {lead, setRide, rideName} from './ride.js';
 import {resetVisit, stepVisit} from './visit.js';
 import {resetBeat} from './beat.js';
@@ -77,16 +77,18 @@ export function startYard(build) {
    b = YARD.guns[1];
   put(k, {x: a.x + (b.x - a.x) * i, z: a.z + (b.z - a.z) * i + 0, y: a.y - 0.02}, {ry: rnd()});
  });
- // not everyone wants a truck: a pickup and a four by four stand here too, ready to go
- for (const [t, x, g, n] of [
-  ['pickup', 5.6, 'scrap', 4],
-  ['jeep', 9.3, 'timber', 1],
-  ['bus', -6.4, 'scrap', -1]
+ // not everyone wants a truck. A pickup and a four by four stand here too: each still needs a wheel, and somebody has to choose its front. The bus is ready to go
+ for (const [t, x, g, col, off, L] of [
+  // (with three or four at it there is a second wheel to do)
+  ['pickup', 5.6, 'scrap-', 4, n > 2 ? [0, 3] : [0], 8],
+  ['jeep', 9.3, 'timber-', 1, [3], 6],
+  ['bus', -6.4, 'scrap-', -1, [], 30]
  ]) {
-  const c = addCar?.(t, x, Z(21.5), 0, {fuel: 26, gang: g});
+  const c = addCar?.(t, x, Z(21.5), 0, {fuel: build ? L : 26, gang: g});
   if (c) {
    c.looted = true;
-   if (n >= 0) c.paint(n, PNT[n]);
+   if (col >= 0) c.paint(col, PNT[col]);
+   if (build) for (const i of off) c.leanWheel(c.wh[i]);
   }
  }
  L.forEach((p, i) => {
@@ -102,7 +104,7 @@ export function startYard(build) {
  resetVisit((G.visits = (G.visits || 0) + 1));
  G.say?.(
   build
-   ? 'Put a truck together, or take the pickup, the four by four or the bus. Take your time, nothing gets in here'
+   ? 'Put the truck, the pickup or the four by four together, or take the bus. Take your time, nothing gets in here'
    : 'The truck is ready. Take what you need, then drive out through the gate',
   7
  );
@@ -140,6 +142,44 @@ const missing = () => {
  if (TR.fuel < ENOUGH) a.push('petrol (' + Math.floor(TR.fuel) + ' of ' + ENOUGH + ' L)');
  return a;
 };
+/** litres that take a car to the first petrol station: it drinks far less than the truck. One full can in the yard is enough */
+const NEED = 20,
+ SIDE = ['front left', 'front right', 'rear left', 'rear right'];
+/** what a car still needs before the gate opens for it */
+const lacks = c => {
+ const a = [],
+  names = l => l.map(w => SIDE[w.i]).join(' and ') + (l.length > 1 ? ' wheels' : ' wheel'),
+  off = c.wh.filter(w => w.off),
+  l = c.wh.filter(w => !w.off && w.nuts < NUTS);
+ if (off.length) a.push('its ' + names(off));
+ if (l.length) a.push('the nuts of its ' + names(l));
+ // (the engine drinks a little while it stands here)
+ if (c.fuel < NEED - 0.5) a.push('petrol (' + Math.floor(c.fuel) + ' of ' + NEED + ' L)');
+ return a;
+};
+/** the line for a car somebody stands at or sits in */
+const lineOf = c => {
+ const l = lacks(c);
+ return l.length ? Car(c) + ' needs ' + and(l) : '';
+};
+/** where most of them stand: a car, or the truck. The one it was before when it is a draw */
+let at_ = null;
+const standAt = () => {
+ let b = null,
+  m = 0;
+ const on = P.filter(p => p.on && p.mode === 'foot');
+ for (const c of [TR, ...CARS]) {
+  if (c.dead) continue;
+  const k = on.filter(p => (c === TR ? TR.near(p.x, p.z, 1.9) : near(c, p) < 1.9)).length + (c === at_ ? 0.5 : 0);
+  if (k >= 1 && k > m) ((m = k), (b = c));
+ }
+ return (at_ = b);
+};
+const near = (c, p) => {
+ c.toLocal(v.set(p.x, c.p.y, p.z), v);
+ return hypot(max(0, abs(v.x) - c.K.x), max(0, c.K.z0 - v.z, v.z - c.K.z1));
+};
+const Car = c => rideName(c).replace(/^t/, 'T');
 const and = a => (a.length < 2 ? a[0] || '' : a.slice(0, -1).join(', ') + ' and ' + a.at(-1));
 /** the line at the top of the screen while you are here */
 export function yardGoal() {
@@ -147,10 +187,15 @@ export function yardGoal() {
   m = missing(),
   c = lead();
  if (c && !inTruck()) {
+  const l = !y.open && lineOf(c);
+  if (l) return l;
   if (YARD.gate.k < 0.95) return 'Drive up to the gate';
   const w = waiting();
   return w.length && c.p.z < YZ - 6 ? 'Wait for ' + and(w.map(p => 'player ' + (p.i + 1))) : 'Drive out through the gate';
  }
+ // whoever stands at a car wants to know about that one
+ const by = standAt();
+ if (by && by !== TR) return lineOf(by) || Car(by) + ' is ready. ' + (by.up.ram || by.type === 'bus' ? 'Get in' : 'Choose a front for it, or get in');
  if (m.length) return RIG[TR.rig].n.replace(/^t/, 'T') + ' needs ' + and(m) + (y.t < 40 ? '. Or take a car' : '');
  if (YARD.gate.k > 0.95) {
   const w = waiting();
@@ -222,7 +267,7 @@ export function stepYard(d) {
  }
  const c = inTruck() ? null : lead(),
   dz = (c ? c.p.z : TR.p.z) - YZ,
-  open = y.open || (c ? c.on && dz < 27 : !TR.stand && TR.on && dz < 34);
+  open = y.open || (c ? c.on && dz < 27 && !lacks(c).length : !TR.stand && TR.on && dz < 34);
  if (open && !y.open) {
   y.open = 1;
   g.lamp.c.set('#5aff8a');
