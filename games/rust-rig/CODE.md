@@ -23,7 +23,7 @@
 | **People** | |
 | `players.js` | `P`: walking, seats, tools, shooting, being grabbed, what the camera sees |
 | `moves.js` | Recorded movements (`assets/moves.bin`, made by `tools/moves.mjs`): who has which walk, run and stand, and how they are mixed. `body.js` puts them on. `MOVES.on = false` = the old movement by formula |
-| `body.js` `hats.js` | Every human and infected body: 17 points that animation and ragdoll share. Clothes |
+| `body.js` `hats.js` `heaps.js` | Every human and infected body: 17 points that animation and ragdoll share. Clothes. `heaps.js`: the dead lie on each other, not in each other, and one steps over them |
 | `guns.js` `props.js` `gear.js` | Gun models and reloads, small things, `WPN` numbers, bag, garages, saving |
 | **Enemies and what happens** (Codex) | |
 | `raiders.js` | `RA`: people with guns, camps, chases, boarding, hazards on the road |

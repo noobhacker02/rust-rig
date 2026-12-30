@@ -1,7 +1,7 @@
 // The coachwork of the smaller vehicles: hot-rod wings, fat tyres, big lamps. Model space: ground y 0, nose -z.
 import {V, sin, cos, hypot, PI, lerp, min, max, abs, sign} from './core.js';
 import {Coach, ST, tint, seq, spl, PIC, bake} from './coach.js';
-import {wheel, se, sc, jerry, crate, drum, tarp} from './truckbody.js';
+import {wheel, se, sc, reel, tarp} from './truckbody.js';
 import {SPEC, bodies, hingeOf, dimOf, kitOf} from './bodies.js';
 const at = (S, t) => {
  const n = S.length - 1,
@@ -831,7 +831,7 @@ const M = {
     6,
     {sm: 3}
    );
-  drum(k, -0.62, 2.52, -1.2, ST.rusty, 0.16, 0.42);
+  reel(k, -0.62, 2.52, -1.2, 0.16, 0.42);
   k.use(ST.rope);
   k.tube(
    [
@@ -853,7 +853,7 @@ const M = {
   return {sw: [-0.46, 1.7, -1.6], swr: -0.8, lampY: 1.2};
  }
 };
-Object.assign(M, bodies({cab, lamp, chair, grille, plate: (...a) => plate(...a), spikes, under, handle, wheel, jerry}));
+Object.assign(M, bodies({cab, lamp, chair, grille, plate: (...a) => plate(...a), spikes, under, handle, wheel}));
 const WH = {
  buggy: [
   [0.42, 0.3, {rim: 0.21, lug: 2, n: 24, nuts: 5}],
@@ -1221,9 +1221,9 @@ function salvage(k, t, n, Q) {
    );
   chain(k, [-w, y, z - 0.62], [w, y, z - 0.62], 10, 0.14);
  }
- // drum and spare wheel tied on, a harpoon post
+ // the reel with the cable of the harpoon and a spare wheel tied on, a harpoon post. (The reel was a small drum: it looked like fuel one could take)
  const [lx, ly, lz] = D.load;
- drum(k, lx + 0.42, ly, lz + (SPEC[t] ? 0.2 : t === 'buggy' ? 0.2 : -0.1), ST.rusty, 0.2, t === 'buggy' ? 0.45 : 0.54);
+ reel(k, lx + 0.42, ly, lz + (SPEC[t] ? 0.2 : t === 'buggy' ? 0.2 : -0.1), 0.2, t === 'buggy' ? 0.45 : 0.54);
  lash(k, lx + 0.42, ly, lz + (SPEC[t] ? 0.2 : t === 'buggy' ? 0.2 : -0.1), 0.27, 0.1, t === 'buggy' ? 0.47 : 0.56);
  if (t !== 'buggy') {
   k.at(-0.4, ly + 0.16, lz, 0, 0, PI / 2, () => wheel(k, 0.34, 0.22, {rim: 0.19, lug: 1, n: 20, nuts: 5}));

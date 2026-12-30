@@ -94,6 +94,7 @@ import {
  velOf,
  floorY
 } from './objects.js';
+import {stepOver} from './heaps.js';
 import {propMesh, animGun, setMods, spent, REL, relHand, relHold} from './props.js';
 const v1 = new V.Vector3(),
  v2 = new V.Vector3(),
@@ -3806,6 +3807,8 @@ function walk(p, q, d, hit) {
  // up and down
  if (p.gnd) {
   support(p.x, p.z, p.y + 0.45);
+  // whoever lies here is stepped over, not walked through
+  if (!SUP.o) SUP.y += stepOver(p, SUP.y, d);
   const dy = SUP.y - p.y;
   if (dy > -(run || p.sl ? 0.32 : 0.5)) {
    p.co -= dy;

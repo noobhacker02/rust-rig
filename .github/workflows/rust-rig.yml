@@ -47,7 +47,7 @@ jobs:
           - name: infected move like living things
             run: node test/moves.cjs && node test/limbs.cjs infected
           - name: blows, hits, new guns
-            run: node test/blow.cjs && node test/hit.cjs && node test/newguns.cjs && node test/racks.cjs && node test/bag.cjs
+            run: node test/blow.cjs && node test/hit.cjs && node test/after.cjs && node test/newguns.cjs && node test/racks.cjs && node test/bag.cjs
           - name: doors, climbing, friends
             run: node test/doors.cjs && node test/climb.cjs 200 1 && node test/friends.cjs && node test/give.cjs
           - name: light, dark and eyes

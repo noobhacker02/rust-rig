@@ -1,0 +1,768 @@
+diff --git a/games/rust-rig/src/carbody.js b/games/rust-rig/src/carbody.js
+index 8f67181..765f5f9 100644
+--- a/games/rust-rig/src/carbody.js
++++ b/games/rust-rig/src/carbody.js
+@@ -1,7 +1,7 @@
+ // The coachwork of the smaller vehicles: hot-rod wings, fat tyres, big lamps. Model space: ground y 0, nose -z.
+ import {V, sin, cos, hypot, PI, lerp, min, max, abs, sign} from './core.js';
+ import {Coach, ST, tint, seq, spl, PIC, bake} from './coach.js';
+-import {wheel, se, sc, reel, tarp} from './truckbody.js';
++import {wheel, se, sc, reel, tarp, saw} from './truckbody.js';
+ import {SPEC, bodies, hingeOf, dimOf, kitOf} from './bodies.js';
+ const at = (S, t) => {
+  const n = S.length - 1,
+@@ -1626,6 +1626,157 @@ export const pipesOf = t => {
+  const [, , x, y0, , a, b] = KD[t];
+  return {x: x + 0.22, y: max(0.32, y0 - 0.09), z: [a + (b - a) * 0.3, a + (b - a) * 0.72]};
+ };
++// the other fronts, built when somebody puts one on. z: the nose, w: half its width, h: the edge of the bonnet
++const NOSES = {
++ // sharpened pipes: a low row for the legs, a high one for the chest
++ 2: (k, z, w, h) => {
++  k.use(ST.iron);
++  k.tube(
++   [
++    [-w * 1.06, 0.5, z + 0.05],
++    [-w * 0.78, 0.52, z - 0.18],
++    [w * 0.78, 0.52, z - 0.18],
++    [w * 1.06, 0.5, z + 0.05]
++   ],
++   0.052,
++   9
++  );
++  k.tube(
++   [
++    [-w * 0.8, h - 0.1, z - 0.14],
++    [w * 0.8, h - 0.1, z - 0.14]
++   ],
++   0.036,
++   8
++  );
++  const spear = (x, y, l, up) => {
++   const e = [x * (1 + 0.16 * l), y + up, z - 0.18 - l];
++   k.use(ST.rusty);
++   k.tube([[x, y, z - 0.08], e], u => 0.03 - 0.006 * u, 7);
++   k.use(ST.worn);
++   k.tube([e, [e[0] + x * 0.03, e[1] + 0.02, e[2] - 0.2]], u => 0.042 * (1 - u) + 0.002, 7);
++  };
++  for (let i = 0; i < 7; i++) spear((i / 3 - 1) * w * 0.92, 0.52, 0.62 - 0.05 * abs(i - 3), 0.05 + 0.03 * (i % 2));
++  for (let i = 0; i < 4; i++) spear((i / 1.5 - 1) * w * 0.7, h - 0.1, 0.5 + 0.06 * (i % 2), 0.1);
++  k.use(ST.canvas);
++  k.bx(w * 0.36, h - 0.3, z - 0.2, 0.16, 0.34, 0.014, 0.004, 0.1, 0.1, 0.12);
++  k.bx(-w * 0.55, h - 0.27, z - 0.2, 0.11, 0.26, 0.014, 0.004, 0.14, -0.1, -0.08);
++ },
++ // two blades in forks, one in front of each wheel
++ 3: (k, z, w, h) => {
++  k.use(ST.iron);
++  k.tube(
++   [
++    [-w * 1.05, 0.62, z + 0.05],
++    [-w * 0.8, 0.62, z - 0.12],
++    [w * 0.8, 0.62, z - 0.12],
++    [w * 1.05, 0.62, z + 0.05]
++   ],
++   0.05,
++   9
++  );
++  k.tube(
++   [
++    [-w * 0.85, h, z - 0.06],
++    [w * 0.85, h, z - 0.06]
++   ],
++   0.034,
++   8
++  );
++  for (const x of [-0.8, -0.27, 0.27, 0.8])
++   k.tube(
++    [
++     [x * w, 0.62, z - 0.12],
++     [x * w, h, z - 0.06]
++    ],
++    0.026,
++    7
++   );
++  for (const q of [-1, 1]) saw(k, q * w * 0.6, 0.6, z - 0.56, 0.4, -q * 0.12);
++ },
++ // hoops and mesh from under the bumper to the top of the bonnet
++ 4: (k, z, w, h) => {
++  k.use(ST.iron);
++  for (const u of [-1, -0.5, 0, 0.5, 1])
++   k.tube(
++    [
++     [u * w, 0.34, z - 0.02],
++     [u * w * 1.04, 0.6, z - 0.2],
++     [u * w * 1.02, h, z - 0.18],
++     [u * w * 0.96, h + 0.17, z + 0.02],
++     [u * w * 0.92, h + 0.16, z + 0.5]
++    ],
++    0.036,
++    9,
++    {sm: 4}
++   );
++  for (const y of [0.42, h - 0.14, h + 0.1])
++   k.tube(
++    [
++     [-w * 1.1, y, z + 0.16],
++     [-w * 0.96, y, z - 0.15],
++     [w * 0.96, y, z - 0.15],
++     [w * 1.1, y, z + 0.16]
++    ],
++    0.03,
++    8
++   );
++  k.use(ST.worn);
++  for (let i = 0; i < 15; i++) {
++   const x = (i / 7 - 1) * w * 0.94;
++   k.tube(
++    [
++     [x, 0.42, z - 0.17],
++     [x, h + 0.1, z - 0.15]
++    ],
++    0.007,
++    4
++   );
++  }
++  for (let i = 1; i < 6; i++)
++   k.tube(
++    [
++     [-w * 0.95, 0.42 + (i * (h - 0.32)) / 6, z - 0.18],
++     [w * 0.95, 0.42 + (i * (h - 0.32)) / 6, z - 0.18]
++    ],
++    0.007,
++    4
++   );
++ }
++};
++const noses = {};
++/** n: 1 plough, 2 spears, 3 saws, 4 cage */
++export function carNose(t, n) {
++ if (n < 2) return n ? carKit(t).ram : null;
++ return (noses[t + n] ??= (() => {
++  const [z, w, , , y1] = KD[t],
++   k = new Coach(),
++   h = min(1.12, max(0.86, t === 'tanker' ? 1.1 : y1));
++  NOSES[n](k, z, w, h);
++  // two arms on each side that carry it
++  k.use(ST.iron);
++  k.mirror(() => {
++   k.tube(
++    [
++     [w * 0.55, 0.52, z - 0.14],
++     [w * 0.44, 0.47, z + 0.5]
++    ],
++    0.045,
++    8
++   );
++   k.tube(
++    [
++     [w * 0.55, h - 0.1, z - 0.12],
++     [w * 0.46, 0.62, z + 0.45]
++    ],
++    0.034,
++    7
++   );
++  });
++  bake([k], {cell: 0.07, len: 0.6});
++  return k.geo();
++ })());
++}
+ export function carKit(t) {
+  if (kits[t]) return kits[t];
+  const [z0, w, x, y0, y1, a, b, yp] = KD[t],
+diff --git a/games/rust-rig/src/cars.js b/games/rust-rig/src/cars.js
+index 2b7aa67..8ee1632 100644
+--- a/games/rust-rig/src/cars.js
++++ b/games/rust-rig/src/cars.js
+@@ -9,7 +9,7 @@ import {coachMat, dentGeo, dentable, bake} from './coach.js';
+ import {TR, ATLAS, flatBox, knock, IY} from './truck.js';
+ import {T} from './core.js';
+ import {tyre, box, gears, bumps, steerLimit, steady, WHEEL, GRAV} from './drive.js';
+-import {carModel, carKit, GANG, HINGE} from './carbody.js';
++import {carModel, carKit, carNose, GANG, HINGE} from './carbody.js';
+ import {SPEC, winOf, lampOf} from './bodies.js';
+ import {stepDoors, resetDoors, fling, NAME} from './doors.js';
+ import {gunMesh} from './props.js';
+@@ -624,10 +624,15 @@ class Car {
+   wake(this);
+   ev.sound('metal', this.p.x, this.p.z, 0.6);
+  }
+- /** bolted on at a garage: ram, armor, engine, tyres. They stay on this car */
+- fit(k) {
+-  this.up[k] = 1;
+-  const g = carKit(this.type)[k];
++ /** bolted on at a garage: ram (n: which front, see NOSE), armor, engine, tyres. They stay on this car */
++ fit(k, n = 1) {
++  this.up[k] = n;
++  // one front at a time: the one before comes off
++  if (k === 'ram') {
++   for (const q in this.kit) if (q.startsWith('ram')) this.kit[q].visible = false;
++   k += n;
++  }
++  const g = k.startsWith('ram') ? carNose(this.type, n) : carKit(this.type)[k];
+   if (g) {
+    const mk = (g, p) => {
+      const m = new V.Mesh(g, this.mt);
+@@ -673,6 +678,18 @@ class Car {
+   wake(this);
+   ev.sound('metal', this.p.x, this.p.z, 0.5);
+  }
++ /** in the yard a wheel is off from the start. It leans beside its hub and goes back on without a new part */
++ leanWheel(w) {
++  const s = sign(w.x);
++  w.off = true;
++  w.n = 0;
++  scene.add(w.o);
++  this.toWorld(w.o.position.set(w.x + s * 0.44, 0, w.z + (w.f ? 0.95 : -0.95)), w.o.position);
++  w.o.position.y = ground(w.o.position.x, w.o.position.z) + w.R0 * 0.965;
++  w.o.rotation.set(0, this.yaw + s * 0.06, s * 0.2, 'YXZ');
++  // (t over 9: it lies still)
++  w.fl = {v: v3(), lay: 0, h: this.yaw, t: 10, near: 1};
++ }
+  loseWheel(w, k = 1) {
+   if (w.off) return;
+   w.off = true;
+@@ -852,6 +869,42 @@ function hitB(a, b) {
+  return true;
+ }
+ // a knock in the plane. o = null (something fixed), 'truck', or another car
++/** Fronts for a car, put on in the yard and at a garage. my: what it still feels of a car or a big one it hits, his: what the other car gets,
++ * man, from: harm to whoever stands in the way, and from which speed on, brk: what fences, posts and walls do to it and take from its speed */
++export const NOSE = [
++ {n: 'none', my: 1, his: 1, man: 1, from: 3.4, brk: 1},
++ {n: 'Front plough', my: 0.35, his: 1.7, man: 1, from: 3.4, brk: 0.3, aside: 1},
++ {n: 'Spear rack', my: 0.75, his: 1.15, man: 2.6, from: 1.8, brk: 0.8},
++ {n: 'Saw blades', my: 0.65, his: 1.25, man: 1.4, from: 2.6, brk: 0.6, saw: 1},
++ {n: 'Front cage', my: 0.2, his: 1, man: 1, from: 3.4, brk: 0.25}
++];
++/** the front of a car, when x z is in front of it */
++const nose = (c, x, z) => (c.up?.ram && -(x - c.p.x) * sin(c.yaw) - (z - c.p.z) * cos(c.yaw) > c.K.x * 1.2 ? NOSE[c.up.ram] : NOSE[0]);
++/** the plough of a throws b to the side it is already on */
++const aside = (a, b, s) => {
++ const q = sin(a.yaw),
++  w = cos(a.yaw),
++  e = ((con.x - a.p.x) * w - (con.z - a.p.z) * q < 0 ? -1 : 1) * min(4, s * 0.35);
++ b.v.x += w * e;
++ b.v.z -= q * e;
++};
++/** the saws take the nearest wheel with them, once from every car */
++const sawOff = c => {
++ if (c.sawT === 1) return;
++ c.sawT = 1;
++ let w = null,
++  b = 2.4;
++ for (const q of c.wh)
++  if (!q.off) {
++   c.toWorld(t3.set(q.x, 0.3, q.z), t3);
++   const e = hypot(t3.x - con.x, t3.z - con.z);
++   if (e < b) {
++    b = e;
++    w = q;
++   }
++  }
++ if (w) c.loseWheel(w, 1);
++};
+ function meet(c, o, W) {
+  const {nx, nz} = con,
+   rx = con.x - c.p.x,
+@@ -863,12 +916,6 @@ function meet(c, o, W) {
+   lx = 0,
+   lz = 0,
+   sh = 1;
+- const plough = q => {
+-  if (!q?.up?.ram || q === TR) return false;
+-  const dx = con.x - q.p.x,
+-   dz = con.z - q.p.z;
+-  return -dx * sin(q.yaw) - dz * cos(q.yaw) > q.K.x * 1.2;
+- };
+  if (o) {
+   const B = o === TR ? TR : o,
+    m = o === TR ? T.mass : o.K.m,
+@@ -921,21 +968,7 @@ function meet(c, o, W) {
+       c.v.z -= q * e;
+       c.v.y += min(1.6, s * 0.14);
+      }
+-     /* the saws take a wheel with them */ if (TR.up.ram === 4 && s > 4.5 && c.sawT !== 1) {
+-      c.sawT = 1;
+-      let w = null,
+-       b = 2.4;
+-      for (const q of c.wh)
+-       if (!q.off) {
+-        c.toWorld(t3.set(q.x, 0.3, q.z), t3);
+-        const e = hypot(t3.x - con.x, t3.z - con.z);
+-        if (e < b) {
+-         b = e;
+-         w = q;
+-        }
+-       }
+-      if (w) c.loseWheel(w, 1);
+-     }
++     if (TR.up.ram === 4 && s > 4.5) sawOff(c);
+     }
+    }
+   } else if (o) {
+@@ -943,14 +976,17 @@ function meet(c, o, W) {
+    basis(o);
+    imp(o, ra.set(lx, -0.12, lz), J.set(-jx, 0, -jz));
+   }
+-  let my = 1,
+-   his = 1;
+-  if (plough(c)) {
+-   my = 0.35;
+-   his = 1.7;
+-  } else if (o && o !== TR && plough(o)) {
+-   my = 1.7;
+-   his = 0.35;
++  const a = nose(c, con.x, con.z),
++   b = o && o !== TR ? nose(o, con.x, con.z) : NOSE[0],
++   my = a.my * b.his,
++   his = b.my * a.his;
++  if (o && o !== TR && s > 2.5) {
++   if (a.aside) aside(c, o, s);
++   if (b.aside) aside(o, c, s);
++   if (s > 4.5) {
++    if (a.saw) sawOff(o);
++    if (b.saw) sawOff(c);
++   }
+   }
+   if (s > 2.6) {
+    const at = v3(con.x, y, con.z),
+@@ -1003,7 +1039,7 @@ function planar(c) {
+    const sp = -(c.v.x + c.w.y * (con.z - c.p.z)) * con.nx - (c.v.z - c.w.y * (con.x - c.p.x)) * con.nz;
+    if (sp > 2.2) {
+     q.tc = time + 0.7;
+-    const L = LOSS[q.brk.kind] ?? 0.08;
++    const L = (LOSS[q.brk.kind] ?? 0.08) * nose(c, con.x, con.z).brk;
+     ev.hitBreakable(q.brk, c.v.x, c.v.z, hypot(c.v.x, c.v.z));
+     c.v.x *= 1 - L;
+     c.v.z *= 1 - L;
+@@ -1155,7 +1191,7 @@ function sub(c, h) {
+    if (u < -4 && !(c.ct > time)) {
+     c.ct = time + 0.3;
+     const at = v3(x, ground(x, z), z);
+-    c.hurt((-u - 3) * 4, at);
++    c.hurt((-u - 3) * 4 * nose(c, x, z).brk, at);
+     ev.crash(c, -u * 0.8, at);
+     basis(c);
+    }
+@@ -1267,11 +1303,12 @@ function runOver(c) {
+  for (const m of G.M) {
+   if (m.s === 'dead' || m.s === 'rag' || m.s === 'away' || m.s === 'drag' || abs(m.x - c.p.x) > 5 || abs(m.z - c.p.z) > 5 || m.ct_ > time) continue;
+   if (!hitC(b, m.x, m.z, 0.35)) continue;
+-  if (s > 3.4) {
++  const F = nose(c, m.x, m.z);
++  if (s > F.from) {
+    m.ct_ = time + 0.6;
+-   ev.ranOver(c, m, s);
++   ev.ranOver(c, m, s, F.man);
+    c.v.multiplyScalar(m.t === 'brute' ? 0.6 : 0.95);
+-   if (m.t === 'brute') c.hurt(s * 1.2);
++   if (m.t === 'brute') c.hurt(s * 1.2 * F.my);
+   } else {
+    m.x -= con.nx * con.pen;
+    m.z -= con.nz * con.pen;
+@@ -1573,6 +1610,9 @@ export function pushOutCars(o, r) {
+   sv.x = c.v.x + c.w.y * (o.z - c.p.z);
+   sv.z = c.v.z - c.w.y * (o.x - c.p.x);
+   sv.car = c;
++  // what it has in front: how hard it hits, and from which speed on
++  sv.k = nose(c, o.x, o.z).man;
++  sv.from = nose(c, o.x, o.z).from;
+   return sv;
+  }
+  return null;
+diff --git a/games/rust-rig/src/gear.js b/games/rust-rig/src/gear.js
+index 02be541..5ddec07 100644
+--- a/games/rust-rig/src/gear.js
++++ b/games/rust-rig/src/gear.js
+@@ -7,7 +7,7 @@ import * as World from './world.js';
+ import {scene, puff, burst} from './look.js';
+ import {gunMesh, propMesh, warmGuns, caseSetup, stepCases, drawCases} from './props.js';
+ import {TR, W, ENG, PNT, FRONT} from './truck.js';
+-import {CARS, carNear, fitGun} from './cars.js';
++import {CARS, NOSE, carNear, fitGun} from './cars.js';
+ import {RA, hurtRaider} from './raiders.js';
+ import {mapSvg, mapText} from './map.js';
+ import {NOTES, readNote, readCount} from './notes.js';
+@@ -596,9 +596,17 @@ const CARN = {
+   van: 'van',
+   tanker: 'tanker'
+  },
+- carIn = g => g?.bay && CARS.find(c => !c.dead && hypot(c.p.x - g.bay.x, c.p.z - g.bay.z) < (g.bay.r || 5) + 2.5 && !c.who.some(w => w?.t === 'raider'));
++ // g.car: one of several, chosen before (the yard has three)
++ carsIn = g => (g?.bay ? CARS.filter(c => !c.dead && hypot(c.p.x - g.bay.x, c.p.z - g.bay.z) < (g.bay.r || 5) + 2.5 && !c.who.some(w => w?.t === 'raider')) : []),
++ carIn = g => (g?.car && !g.car.dead ? g.car : carsIn(g)[0]);
++// fronts for a car: NOSE in cars.js says what each does
++const NOSES = [
++ [1, {scrap: 6}, 'Throws other cars aside, goes through fences. You feel a third of it'],
++ [2, {scrap: 5, part: 1}, 'Deadly to whoever stands in the road, even when you drive slowly'],
++ [3, {scrap: 6, part: 2}, 'Takes a wheel off the car you ram'],
++ [4, {scrap: 5}, 'Walls, posts and the big ones do almost no harm to your car']
++];
+ const CUPS = [
+- ['ram', 'Front plough', {scrap: 6}, 'Hits harder and takes less when you ram'],
+  ['armor', 'Side plates', {scrap: 8}, 'Takes far more before it burns'],
+  ['engine', 'Straight pipes and tuning', {part: 2, scrap: 3}, 'More pull, higher top speed'],
+  ['tyres', 'Wide tyres', {part: 2, scrap: 2}, 'Grip in sand, mud and snow. Harder to burst'],
+@@ -624,6 +632,14 @@ export const PAGES = {
+   return {
+    h: 'Improve the ' + CARN[c.type],
+    r: [
++    {
++     t: 'Front of the ' + CARN[c.type],
++     s: c.up.ram ? NOSE[c.up.ram].n + ' fitted' : 'Plough, spears, saws or a cage',
++     ok: true,
++     do() {
++      open(p, 'nose', {...g, car: c});
++     }
++    },
+     ...CUPS.map(([k, t, q, d]) => ({
+      t,
+      s: c.up[k] ? 'Fitted' : cost(q) + '. ' + d,
+@@ -730,18 +746,14 @@ export const PAGES = {
+      open(p, 'guns', g);
+     }
+    },
+-   ...(carIn(g)
+-    ? [
+-       {
+-        t: 'Improve the ' + CARN[carIn(g).type],
+-        s: 'The car in the garage',
+-        ok: true,
+-        do() {
+-         open(p, 'car', g);
+-        }
+-       }
+-      ]
+-    : []),
++   ...carsIn(g).map(c => ({
++    t: 'Improve the ' + CARN[c.type],
++    s: g.yd ? 'Its front is free here' : 'The car in the garage',
++    ok: true,
++    do() {
++     open(p, 'car', {...g, car: c});
++    }
++   })),
+    {
+     t: 'Improve the truck',
+     s: inBay(g) ? (g.yd && G.yard?.gift ? 'One part from the pile is free' : '') : 'Park the truck inside first',
+@@ -795,6 +807,37 @@ export const PAGES = {
+    }
+   ]
+  }),
++ /** the same page as the truck's front, for a car. Free in the yard */
++ nose: (p, g) => {
++  const c = carIn(g);
++  if (!c) return PAGES.car(p, g);
++  const put = (n, t) => {
++   c.fit('ram', n);
++   S.craft?.();
++   note(p, t);
++   save();
++  };
++  return {
++   h: 'Front of the ' + CARN[c.type],
++   r: [
++    ...NOSES.map(([n, q, d]) => {
++     const on = c.up.ram === n,
++      fr = g?.yd && G.yard;
++     return {
++      t: NOSE[n].n,
++      s: on ? 'On the car now. ' + d : (fr ? 'Free' : cost(q)) + '. ' + d,
++      ok: !on && (fr || can(p, q)),
++      do() {
++       if (!fr) pay(p, q);
++       put(n, 'Fitted: ' + NOSE[n].n);
++      }
++     };
++    }),
++    ...(c.up.ram ? [{t: 'Take it off', s: 'You see more road', ok: true, do: () => put(0, 'The front is off')}] : [])
++   ],
++   back: g.nose ? undefined : 'car'
++  };
++ },
+  front: (p, g) => ({
+   h: 'Front of the truck',
+   r: [
+@@ -1521,17 +1564,19 @@ function useIn(p, can) {
+         : null
+     : null;
+   if (abs(c.spd) < 1) {
+-   const w = c.wh.find(w => w.off && hypot(l.x - w.x * 1.5, l.z - w.z) < 1.15);
++   const w = c.wh.find(w => w.off && hypot(l.x - w.x * 1.5, l.z - w.z) < 1.15),
++    // its own wheel leans beside it (the yard): nothing to pay
++    own = w?.fl?.near;
+    if (w)
+-    return have(p, 'part') > 0
++    return own || have(p, 'part') > 0
+      ? {
+         k: 'cw',
+-        t: 'Hold {use}: fit a new wheel. Uses 1 part',
++        t: own ? 'Hold {use}: put the wheel back on' : 'Hold {use}: fit a new wheel. Uses 1 part',
+         h: 3,
+         snd: 1,
+         do() {
+-         if (have(p, 'part') > 0 && w.off) {
+-          use(p, 'part');
++         if ((own || have(p, 'part') > 0) && w.off) {
++          if (!own) use(p, 'part');
+           c.fixWheel(w);
+           note(p, 'The wheel is on');
+          }
+@@ -1555,6 +1600,15 @@ function useIn(p, can) {
+        }
+      : {k: 'cn', t: 'You need scrap to repair the car', soft: 1};
+   }
++  // at its nose in the yard: the fronts are free there, and the bench is far away
++  if (G.yard && !p.carry && l.z < c.K.z0 + 0.5 && abs(l.x) < c.K.x + 0.2)
++   return {
++    k: 'cq',
++    t: '{use}: ' + (c.up.ram ? 'change the front. Now: ' + NOSE[c.up.ram].n.toLowerCase() : 'choose a front for the ' + CARN[c.type]),
++    do() {
++     open(p, 'nose', {yd: 1, nose: 1, car: c});
++    }
++   };
+   let s = -1,
+    sd = 1.5;
+   c.seats.forEach((q, i) => {
+diff --git a/games/rust-rig/src/main.js b/games/rust-rig/src/main.js
+index 85518e5..acd01fb 100644
+--- a/games/rust-rig/src/main.js
++++ b/games/rust-rig/src/main.js
+@@ -732,14 +732,14 @@ Object.assign(CARS.ev, {
+          ? S.noise(0.1, 2000, 0.1 * k * S.at(x, z)[0], 0, 'bandpass')
+          : S.metal(x, z, 0.5 * k);
+  },
+- ranOver(c, o, v) {
++ ranOver(c, o, v, k = 1) {
+   if (!o) return;
+   const vx = c.v.x,
+    vz = c.v.z;
+-  if (o.t === 'raider') hurtRaider(o, v * 16, vx * 0.9, vz * 0.9, true, 3);
++  if (o.t === 'raider') hurtRaider(o, v * 16 * k, vx * 0.9, vz * 0.9, true, 3);
+   else if (o.t) {
+-   o.hp -= v * 8;
+-   hurtM(o, v * 8, vx * 0.9, vz * 0.9, true, 3);
++   o.hp -= v * 8 * k;
++   hurtM(o, v * 8 * k, vx * 0.9, vz * 0.9, true, 3);
+   } else if (o.mode === 'foot') {
+    hurt(o, v * 2.2);
+    if (o.mode === 'foot') knock(o, vx, 2.8, vz, 1.6);
+diff --git a/games/rust-rig/src/monsters.js b/games/rust-rig/src/monsters.js
+index 3c7fc7c..ae2f851 100644
+--- a/games/rust-rig/src/monsters.js
++++ b/games/rust-rig/src/monsters.js
+@@ -776,7 +776,7 @@ function stepM1(m, d, Y) {
+    if (m.nail) ((m.nail = null), (m.nk = 0));
+    const s = hypot(v.x, v.z),
+     into = byCar || (m.x - TR.p.x) * v.x + (m.z - TR.p.z) * v.z > 0;
+-   if (s > 3.6 && into) {
++   if (s > (byCar ? v.from + 0.2 : 3.6) && into) {
+     const big = HULK(m);
+     if (!byCar && big) {
+      if ((m.rh || 0) > G.t) return;
+@@ -805,7 +805,7 @@ function stepM1(m, d, Y) {
+      S.thud(m.x, m.z, 1.6);
+      G.shake = max(G.shake, 0.45);
+      for (const p of live()) if (p.seat >= 0) rumble(p, 200, 0.9);
+-     m.hp -= s * (big ? 22 : 17);
++     m.hp -= s * (big ? 22 : 17) * v.k;
+      blood(m, 10);
+      if (m.hp <= 0) {
+       m.hp = 1;
+diff --git a/games/rust-rig/src/raiders.js b/games/rust-rig/src/raiders.js
+index b6c1835..681da54 100644
+--- a/games/rust-rig/src/raiders.js
++++ b/games/rust-rig/src/raiders.js
+@@ -1467,7 +1467,7 @@ function step1(r, d) {
+     else {
+      S.thud(r.x, r.z, 1.6);
+      G.shake = max(G.shake, 0.35);
+-     r.hp -= s * 15 * mass;
++     r.hp -= s * 15 * mass * (v.k || 1);
+     }
+     blood(r, 8);
+     r.vx = v.x;
+diff --git a/games/rust-rig/src/ride.js b/games/rust-rig/src/ride.js
+index 0d22f98..48a67e0 100644
+--- a/games/rust-rig/src/ride.js
++++ b/games/rust-rig/src/ride.js
+@@ -89,7 +89,7 @@ export function startRide(k) {
+  if (!r) return load();
+  const c = addCar(r.t, TR.p.x, TR.p.z, TR.yaw, {gang: r.g, fuel: Math.max(r.f || 0, 30)});
+  if (!c) return load();
+- for (const u in r.u || {}) if (r.u[u]) c.fit(u);
++ for (const u in r.u || {}) if (r.u[u]) c.fit(u, r.u[u]);
+  if (r.l?.paint) c.paint(r.l.paint, PNT[r.l.paint]);
+  if (r.m) fitGun(c, r.m);
+  setRide(c);
+diff --git a/games/rust-rig/src/truckbody.js b/games/rust-rig/src/truckbody.js
+index 4304370..f18544f 100644
+--- a/games/rust-rig/src/truckbody.js
++++ b/games/rust-rig/src/truckbody.js
+@@ -306,6 +306,37 @@ function hub(k) {
+  k.use(ST.worn);
+  round(NUT.n, NUT.r, (y, z) => k.cyl(0.15, y, z, 0.0105, 0.0095, 0.066, 0, 0, -PI / 2, 9));
+ }
++/** a blade from a saw mill in its fork, teeth to the front. Truck and cars wear the same ones */
++export const saw = (k, x, y, z, R, ry) =>
++ k.at(x, y, z, 0, ry, 0, () => {
++  const N = 18,
++   P = [];
++  for (let i = 0; i < N; i++) {
++   const a = (i / N) * PI * 2,
++    b = ((i + 0.62) / N) * PI * 2;
++   P.push([cos(a) * R * 0.8, sin(a) * R * 0.8], [cos(a + 0.02) * R, sin(a + 0.02) * R], [cos(b) * R * 0.85, sin(b) * R * 0.85]);
++  }
++  k.use({...ST.worn, w: 0.18});
++  k.at(0, 0, 0, 0, PI / 2, 0, () => {
++   k.panel((u, v) => [u, v, 0], P, {t: 0.014, b: 0.003, o: [0, 0, 1], max: 0.2});
++   k.panel((u, v) => [u, v, -0.014], P, {t: 0.002, b: 0.0005, o: [0, 0, -1], max: 0.2});
++  });
++  k.use(ST.iron);
++  k.cyl(0, 0, 0, R * 0.26, R * 0.26, 0.05, 0, 0, PI / 2, 16);
++  k.cyl(0, 0, 0, 0.035, 0.035, 0.2, 0, 0, PI / 2, 10);
++  for (const q of [-1, 1]) {
++   k.tube(
++    [
++     [q * 0.075, 0.02 - 0.0, 0],
++     [q * 0.075, 0.02, R * 0.6],
++     [q * 0.075, 0.02, R + 0.1]
++    ],
++    0.028,
++    7
++   );
++   k.bolt(q * 0.1, 0, 0, q, 0, 0, 0.03);
++  }
++ });
+ /** steel cable wound on an iron reel, standing upright */
+ export function reel(k, x, y, z, r = 0.2, h = 0.5) {
+  const c = r * 0.45;
+@@ -3103,39 +3134,9 @@ export function upgradeParts() {
+      7
+     );
+   });
+-  const saw = (x, y, z, R, ry) =>
+-   k.at(x, y, z, 0, ry, 0, () => {
+-    const N = 18,
+-     P = [];
+-    for (let i = 0; i < N; i++) {
+-     const a = (i / N) * PI * 2,
+-      b = ((i + 0.62) / N) * PI * 2;
+-     P.push([cos(a) * R * 0.8, sin(a) * R * 0.8], [cos(a + 0.02) * R, sin(a + 0.02) * R], [cos(b) * R * 0.85, sin(b) * R * 0.85]);
+-    }
+-    k.use({...ST.worn, w: 0.18});
+-    k.at(0, 0, 0, 0, PI / 2, 0, () => {
+-     k.panel((u, v) => [u, v, 0], P, {t: 0.014, b: 0.003, o: [0, 0, 1], max: 0.2});
+-     k.panel((u, v) => [u, v, -0.014], P, {t: 0.002, b: 0.0005, o: [0, 0, -1], max: 0.2});
+-    });
+-    k.use(ST.iron);
+-    k.cyl(0, 0, 0, R * 0.26, R * 0.26, 0.05, 0, 0, PI / 2, 16);
+-    k.cyl(0, 0, 0, 0.035, 0.035, 0.2, 0, 0, PI / 2, 10);
+-    for (const q of [-1, 1]) {
+-     k.tube(
+-      [
+-       [q * 0.075, 0.02 - 0.0, 0],
+-       [q * 0.075, 0.02, R * 0.6],
+-       [q * 0.075, 0.02, R + 0.1]
+-      ],
+-      0.028,
+-      7
+-     );
+-     k.bolt(q * 0.1, 0, 0, q, 0, 0, 0.03);
+-    }
+-   });
+-  saw(0, 0.7, -4.06, 0.5, 0);
+-  saw(-0.84, 0.66, -3.98, 0.44, 0.2);
+-  saw(0.84, 0.66, -3.98, 0.44, -0.2);
++  saw(k, 0, 0.7, -4.06, 0.5, 0);
++  saw(k, -0.84, 0.66, -3.98, 0.44, 0.2);
++  saw(k, 0.84, 0.66, -3.98, 0.44, -0.2);
+  }
+  // 5: cage over the nose: hoops, wire mesh over the grille, bars in front of the lamps
+  {
+diff --git a/games/rust-rig/src/yard.js b/games/rust-rig/src/yard.js
+index eb07a08..e22b2c7 100644
+--- a/games/rust-rig/src/yard.js
++++ b/games/rust-rig/src/yard.js
+@@ -7,7 +7,7 @@ import {S} from './sound.js';
+ import {P, items, addItem, resetPlayer} from './players.js';
+ import {note, newGun, hasKit, save, open} from './gear.js';
+ import {cargo} from './cargo.js';
+-import {addCar} from './cars.js';
++import {CARS, NOSE, addCar} from './cars.js';
+ import {lead, setRide, rideName} from './ride.js';
+ import {resetVisit, stepVisit} from './visit.js';
+ import {resetBeat} from './beat.js';
+@@ -75,16 +75,17 @@ export function startYard(build) {
+    b = YARD.guns[1];
+   put(k, {x: a.x + (b.x - a.x) * i, z: a.z + (b.z - a.z) * i + 0, y: a.y - 0.02}, {ry: rnd()});
+  });
+- // not everyone wants a truck: a pickup and a four by four stand here too, ready to go
+- for (const [t, x, g, n] of [
+-  ['pickup', 5.6, 'scrap', 4],
+-  ['jeep', 9.3, 'timber', 1],
++ // not everyone wants a truck. A pickup and a four by four stand here too: each still needs a wheel, and somebody has to choose its front. The bus is ready to go
++ for (const [t, x, g, n, off] of [
++  ['pickup', 5.6, 'scrap', 4, 0],
++  ['jeep', 9.3, 'timber', 1, 3],
+   ['bus', -6.4, 'scrap', -1]
+  ]) {
+   const c = addCar?.(t, x, Z(21.5), 0, {fuel: 26, gang: g});
+   if (c) {
+    c.looted = true;
+    if (n >= 0) c.paint(n, PNT[n]);
++   if (build && off >= 0) c.leanWheel(c.wh[off]);
+   }
+  }
+  L.forEach((p, i) => {
+@@ -100,7 +101,7 @@ export function startYard(build) {
+  resetVisit((G.visits = (G.visits || 0) + 1));
+  G.say?.(
+   build
+-   ? 'Put a truck together, or take the pickup, the four by four or the bus. Take your time, nothing gets in here'
++   ? 'Put the truck, the pickup or the four by four together, or take the bus. Take your time, nothing gets in here'
+    : 'The truck is ready. Take what you need, then drive out through the gate',
+   7
+  );
+@@ -137,6 +138,12 @@ const missing = () => {
+  if (TR.fuel < ENOUGH) a.push('petrol (' + Math.floor(TR.fuel) + ' of ' + ENOUGH + ' L)');
+  return a;
+ };
++/** what a car still needs before the gate opens for it */
++const lacks = c => {
++ const n = c.wh.filter(w => w.off).length;
++ return [...(n ? [n > 1 ? n + ' wheels' : '1 wheel'] : []), ...(c.fuel < 5 ? ['petrol'] : [])];
++};
++const Car = c => rideName(c).replace(/^t/, 'T');
+ const and = a => (a.length < 2 ? a[0] || '' : a.slice(0, -1).join(', ') + ' and ' + a.at(-1));
+ /** the line at the top of the screen while you are here */
+ export function yardGoal() {
+@@ -144,10 +151,19 @@ export function yardGoal() {
+   m = missing(),
+   c = lead();
+  if (c && !inTruck()) {
++  const l = lacks(c);
++  if (l.length && !y.open) return Car(c) + ' needs ' + and(l) + (c.wh.some(w => w.fl?.near) ? '. It leans beside it' : '');
+   if (YARD.gate.k < 0.95) return 'Drive up to the gate';
+   const w = waiting();
+   return w.length && c.p.z < YZ - 6 ? 'Wait for ' + and(w.map(p => 'player ' + (p.i + 1))) : 'Drive out through the gate';
+  }
++ // whoever stands at a car wants to know about that one
++ const by = CARS.find(c => !c.dead && P.some(p => p.on && p.mode === 'foot' && hypot(p.x - c.p.x, p.z - c.p.z) < c.K.x + 1.9));
++ if (by) {
++  const l = lacks(by);
++  if (l.length) return Car(by) + ' needs ' + and(l) + (by.wh.some(w => w.fl?.near) ? '. It leans beside it' : '');
++  return Car(by) + ' is ready' + (by.up.ram ? '. ' + NOSE[by.up.ram].n + ' in front' : by.type === 'bus' ? '' : '. Choose a front for it, or get in');
++ }
+  if (m.length) return RIG[TR.rig].n.replace(/^t/, 'T') + ' needs ' + and(m) + (y.t < 40 ? '. Or take a car' : '');
+  if (YARD.gate.k > 0.95) {
+   const w = waiting();
+@@ -284,7 +300,7 @@ export function stepYard(d) {
+  }
+  const c = inTruck() ? null : lead(),
+   dz = (c ? c.p.z : TR.p.z) - YZ,
+-  open = y.open || (c ? c.on && dz < 27 : !TR.stand && TR.on && dz < 34);
++  open = y.open || (c ? c.on && dz < 27 && !lacks(c).length : !TR.stand && TR.on && dz < 34);
+  if (open && !y.open) {
+   y.open = 1;
+   g.lamp.c.set('#5aff8a');

@@ -306,105 +306,32 @@ function hub(k) {
  k.use(ST.worn);
  round(NUT.n, NUT.r, (y, z) => k.cyl(0.15, y, z, 0.0105, 0.0095, 0.066, 0, 0, -PI / 2, 9));
 }
-export function jerry(k, x, y, z, s = ST.olive, ry = 0) {
- k.at(x, y, z, 0, ry, 0, () => {
-  k.use(s);
-  k.sheet(
-   seq(-1, 1, 10),
-   seq(-1, 1, 8),
-   (u, v) => {
-    const X = 0.17 * se(u, 0.4),
-     Y = 0.225 * se(v, 0.35),
-     e = (1 - abs(u) ** 6) * (1 - abs(v) ** 6);
-    return [X, Y + 0.225, 0.07 * sqrt(max(0, e)) + 0.004 - 0.006 * (smooth(0.05, 0.0, abs(abs(X) - abs(Y) * 0.7)) * e)];
-   },
-   {t: 0, o: [0, 0, 1]}
-  );
-  k.sheet(
-   seq(-1, 1, 10),
-   seq(-1, 1, 8),
-   (u, v) => {
-    const X = 0.17 * se(u, 0.4),
-     Y = 0.225 * se(v, 0.35),
-     e = (1 - abs(u) ** 6) * (1 - abs(v) ** 6);
-    return [X, Y + 0.225, -0.07 * sqrt(max(0, e)) - 0.004 + 0.006 * (smooth(0.05, 0.0, abs(abs(X) - abs(Y) * 0.7)) * e)];
-   },
-   {t: 0, o: [0, 0, -1]}
-  );
-  k.bx(0, 0.225, 0, 0.33, 0.44, 0.02, 0.01);
-  for (const q of [-0.045, 0, 0.045])
-   k.tube(
-    [
-     [-0.08, 0.44, q],
-     [-0.07, 0.485, q],
-     [0.05, 0.485, q],
-     [0.06, 0.44, q]
-    ],
-    0.008,
-    6
-   );
-  k.use(ST.steel);
-  k.cyl(0.12, 0.455, 0, 0.03, 0.03, 0.04, 0, 0, -0.35, 10);
- });
-}
-export function crate(k, x, y, z, w, h, d, ry = 0) {
- k.at(x, y, z, 0, ry, 0, () => {
-  const n = 3;
-  for (const q of [-1, 1]) {
-   for (let i = 0; i < n; i++) {
-    k.use(i % 2 ? ST.wood : ST.wood3, {gl: 0});
-    k.bx(0, (h * (i + 0.5)) / n, (q * d) / 2, w, h / n - 0.008, 0.018, 0.004, 0, 0, (R() - 0.5) * 0.008);
-    k.use(i % 2 ? ST.wood2 : ST.wood, {gl: 2});
-    k.bx((q * w) / 2, (h * (i + 0.5)) / n, 0, 0.018, h / n - 0.008, d, 0.004);
-   }
-   for (const e of [-1, 1]) {
-    k.use(ST.wood2, {gl: 1});
-    k.bx(e * (w / 2 - 0.03), h / 2, q * (d / 2 + 0.014), 0.06, h, 0.016, 0.004);
-   }
-  }
-  for (let i = 0; i < 4; i++) {
-   k.use(i % 2 ? ST.wood : ST.wood3, {gl: 0});
-   k.bx(0, h, -d / 2 + (d * (i + 0.5)) / 4, w + 0.02, 0.018, d / 4 - 0.008, 0.004);
-  }
-  k.use(ST.iron);
-  for (const e of [-1, 1])
-   for (const q of [-1, 1])
-    k.rivets([e * (w / 2 - 0.03), h * 0.1, q * (d / 2 + 0.022)], [e * (w / 2 - 0.03), h * 0.9, q * (d / 2 + 0.022)], 3, [0, 0, q], 0.006);
- });
-}
-export function drum(k, x, y, z, s = ST.rusty, r = 0.28, h = 0.86) {
- k.use(s);
+/** steel cable wound on an iron reel, standing upright */
+export function reel(k, x, y, z, r = 0.2, h = 0.5) {
+ const c = r * 0.45;
+ k.use(ST.iron);
  k.lathe(
   [
-   [0, 0.02],
-   [r - 0.02, 0.02],
-   [r - 0.01, 0, 0.9],
-   [r + 0.004, 0.012, 0.9],
-   [r, 0.03, 0.4],
-   [r, h * 0.32],
-   [r + 0.014, h * 0.335, 0.8],
-   [r, h * 0.35],
-   [r, h * 0.65],
-   [r + 0.014, h * 0.665, 0.8],
-   [r, h * 0.68],
-   [r, h - 0.03, 0.4],
-   [r + 0.004, h - 0.012, 0.9],
-   [r - 0.01, h, 0.9],
-   [r - 0.022, h - 0.02, 0.4],
-   [0, h - 0.022]
+   [0, 0],
+   [r, 0, 0.8],
+   [r, 0.022, 0.8],
+   [c, 0.03],
+   [c, h - 0.03],
+   [r, h - 0.022, 0.8],
+   [r, h, 0.8],
+   [0.05, h + 0.004],
+   [0.05, h + 0.05],
+   [0, h + 0.05]
   ],
-  22,
+  18,
   x,
   y,
-  z,
-  0,
-  0,
-  0,
-  {cr: 0.3}
+  z
  );
  k.use(ST.steel);
- k.cyl(x + r * 0.55, y + h - 0.01, z, 0.03, 0.03, 0.02);
- k.cyl(x - r * 0.6, y + h - 0.012, z + 0.02, 0.018, 0.018, 0.02);
+ const n = Math.round((h - 0.08) / 0.052);
+ for (let i = 0; i < n; i++)
+  k.ring(x, y + 0.055 + (i * (h - 0.11)) / (n - 1), z, r * (0.74 + 0.05 * (i % 2)), 0.027, PI / 2 + 0.05 * (i % 3 ? 1 : -1), 0, 0, 14, 5);
 }
 export function tarp(k, x, y, z, w, h, d, s = ST.canvas, seed = 1, ry = 0) {
  k.use(s);
@@ -1410,7 +1337,8 @@ export function truckBody() {
  );
  b.use(ST.rope);
  for (const x of [-0.55, 0.1]) b.ring(x, 2.76, 0.86, 0.1, 0.007, 0, PI / 2, 0, 16, 5);
- crate(b, -0.42, 2.67, 0.28, 0.6, 0.16, 0.4, 0.1);
+ // (no crate up here: everybody wanted to open it)
+ tarp(b, -0.42, 2.67, 0.28, 0.64, 0.17, 0.44, ST.canvas, 5, 0.1);
  b.x = null;
  // ---------------- under the bed: tank, battery box, straps ----------------
  b.use(ST.steel);

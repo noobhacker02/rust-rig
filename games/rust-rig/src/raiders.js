@@ -12,6 +12,7 @@ import * as Look from './look.js';
 import * as Props from './props.js';
 import * as Cars from './cars.js';
 import {makeBody, warmGangs} from './body.js';
+import {onBody} from './heaps.js';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {TR, SEATS} from './truck.js';
 import {S} from './sound.js';
@@ -3358,7 +3359,7 @@ function pose(r, d, y, lean = 0) {
  AO.fly = fly;
  AO.x = r.x;
  AO.z = r.z;
- AO.y = y ?? ground(r.x, r.z) + (inside(r.x, r.z) ? 0.05 : 0);
+ AO.y = y ?? ground(r.x, r.z) + (inside(r.x, r.z) ? 0.05 : 0) + (r.heap = lerp(r.heap || 0, onBody(r.x, r.z, ground(r.x, r.z)), ease(14, d * far_)));
  AO.yaw = r.yaw;
  // walking backwards or sideways keeps the legs honest: the body measures its own travel
  const f = -(r.vx * sin(r.yaw) + r.vz * cos(r.yaw));

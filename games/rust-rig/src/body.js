@@ -3,6 +3,7 @@
 import {atWall, atWallCheck} from './atwall.js';
 import {lay} from './blow.js';
 import {jacket, scav} from './layers.js';
+import {lier, lies, apart} from './heaps.js';
 import {V, G, sin, cos, atan2, hypot, min, max, abs, PI, sqrt, floor, exp, clamp, lerp, smooth, ease, wrap, vn, rng} from './core.js';
 import {scene, U} from './look.js';
 import {ren} from './stage.js';
@@ -3799,6 +3800,59 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
  let sunk = 0,
   CL = null,
   stay = false;
+ // what others need to know when it falls on them or they on it, and which points touch somebody
+ let steps = 0,
+  rests = 0;
+ const been = new Float64Array(51),
+  touch = new Uint8Array(17),
+  lay_ = lier({
+   p,
+   reach: K.H * 0.62,
+   wide: (K.rib[0] + K.belly[0]) * 0.5,
+   deep: (K.rib[2] + K.belly[2]) * 0.5,
+   head: 0.1 * K.hs,
+   thigh: (K.leg[0] + K.leg[1]) * 0.5,
+   shin: K.leg[2],
+   arm: K.arm[1],
+   mv(i, x, y, z) {
+    const q = p[i],
+     n = i * 3,
+     l = x * x + y * y + z * z || 1;
+    q.x += x;
+    q.y += y;
+    q.z += z;
+    touch[i] = 2;
+    let a = q.x - O[n],
+     b = q.y - O[n + 1],
+     c = q.z - O[n + 2];
+    const v = (a * x + b * y + c * z) / l;
+    // cloth on cloth does not slide: what it moves along the other one is held back
+    a -= x * v;
+    b -= y * v;
+    c -= z * v;
+    const k = min(1, (0.9 * sqrt(l)) / (hypot(a, b, c) || 1));
+    q.x -= a * k;
+    q.y -= b * k;
+    q.z -= c * k;
+    // moved apart is not thrown: no speed is left from it
+    if (v <= 0) return;
+    O[n] += x * v;
+    O[n + 1] += y * v;
+    O[n + 2] += z * v;
+   },
+   wake() {
+    sleep = rests = 0;
+    lay_.still = false;
+   },
+   nudge(x, z, vx, vz) {
+    lay_.wake();
+    for (let i = 0; i < 17; i++) {
+     const k = exp(-3 * hypot(p[i].x - x, p[i].z - z));
+     VL[i * 3] += vx * k;
+     VL[i * 3 + 2] += vz * k;
+    }
+   }
+  });
  // ---- keeping limbs out of the body: squashed capsules for chest, belly, head, thighs, shins, the other forearm
  const CP_ = Array.from({length: 8}, () => ({a: v3(), u: v3(), s: v3(), L: 0, rs: 0, rf: 0, on: true})),
   pc = v3(),
@@ -5384,6 +5438,7 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
   jaw = clamp(a.jaw || 0, 0, 1);
   const lay = mode === 1;
   mode = 0;
+  if (lay) lies(lay_, false);
   if (rise > 0) {
    for (let i = 0; i < 17; i++) FP[i].copy(p[i]);
    for (let i = 0; i < 4; i++) FH[i].copy(H[i]);
@@ -5440,6 +5495,8 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
   sleep = 0;
   rise = 0;
   lie = 0;
+  lies(lay_, true);
+  lay_.wake();
   // the blow is in the fall now, nothing of it is left for getting up
   unhit();
   gun.on = false;
@@ -5482,8 +5539,9 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
     }
    }
   }
-  if (woke) sleep = min(sleep, 0.2);
-  if (sleep > 0.5) return;
+  if (woke) ((sleep = min(sleep, 0.2)), (rests = 0));
+  lay_.still = sleep > 0.5;
+  if (lay_.still) return;
   const N = Math.ceil(d * 60 - 0.01),
    h = d / N;
   for (let s = 0; s < N; s++) {
@@ -5516,13 +5574,15 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
      q.y += y * k;
      q.z += z * k;
     }
-   for (let it = 0; it < 7; it++) {
+   // whoever has been lying for a moment is in shape already: half the work holds it there
+   const easy = lie > 0.7;
+   for (let it = easy ? 3 : 0; it < 7; it++) {
     solve(1);
     if (it % 2 === 0) knees();
     if (it % 3 === 1) selfRag();
     for (let i = 0; i < 17; i++) {
      const q = p[i];
-     if (it === 0 || it === 4) gy[i] = ground(q.x, q.z);
+     if (it === 0 || it === 4 || (easy && it === 3)) gy[i] = ground(q.x, q.z);
      const g = gy[i] + R.rad[i];
      if (q.y < g) q.y = g;
     }
@@ -5535,12 +5595,16 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
    for (let i = 0; i < 17; i++) ((ex -= p[i].x), (ez -= p[i].z));
    near(z0 - 0.3, z1 + 0.3, hitCol);
    if (push) for (let i = 0; i < 17; i++) push(p[i], R.rad[i]);
+   // (two steps long: in a heap they take turns)
+   for (let i = 0; i < 17; i++) if (touch[i]) touch[i]--;
+   // (and a heap does not creep apart for ever: small pushes along the ground are held)
+   const held = apart(lay_, (steps += 1)) || touch[0] || touch[1] ? 0.35 : 0.12;
    for (let i = 0; i < 17; i++) ((ex += p[i].x), (ez += p[i].z));
    solve(3);
    selfRag();
    solve(1);
    selfRag();
-   selfRag();
+   if (!easy) selfRag();
    // whoever lies stays there: what the joints do to each other must not carry the whole body off (1 of 20 glided on for ever)
    let mx = -ex,
     mz = -ez,
@@ -5548,7 +5612,7 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
    for (let i = 0; i < 17; i++) {
     mx += p[i].x - O[i * 3];
     mz += p[i].z - O[i * 3 + 2];
-    if (p[i].y < gy[i] + R.rad[i] + 0.03) low++;
+    if (touch[i] || p[i].y < gy[i] + R.rad[i] + 0.03) low++;
    }
    mx /= 17;
    mz /= 17;
@@ -5567,12 +5631,12 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
     let vx = (q.x - O[n]) / h,
      vy = (q.y - O[n + 1]) / h,
      vz = (q.z - O[n + 2]) / h;
-    if (q.y < g + 0.004) {
+    if (touch[i] || q.y < g + 0.004) {
      const f = exp(-(i < 3 || i === 9 || i === 12 ? 9 : 6) * h);
      vx *= f;
      vz *= f;
      if (vy > 0) vy *= 0.25;
-     if (hypot(vx, vz) < 0.12) {
+     if (hypot(vx, vz) < held) {
       vx *= 0.5;
       vz *= 0.5;
       if (!pins[i]) {
@@ -5614,6 +5678,20 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
     }
    }
    sleep = mxv < 0.16 && npin === 0 ? sleep + h : 0;
+   // in a heap arms and legs tremble for ever: who is where they were a quarter of a second ago lies still
+   if (steps % 15 === 0) {
+    let far = 0;
+    for (let i = 0; i < 17; i++) {
+     const n = i * 3,
+      q = p[i];
+     far = max(far, hypot(q.x - been[n], q.y - been[n + 1], q.z - been[n + 2]));
+     been[n] = q.x;
+     been[n + 1] = q.y;
+     been[n + 2] = q.z;
+    }
+    rests = far < 0.025 && low > 2 && npin === 0 ? rests + 1 : 0;
+   }
+   if (rests > 1) sleep = 1;
   }
   for (let i = 0; i < 17; i++) {
    const n = i * 3;
@@ -5642,6 +5720,7 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
   riseT = T;
   riseK = knee;
   mode = 0;
+  lies(lay_, false);
   FL.w = true;
   VL.fill(0);
  };
@@ -5701,6 +5780,7 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
    // back from being away: nothing to flow from
    if (b && !mesh.visible) FL.on = MO.on = MO.arm[0].on = MO.arm[1].on = false;
    mesh.visible = !!b;
+   lies(lay_, !!b && mode === 1);
   },
   layer: n => mesh.traverse(o => o.layers.set(n)),
   /** radians of `ph` per metre walked that suits this speed */ phRate: s => lerp(A.rate[0], A.rate[1], smooth(0.8, 5, abs(s))),

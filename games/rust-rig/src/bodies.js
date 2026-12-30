@@ -712,8 +712,7 @@ export function bodies(H) {
     lamp(k, 0.4, h + 0.24, z - 0.02, 0.095, 1);
     lamp(k, 0.14, h + 0.24, z - 0.02, 0.095, 1);
    }, 1);
-   // between the places for real cans (BACK in cargo.js), it stood inside one
-   H.jerry(k, -0.6, f + 0.02, z1 - 0.72);
+   // (a painted fuel can stood here. What looks like a can is one: the places for real ones are BACK in cargo.js)
   };
   /* a goods box on the frame: ribbed sheet, wooden floor, rolled door pushed up, light lamps at the back */
   const cargoOf = () => {

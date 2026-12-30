@@ -4,6 +4,12 @@ Newest on top, in plain words. Pictures are in `pictures/`.
 
 ## 30 Dec
 
+**The dead lie on each other, not in each other.** Before, thirteen that fell on one spot were up to 20 cm deep in one another. Walk over a body and your feet go up and you get slower, and the body gives way a little.
+
+**What looks like loot is loot.** The painted petrol can in every pickup is gone, and so are the tins and boxes on the shelves that nobody could take. The shops are really plundered now: paper, flat boxes, shards.
+
+**A wall protects you from the glowing one.** Its burst went through walls. Now only an open door or a window lets it in.
+
 **A road block warns you properly.** Walk up to one on foot and all of them turn round and point their guns at you. Stay there and stare, and the second warning is a shot over your head. After ten seconds they mean it. Walk away in time and they let you go. (Before, one of them shouted once and then nothing happened, for as long as you liked.)
 
 **The light is new.** The city is no longer brown soup: walls are cold and dark, only fires and lamps are warm. You see the beams of the headlights in rain and fog, and beside them it is black. Infected stand out from the dark more than before in all four areas (twice as much in the city). When your lamps die it is darker than before at first, then your eyes find a bit of it back over some seconds. The same when you come out of a lit house.

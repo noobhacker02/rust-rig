@@ -2,6 +2,7 @@
 import {V, G, sin, cos, atan2, hypot, min, max, abs, PI, sqrt, floor, exp, clamp, lerp, smooth, ease, wrap, rng} from './core.js';
 import {scene} from './look.js';
 import {ground, collide} from './world.js';
+import {lier, lies, apart} from './heaps.js';
 import {sculpt, sickSkin, noise3 as n3} from './body.js';
 const v3 = (x = 0, y = 0, z = 0) => new V.Vector3(x, y, z),
  NB = 16,
@@ -531,6 +532,39 @@ export function makeBeast(kind) {
   pins = Array(N).fill(null),
   C = [],
   seed = (S.used = (S.used || 0) + 1) * 2.7;
+ // what others need to know when it falls on them or they on it, and which points touch somebody
+ let steps = 0;
+ const touch = new Uint8Array(N),
+  lay_ = lier({
+   p,
+   beast: true,
+   reach: 0.9 * D(0, 19),
+   wide: K.rad[1],
+   deep: K.rad[1],
+   head: K.rad[2],
+   thigh: 0.05,
+   shin: 0.03,
+   arm: 0.035,
+   mv(i, x, y, z) {
+    t6.set(x, y, z);
+    p[i].add(t6);
+    touch[i] = 2;
+    const v = t5.subVectors(p[i], O[i]).dot(t6) / (t6.lengthSq() || 1);
+    if (v > 0) O[i].addScaledVector(t6, v);
+   },
+   wake() {
+    sleep = 0;
+    lay_.still = false;
+   },
+   nudge(x, z, vx, vz) {
+    lay_.wake();
+    for (let i = 0; i < N; i++) {
+     const k = exp(-3 * hypot(p[i].x - x, p[i].z - z));
+     VL[i].x += vx * k;
+     VL[i].z += vz * k;
+    }
+   }
+  });
  let mode = 0,
   rise = 0,
   jaw = 0,
@@ -739,6 +773,7 @@ export function makeBeast(kind) {
    pw.copy(hk).add(a1);
   }
   jaw = clamp(a.jaw || 0, 0, 1) * (st ? 0.62 : 0.5);
+  if (mode) lies(lay_, false);
   mode = 0;
   for (let i = 0; i < N; i++) {
    O[i].copy(p[i]);
@@ -756,6 +791,8 @@ export function makeBeast(kind) {
   mode = 1;
   sleep = 0;
   rise = 0;
+  lies(lay_, true);
+  lay_.still = false;
   for (let i = 0; i < N; i++) {
    const u = 1 + 0.12 * sin(i * 3.1 + seed);
    VL[i].x += vx * u;
@@ -774,9 +811,19 @@ export function makeBeast(kind) {
   if (mode !== 1) ragStart();
   if (!(d > 0)) return;
   d = min(d, 0.1);
-  if (sleep > 0.5 && !push && !pins.some(q => q)) {
-   flush();
-   return;
+  if (sleep > 0.5 && !pins.some(q => q)) {
+   // lies still, and nothing pushes it: then it costs nothing
+   let woke = false;
+   if (push)
+    for (let i = 0; i < 3; i++) {
+     t6.copy(p[i]);
+     push(p[i], K.rad[i]);
+     if (t6.distanceToSquared(p[i]) > 4e-6) woke = true;
+     else p[i].copy(t6);
+    }
+   lay_.still = !woke;
+   if (!woke) return;
+   sleep = 0;
   }
   const n = Math.ceil(d * 60 - 0.01),
    h = d / n;
@@ -806,6 +853,8 @@ export function makeBeast(kind) {
     }
    }
    if (push) for (let i = 0; i < 3; i++) push(p[i], K.rad[i]);
+   for (let i = 0; i < N; i++) if (touch[i]) touch[i]--;
+   apart(lay_, (steps += 1));
    cw.x = p[1].x;
    cw.z = p[1].z;
    collide(cw, K.rad[1]);
@@ -821,7 +870,7 @@ export function makeBeast(kind) {
     const q = VL[i];
     q.subVectors(p[i], O[i]).multiplyScalar(1 / h);
     const r = i < 3 ? K.rad[i] : 0.05,
-     gr = p[i].y < ground(p[i].x, p[i].z) + r + 0.03;
+     gr = touch[i] || p[i].y < ground(p[i].x, p[i].z) + r + 0.03;
     q.multiplyScalar(gr ? 0.86 : 0.992);
     const L = q.length();
     if (L > 14) q.multiplyScalar(14 / L);
@@ -854,6 +903,7 @@ export function makeBeast(kind) {
    for (let i = 0; i < N; i++) old[i].copy(p[i]);
    rise = 1;
    mode = 0;
+   lies(lay_, false);
   },
   pin: (i, v) => {
    pins[i] = v || null;
@@ -867,6 +917,7 @@ export function makeBeast(kind) {
   buildMs: S.ms,
   show: b => {
    mesh.visible = !!b;
+   lies(lay_, !!b && mode === 1);
   },
   phRate: v => lerp(K.rate[0], K.rate[1], smooth(0.8, 5, abs(v))),
   get asleep() {

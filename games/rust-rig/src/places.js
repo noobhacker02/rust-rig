@@ -3226,15 +3226,40 @@ export const pallet = (k, x, y, z, ry = 0) => {
  for (let i = 0; i < 5; i++) q.box(X.wood, '#a58d68', 0, 0.12, -0.45 + i * 0.225, 1.15, 0.022, 0.12);
  for (const e of [-0.52, 0, 0.52]) q.box(X.wood, '#8d7655', e, 0.055, 0, 0.1, 0.09, 1);
 };
-const cardbox = (k, x, y, z, s = 1) => k.cb(X.cloth, pk(['#8a6d48', '#7a5f3e', '#967a54']), x, y + 0.17 * s, z, 0.45 * s, 0.34 * s, 0.36 * s, 0.01, 0, R() * 3);
+// The owner: whatever looks like a can or like loot is real. So what lies about only for the eye is flat, torn or broken: nobody wants it.
+// (OPEN: At.cb draws two chances of its own, so these shift the row: from 1073 m on things stand elsewhere than before)
+/** a cardboard box somebody has emptied and stepped on */
+const cardbox = (k, x, y, z, s = 1) => {
+ const c = pk(['#8a6d48', '#7a5f3e', '#967a54']),
+  a = R() * 3;
+ k.cb(X.cloth, c, x, y + 0.014, z, 0.6 * s, 0.018, 0.44 * s, 0.006, 0.02, a, 0.015);
+ k.cb(X.cloth, c, x + 0.2 * s * cos(a), y + 0.03, z - 0.2 * s * sin(a), 0.34 * s, 0.012, 0.3 * s, 0.005, 0.03, a + 0.5, 0.07);
+};
+/** crumpled paper, a torn page or a piece of a plate. c: colour of what it was once wrapped round */
+const rubbish = (q, c, x, y, z) => {
+ const a = (abs(x * 37.7 + z * 91.3) % 1) + 0.001,
+  p = ['#9c947f', '#8a836f', '#aaa28c'][((a * 97) % 3) | 0];
+ if (a < 0.34) q.cb(X.plain, p, x, y + 0.017, z, 0.075, 0.036, 0.06, 0.016, a * 5, a * 40, a * 9);
+ else if (a < 0.76) {
+  q.cb(X.plain, p, x, y + 0.004, z, 0.15, 0.005, 0.2, 0.002, 0, a * 31);
+  if (a < 0.5) q.cb(X.plain, c, x + 0.04, y + 0.009, z + 0.03, 0.1, 0.004, 0.13, 0.002, 0.03, a * 57);
+ } else q.cb(X.gloss, '#aba595', x, y + 0.01, z, 0.09, 0.007, 0.055, 0.003, 0.12, a * 50, 0.1);
+};
 export const litter = (k, x0, z0, x1, z1, n) => {
  for (let i = 0; i < n; i++) {
   const x = rr(x0, x1),
    z = rr(z0, z1),
    b = R();
   if (b < 0.35) k.box(X.cloth, pk(['#b8b2a0', '#a39c88', '#8e8672']), x, 0.012 + R() * 0.01, z, 0.2 + R() * 0.1, 0.004, 0.28, 0, R() * 6);
-  else if (b < 0.55) k.cyl(X.gloss, pk(['#3b5a3a', '#5a3a22', '#7d8a8c']), x, 0.035, z, 0.033, 0.033, 0.2, PI2, R() * 6, 0, 7);
-  else if (b < 0.75) k.cyl(X.chrome, pk(['#8a2f26', '#7f8486', '#3d5f7d']), x, 0.032, z, 0.03, 0.03, 0.11, PI2, R() * 6, 0, 7);
+  else if (b < 0.55) {
+   // a bottle that broke: a whole one can be picked up (objects.js)
+   const c = pk(['#3b5a3a', '#5a3a22', '#7d8a8c']),
+    a = R() * 6;
+   k.box(X.gloss, c, x, 0.01, z, 0.075, 0.006, 0.04, 0.05, a);
+   k.box(X.gloss, c, x + 0.07, 0.009, z + 0.03, 0.045, 0.006, 0.05, 0, a + 1, 0.1);
+   k.box(X.gloss, c, x - 0.02, 0.009, z - 0.07, 0.03, 0.006, 0.055, 0, a + 2);
+  } // a tin a wheel went over
+  else if (b < 0.75) k.box(X.chrome, pk(['#8a2f26', '#7f8486', '#3d5f7d']), x, 0.011, z, 0.085, 0.014, 0.12, 0.03, R() * 6);
   else k.box(X.plain, pk(['#6d675b', '#4d463c', '#7a7264']), x, 0.03, z, 0.05 + R() * 0.14, 0.05, 0.06 + R() * 0.1, 0, R() * 6);
  }
 };
@@ -3519,8 +3544,9 @@ const shelf = (k, x, z, ry, w, o = {}) => {
      continue;
     }
     const s = 0.07 + R() * 0.1;
-    if (t < 0.7) q.cyl(X.gloss, pk(GOODS), u, y + 0.09, (R() - 0.5) * 0.2, 0.045, 0.045, 0.14, 0, 0, 0, 8);
-    else if (t < 0.9) q.cb(X.cloth, pk(GOODS), u + s / 2, y + 0.02 + s * 0.7, (R() - 0.5) * 0.15, s, s * 1.4, 0.16, 0.006, 0, (R() - 0.5) * 0.4);
+    // emptied long ago
+    if (t < 0.7) rubbish(q, pk(GOODS), u, y + 0.015, (R() - 0.5) * 0.2);
+    else if (t < 0.9) q.cb(X.cloth, pk(GOODS), u + s / 2, y + 0.024, (R() - 0.5) * 0.15, s * 1.6, 0.014, 0.24, 0.005, 0, (R() - 0.5) * 0.9);
     else (cardbox(q, u + 0.2, y + 0.015, 0, 0.7), (u += 0.3));
     u += s + 0.03;
    }
@@ -3537,8 +3563,7 @@ const table = (k, x, z, ry, w = 1.2, d = 0.75, o = {}) => {
  q.cb(X.wood, o.col || '#6e5338', 0, 0.74, 0, w, 0.05, d, 0.012);
  for (const e of [-1, 1])
   for (const g of [-1, 1]) q.box(o.metal ? X.metal : X.wood, o.metal ? '#4a4e50' : '#5c452e', e * (w / 2 - 0.07), 0.36, g * (d / 2 - 0.07), 0.055, 0.72, 0.055);
- if (o.clutter !== 0)
-  for (let i = 0; i < 3; i++) q.cyl(X.gloss, pk(GOODS), rr(-w / 2 + 0.1, w / 2 - 0.1), 0.82, rr(-d / 3, d / 3), 0.04, 0.035, 0.11, 0, 0, 0, 8);
+ if (o.clutter !== 0) for (let i = 0; i < 3; i++) rubbish(q, pk(GOODS), rr(-w / 2 + 0.1, w / 2 - 0.1), 0.766, rr(-d / 3, d / 3));
  q.col(-w / 2, -d / 2, w / 2, d / 2, {tall: false});
 };
 const chair = (k, x, z, ry, o = {}) => {
@@ -3583,7 +3608,7 @@ const bench2 = (k, x, z, ry, w = 2.4) => {
   q.cb(X.chrome, '#85898b', u, 1.75 + R() * 0.12, -0.37, 0.028, l, 0.015, 0.005);
   q.cb(R() < 0.5 ? X.gloss : X.chrome, pk(['#8a2a1e', '#c0962e', '#6f7375']), u, 1.75 - l * 0.5, -0.37, 0.04, 0.1, 0.03, 0.01);
  }
- for (let i = 0; i < 6; i++) q.cyl(X.gloss, pk(GOODS), -w / 2 + 0.2 + R() * (w * 0.55), 1.02, -0.2 + R() * 0.15, 0.05, 0.05, 0.12);
+ for (let i = 0; i < 6; i++) rubbish(q, pk(GOODS), -w / 2 + 0.2 + R() * (w * 0.55), 0.966, -0.2 + R() * 0.15);
  q.cb(X.chrome, '#7a7d7f', -0.2, 0.98, 0.15, 0.3, 0.03, 0.05, 0.01, 0, 0.4);
  q.cb(X.cloth, '#5a3630', 0.15, 0.98, 0.1, 0.3, 0.03, 0.22, 0.01, 0, 0.7);
  for (let i = 0; i < 3; i++) cardbox(q, -w / 2 + 0.4 + i * 0.6, 0.32, 0, 0.8);
@@ -3812,7 +3837,7 @@ export const I = {
    a.box(mt, '#4a3a29', 0, -0.02, -0.2, 0.74, 0.13, 0.012);
    a.cb(X.cloth, '#8b8577', 0.12, -0.05, 0.05, 0.2, 0.05, 0.16, 0.01);
   });
-  if (o.top) k.at(x, 0, z, ry).cyl(X.gloss, pk(GOODS), 0.2, 0.92, 0, 0.05, 0.04, 0.18);
+  if (o.top) rubbish(k.at(x, 0, z, ry), pk(GOODS), 0.2, 0.836, 0);
   q.col(-0.44, -0.26, 0.44, 0.26, {tall: false});
   return use(q, 'drawer', 0, 0.5, 0.65, 1.4, t => {
    m.position.z = t * 0.36;
@@ -4781,18 +4806,17 @@ function inShop(k, x, W, h, D) {
   }
  };
  if (kind === 0) {
-  // grocer: tins and boxes, half of them gone, the rest on the floor
+  // grocer: long emptied, only paper and trodden boxes are left. Tins behind glass that nobody can reach would be a lie
   boards(B + 0.3, 0.36, 4, y => {
    for (let q = -aw / 2 + 0.12; q < aw / 2 - 0.1; q += 0.13)
     if (r() < 0.55) {
      const u = 0.11 + r() * 0.13;
      r() < 0.5
-      ? k.cyl(X.metal, of('#8a3a2c', '#7c7f78', '#4d6a55', '#a08a44'), x + am + q, y + 0.055, B + 0.3 + r() * 0.12, 0.042, 0.042, 0.11, 0, 0, 0, 9)
-      : bx(X.plain, of('#92702f', '#5d2f28', '#3c5566', '#8c8674'), am + q, y + u / 2, B + 0.32 + r() * 0.08, 0.1, u, 0.07, r() - 0.5);
+      ? rubbish(k, of('#8a3a2c', '#7c7f78', '#4d6a55', '#a08a44'), x + am + q, y, B + 0.3 + r() * 0.12)
+      : bx(X.plain, of('#92702f', '#5d2f28', '#3c5566', '#8c8674'), am + q, y + 0.008, B + 0.3 + r() * 0.08, u, 0.012, 0.2, r() - 0.5);
     }
   });
-  for (let j = 0; j < 9; j++)
-   k.cyl(X.metal, of('#8a3a2c', '#7c7f78', '#4d6a55'), x + (r() - 0.5) * W * 0.8, 0.165, -1.2 - r() * (D - 1.8), 0.042, 0.042, 0.11, PI2, r() * 3, 0, 9);
+  for (let j = 0; j < 9; j++) rubbish(k, of('#8a3a2c', '#7c7f78', '#4d6a55'), x + (r() - 0.5) * W * 0.8, 0.125, -1.2 - r() * (D - 1.8) - r() * 0.05);
   bx(X.wood, '#6b5842', e - 0.5, 0.55, -1.75, 0.5, 0.86, 1);
   bx(X.metal, '#3d4346', e - 0.5, 1.08, -1.6, 0.34, 0.2, 0.36, 0.4);
  } else if (kind === 1) {
@@ -7652,26 +7676,17 @@ function yard() {
  const wagon = (x, z, a, c) => {
   const q = k.at(x, 0, z, a);
   q.cb(X.metal, c, 0, 0.52, 0, 0.68, 0.78, 0.44, 0.02);
-  for (let i = 0; i < 4; i++) {
-   q.cb(X.metal, c, 0, 0.24 + i * 0.18, 0.225, 0.62, 0.15, 0.02, 0.006);
-   q.cb(X.chrome, '#8d9092', 0, 0.28 + i * 0.18, 0.245, 0.34, 0.02, 0.02, 0.005);
-  }
+  // plundered: three drawers are gone, the last one hangs out crooked and empty
+  for (let i = 0; i < 4; i++) q.cb(X.plain, '#0d0c0b', 0, 0.24 + i * 0.18, 0.216, 0.6, 0.14, 0.012, 0.002);
+  q.cb(X.metal, c, 0.03, 0.4, 0.4, 0.6, 0.012, 0.34, 0.003, 0.22, 0.05, 0.06);
+  q.cb(X.metal, c, 0.03, 0.41, 0.57, 0.6, 0.13, 0.02, 0.005, 0.22, 0.05, 0.06);
   for (const e of [-1, 1]) for (const g of [-1, 1]) q.cyl(X.rubber, '#161718', e * 0.28, 0.07, g * 0.16, 0.07, 0.07, 0.04, 0, 0, PI2, 12);
   q.cb(X.plain, '#101010', 0, 0.915, 0, 0.62, 0.01, 0.38, 0.002);
-  for (let i = 0; i < 7; i++)
-   q.cb(
-    R() < 0.6 ? X.chrome : X.gloss,
-    pk(['#85898b', '#8a2a1e', '#c0962e']),
-    -0.24 + i * 0.08,
-    0.93,
-    (R() - 0.5) * 0.16,
-    0.022,
-    0.018,
-    0.2 + R() * 0.1,
-    0.004,
-    0,
-    (R() - 0.5) * 0.5
-   );
+  for (let i = 0; i < 7; i++) {
+   // (seven tools lay here once. Their chances are still drawn)
+   const [, u, v] = [R(), pk(['#4a4238', '#5a3630', '#3f4245']), R() - 0.5, R(), R()];
+   if (i % 3 === 1) q.cb(X.cloth, u, -0.24 + i * 0.08, 0.925, v * 0.16, 0.16, 0.014, 0.13, 0.006, 0, v * 5);
+  }
   q.col(-0.35, -0.23, 0.35, 0.23, {tall: false});
  };
  wagon(-4.4, 31.6, PI2, '#8a2a1e');
@@ -7900,7 +7915,7 @@ function motorway() {
  lorry(new At(roadX(88), 0, -88), -7.7, 0, PI + roadYaw(88) - 0.13, {col: '#39506a', box: '#a29b88', open: 0.8, use: 1});
  C(103, 'sedan', -2.6, {tw: -0.1});
  bus(new At(roadX(106), 0, -106), -9.7, 0, PI + roadYaw(106) + 0.06, {col: '#b9b6aa', use: 1});
- // what people carried and dropped: cases, bags, a pram, coats on the tar
+ // what people carried and dropped: cases, bags, a pram, coats on the tar. All of it open and empty, and to be seen from far: nothing to take
  const cols = ['#6a2f28', '#2d4a5a', '#7a6a42', '#3a3f3c', '#59603f', '#8a5a2a'];
  for (let i = 0; i < 46; i++) {
   const s = rr(20, 112),
@@ -7910,11 +7925,18 @@ function motorway() {
    c = pk(cols);
   if (t < 0.4) {
    const h = rr(0.42, 0.62);
-   if (R() < 0.4) q.cb(X.cloth, c, 0, h / 2, 0, h * 0.72, h, 0.24, 0.05);
-   else q.cb(X.cloth, c, 0, 0.13, 0, h * 0.72, 0.24, h, 0.05);
-   q.bar(X.metal, '#2c2f31', -0.08, R() < 0.5 ? 0.27 : 0.25, 0.1, 0.08, 0.27, 0.1, 0.012, 4);
-  } else if (t < 0.7) q.cb(X.cloth, c, 0, 0.13, 0, 0.5, 0.26, 0.3, 0.11);
-  else {
+   const lid = R() < 0.4 ? 1.9 : 2.7,
+    e = R() < 0.5 ? 0.16 : -0.12;
+   // the case lies open: the bottom, dark inside, and the lid thrown back
+   q.cb(X.cloth, c, 0, 0.055, 0, h * 0.72, 0.1, h * 0.5, 0.02);
+   q.cb(X.plain, '#15120f', 0, 0.107, 0, h * 0.64, 0.004, h * 0.42, 0.001);
+   q.cb(X.cloth, c, 0, 0.1 + sin(lid) * h * 0.25, -h * 0.25 + cos(lid) * h * 0.25, h * 0.72, 0.05, h * 0.5, 0.015, lid);
+   q.cb(X.cloth, '#7d7566', e, 0.11, h * 0.24, 0.16, 0.02, 0.3, 0.008, 0.35, e * 3);
+  } else if (t < 0.7) {
+   // a bag turned inside out
+   q.cb(X.cloth, c, 0, 0.035, 0, 0.55, 0.06, 0.36, 0.025, 0, 0, 0.02);
+   q.cb(X.cloth, c, 0.2, 0.06, 0.1, 0.22, 0.05, 0.28, 0.02, 0.1, 0.6, 0.12);
+  } else {
    q.cb(X.cloth, c, 0, 0.03, 0, 0.8, 0.05, 0.55, 0.02, 0, 0, 0.03);
    q.cb(X.cloth, c, 0.35, 0.04, 0.2, 0.5, 0.06, 0.16, 0.02, 0, 0.7, 0);
   }

@@ -4,6 +4,7 @@ import {V, G, T, sin, cos, atan2, hypot, min, max, abs, PI, floor, clamp, lerp, 
 import {ground, surf, collide, los, route, inside, near, SPAWN, HOT, LAMPS, roadX, placeAt, WRK} from './world.js';
 import {burst, puff, U} from './look.js';
 import {makeBody} from './body.js';
+import {onBody} from './heaps.js';
 import {makeBeast, kit, dress, CHUNKS, chunkPool} from './mutants.js';
 import {ENG, TR, SEATS} from './truck.js';
 import {S} from './sound.js';
@@ -1395,7 +1396,8 @@ function pose(m, d) {
  m.fo = lerp(m.fo || 0, wk < 0 ? 0 : wk < 0.55 ? -0.34 : 0.42, ease(wk < 0 ? 7 : 16, d));
  m.b.anim({
   x: m.x,
-  y: kerb(m, ground(m.x, m.z) + (inside(m.x, m.z) ? 0.05 : 0), d) + (m.yc || 0),
+  // over whoever lies in the way, not through them
+  y: kerb(m, ground(m.x, m.z) + (inside(m.x, m.z) ? 0.05 : 0), d) + (m.yc || 0) + (m.heap = lerp(m.heap || 0, onBody(m.x, m.z, ground(m.x, m.z)), ease(14, d))),
   z: m.z,
   yaw: m.yaw,
   ph: m.ph,
@@ -2399,14 +2401,18 @@ function popLantern(m) {
  if (!G.calm) G.shake = max(G.shake, 0.5 * min(1, 3 * S.at(m.x, m.z)[0]));
  burst(26, m.x, y, m.z, 5, {s: 0.8, g: 2.4, l: 1.1, a: 0.5, r: 0.3, gn: 0.95, b: 0.6, up: 0.7, gr: 1.2, glow: 1});
  burst(12, m.x, y, m.z, 1.4, {s: 1.6, g: 1.6, l: 3.4, a: 0.22, r: 0.16, gn: 0.3, b: 0.22, up: 0.5});
+ // a wall in between takes it, also a shut door. A window or an open door does not
+ const free = o => los(m.x, m.z, o.x, o.z),
+  y0 = ground(m.x, m.z);
  for (const p of live()) {
-  const e = hypot(p.x - m.x, p.z - m.z);
-  if (e < 5.5 && !hub(p) && p.mode !== 'grab') {
+  const e = hypot(p.x - m.x, p.mode === 'foot' ? (p.y ?? y0) - y0 : 0, p.z - m.z);
+  if (e < 5.5 && !hub(p) && p.mode !== 'grab' && free(p)) {
    hurt(p, 38 * (1 - e / 6.5), 26);
    if (e < 3 && p.mode === 'foot') knock(p, (p.x - m.x) * 2.2, 3, (p.z - m.z) * 2.2, 1.3);
   }
  }
- for (const o of [...M]) if (o !== m && o.b && o.s !== 'dead' && hypot(o.x - m.x, o.z - m.z) < 4.5) hurtM(o, 140, (o.x - m.x) * 2, (o.z - m.z) * 2, true, 2.5);
+ for (const o of [...M])
+  if (o !== m && o.b && o.s !== 'dead' && hypot(o.x - m.x, o.z - m.z) < 4.5 && free(o)) hurtM(o, 140, (o.x - m.x) * 2, (o.z - m.z) * 2, true, 2.5);
  noise(m.x, m.z, 55);
 }
 // ---------------------------------------------------------------- where they live
