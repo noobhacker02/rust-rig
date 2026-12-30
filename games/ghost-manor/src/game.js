@@ -51,7 +51,7 @@ export const propNoise = (o, dv) => {
  const by = now - o.byT < 3 ? o.by : null, p = o.p1.clone(), hard = Math.min(1, dv / 45);
  p.y += 0.5;
  if (o.kind.brk && dv > 34) { smash(o); noise(p, 90, 'break', null, 'crash', 0.9, by); return; }
- noise(p, 24 + hard * 55, 'thing', null, o.kind.snd, 0.25 + hard * 0.75, by);
+ noise(p, (24 + hard * 55) * (o.kind.loud || 1), 'thing', null, o.kind.snd, 0.25 + hard * 0.75, by);
 };
 // ---- moving
 const d3 = {x: 0, y: 0, z: 0};
@@ -150,12 +150,12 @@ const pulling = a => {
  if (!a.pull) play('tick', a.me ? null : l.at, 0.5, 30);
  a.pull += 1 / 60 / CFG.LeverHold; l.t = Math.min(1, Math.max(l.t, a.pull)); a.yaw = Math.atan2(l.n.x, l.n.z);
  if (a.pull < 1) return;
- a.pull = 0; setLever(l, true); G.pulled++; if (G.phase === 'hunt') G.charge = now + CFG.LeverRecharge; noise(l.at.clone(), 130, 'lever', a, null); play('lever', l.at, 1, 160);
+ a.pull = 0; setLever(l, true); G.pulled++; if (G.phase === 'hunt') G.charge = now + MODES[G.mode].recharge; noise(l.at.clone(), 130, 'lever', a, null); play('lever', l.at, 1, 160);
  const left = G.need - G.pulled; G.say(left > 0 ? `${l.n} lever is on. ${left} to go` : `${l.n} lever is on`);
  if (left <= 0 && G.phase === 'hunt') finale();
 };
 const finale = () => {
- G.phase = 'final'; G.t = CFG.FinaleTime; play('finale', null, 0.8);
+ G.phase = 'final'; G.t = MODES[G.mode].finale; play('finale', null, 0.8);
  for (const a of hiders()) if (a.on === 'alive') { give(a, 'rifle'); a.hp = 100; }
  G.say(G.me?.team === 'Hider' ? 'You have a rifle. Hunt the robots!' : 'The hiders have rifles. Watch out!', 5);
 };
@@ -192,7 +192,7 @@ const after = a => {
  if (a.limp) { stepLimp(a.limp); if (a.limp.t > 2.4) { gun.confetti(middle(a.limp)); endLimp(a.limp); a.last = middle(a.limp).clone(); a.limp = null; a.rig.root.visible = false; a.on = a.on === 'limp' ? 'wait' : a.on; if (!a.turn && G.phase !== 'free') a.on = 'out'; } return; }
  if (a.on !== 'wait' || G.phase === 'over') return;
  if (G.phase === 'free') { if (wait > 3.4) become(a, a.team, (Math.random() * 8) | 0); }
- else if (wait > CFG.TurncoatWait) { a.turn = false; become(a, 'Hunter', 0, true); if (a.me) G.say('You are a robot now, a weak one: one rifle hit and you are out', 4); }
+ else if (wait > MODES[G.mode].back) { a.turn = false; become(a, 'Hunter', 0, true); if (a.me) G.say('You are a robot now, a weak one: one rifle hit and you are out', 4); }
 };
 export const step = () => {
  rules(); for (const l of levers) if (!l.on) l.t = 0; // the pullers set it again in this step
@@ -205,6 +205,7 @@ export const step = () => {
   for (const k in a.guns) a.guns[k].wait = Math.max(0, (a.guns[k].wait || 0) - 1 / 60);
   if (g) { if (g.load && (g.load -= 1 / 60) <= 0) { const s = GUNS[g.k]; if (s.each) { g.ammo++; play('shell', a.me ? null : a.p1, 0.6, 45); g.load = g.ammo < s.mag ? s.reload : 0; if (!g.load) play('pump', a.me ? null : a.p1, 0.5, 45); } else { g.ammo = s.mag; g.load = 0; play('pump', a.me ? null : a.p1, 0.6, 45); } } }
   // who camps has to giggle
+  if (a.team === 'Hider' && a.on === 'alive' && a.hp < 100 && now - (a.shield - CFG.HitShield) > CFG.HealAfter) a.hp = 100;
   a.still = a.fast < 1 && !a.pull && a.team === 'Hider' && G.phase === 'hunt' ? a.still + 1 / 60 : 0;
   if (a.still > CFG.GiggleAfter) { a.still = CFG.GiggleAfter - 7; noise(a.p1.clone().setY(a.p1.y + 4), 46, 'giggle', a, 'giggle', 0.8); if (a.me) G.say('Oops, you giggled. Move!'); }
  }

@@ -154,13 +154,12 @@ export const build = async sc => {
   levers.push({...l, on: false, t: 0, arm, bulb, gl, at: V(...l.p), n, stand: V(l.p[0] + n.x * 2.3, l.p[1] - 4.6, l.p[2] + n.z * 2.3), used: true});
  }
  // light
- scene.add(new T.HemisphereLight(0x8a86a0, 0x5a3022, 1.25));
+ scene.add(new T.HemisphereLight(0x8a86a0, 0x6a3826, 1.5));
  for (const l of LIGHTS) {
   const s = new T.SpotLight(l.c, l.i, l.far, l.a, 0.5, 2);
   s.position.set(...l.p); s.target.position.set(...l.aim); s.castShadow = true; s.shadow.mapSize.set(1024, 1024); s.shadow.camera.near = 0.6; s.shadow.bias = -0.002; s.shadow.normalBias = 0.05; s.shadow.autoUpdate = false; s.shadow.needsUpdate = true;
   scene.add(s, s.target); lights.push({...l, light: s, i0: l.i});
  }
- for (const [x, y, z, c, i, r] of [[0, 12, -4, 0xffb070, 80, 44], [-41, 12, 0, 0xffb068, 100, 46], [41, 12, -6, 0xffbe88, 70, 46]]) { const p = new T.PointLight(c, i, r, 1.7); p.position.set(x, y, z); scene.add(p); }
  for (const g of GLOWS) glow(V(...g.p), g.s, g.c, g.fire);
  // the fire: a few flames that lick
  for (let i = 0; i < 5; i++) { const f = glow(V(57.8, 1.6, 18.2 + i * 0.9), 2.6, i % 2 ? 0xff5a14 : 0xffa030, 2 + i); f.s.scale.y = 4; }
@@ -203,5 +202,7 @@ export const draw = (k, t, eye, busy) => {
  // shadows: the two nearest lamps every picture, the others take turns
  const near = lights.map(l => [l.light.position.distanceToSquared(eye), l]).sort((a, b) => a[0] - b[0]);
  turn++;
- near.forEach(([, l], i) => { if (i < 2 || (turn + i) % 5 === 0) l.light.shadow.needsUpdate = true; });
+ // small things far away throw no shadow, nobody would see it
+ if (turn % 10 === 0) for (const o of props) if (o.small ??= !/^(chair|velvet|sofa|low|side|stool|box|globe|plantbig|armour|stick)$/.test(o.name)) o.mesh.castShadow = o.p1.distanceToSquared(eye) < 900;
+ near.forEach(([, l], i) => { if (i < 2 || (turn + i) % (i < 6 ? 4 : 12) === 0) l.light.shadow.needsUpdate = true; });
 };

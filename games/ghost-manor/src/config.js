@@ -19,12 +19,10 @@ export const CFG = {
  ShimmerSpeed: 11, // faster than this a hider shimmers a little for hunters who are near
  ShimmerRange: 26,
  HideTime: 10,
- FinaleTime: 60,
  LeverHold: 2.2,
- LeverRecharge: 12, // after a lever the next one works only after this long, so that the hunters get a chance
  GiggleAfter: 15, // a hider who stays in one spot this long has to giggle
- TurncoatWait: 6, // from the last hit until one is back as a hunter
  TurncoatHealth: 50, // one rifle hit. The first hunters have 100 and take two
+ HealAfter: 10, // a hider nobody has hit for this long is well again
  HitShield: 0.35 // after a hit nothing else counts for this long
 };
 /** what each number is called in the panel: [name, least, most, step, group] */
@@ -44,11 +42,11 @@ export const PANEL = {
  ShimmerSpeed: ['Shimmer above speed', 4, 30, 1, 'Giveaways'],
  ShimmerRange: ['Shimmer seen from', 0, 60, 1, 'Giveaways']
 };
-/** levers: how many of the five in the house are needed */
+/** levers: how many of the five in the house are needed. recharge: seconds until the next lever has power. back: seconds until a hider who was hit comes back as a hunter. finale: how long it lasts */
 export const MODES = {
- test: {name: 'Physics room', players: 4, hunters: 0, levers: 5, time: 0},
- quick: {name: 'Quick round', players: 4, hunters: 1, levers: 3, time: 120},
- full: {name: 'Full round', players: 8, hunters: 2, levers: 3, time: 240}
+ test: {name: 'Physics room', players: 4, hunters: 0, levers: 5, time: 0, recharge: 0, back: 6, finale: 60},
+ quick: {name: 'Quick round', players: 4, hunters: 1, levers: 3, time: 120, recharge: 22, back: 6, finale: 60},
+ full: {name: 'Full round', players: 8, hunters: 2, levers: 3, time: 240, recharge: 18, back: 18, finale: 45}
 };
 export const GUNS = {
  shotgun: {name: 'Shotgun', mag: 4, pellets: 8, spread: 0.05, damage: 18, wait: 0.95, reload: 0.62, each: true, kick: 1, range: 160, noise: 200},

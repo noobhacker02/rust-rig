@@ -74,9 +74,9 @@ const hunter = a => {
  if (a.gun.ammo === 0) reload(a);
  // eyes, four times a second
  if (now > (b.look || 0)) { b.look = now + 0.12; let best = 0, who = null; for (const h of G.all) if (h.team === 'Hider' && h.on === 'alive') { const s = sees(a, h); if (s > best) { best = s; who = h; } } if (who) { b.sus = {p: V(who.p1.x, who.p1.y + who.h * 0.55, who.p1.z), s: best, t: now}; b.seen = Math.min(1.5, b.seen + best * 0.3); } else b.seen = Math.max(0, b.seen - 0.06); }
- if (b.sus && now - b.sus.t < 0.35 && b.seen > 0.3) {
+ if (b.sus && now - b.sus.t < 0.35 && b.seen > 0.5) {
   const d = a.p1.distanceTo(b.sus.p); if (a.guns.shotgun) hold(a, d < 28 ? 'shotgun' : 'revolver');
-  b.plan = 'fire'; aimAt(a, b.sus.p, 0.06 + 0.12 * (1 - b.sus.s), 0.65); if (d > 14) { if (now > (b.re || 0)) { b.re = now + 1; go(a, b.sus.p); } walk(a, 'walk', false); } return;
+  b.plan = 'fire'; aimAt(a, b.sus.p, 0.08 + 0.17 * (1 - b.sus.s), 0.95); if (d > 14) { if (now > (b.re || 0)) { b.re = now + 1; go(a, b.sus.p); } walk(a, 'walk', false); } return;
  }
  if (!b.guess) b.aim = Math.max(0, b.aim - 1 / 40);
  const f = b.fresh;

@@ -2,6 +2,7 @@
 const {open, OUT} = require('./lib.cjs');
 const SHOTS = {
  hall: () => GM.camTo([0, 7, 38], [0, 5, -20]), lounge: () => GM.camTo([26, 6.5, 36], [50, 4, 12]), clock: () => GM.camTo([44, 6, 27], [24, 5, 12]), dining: () => GM.camTo([-26, 7, 38], [-46, 3, 16]), library: () => GM.camTo([-26, 7, -5], [-50, 4, -30]), study: () => GM.camTo([27, 7, -8], [50, 3, -28]), landing: () => GM.camTo([12, 11, -36], [-4, 2, 0]),
+ armour: () => GM.camTo([6, 5, 30], [19, 3, 20]), sideboard: () => GM.camTo([-47, 6.4, 27], [-57, 3.6, 21]), ltable: () => GM.camTo([-36, 6, -14], [-41.5, 3.4, -21]), desk: () => GM.camTo([44, 6.4, -17], [46.5, 3.6, -26]), sofa: () => GM.camTo([35, 5.4, 15], [41, 2, 22]), table: () => GM.camTo([-30, 6.6, 14], [-39, 3.6, 22]),
  ghost: () => { GM.begin('test', 'Hider'); GM.keys.KeyW = true; for (let i = 0; i < 40; i++) GM.tick(); GM.keys.KeyW = false; GM.frame(0.02, 1); return 'hud'; },
  ghosts: () => { GM.begin('test', 'Hider'); const m = GM.G.me; GM.put(m, 0, 0.05, 20); m.look = 0.2; GM.keys.KeyW = GM.keys.ShiftLeft = true; for (let i = 0; i < 31; i++) GM.tick(); GM.keys.KeyW = GM.keys.ShiftLeft = false; GM.frame(0.02, 1); GM.camTo([5, 4, 12], [m.p1.x, 3, m.p1.z]); return 'raw'; },
  green: () => { GM.begin('test', 'Hunter'); const G = GM.G; G.all.forEach((a, i) => { a.brain && (a.brain.wait = 99); if (i) { GM.put(a, i * 4 - 8, 0.05, 14); a.yaw = Math.PI + 0.4; } }); G.all[2].inp = {}; for (let i = 0; i < 30; i++) GM.tick(); GM.drawAll(1, null, true); GM.camTo([0, 5, 25], [0, 3, 14]); return 'raw'; },

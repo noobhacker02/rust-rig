@@ -176,6 +176,19 @@ put('sofa', 40, 0, 32, Math.PI); put('sofa', 30, 0, 20, -Math.PI / 2 + Math.PI);
 put('vase', 27, 0, 2); put('plantbig', 57, 0, 1.6); put('side', 51, 0, 38.5); put('candle', 51, 3.05, 38.5);
 put('plantbig', -18, 0, 38); put('plantbig', 18, 0, 38); put('side', -17, 0, -8, 0); put('vase', -17, 3.05, -8); put('side', 17, 0, 14); put('plant', 17, 3.05, 14); put('velvet', -17.5, 0, 14, -Math.PI / 2); put('stool', 12, 0, -12, 0.2); put('bucket', 10, 0, -22); put('box', 16, 0, -26, 0.3); put('box', -14, 0, -26, 0.1); put('box', -13.6, 2.4, -26, 0.4);
 put('side', -14, LAND, -38); put('vase2', -14, LAND + 3.05, -38); put('velvet', 13, LAND, -38, Math.PI); put('chair', -19, LAND, -34, -1.2);
+// more to knock over: in every room something small on the furniture, something tall in the way
+const row = (k, x, y, z, n, dx, dz, r) => { for (let i = 0; i < n; i++) put(k[i % k.length], x + i * dx, y, z + i * dz, r); };
+// hall and landing
+for (const [x, z, r] of [[-18, 21, -Math.PI / 2], [18, 22, Math.PI / 2], [18, -2, Math.PI / 2]]) { put('armour', x, 0, z, r); put('helmet', x, 4.53, z, r); }
+put('stand', 15, 0, 38.6); put('ball', -9, 0, -18); put('stick', -6.5, 0, -12); put('stick', 6.5, 0, -12); put('stick', 5.6, LAND, -38.6);
+// library: books that stand, books that fell
+row(['book', 'book2'], -45, 3.2, -22.4, 4, 0.5, 0, 0); put('gramophone', -38.4, 3.2, -22.2, -0.6); put('bottle', -44.6, 3.2, -19.6); put('stick', -55.5, 0, -28); put('stick', -28, 0, -14); put('stool', -35, 0, -31, 0.8); put('book', -35, 1.95, -31, 0.4); put('photo', -40.4, 3.2, -19.4, Math.PI); put('ball', -50, 0, -7); put('stand', -26, 0, -38);
+// dining room: the kitchen things on the sideboard
+put('pot', -57, 3.4, 20); put('pan', -56.6, 3.4, 22.4, 0.5); row(['bottle'], -57.6, 3.4, 23, 3, 0, 0.75, 0); put('teapot', -36, 3.7, 22); row(['cup'], -46, 3.7, 21.2, 4, 0.1, 0.5, 0.3); row(['bottle'], -33.6, 3.7, 21.4, 2, 0, 1, 0); put('stick', -26, 0, 9); put('stick', -55.5, 0, 34); put('stool', -26.5, 0, 28); put('pan', -26.5, 1.95, 28, 0.4); put('bucket', -47, 0, 38);
+// study
+row(['book2', 'book'], 48.6, 3.4, -24.4, 4, 0.5, 0, 0); put('photo', 41.6, 3.4, -24.6, 2.8); put('bottle', 50.6, 3.4, -25.2); put('cup', 44.4, 3.4, -27.2); put('armour', 26, 0, -10, -Math.PI / 2); put('helmet', 26, 4.53, -10, -Math.PI / 2); put('stick', 56, 0, -36); put('stand', 36, 0, -7.4); put('ball', 40, 0, -30);
+// lounge
+put('teapot', 39.4, 2.05, 22, 0.6); put('cup', 41.6, 2.05, 20.4); put('cup', 40.9, 2.05, 21.8); put('photo', 50.4, 3.05, 38.2, 0.6); put('bottle', 51.8, 3.05, 38.2); put('side', 27, 0, 34); put('gramophone', 27, 3.05, 34, 2.4); put('stick', 56, 0, 33); put('stick', 27, 0, 12); put('ball', 48, 0, 27); put('armour', 33, 0, 1.6, Math.PI); put('helmet', 33, 4.53, 1.6, Math.PI);
 // where people start
 export const SPAWN = {
  Hunter: [[0, 0, 36], [-5, 0, 37], [5, 0, 37], [-9, 0, 34], [9, 0, 34], [0, 0, 30], [-5, 0, 31], [5, 0, 31]],
