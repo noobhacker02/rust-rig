@@ -42,7 +42,8 @@ L.run(async b => {
   'a big one': ['runner', 'brute', 'raider', 'runner'],
   dogs: ['stray', 'runner', 'stray', 'runner'],
   // as many as the game has at once
-  thirteen: ['runner', 'runner', 'raider', 'runner', 'raider', 'runner', 'brute', 'runner', 'runner', 'raider', 'runner', 'runner', 'raider']
+  // not more than six runners: the game has seven bodies for them, and with eight in here a test was red by chance when somebody else came by
+  thirteen: ['runner', 'runner', 'raider', 'runner', 'raider', 'runner', 'brute', 'caller', 'runner', 'raider', 'stray', 'runner', 'raider']
  })) {
   const r = await p.evaluate(
    ([kinds, thick]) => {
