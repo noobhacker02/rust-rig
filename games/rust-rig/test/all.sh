@@ -13,11 +13,13 @@ if [ -n "$1" ]; then
  k=$(mktemp); grep -v "s | $1" "$out" > "$k"; mv "$k" "$out"
 else echo "build $sum" > "$out"; fi
 one(){ f=$(mktemp); s=$(date +%s); NB=1 timeout 900 bash -c "$1" > "$f" 2>&1; c=$?
+ # a run that was stopped leaves tests behind that go on: they must not write into the list of the next one (30 Dec: 56 results for 54 tests)
+ [ "$(head -1 "$2")" = "build $3" ] || { rm -f "$f"; return 0; }
  echo "$([ $c = 0 ] && echo GREEN || echo RED) | $(( $(date +%s)-s ))s | ${1#node test/} | $(grep -m4 FAIL "$f" | cut -c1-200 | tr '\n' ';')" >> "$2"
  # what a red run said stays, or nobody can look into it later
  [ $c = 0 ] || cp "$f" "test/out/red-$(echo "${1#node test/}" | tr -c 'a-zA-Z0-9\n' '-').txt"; rm -f "$f"; }
 export -f one
-grep -oP 'run: \Knode test/.*' ../../.github/workflows/rust-rig.yml | sed 's/ && /\n/g' | grep "^node test/$1" | tr '\n' '\0' | xargs -0 -P 2 -I{} bash -c 'one "$1" "$2"' _ {} "$out"
+grep -oP 'run: \Knode test/.*' ../../.github/workflows/rust-rig.yml | sed 's/ && /\n/g' | grep "^node test/$1" | tr '\n' '\0' | xargs -0 -P 2 -I{} bash -c 'one "$1" "$2" "$3"' _ {} "$out" "$sum"
 [ "$sum" = "$(md5sum < test/out/game.html | cut -c1-32)" ] || echo "RED | the build changed while the tests ran" >> "$out"
 if grep -q '^RED' "$out"; then echo "NOT ALL GREEN"; grep '^RED' "$out"; exit 1; fi
 echo "ALL GREEN: $(grep -c '^GREEN' "$out") runs"

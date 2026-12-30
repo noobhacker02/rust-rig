@@ -21,7 +21,7 @@ Updated: 30 Dec 2026, 02:06 UTC. **Always two starts are armed**, one minute aft
 | **First part of G1:** a runner rears up and snarls before it strikes; small bullets slow it, hard ones stop it; aim must be right up and down | `IMPROVEMENTS.md`, D13 in `DECISION_LOG.md` |
 
 ## The state that is out (29 Dec, 23:27 UTC)
-`main`, `index.html` and the artifact have the same build (md5 1497a3348c7bce8c817d881fe5dda311). 52 of 52 runs green on it (`bash test/all.sh`, about 20 minutes).
+`main`, `index.html` and the artifact have the same build (md5 5d3843e5464fa230b55203b61d926fa0, 30 Dec 03:19 UTC). 54 of 54 runs green on it (`bash test/all.sh`, about 20 minutes).
 New in it: the light (L1), the truck wheel nut by nut (A1 step 1), clear own view, guns pulled back at walls, hand on the truck door, throwing with the arm, raiders who wait in the dark in the forest (V1).
 Open: `camp.cjs 11` was red in two of nine runs on this build, not understood (MISTAKES 24). NOT CHECKED: whether the game opens slower since the truck (measure the time until the menu, a4aa401 against now, on a quiet machine; two tries of the lead gave no number because the script waited for the wrong sign: look at how `test/frame.cjs` waits).
 
