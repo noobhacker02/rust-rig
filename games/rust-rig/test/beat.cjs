@@ -207,6 +207,8 @@ const PARTS = {
  glass: () => {
   sit(1);
   clear();
+  // one step first: before it the player still counts as standing at metre 0, on the other side of the shut wall, and there nobody comes through
+  go(1);
   const {G, TR, P} = rig;
   G.beat.on = false;
   const got = rig.spook(rig.live(), 'glass');

@@ -2,7 +2,7 @@
 
 **PAUSED since 30 Dec 2026, 18:05 UTC, on the owner's word:** "stop for a while, save all stuff and push code to GitHub, we gotta restart later when I tell you" (D41). Both automatic starts are switched off, no helper is running, **nothing begins by itself. Begin only when the owner says go.** What is left to do, in order, with the questions for the owner: **`TODO.md`**. What we learned, for their next game: `LESSONS.md`.
 
-Updated: 30 Dec 2026, 18:24 UTC. The owner's clock is four hours ahead of UTC (they call 21:00 UTC "1 am"): give them times on their clock.
+Updated: 30 Dec 2026, 18:33 UTC. The owner's clock is four hours ahead of UTC (they call 21:00 UTC "1 am"): give them times on their clock.
 
 **Usage at the pause:** about 70 % of the window (starts anew at 22:00 UTC), 81 % of the week (starts anew on 5 Jan, 09:00 UTC). A window up to 90 % costs about 11 % of the week. Look at it first when it goes on.
 
@@ -38,7 +38,7 @@ On the branch `claude/intelligent-curie-gffrrs` since 30 Dec, 18:12 UTC (commit 
 | d2 | the map that opens (`src/chart.js`, `test/chart.cjs`, notes `chart.md`) | in. Two faults found while looking at it and repaired: with four players the sheet covered the driver's picture too, and the words hung in the air until the paper was drawn |
 | d3 | fuse, siphoning, front of a car by hand (notes `actions5.md`) | in. The petrol pump is not begun |
 
-**Tests on exactly this build, 30 Dec, 18:12 to 18:24 UTC, three side by side:** green are `page`, all 12 scenes of `flare` (the scene `on` too, for the first time as a whole), `chart`, `work fuse`, `work siphon`, `yardcar`, `open`, `first 1`, `first 1,4`, `raiders`, `acts`, `gates`, `hunts`, `bunch`, `camp`. None was red. The others: see the end of this part.
+**Tests on exactly this build (30 Dec, 18:12 to 18:32 UTC, `GAME=c3.html`): 31 runs of 64, all green.** `page`, all 12 scenes of `flare` (`on` too, for the first time as a whole), `chart`, `work fuse`, `work siphon`, `yardcar`, `open`, `first 1`, `first 1,4`, `raiders`, `acts`, `gates`, `hunts`, `bunch`, `camp` three times, `beat`, `view`, `compass`, `light`, `lies`, `day`, `desert`, `join`, `again`, both `trip`. `beat` was red at first (scene `glass`): the test asked for the scare before the first step of the game, when a player still counts as standing at metre 0, on the other side of the shut wall. The game was right, the test takes one step first now (MISTAKES 41). **Not run on this build:** the other 33 (hands, guns, bodies, sounds, doors, menu and so on). The whole run comes after the breaker's repairs anyway.
 
 What is still open in these three: `TODO.md`, "Step 1". Then: the breaker (`team/notes/brief-breaker-3.md`), repairs, the whole run, esbuild to the newest version, `main`, the link.
 

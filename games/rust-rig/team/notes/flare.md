@@ -8,6 +8,8 @@
 - Through: line "You are through", saved as zone 1 (`G.stage`), a truck left outside stands behind the gate with its load. Not a new night.
 
 ## Tests: what ran on which state
+**Newer than the table: 30 Dec, 18:12 to 18:19 UTC, put together with map and hands (commit 91c4595): all 12 scenes green, `on` as a whole for the first time.** Of the old tests with the wall: see `HANDOFF.md`, "Put together, but not out yet". The table below is how it was before.
+
 The source changed until 18:06. `test/flare.cjs` has 12 scenes, they did NOT all run on the last state.
 | Scene | Last result | State |
 | --- | --- | --- |
