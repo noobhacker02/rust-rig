@@ -33,6 +33,14 @@ export function setNight(k) {
  G.night = Math.max(1, Math.min(NIGHTS.length, k | 0 || 1));
  G.mod = {...BASE, ...NIGHTS[G.night - 1].m};
 }
+/** before a new trip: whatever was off because of the hour is as it was built */
+export function lampsBack(lamps) {
+ for (const l of lamps)
+  if (l.nOff) {
+   l.on = true;
+   l.nOff = false;
+  }
+}
 /** Street lamps go out in the dark nights and by day, and come back in the others. Fires and gate lights stay. */
 export function nightLamps(lamps, day) {
  for (const l of lamps) {

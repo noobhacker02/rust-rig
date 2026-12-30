@@ -7,7 +7,7 @@ import {INTER} from './places.js';
 import {TR, SEATS} from './truck.js';
 import {S} from './sound.js';
 import {rumble} from './input.js';
-import {P, ID4, live, startGrab} from './players.js';
+import {P, ID4, live, plain, startGrab} from './players.js';
 import {M, spawn} from './monsters.js';
 import {visions, startVision, stepVision} from './visions.js';
 const v = new V.Vector3(),
@@ -71,7 +71,15 @@ export function scare(p) {
     X = (r, q) => [p.x - sin(p.wyaw) * r + cos(p.wyaw) * q, p.z - cos(p.wyaw) * r - sin(p.wyaw) * q],
     [x, z] = X(e, w * (8 + rnd() * 2)),
     [gx, gz] = X(e + rnd() * 4 - 1, -w * 13);
-   if (inside(x, z) || inside(gx, gz) || !los(x, z, gx, gz) || !los(p.x, p.z, ...X(e, 0)) || live().some(q => q !== p && hypot(q.x - x, q.z - z) < 9)) continue;
+   if (
+    inside(x, z) ||
+    plain(x, z) ||
+    inside(gx, gz) ||
+    !los(x, z, gx, gz) ||
+    !los(p.x, p.z, ...X(e, 0)) ||
+    live().some(q => q !== p && hypot(q.x - x, q.z - z) < 9)
+   )
+    continue;
    const m = spawn('runner', x, z, 0, 'dash', {goal: {x: gx, z: gz}, dt: 3.4});
    S.step(x, z, 'dirt', 2.2);
    S.gurgle(x, z);

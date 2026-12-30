@@ -25,6 +25,7 @@ import {
  drawFires,
  flashL,
  moon,
+ aimLight,
  puff,
  burst,
  DUST,
@@ -48,7 +49,7 @@ import {stepLeaves} from './leaves.js';
 import {stepPhotos, shoot, hang, crashed, resetPhotos, album} from './photos.js';
 import {stepDog, drawDog, resetDog, dogInit, dogBody, DOG} from './dog.js';
 import {stepTrader, drawTrader, resetTraders, traders} from './trader.js';
-import {NIGHTS, setNight, nightLamps} from './nights.js';
+import {NIGHTS, setNight, nightLamps, lampsBack} from './nights.js';
 import {TR, SEATS, ENG, RIG, showRigs, W, stepTruck, drawTruck, stepLog, resetTruck} from './truck.js';
 import {poseCargo, stepCargo, CAN, litres} from './cargo.js';
 import {stepLumps} from './lumps.js';
@@ -113,7 +114,7 @@ import {torchGlare, hz, RA, CALLS, stepRaiders, poolRaiders, clearRaiders, spawn
 import * as World from './world.js';
 import {stepWeeds, stepCactus, resetDesert, DESERT} from './desert.js';
 import {ledge, support, addLoose} from './objects.js';
-import {scare} from './lies.js';
+import {scare, FACE} from './lies.js';
 import {startVision, visions, visible as visionOf} from './visions.js';
 import {dropIn, noRoom} from './join.js';
 import {stepBack} from './back.js';
@@ -425,8 +426,9 @@ function start(k, again, watch) {
  loadStage(k, true);
  startRide(again ? max(1, k) : k);
  supply(k, P.filter(p => p.on).length);
- nightLamps(LAMPS, (lampDay = CLOCK.light > 0.45));
+ lampsBack(LAMPS);
  dealLamps();
+ nightLamps(LAMPS, (lampDay = CLOCK.light > 0.45));
  resetTraders(k);
  resetDog(k);
  resetDesert();
@@ -1421,8 +1423,9 @@ export function render(n, d) {
    });
  }
  U.cab.value.copy(TR.g.matrixWorld).invert();
- const c = eyes[0];
- moon.target.position.set(c.x, c.y, c.z);
+ let c = eyes[0],
+  lx = c.x,
+  lz = c.z;
  if (eyes.length > 1 && eyes.every(e => hypot(e.x - c.x, e.z - c.z) < 44)) {
   let x = 0,
    z = 0;
@@ -1430,12 +1433,10 @@ export function render(n, d) {
    x += e.x;
    z += e.z;
   }
-  moon.target.position.set(x / eyes.length, c.y, z / eyes.length);
+  lx = x / eyes.length;
+  lz = z / eyes.length;
  }
- const st = (64 / moon.shadow.mapSize.x) * 8;
- moon.target.position.x = Math.round(moon.target.position.x / st) * st;
- moon.target.position.z = Math.round(moon.target.position.z / st) * st;
- moon.position.copy(moon.target.position).add(v1.fromArray(CLOCK.dir));
+ aimLight(lx, c.y, lz);
  if (G.mode === 'menu') {
   // the words stand on the left, on a phone held upright on top. The truck goes where they are not
   const tall = W0 < H0 * 1.15,
@@ -1554,7 +1555,9 @@ export function render(n, d) {
     cam,
     pre: () => {
      clearEye(cam);
-     const p = ps[0];
+     const p = ps[0],
+      t = FACE - p.wf;
+     TR.flare(p.wf > 0 ? smooth(0.3, 0.8, t) * (0.8 + 0.2 * sin(t * 31) * sin(t * 13)) : 0, (SEATS[p.seat]?.x || 0) * 0.8);
      for (const c of CARS) {
       const e = c.mt.u.uEye.value,
        s = p.mode === 'car' && p.car === c ? c.seats[p.cs] : null;
@@ -1715,12 +1718,11 @@ function poll() {
  }
 }
 function loop(n) {
+ // the next picture is asked for first: a fault in this one must not be the end of the trip
+ requestAnimationFrame(loop);
  const raw = n - last;
  last = n;
- if (hold && G.mode !== 'menu') {
-  requestAnimationFrame(loop);
-  return;
- }
+ if (hold && G.mode !== 'menu') return;
  poll();
  const d = clamp(raw / 1000 || 0, 0, 0.05);
  if (G.mode === 'play') tick(d);
@@ -1730,7 +1732,6 @@ function loop(n) {
  }
  render(n, d);
  pace(raw);
- requestAnimationFrame(loop);
 }
 $('go').onclick = () => start(stage);
 $('testb').onclick = () => (G.mode === 'test' ? endTest() : homePage());

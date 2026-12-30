@@ -14,7 +14,7 @@ import {supply, save as saveKit, resetUse} from './gear.js';
 import {CARS, resetCars} from './cars.js';
 import {RA, clearRaiders, stageRaiders, raidCars, hurtRaider} from './raiders.js';
 import {litres} from './cargo.js';
-import {P, live, items, resetPlayer, seatFree, startGrab, hurt, aid} from './players.js';
+import {P, live, plain, items, resetPlayer, seatFree, startGrab, hurt, aid} from './players.js';
 import {regrow} from './breaks.js';
 import {SHIP, SLEEP} from './open.js';
 import {scare, stepLies} from './lies.js';
@@ -651,6 +651,7 @@ export function stepStory(d) {
      z = p.z + sin(a) * e;
     if (
      inside(x, z) ||
+     plain(x, z) ||
      abs(x - roadX(-z)) > World.edge(-z) - 12 ||
      L.some(q => hypot(q.x - x, q.z - z) < 26 || (q.lamp && hypot(q.x - x, q.z - z) < 34 && abs(wrap(atan2(-(x - q.x), -(z - q.z)) - q.wyaw)) < 0.5))
     )

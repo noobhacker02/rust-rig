@@ -125,6 +125,157 @@ L.run(async b => {
  check(r.see[9][0] === 'idle' && r.see[26][0] !== 'idle', 'by day a raider sees you 26 m away without a lamp, at night he does not');
  check(r.raid[21][0] > r.raid[9][0] * 2 && r.raid[28][0] > r.raid[9][0], 'the next raid comes soonest in the morning');
  check(r.raid[9][1] > 1 && r.raid[28][1] < 0.5, 'more infected at night, less than half of them by day');
+ // ---- what the breaker of 30 Dec found
+ const b2 = await p.evaluate(() => {
+  const {P, G, TR, World: W, LAMPS} = rig,
+   o = {},
+   $ = i => document.getElementById(i),
+   cv = document.querySelector('canvas'),
+   k = Object.assign(document.createElement('canvas'), {width: 64, height: 36}).getContext('2d', {willReadFrequently: true});
+  let n = 9e5;
+  /** how bright the picture is, or a part of it */
+  const bright = (x = 0, w = 64) => {
+   k.drawImage(cv, 0, 0, 64, 36);
+   const a = k.getImageData(x, 0, w, 36).data;
+   let s = 0;
+   for (let i = 0; i < a.length; i += 4) s += a[i] + a[i + 1] + a[i + 2];
+   return s / (w * 36 * 3);
+  };
+  const hold = (t, m = 7) => {
+   for (let i = 0; i < m; i++) {
+    rig.setClock(t);
+    G.msgT = 0;
+    rig.render((n += 400), 0.4);
+   }
+  };
+  const still = () => {
+   G.spawnT = G.raidT = 9999;
+   G.hunt.t = 9999;
+   for (const m of rig.M) m.s = 'off';
+   for (const q of P) q.hp = 100;
+  };
+  // the moment the sky of the day takes over in the mirrors: nobody may see it
+  o.sky = [];
+  for (const z of [0, 1, 2, 3]) {
+   rig.start(z);
+   rig.setWeather('clear');
+   still();
+   // (street lamps go off at that very moment, and that may be seen)
+   const was = LAMPS.map(l => [l.on, l.nOff]);
+   for (const l of LAMPS) l.on = l.nOff = false;
+   for (const up of [1, 0]) {
+    let a = up ? 18 : 33,
+     b = up ? 21 : 36;
+    for (let i = 0; i < 30; i++) {
+     const m = (a + b) / 2;
+     rig.setClock(m);
+     if (rig.CLOCK.light > 0.45 === !!up) b = m;
+     else a = m;
+    }
+    hold(b - 0.004);
+    const c = bright();
+    hold(b + 0.004);
+    o.sky.push(+(bright() / c).toFixed(3));
+   }
+   LAMPS.forEach((l, i) => ([l.on, l.nOff] = was[i]));
+  }
+  // two people far from each other: the roof over the second one keeps the sun out as well
+  rig.join(['p0', 'p1']);
+  rig.start(0);
+  rig.setWeather('clear');
+  const st = W.BLD.find(b => b.id === 'stn'),
+   cx = (st.x0 + st.x1) / 2,
+   cz = (st.z0 + st.z1) / 2;
+  rig.resetTruck(-cz - 100, {keep: true});
+  const two = (x, z) => {
+   for (let i = 0; i < 20; i++) {
+    still();
+    Object.assign(P[0], {mode: 'foot', seat: -1, car: null, x, z, y: undefined, yaw: 0, vx: 0, vz: 0});
+    Object.assign(P[1], {mode: 'foot', seat: -1, car: null, x: cx, z: cz, y: undefined, yaw: 1.2, wyaw: 1.2, pitch: -0.12, vx: 0, vz: 0});
+    rig.tick(1 / 60, [rig.none(), rig.none()]);
+    rig.pose((n += 16), 1 / 60);
+   }
+   hold(23);
+   return bright(33, 31);
+  };
+  o.roof = [two(cx + 9, cz + 9), two(cx + 3, cz + 95)].map(v => +v.toFixed(1));
+  rig.join(['p0']);
+  // a part that is whole again is not half fitted any more
+  rig.start(0);
+  TR.fit.lampL = 2;
+  TR.fix('lampL', 100, 1);
+  o.fit = TR.fit.lampL ?? 0;
+  // the dark stretch of a road stays dark at night, also when the trip began by day, and never burns by day
+  const burn = () => LAMPS.filter(l => l.mesh && l.on !== false).length;
+  G.sameRoad = 5;
+  $('time').children[0].click();
+  rig.trip(0);
+  hold(9, 2);
+  o.lamps = [burn()];
+  G.sameRoad = 1;
+  $('time').children[2].click();
+  rig.trip(0);
+  hold(22, 2);
+  o.lamps.push(burn());
+  G.sameRoad = 5;
+  rig.trip(0);
+  hold(22, 2);
+  hold(9, 2);
+  o.lamps.push(burn());
+  G.sameRoad = undefined;
+  $('time').children[0].click();
+  // on the way by day: nobody comes into being in front of the windscreen
+  rig.start(0);
+  rig.setWeather('clear');
+  still();
+  rig.resetTruck(-330, {keep: true});
+  Object.assign(P[0], {mode: 'seat', seat: 0, car: null});
+  TR.on = true;
+  const known = new Set([...rig.M, ...rig.RA]);
+  o.new = o.plain = 0;
+  for (let i = 0; i < 60 * 60 && -TR.p.z < 240; i++) {
+   P[0].hp = 100;
+   TR.fuel = 50;
+   for (const k in TR.parts) TR.parts[k] = 100;
+   G.raidT = G.hunt.t = 9999;
+   rig.setClock(26);
+   if (i % 100 === 0) rig.CH.t = 0;
+   if (i % 500 === 499) {
+    for (const m of rig.M) if (m.ch) m.s = 'off';
+    rig.clearRaiders();
+   }
+   const s = -TR.p.z,
+    y = Math.atan2(TR.p.x - (W.roadX(s + 9) + 3), 9);
+   TR.v.set(-Math.sin(y) * 11, TR.v.y, -Math.cos(y) * 11);
+   const q = rig.none();
+   q.gas = q.my = 1;
+   q.mx = Math.max(-1, Math.min(1, -3 * Math.atan2(Math.sin(y - TR.yaw), Math.cos(y - TR.yaw))));
+   rig.tick(1 / 60, [q]);
+   if (i % 3 === 0) rig.pose((n += 50), 1 / 20);
+   for (const m of [...rig.M, ...rig.RA]) {
+    if (known.has(m) || m.s === 'off') continue;
+    known.add(m);
+    if (!m.ch) continue;
+    o.new++;
+    // from the eyes of whoever drives
+    const e = P[0],
+     dx = m.x - e.x,
+     dz = m.z - e.z,
+     f = Math.hypot(dx, dz);
+    if (f < 70 && (dx * -Math.sin(e.wyaw) + dz * -Math.cos(e.wyaw)) / f > 0.77 && rig.los(e.x, e.z, m.x, m.z)) o.plain++;
+   }
+  }
+  return o;
+ });
+ console.log('breaker', JSON.stringify(b2));
+ check(
+  b2.sky.every(v => v > 0.96 && v < 1.045),
+  'no jump in the light when the sky of the day takes over: ' + b2.sky.join(' ')
+ );
+ check(b2.roof[1] < b2.roof[0] * 1.12, 'the sun does not shine through the roof when a friend is far away: ' + b2.roof.join(' and '));
+ check(b2.fit === 0, 'a headlight that was mended in the workshop is not half mended');
+ check(b2.lamps[0] === b2.lamps[2] && b2.lamps[1] < 12, 'lamps burning at night, by day, at night after a start by day: ' + b2.lamps.join(', '));
+ check(b2.new > 4 && b2.plain === 0, `by day ${b2.new} came, ${b2.plain} of them out of nothing in front of the windscreen`);
  // ---- the menu
  const m = await p.evaluate(() => {
   const $ = i => document.getElementById(i),

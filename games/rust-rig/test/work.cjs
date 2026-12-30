@@ -579,6 +579,30 @@ L.run(async b => {
    if (err) bad.push(`${J.n}: the game stops after somebody was knocked over at it: ${err}`);
    else if (!J.in()) bad.push(`${J.n}: knocked over in the middle, and nobody can end it`);
 
+   // done, let go, and the button again at once, with something else at their feet
+   rig.trip(0);
+   yard(J, A);
+   yard(J, B, 5);
+   give(J, A);
+   step(40);
+   err = '';
+   let took = '';
+   try {
+    for (s = 0; s < 500 && !A.lock; s++) {
+     if (s === 60)
+      rig.addItem('can', A.x - Math.sin(A.yaw) * 0.45 + Math.cos(A.yaw) * 0.25, A.z - Math.cos(A.yaw) * 0.45 - Math.sin(A.yaw) * 0.25, {temp: true, L: 20});
+     step(1, {use: true});
+    }
+    step(3);
+    for (s = 0; s < 8 && !A.carry; s++) step(1, {use: true});
+    took = A.carry?.k;
+    step(60);
+   } catch (e) {
+    err = String(e.message);
+   }
+   if (err) bad.push(`${J.n}: the game stops when they pick something up right after it: ${err}`);
+   else did.push(`${J.n}: something else in the hands right after it: ${took || 'nothing'}, fine`);
+
    // a new trip in the middle of it, and another truck: clean
    rig.trip(0);
    yard(J, A);

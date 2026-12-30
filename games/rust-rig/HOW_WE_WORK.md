@@ -7,7 +7,7 @@ Every job goes through it. **Nobody reviews their own work.**
 
 1. **Plan.** A few lines before anything is built: what a player will notice, how it is made, how we prove that it works, what could go wrong. Look into `WISHES.md` and `DECISIONS.md` first.
 2. **Review the plan.** Somebody else attacks it: is this what the owner asked for? Is it fun? Is there a simpler way? What does it break? The plan gets better or it gets dropped. That is the cheapest moment to find a mistake.
-3. **Build.** Small steps, only your own files, saved on GitHub after every step. Before the review: `node tools/names.mjs`, it shows names that are already taken by something else (`MISTAKES.md`, 7 and 9).
+3. **Build.** Small steps, only your own files, saved on GitHub after every step. Before the review: `node tools/unknown.mjs`, it shows names that nobody has made (a forgotten import stops the game, and the bundler says nothing), and `node tools/names.mjs`, it shows names that are already taken by something else (`MISTAKES.md`, 7 and 9).
 4. **Review the build.** Three kinds of eyes, none of them the builder's:
    - **the breaker** reads the change, runs the tests and tries to break it: bugs, speed, fairness
    - **the player** plays it, takes pictures and looks at them: is it good, does it look real, is it physically possible?

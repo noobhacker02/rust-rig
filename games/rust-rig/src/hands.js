@@ -1331,7 +1331,8 @@ export function poseHands(p, d) {
     Q1.copy(c.q).slerp(box.q, smooth(0.05, 0.4, c.t));
    }
    moved(p, box, P1, Q1, true);
-  } else if (W?.how === 'steps' && W.w > 0) {
+  } else if (W?.how === 'steps' && W.w > 0 && !W.fin) {
+   // (once it is finished, what is in the hands now is something else)
    const D = JOBS[W.job];
    D.carry(p, W, P1, Q1);
    moved(p, box, P1, Q1, true);

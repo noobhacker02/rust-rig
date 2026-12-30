@@ -8,6 +8,14 @@ The owner asked for it on 29 Dec: "write down each decision we make, in depth, a
 
 ---
 
+## D37. In the sun nobody comes out of nothing (30 Dec)
+- **What:** whoever is sent after you by day comes from behind something, from behind you, or from more than 80 metres away (cars of raiders: 150, behind the next bend or in the haze). If there is no such place, nobody comes that time. At night it stays as it was: the dark hides it.
+- **Who decided:** we did, after the breaker saw a runner appear 16 metres in front of the camera at noon.
+- **Why:** the owner wants it to feel real, and Dying Light works by day because one sees them standing there before they see you. Something that appears in the picture tells everybody at once that it is a machine.
+- **What it costs:** by day in the open desert fewer reach you from the front. That fits with "at night more infected".
+- **What follows:** plan part 17, step 3 (bunches that live at a place) makes most of this needless: then they are there before you come.
+- **Also decided here:** what a bitten player sees on the windscreen is lit from below by the instruments, only in that player's picture. The night got darker (D30) and the figure had become a shadow. We did not lower the limit in the test, we put light on it.
+
 ## D36. Every zone can be the start, and you choose the time of day (30 Dec)
 - **By:** the owner: the start is random, "but for now let me select it". The time of day in the menu is ours.
 - **Before:** forest, snow and city were locked in the menu until somebody had driven there.

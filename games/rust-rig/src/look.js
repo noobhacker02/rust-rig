@@ -616,11 +616,15 @@ export const LK = {
  glow: 0.0045, // and round lamps and fires
  cloud: 0.8 // how much of the sky's mirror picture the clouds take away
 };
-const expo = p => {
+const roofed = p => {
  for (let i = 0; i < 3; i++) {
   const c = U.cover.value[i];
-  if (p.x > c.x && p.x < c.y && p.z > c.z && p.z < c.w && p.y < U.coverY.value.getComponent(i)) return 0;
+  if (p.x > c.x && p.x < c.y && p.z > c.z && p.z < c.w && p.y < U.coverY.value.getComponent(i)) return true;
  }
+ return false;
+};
+const expo = p => {
+ if (roofed(p)) return 0;
  v1.copy(p).applyMatrix4(U.cab.value);
  return Math.abs(v1.x) < 1.05 && v1.z > -1.35 && v1.z < 1.3 && v1.y < 2.55 && v1.y > 0.2 ? 0 : 1;
 };
@@ -674,6 +678,34 @@ export function cutView(i, to, cx = 0.5, cy = 0.5, zoom = 1) {
  pass(mCut, to);
  ren.setRenderTarget(null);
 }
+/** the light comes to where somebody looks. In steps of a few dots of its shadow picture, or the edges crawl */
+export function aimLight(x, y, z) {
+ const st = (64 / moon.shadow.mapSize.x) * 8;
+ moon.target.position.set(Math.round(x / st) * st, y, Math.round(z / st) * st);
+ moon.position.set(...CLOCK.dir).add(moon.target.position);
+ moon.updateMatrixWorld();
+ moon.target.updateMatrixWorld();
+}
+// where the middle of its shadow picture was when it was drawn last, and the lamps that need no second one
+const SM = new V.Vector3(1e6, 0, 0),
+ still = [];
+/** by day every roof needs its shadow, or the sun shines into the house. Whoever is too far from the others gets a shadow picture of their own */
+function sunFor(v, first) {
+ const t = moon.target.position,
+  far = p => hypot(v1.x - p.x, v1.z - p.z) > 22.5;
+ v1.setFromMatrixPosition(v.matrixWorld);
+ if (far(moon.shadow.needsUpdate ? t : SM)) {
+  aimLight(v1.x, v1.y, v1.z);
+  moon.shadow.needsUpdate = ren.shadowMap.needsUpdate = true;
+  if (!first)
+   for (const l of SP)
+    if (l.shadow.autoUpdate) {
+     l.shadow.autoUpdate = false;
+     still.push(l);
+    }
+ }
+ if (moon.shadow.needsUpdate) SM.copy(t);
+}
 export function drawViews(views) {
  if (!G.lookReady || G.building) {
   ren.setRenderTarget(null);
@@ -710,8 +742,18 @@ export function drawViews(views) {
   ren.clear();
   pre?.();
   backdrop(cam);
+  const v = VW[i++],
+   sun = moon.intensity;
+  if (CLOCK.sun > 0.02) {
+   if (ql.moon) sunFor(cam, i === 1);
+   else {
+    // without shadows (Low) the sun is off for whoever stands in a house
+    const k = roofed(v2.setFromMatrixPosition(cam.matrixWorld)) ? 0.12 : 1;
+    moon.intensity *= v.sun = v.cam === cam ? lerp(v.sun ?? k, k, 0.12) : k;
+   }
+  }
   ren.render(scene, cam);
-  const v = VW[i++];
+  moon.intensity = sun;
   v.rect.set(X / w, Y / h, CW / w, CH / h);
   v.fx.copy(fx);
   // somebody else, carried off to another place, or a cut in the film: the eye starts fresh there
@@ -725,6 +767,8 @@ export function drawViews(views) {
   const e = expo(v1);
   v.x.set(e * G.rain, e * max((G.storm || 0) * 0.75, G.snow > 0.7 ? (G.snow - 0.7) * 1.3 : 0), e, 0);
  }
+ for (const l of still) l.shadow.autoUpdate = true;
+ still.length = 0;
  if (air) for (const m of BEAMS) m.visible = m.onB;
  if (ql.ao) {
   mAO.uniforms.d.value = rt.depthTexture;
@@ -1157,7 +1201,7 @@ export function mood(s, n, d) {
  // (the day's own sky takes over while it is as faint as the night's)
  scene.environmentIntensity =
   dl > 0.45
-   ? lerp(0.07, 0.62, smooth(0.45, 1, dl)) * (1 - 0.35 * st) * (1 - 0.6 * inside) + fl
+   ? lerp([0.44, 0.16, 0.35, 0.11][pl], 0.62, smooth(0.45, 1, dl)) * (1 - 0.35 * st) * (1 - 0.6 * inside) + fl
    : nk * (1.05 - LK.cloud * st) * (1 - 0.5 * inside) * (1 - 0.5 * NK) + fl * 5 + dn * 1.4;
  const gust = 1 + 0.4 * sin(n * 0.0007) * sin(n * 0.00023 + 1) + 0.18 * sin(n * 0.0019);
  G.wind = (now.wind + inside * 3.2) * gust;

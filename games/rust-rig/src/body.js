@@ -3596,10 +3596,53 @@ const vslerp = (o, a, b, k) => {
   .multiplyScalar(sin((1 - k) * an) * s)
   .addScaledVector(b, sin(k * an) * s);
 };
-function blendPose(A, B, k, p, H) {
+// Nearly opposite there are two ways round, and the short one changes sides when the goal moves on: a leg jumped half a metre.
+// So the way of the last picture is kept. w: that way (axis times angle), one for each limb, w.on: there is one
+const w1 = v3(),
+ w2 = v3(),
+ wq = new V.Quaternion(),
+ sameWay = (w, i) => {
+  const l = w1.length(),
+   o = (w[i] ??= v3());
+  if (
+   w.on &&
+   l > 1 &&
+   w2
+    .copy(w1)
+    .multiplyScalar(1 - (2 * PI) / l)
+    .distanceToSquared(o) < w1.distanceToSquared(o)
+  )
+   w1.copy(w2);
+  return o.copy(w1).length();
+ },
+ swing = (o, a, b, k, w, i) => {
+  w1.crossVectors(a, b);
+  const s = w1.length(),
+   c = a.dot(b);
+  if (s > 1e-3) w1.multiplyScalar(Math.atan2(s, c) / s);
+  else if (c > 0) w1.set(0, 0, 0);
+  else {
+   if (w.on && w[i].lengthSq() > 1) w1.copy(w[i]);
+   else w1.set(1, 0.1, 0);
+   w1.addScaledVector(a, -w1.dot(a)).setLength(PI);
+  }
+  const l = sameWay(w, i);
+  return l < 1e-4 ? o.copy(b) : o.copy(a).applyAxisAngle(w1.multiplyScalar(1 / l), l * k);
+ },
+ turnBy = (o, a, b, k, w, i) => {
+  turnOf(w1, wq.copy(a).invert().premultiply(b));
+  const l = sameWay(w, i);
+  return l < 1e-4 ? o.copy(b) : o.setFromAxisAngle(w1.multiplyScalar(1 / l), l * k).multiply(a);
+ };
+function blendPose(A, B, k, p, H, w) {
  p[0].lerpVectors(A.o, B.o, k);
- q3.copy(A.q[0]).slerp(B.q[0], k);
- q4.copy(A.q[1]).slerp(B.q[1], k);
+ if (w) {
+  turnBy(q3, A.q[0], B.q[0], k, w, 15);
+  turnBy(q4, A.q[1], B.q[1], k, w, 16);
+ } else {
+  q3.copy(A.q[0]).slerp(B.q[0], k);
+  q4.copy(A.q[1]).slerp(B.q[1], k);
+ }
  for (let i = 0; i < 5; i++)
   p[TOR[i]]
    .lerpVectors(A.t[i], B.t[i], k)
@@ -3608,12 +3651,11 @@ function blendPose(A, B, k, p, H) {
  mid(t1, p[3], p[6]);
  for (let i = 0; i < 11; i++) {
   const c = CHN[i];
-  vslerp(t2, A.d[i], B.d[i], k)
-   .multiplyScalar(lerp(A.n[i], B.n[i], k))
-   .applyQuaternion(c[2] ? q4 : q3);
+  (w ? swing(t2, A.d[i], B.d[i], k, w, i) : vslerp(t2, A.d[i], B.d[i], k)).multiplyScalar(lerp(A.n[i], B.n[i], k)).applyQuaternion(c[2] ? q4 : q3);
   p[c[0]].addVectors(c[1] < 0 ? t1 : p[c[1]], t2);
  }
- for (let i = 0; i < 4; i++) vslerp(H[i], A.h[i], B.h[i], k).applyQuaternion(i < 2 ? q4 : q3);
+ for (let i = 0; i < 4; i++) (w ? swing(H[i], A.h[i], B.h[i], k, w, 11 + i) : vslerp(H[i], A.h[i], B.h[i], k)).applyQuaternion(i < 2 ? q4 : q3);
+ if (w) w.on = true;
 }
 export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal', look = 0, hat = null, col = null, who = null} = {}) {
  const man = kind === 'raider',
@@ -3766,6 +3808,7 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
    n: 0,
    on: false
   };
+ const ways = [];
  let riseT = 0.7,
   riseK = 0;
  let rise = 0,
@@ -5389,10 +5432,23 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
    for (let i = a.crawl || a.quad ? 0 : 2; i < 4; i++) {
     const j = LIMB[i],
      n = (i < 2 ? 7 + i * 2 : 11 + (i - 2) * 2) * 3;
-    if (abs(off[n]) + abs(off[n + 1]) + abs(off[n + 2]) + abs(off[n + 3]) + abs(off[n + 4]) + abs(off[n + 5]) + abs(off[1]) < 0.03) continue;
+    const still = abs(off[n]) + abs(off[n + 1]) + abs(off[n + 2]) + abs(off[n + 3]) + abs(off[n + 4]) + abs(off[n + 5]) + abs(off[1]) < 0.03,
+     // while it gets up the hips are still low and the legs want to be long already: they went 40 cm into the ground
+     low = rise > 0 && i > 1;
+    if (still && !low) continue;
     wv.copy(l[j[2]]).applyMatrix4(W);
-    const up = ground(wv.x, wv.z) + 0.05 - wv.y;
+    const up = ground(wv.x, wv.z) + 0.05 * (still ? min(1, rise * 3) : 1) - wv.y;
     if (up <= 0) continue;
+    if (low) {
+     // the knee bends, the way it points already
+     t3.copy(l[j[1]]).addScaledVector(l[j[0]], -0.5).addScaledVector(l[j[2]], -0.5);
+     t3.z -= 0.12;
+     t3.y += 0.04;
+     l[j[2]].y += up;
+     l[13 + i].y += up;
+     ik(l[j[0]], l[j[1]], l[j[2]], TH, SHN, t3, HL[i], true);
+     continue;
+    }
     l[j[2]].y += up;
     l[j[1]].y += up * 0.6;
     if (i > 1) l[13 + i].y += up;
@@ -5449,7 +5505,7 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
    const k = min(1, (1 - rise) / (riseK ? 0.5 : 1)),
     e = k * k * (3 - 2 * k);
    takePose(pT, p, H);
-   blendPose(snap, pT, e, p, H);
+   blendPose(snap, pT, e, p, H, ways);
    q3.copy(o.hq);
    o.hq.copy(sq).slerp(q3, e);
    // back into the body's own frame, with what was seen last put back, so that flow() can compare
@@ -5716,6 +5772,7 @@ export function makeBody(kind = 'human', {tint = 0, gang = null, rank = 'normal'
  const riseStart = (T = 0.7, knee = 0) => {
   takePose(snap, p, H);
   sq.copy(o.hq);
+  ways.on = false;
   rise = 1;
   riseT = T;
   riseK = knee;

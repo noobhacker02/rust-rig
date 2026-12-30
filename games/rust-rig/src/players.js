@@ -864,6 +864,14 @@ export const live = () => P.filter(p => p.on && p.mode !== 'dead'),
  seated = p => p.mode === 'seat',
  inCab = p => p.mode === 'seat' && p.seat < 2;
 export const seatP = i => P.find(p => p.on && p.seat === i && (p.mode === 'seat' || p.mode === 'move' || p.mode === 'grab'));
+/** by day: would somebody see it appear there? At night the dark hides it, and whoever sends them keeps out of the lamps himself */
+export const plain = (x, z, far = 80) =>
+ G.clock.light > 0.2 &&
+ P.some(p => {
+  if (!p.on || p.mode === 'dead') return false;
+  const e = hypot(p.x - x, p.z - z);
+  return e < far && (e < 12 || abs(wrap(atan2(p.x - x, p.z - z) - p.wyaw)) < 1.05) && los(p.x, p.z, x, z);
+ });
 export function resetPlayer(p, seat) {
  handsReset(p);
  unfoot(p);

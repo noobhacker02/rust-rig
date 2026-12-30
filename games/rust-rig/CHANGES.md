@@ -6,6 +6,12 @@ Newest on top, in plain words. Pictures are in `pictures/`.
 
 **The sun comes up.** You start in the dark. After nine minutes the sky turns red, the sun rises over the mountains in the east, and you see the land for the first time. Later it goes down in the west and the night is back. One round takes 36 minutes, half of it is night. At night more infected are out. In the morning more raiders. By day raiders see you from far away, even without your lamp, and street lamps are off. All four areas have a day.
 
+**When you are bitten, you see its face.** The thing that crawls onto your windscreen is lit from below by your own instruments now. Only you see that, your friend sees nothing. (Before: in the darker night it was only a shadow.)
+
+**Nobody appears out of nothing by day.** At night the dark hides where they come from. In the sun they now come from behind something, from behind you, or from far away in the haze.
+
+**Getting up looks right.** Your feet stay on the ground while you get up. (Before: the legs went 40 cm into the ground, and one could jump half a metre.)
+
 **You choose where and when you start.** Menu, "Choose the trip": every area is open now, or "Random". And the time of day: night, before sunrise, day, evening.
 
 **Headlight and door are put in by hand.** The headlight: plug the cable in, push the lamp into its bowl, turn it until it clicks, a slap, and it burns. A broken one comes out first. The door: you lift it onto the upper hinge (it hangs askew), then the lower one, knock both pins in with the wrench and push it shut. No ring on the screen any more. (Before: you held them in your hands and waited.)

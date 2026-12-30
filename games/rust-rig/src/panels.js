@@ -288,7 +288,7 @@ job('lamp', {
    w = smooth(0, 1, W.w),
    l = TR.toLocal(A, v3());
   W.el = lampArms(W.part);
-  if (!W.was || !u) W.was = {p: [l.x, l.y, l.z], q: Q.clone().premultiply(TR.qi)};
+  if (!W.was?.q || !u) W.was = {p: [l.x, l.y, l.z], q: Q.clone().premultiply(TR.qi)};
   // down in front of the bowl, turned over: one sees its back
   o.p = mix(W.was.p, [o.x, ...HELD], k);
   o.th = lerp(-0.62, OVER, k);
@@ -575,7 +575,7 @@ job('door', {
    l = TR.toLocal(A, v3()),
    mid = p.hm[p.hk].mid;
   W.el = doorArms(W.part, W, u > 0.45);
-  if (!W.was || !u) {
+  if (!W.was?.q || !u) {
    W.was = {p: l.clone(), q: Q.clone().premultiply(TR.qi)};
    // (with three or four players there are two doors about, and either will do: it becomes one of this side)
    p.carry.sd = i;

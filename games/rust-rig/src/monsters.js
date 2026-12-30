@@ -9,7 +9,7 @@ import {makeBeast, kit, dress, CHUNKS, chunkPool} from './mutants.js';
 import {ENG, TR, SEATS} from './truck.js';
 import {S} from './sound.js';
 import {rumble} from './input.js';
-import {P, live, startGrab, hurt, knock, seatP, tally} from './players.js';
+import {P, live, plain, startGrab, hurt, knock, seatP, tally} from './players.js';
 import {smash} from './breaks.js';
 import {RA, hurtRaider} from './raiders.js';
 import * as Cars from './cars.js';
@@ -2491,7 +2491,8 @@ function bring(t, n, p, goal, r0 = 27) {
    e = r0 + rnd() * 9,
    x = p.x + cos(a) * e,
    z = p.z + sin(a) * e;
-  if (inside(x, z) || abs(x - roadX(-z)) > edge(-z) - 14 || (t === 'digger' && !legal(x, z)) || L.some(q => hypot(q.x - x, q.z - z) < 21)) continue;
+  if (inside(x, z) || abs(x - roadX(-z)) > edge(-z) - 14 || (t === 'digger' && !legal(x, z)) || L.some(q => hypot(q.x - x, q.z - z) < 21) || plain(x, z))
+   continue;
   spawn(t, x, z, 0, 'hunt', {goal: {x: goal.x, z: goal.z}, gt: 20, hu: 1});
   made++;
  }

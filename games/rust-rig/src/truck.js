@@ -346,6 +346,7 @@ export function fix(part, to = 100, still = 0, turn = 0) {
   if (!still) TR.v.y += 0.6;
  }
  delete TR.gone[part];
+ delete TR.fit[part];
  if (deb[part]) deb[part].on = deb[part].g.visible = false;
  P_[part] = max(was, to);
  if (part === 'engine') TR.fire = 0;
@@ -1865,6 +1866,7 @@ let crack,
  sBeam,
  searchG,
  dashL,
+ dashI = 0,
  swheel,
  hookM,
  ropeM,
@@ -2102,6 +2104,12 @@ export const STAT = {};
  dashL.position.set(0.05, 1.72, -0.4);
  g.add(dashL);
 }
+/** the lamps of the instruments flare up from below at whatever lies on the glass in front of seat x, for the picture that is drawn next: only whoever was bitten sees the face by them */
+TR.flare = (k, x = 0) => {
+ dashL.intensity = lerp(dashI, 10, k);
+ dashL.position.set(k ? x : 0.05, k ? 1.66 : 1.72, k ? -1 : -0.4);
+ dashL.updateMatrixWorld();
+};
 TR.setEngine = k => {
  TR.eng = ENG[k] ? k : 'old';
  setUp('engine', UP.engine);
@@ -2735,7 +2743,7 @@ export function drawTruck(n, d) {
  sBeam.visible = se > 0;
  EM[10] = se * 3;
  searchG.rotation.set(TR.search.pitch, TR.search.yaw, 0);
- dashL.intensity = on ? 0.85 * volt * flick : TR.on ? 0.12 : 0;
+ dashL.intensity = dashI = on ? 0.85 * volt * flick : TR.on ? 0.12 : 0;
  const glow = on ? 0.8 * volt * flick : 0.06;
  EM[6] = glow * 1.15;
  const val = [

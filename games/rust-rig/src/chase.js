@@ -5,7 +5,7 @@ import {burst, puff} from './look.js';
 import {TR} from './truck.js';
 import {S} from './sound.js';
 import {rumble} from './input.js';
-import {live, P} from './players.js';
+import {live, plain, P} from './players.js';
 const v1 = new V.Vector3();
 export const CH = (G.chase = {t: 9, big: 0, far: 0, told: 0, hits: 0, still: 0, on: true});
 const SPRINT = {runner: 7.4, stray: 9.4, roofer: 7.2, crawler: 4.4};
@@ -173,14 +173,16 @@ export function stepChase(d, {M, RA, spawn, spawnRaider, say, TY}) {
     uz = mov ? TR.v.z / hypot(TR.v.x, TR.v.z) : -1;
    for (let i = 0; i < k && c + i < cap; i++)
     for (let q = 0; q < 6; q++) {
-     const e = (ahead ? 46 + rnd() * 18 : -(20 + rnd() * 9)) * dir,
+     // by day nobody may appear in front of the windscreen: behind something, or behind the truck
+     const front = ahead && (G.clock.light < 0.2 || q < 3),
+      e = (front ? 46 + rnd() * 18 : -(20 + rnd() * 9)) * dir,
       zs = s + e;
      if (zs < START + 4 || zs > END - 14) break;
-     const w = (ahead ? side * (7 + rnd() * 7) : (rnd() - 0.5) * 9) + i * 1.3,
+     const w = (front ? side * (7 + rnd() * 7) : (rnd() - 0.5) * 9) + i * 1.3,
       x = wild ? TR.p.x + ux * e * dir - uz * w : roadX(zs) + w,
       z = wild ? TR.p.z + uz * e * dir + ux * w : -zs - i * 1.1;
      if (!clear(x, z, 0.4) || (wild && aside({x, z}) > edge(-z) - 12)) continue;
-     if (L.some(p => hypot(p.x - x, p.z - z) < 15)) continue;
+     if (L.some(p => hypot(p.x - x, p.z - z) < 15) || plain(x, z)) continue;
      const man = spawnRaider && (G.stage === 0 || G.stage === 3) && rf < 2 && rnd() < 0.34;
      if (man) {
       const r = spawnRaider(x, z, {s: 'hunt'});

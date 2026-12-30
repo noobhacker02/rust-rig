@@ -1,6 +1,6 @@
 # Where we are: read this first after every break
 
-Updated: 30 Dec 2026, 07:13 UTC. **Always two starts are armed**, one minute after the next reset and one after the reset after that (now 30 Dec, 12:01 and 17:01 UTC). First thing at every start: arm the one that is missing. The owner's clock is four hours ahead of UTC (they call 21:00 UTC "1 am"): give them times on their clock. A full run costs about 12% of the week, the week starts anew on 5 Jan, 09:00 UTC. **After the hands, the order is the table at the top of `WISHES.md`**, and somebody who did not build it checks every "done" in it (`rust-rig-owners-eye`).
+Updated: 30 Dec 2026, @TIME@ UTC. **Always two starts are armed**, one minute after the next reset and one after the reset after that (now 30 Dec, 12:01 and 17:01 UTC). First thing at every start: arm the one that is missing. The owner's clock is four hours ahead of UTC (they call 21:00 UTC "1 am"): give them times on their clock. A full run costs about 12% of the week, the week starts anew on 5 Jan, 09:00 UTC. **After the hands, the order is the table at the top of `WISHES.md`**, and somebody who did not build it checks every "done" in it (`rust-rig-owners-eye`).
 
 ## The goal
 `GOAL.md`. In short: first how it looks, how it feels, fun and fear.
@@ -20,18 +20,21 @@ Updated: 30 Dec 2026, 07:13 UTC. **Always two starts are armed**, one minute aft
 | **M1: infected move with movements recorded from real people.** Own walk, own stand, dragged foot, no sliding feet, waiting ones shamble | `PLAN4.md` M1, `src/moves.js`, `tools/moves.mjs` |
 | **First part of G1:** a runner rears up and snarls before it strikes; small bullets slow it, hard ones stop it; aim must be right up and down | `IMPROVEMENTS.md`, D13 in `DECISION_LOG.md` |
 
-## The state that is out (30 Dec, 06:03 UTC)
-`main`, `index.html` and the artifact have the same build (md5 db4a73503595d3b4a8852b3388028756, 30 Dec 06:03 UTC). 54 of 54 runs green on it (`bash test/all.sh`, about 20 minutes).
-New in it since 29 Dec: the light (L1), the truck wheel nut by nut and the battery (A1), a wide soft lamp at both, the sound that comes back, clear own view, guns pulled back at walls, bodies on each other, real loot only, road blocks that warn.
+## The state that is out (30 Dec, @TIME@ UTC)
+`main`, `index.html` and the artifact have the same build (md5 @MD5@). @N@ of @N@ runs green on it (`bash test/all.sh`, about 25 minutes).
+New in it since the version of 06:03 UTC: the open desert with its rim, **day and night** (`src/clock.js`), start zone and time of day in the menu, the darker night, the compass, headlight and door put in by hand (`src/panels.js`), and the repairs after two breakers (`team/notes/breaker-o1.md`, `team/notes/breaker-day.md`).
 
 **For an update of the game link:** all tests green, `node build.mjs`, `cmp index.html test/out/game.html`, `node test/frame.cjs`, then publish `index.html` to the same artifact (never a new one), so the owner's link stays the same.
 
 ## In work right now
-**The run of 30 Dec, 07:01 to 12:00 UTC.** Starts armed: 12:01 and 17:01 UTC. Three helpers since 07:04 UTC, each saves as it goes into `/tmp/claude-0/s/931595994763/scratchpad` (S):
-- **Research and plan** for the open world as the owner wants it (D29, D31, D32): `S/r1/open-refs.md`, `S/r1/PLAN_OPEN_17.md`, `S/r1/loop.jpg`, hands in 07:45
-- **Breaker at the open desert** (O1 step 1): `S/notes/breaker-o1.md`, own copy `S/b1`, hands in 07:36. After that somebody puts right what is found, then `main` and the link
-- **A1 step 3:** start of the battery job, headlight, door, then engine and petrol: own copy `S/a3`, patch `S/a1-step3.patch`, notes `S/notes/actions3.md`, sheet `S/a3.jpg`, hands in 07:46
-- **The lead: the darker night** (D30): own copy `S/n1`, `src/look.js` (`LK.night`, `LK.dim`, the desert's `hi` and `mi`). Desert outside the lamp 34 of 255 before, 20 now; real black 4 % of the picture before, 30 % now; an infected in the lamp as bright as before
+**The run of 30 Dec, 07:01 to 12:00 UTC is done.** What it did:
+- **Research and plan** for the open world as the owner wants it: `PLAN_OPEN_17.md` (what the critic changed stands on top and wins), `team/notes/open-refs.md`, picture `team/notes/o1/loop.jpg`
+- **Steps 1 and 2 of that plan are built:** compass, zones and time in the menu, day and night (D34 to D36)
+- **The night is darker** (D30) and **headlight and door are put in by hand** (A1 step 3, `team/notes/actions3.md`, sheet `team/notes/a1/step3.jpg`)
+- **Two breakers**, both lists put right: `team/notes/breaker-o1.md`, `team/notes/breaker-day.md`. Of the second one only number 7 is left as it is: nobody gets up on a table mountain, and the repair would have let people walk through its stones on a slow machine
+- **Not done although promised to the owner:** the car in the yard that has to be put together (`team/notes/after.md`, draft `team/notes/v2/cars_draft.patch`). It comes first in the next run
+
+**Not looked at yet:** cost of a picture by day against before on a real graphics card; two people far apart by day draw the sun's shadow twice; raiders' cars by day now begin up to 84 m farther away (behind the next bend or in the haze): how such a raid feels; battery job at 0.6 s shows the end of the right sleeve; with three or four players a door carried to the wrong side becomes that side's door; the new sounds of headlight and door.
 
 ### The run before
 **The run of 30 Dec, 02:01 to 07:00 UTC.** In `main` and in the link since 03:20: the battery (A1 step 2), bodies on each other, real loot only, the burst stops at walls (V2), road blocks that warn. The lamp at close work followed right after (see the top of `test/out/all.txt` and `CHANGES.md`).
@@ -70,16 +73,15 @@ At most three browsers at the same time on this machine, all helpers together: w
 ## Next, in this order
 The whole list with the state of each wish is the table at the top of `WISHES.md`. A window holds three helpers for about 40 minutes, so three jobs each time, all with a fixed hour to hand in.
 
-**The start at 07:01 UTC (11 am for the owner). New word from the owner, 30 Dec, 05:35 UTC: end of `WISHES.md`, D29 and D30. It comes first**
-1. **The night darker** (D30, the owner: "too bright"): the lead, first thing, old and new side by side.
-2. **Research with helpers, in depth** (the owner asked for it): how Dying Light does day and night, enemies by day and by night, safe places, sleep, a world that tells things; how Mad Max does look-outs, map, scouting. Out comes `team/notes/open-refs.md` (what works, why, what we take, in our own way) and a new part of `PLAN_OPEN.md` (map that opens, compass, radio signals, towers to climb, start and end in every zone, day and night, sleep), then the critic. **Gate: a flare, then a few minutes to get in; every area has its own bunch of enemies that can be cleared and comes back when you go far away (D31, D32).** The start is random, for now picked in the menu (D29).
-3. **O1 step 1 into the game** (merged on the session branch; what the whole test run said is in "In work right now"): a **breaker** (`rust-rig-breaker`) goes at it: raiders' cars out there, storms, hunts, getting stuck, falling through, split screen, the first minute; one builder puts right what is found and the list above. Then `main` and the link.
-4. **The car you choose in the yard has to be put together** (the owner, 27 Dec): how, and which places in the code, is in `team/notes/after.md`; the draft is `team/notes/v2/cars_draft.patch`.
-5. **A1, the jobs of the yard that are left** (headlight, door, engine, petrol, fuse), first the start of the battery job (hands behind the grille), then searching (`team/notes/actions2.md`, `PLAN_ACTIONS.md`).
+**The start at 12:01 UTC (4 pm for the owner):**
+0. Arm the start after 17:01 (22:01 UTC). Read what the owner answered to the three questions below.
+1. **The car you choose in the yard has to be put together** (the owner, 27 Dec; promised for the last run): `team/notes/after.md`, draft `team/notes/v2/cars_draft.patch` (builds, nobody has seen it run).
+2. **Plan part 17, steps 3 and 4 together: "clear a place and it stays clear"** (D32, the owner: "not unlimited"): bunches of infected and raiders per place (`bunch.js`), the road and the raids ask them too. The critic's list of forgotten senders is on top of `PLAN_OPEN_17.md`: read it first.
+3. **A1, the jobs of the yard that are left:** engine, petrol, fuse.
+4. A **breaker** for the jobs of the yard, bodies on each other and road blocks.
 
-**The start at 12:01 UTC:** a **breaker** for the jobs of the yard, bodies and road blocks, O1 step 2 (they find you out there), A1 repairs.
-
-**After that:** O1 steps 2 to 5 (part 16), A1 cars, generator, people; **G2/E1** guns, aiming and AI (`team/notes/g2/`; aimed, some guns are a black disc), **S2** sound (critic first), **M2** raiders and friends with recorded movements (the mixer in `src/moves.js` can do it; needed: more in `tools/moves.mjs` `LIST`, a hook in `anim()`).
+**After that, plan part 17:** 5 and 6 together (wall between the zones, red flare at the gate, three minutes, many infected where the flare is: D31), 7 the map that opens as you explore, 8 a look-out you climb, 10 sleep and save, 9 by day they sleep, 11 radio, 12 the mast, 13 an end for every zone.
+**Then:** A1 cars, generator, people; **G2/E1** guns, aiming and AI (`team/notes/g2/`; aimed, some guns are a black disc), **S2** sound (critic first), **M2** raiders and friends with recorded movements (the mixer in `src/moves.js` can do it; needed: more in `tools/moves.mjs` `LIST`).
 Left over: claw, scream and getting up from lying as recorded movements (M1); the kick with a real controller (`recoil()` in `players.js`).
 
 ## Small faults that are known and not fixed
@@ -91,7 +93,8 @@ Left over: claw, scream and getting up from lying as recorded movements (M1); th
 - Not checked: how fast it runs on the owner's computer, how it sounds, how a real controller feels. A speed check on a quiet machine is still open (drawing calls, triangles, time in the code).
 
 ## Questions the owner has not answered yet
-Is an evening of one and a half to two and a half hours right (20 to 40 minutes for each of the four open areas)? Is the bell right as the first strange load (we go on with yes)? Is putting on a wheel too fast, too slow or right? Is the new light too dark? Do the kick, the sounds and the controller feel right? Browser or later a real program? Do Codex's pieces need a yes each time?
+Asked on 30 Dec (we recommend yes to all three): a whole day lasts 36 minutes, half of it night, good? If only some get through the gate in time, may the dead come back in the next zone? If all die, you wake where you slept last with what you had then, hard enough?
+Older: is putting on a wheel too fast, too slow or right? Do the kick, the sounds and the controller feel right? Browser or later a real program? Does every piece of Codex need a yes?
 
 ## How to go on
 ```
@@ -104,5 +107,5 @@ node tools/names.mjs                         # names that new code uses and that
 Usage: `list_events` on the own session with kinds `rate_limit_event`, read `unifiedWindows`.
 
 ## The game link
-**Newest version: `1798610453-da7f`, 30 Dec 06:01 UTC, build db4a7350** (use it as `base_version` for the next one).
+**Newest version: `@VER@`, 30 Dec @TIME@ UTC, build @MD8@** (use it as `base_version` for the next one).
 An artifact, private to the owner until they share it: https://claude.ai/artifact/KcfZ2iJ3vssBVgfSoEfs3w (slug `96bf4957-3feb-4a7e-b946-51beced68272`). First version 29 Dec 2026, 09:49 UTC, the same build as `index.html` of that day. A new version reloads the page for whoever is playing: not in the middle of an evening.

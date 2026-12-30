@@ -17,7 +17,7 @@ import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {TR, SEATS} from './truck.js';
 import {S} from './sound.js';
 import {rumble} from './input.js';
-import {live, hurt, startGrab, tally, knock} from './players.js';
+import {live, plain, hurt, startGrab, tally, knock} from './players.js';
 import {hurtM, M, noise} from './monsters.js';
 import {smash} from './breaks.js';
 const {ground, collide, los, route, near, segHit, roadX, inside} = World;
@@ -2762,6 +2762,9 @@ export function raidCars(n = 1, o = {}) {
    trk = 0;
   for (let q = 0; o.dark && !trk && q < 6; q++) if (!(trk = sideTrack(S_, i % 2 ? 1 : -1))) S_ = min(S_ + 6, World.END - 4);
   if (o.dark && !trk && i) continue;
+  // by day one sees far: they come from behind the next bend, or from where the haze begins
+  const on = (ahead ? 1 : -1) * dir * 12;
+  for (let q = 0; !trk && q < 7 && S_ + on > lo + 4 && S_ + on < World.END - 4 && plain(World.laneX(S_, i % 2 ? 1 : -1, 1.8), -S_, 150); q++) S_ += on;
   const z = -S_,
    x = trk ? roadX(S_) + trk : World.laneX(S_, i % 2 ? 1 : -1, 1.8),
    yaw = World.roadYaw(S_) + (dir < 0 ? PI : 0) + Math.sign(trk) * 0.35,
