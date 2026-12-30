@@ -59,7 +59,7 @@ let propMat;
 export const addProp = (name, x, y, z, r = 0) => {
  const k = KINDS[name], body = world.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(x, y + 0.02, z).setRotation(new T.Quaternion().setFromEuler(new T.Euler(0, r, 0))).setAngularDamping(0.8).setLinearDamping(0.1).setCcdEnabled(!!k.brk));
  addShapes(k.parts, body, grp(GR.prop, ALL ^ GR.bit), 0.6 * (k.heavy || 1));
- const o = track({name, kind: k, body, mesh: makeMesh(k, propMat), home: [x, y, z, r], quiet: 0, by: null, byT: -9});
+ const o = track({name, kind: k, body, mesh: makeMesh(k, propMat), home: [x, y, z, r], quiet: now + 0.6, by: null, byT: -9});
  body.userData = {prop: o}; body.sleep(); scene.add(o.mesh); props.push(o);
  return o;
 };

@@ -112,7 +112,7 @@ export const setLook = (r, look, clear = 1) => {
  r.ghost.material = look === 'green' ? greenM : r.glass; r.ghost.castShadow = false; r.ghost.receiveShadow = look === 'green';
  if (look === 'glass') { r.glass.ior = 1 + 0.3 * clear; r.glass.iridescence = clear; r.glass.specularIntensity = clear; r.glass.thickness = 1.5 * clear; r.glass.attenuationDistance = 9 / Math.max(0.05, clear); }
 };
-export const dispose = r => { scene.remove(r.root); r.glass.dispose(); };
+export const dispose = r => { scene.remove(r.root); r.glass.dispose(); r.ghost.skeleton.dispose(); };
 const {sin, cos, acos, atan2, asin, hypot, max, min, PI} = Math, mix = (a, b, k) => a + (b - a) * k;
 const two = (a, b, l) => { l = min(l, a + b - 0.002); l = max(l, 0.5); return [acos((a * a + l * l - b * b) / (2 * a * l)), acos((b * b + l * l - a * a) / (2 * b * l)), l]; };
 /** a leg that puts its foot at x,y,z, seen from the hip joint */

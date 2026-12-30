@@ -38,7 +38,7 @@ export const stepLimp = l => {
   const f = (l.jerks-- / 3) * 16 * l.J, r = () => (Math.random() - 0.5) * 2;
   for (const n of ['armR', 'armL', 'foreR', 'foreL', 'legR', 'legL', 'shinR', 'shinL', 'head']) { const b = l.B[n].body, w = b.angvel(); b.setAngvel({x: w.x + r() * f, y: w.y + r() * f, z: w.z + r() * f}, true); }
  }
- for (const o of Object.values(l.B)) { const t = o.body.translation(), q = o.body.rotation(); o.p0.copy(o.p1); o.q0.copy(o.q1); o.p1.set(t.x, t.y, t.z); o.q1.set(q.x, q.y, q.z, q.w); }
+ for (const o of Object.values(l.B)) { const t = o.body.translation(), q = o.body.rotation(), v = o.body.linvel(), sp = Math.hypot(v.x, v.y, v.z); if (sp > 85) { const f = 85 / sp; o.body.setLinvel({x: v.x * f, y: v.y * f, z: v.z * f}, true); } o.p0.copy(o.p1); o.q0.copy(o.q1); o.p1.set(t.x, t.y, t.z); o.q1.set(q.x, q.y, q.z, q.w); }
 };
 const M = new T.Matrix4(), W = new T.Matrix4(), one = V(1, 1, 1), p = V(), q = new T.Quaternion(), s = V();
 export const drawLimp = (l, k) => {

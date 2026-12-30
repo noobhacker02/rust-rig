@@ -1,5 +1,5 @@
 // What the guns look like, shots, tracers, holes, sparks, empty shells and confetti.
-import {T, scene, cast, Q, shapeGeo, smash} from './world.js';
+import {T, scene, now, cast, Q, shapeGeo, smash} from './world.js';
 import {glowTex} from './textures.js';
 import {GUNS, CFG} from './config.js';
 import {push as pushLimp} from './limp.js';
@@ -59,7 +59,7 @@ export const fire = (k, from, dir, tip, not) => {
   const n = V(h.normal.x, h.normal.y, h.normal.z), body = h.collider.parent(), o = body?.userData, f = CFG.ShotPush * (g.push || 1);
   if (o?.actor) { const e = hits.get(o.actor) || {n: 0, p}; e.n++; hits.set(o.actor, e); continue; }
   if (o?.prop) {
-   body.applyImpulseAtPoint({x: w.x * f, y: w.y * f + f * 0.25, z: w.z * f}, p, true); o.prop.by = null;
+   body.applyImpulseAtPoint({x: w.x * f, y: w.y * f + f * 0.25, z: w.z * f}, p, true); o.prop.by = not?.parent()?.userData?.actor || null; o.prop.byT = now;
    sparks(p, n, o.prop.kind.brk || 0x7c5227, 4, 12); (o.prop.shot = (o.prop.shot || 0) + 1);
    if (o.prop.kind.brk && !o.prop.gone) { o.prop.gone = true; play('crash', p, 0.9, 110); smash(o.prop, w); } else if (!o.prop.gone) play(o.prop.kind.snd, p, 0.4, 70);
    continue;

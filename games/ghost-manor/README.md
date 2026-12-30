@@ -33,9 +33,9 @@ Wanted later, not in the first test: paint grenade, switches that turn lights of
 | What the critic said | What we did |
 |---|---|
 | Spraying shots wins | Few shots, slow loud reload. A hider goes down after two hits, never one |
-| One hider camps, friends do the work | Any 3 of 5 levers (full: 4 of 5). Who stands still for 15 s giggles |
+| One hider camps, friends do the work | Any 3 of 5 levers. Who stands still for 15 s giggles |
 | Turncoats snowball | Back after 6 s, with the revolver only |
-| Finale not defined | 60 s, no coming back, robots take two rifle hits. The rifle can be seen, and whoever shoots can be seen |
+| Finale not defined | 60 s, nobody new comes back (only who was hit just before it). A first hunter takes two rifle hits, a turncoat one. The rifle can be seen, and whoever shoots can be seen |
 | Too much at once | The physics room comes first in the menu. Rounds are there because the owner asked for both |
 
 Bots alone showed that hiders won 17 of 20 quick rounds in 43 s. So a lever takes 2.2 s, and the next one has power only 12 s later.
@@ -54,3 +54,12 @@ Bots alone showed that hiders won 17 of 20 quick rounds in 43 s. So a lever take
 
 ## Lessons taken over from Rust Rig
 The whole list: `games/rust-rig/LESSONS.md` in `main` (the owner sent it on 30 Dec). For us that means now: this one house until it is right, before a second one. The owner plays it for five minutes and says what bugs them most, from a list. `O` shows the speed on the owner's computer. The owner is the ears: nobody who builds this can hear it, and all sounds are calculated so far. Recorded walks and recorded sounds (CC0 only, licence read) come before new mechanics.
+
+## Where we are and what is next
+30 Dec 2026, 19:10 UTC. The breaker's 13 findings are repaired (hunters chased each other's noise, froze instead of shooting at a sound, changing guns skipped the wait, and ten smaller ones). Nobody else has looked at the repairs yet.
+Bots alone: hiders win 19 of 30 quick and 15 of 28 full rounds, about 55 s each. That is shorter than the clocks of 2 and 4 minutes.
+
+**Open questions to the owner:** 1. funny or really scary? (we go on with funny) 2. free sounds and walks from outside, CC0? (nothing is added before the yes) 3. time up: hunters win? (it is so now)
+
+**Next:** 1. a breaker looks at the repairs. 2. What the owner says after playing. 3. Longer rounds. 4. Recorded walks and sounds, if yes. 5. Paint grenade, light switches. 6. Shadow of an invisible body tried in Roblox Studio, then the port.
+The owner (30 Dec, 19:05 UTC): start again by itself when the limit is over (2 am on their clock, UTC+4). One start is set for 22:01 UTC.

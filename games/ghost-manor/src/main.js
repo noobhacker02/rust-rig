@@ -63,9 +63,10 @@ addEventListener('keydown', e => {
  if (c === 'Enter' && G.phase === 'over') begin(G.mode);
 });
 addEventListener('keyup', e => (keys[e.code] = false)); addEventListener('blur', () => { for (const k in keys) keys[k] = false; fire = false; });
-addEventListener('mousemove', e => { if (S.open !== 'play' || !G.me || (!document.pointerLockElement && !(S.drag && e.buttons))) return; const k = 0.0022 * S.sens * (1 - S.zoom * 0.45), mx = Math.max(-220, Math.min(220, e.movementX)), my = Math.max(-220, Math.min(220, e.movementY)); G.me.look -= mx * k; G.me.pitch = Math.max(-1.45, Math.min(1.45, G.me.pitch - my * k)); sway.x += mx * 0.0004; sway.y += my * 0.0004; });
-$('c').addEventListener('mousedown', e => { if (S.open !== 'play') return; if (!document.pointerLockElement && !S.drag) return lock(); if (e.button === 0) fire = true; if (e.button === 2) keys.zoom = true; });
-addEventListener('mouseup', e => { if (e.button === 0) fire = false; if (e.button === 2) keys.zoom = false; }); addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('mousemove', e => { if (S.open !== 'play' || !G.me || (!document.pointerLockElement && !(S.drag && e.buttons))) return; const k = 0.0022 * S.sens * (1 - S.zoom * 0.45), mx = Math.max(-220, Math.min(220, e.movementX)), my = Math.max(-220, Math.min(220, e.movementY)); S.moved = (S.moved || 0) + Math.abs(mx) + Math.abs(my); G.me.look -= mx * k; G.me.pitch = Math.max(-1.45, Math.min(1.45, G.me.pitch - my * k)); sway.x += mx * 0.0004; sway.y += my * 0.0004; });
+$('c').addEventListener('mousedown', e => { if (S.open !== 'play') return; if (!document.pointerLockElement) { S.moved = 0; S.press = S.drag && e.button === 0; lock(); if (e.button === 2) keys.zoom = true; return; } if (e.button === 0) fire = true; if (e.button === 2) keys.zoom = true; });
+// without a caught mouse: dragging looks around, a click that does not move shoots
+addEventListener('mouseup', e => { if (e.button === 0) { fire = !!S.press && S.moved < 6 && S.open === 'play'; S.press = false; } if (e.button === 2) keys.zoom = false; }); addEventListener('contextmenu', e => e.preventDefault());
 // ---- what is written
 G.say = (t, s = 3) => { $('say').textContent = t; $('say').style.opacity = 1; S.sayT = s; };
 const pings = [];
@@ -88,7 +89,7 @@ const tick = () => {
  input(); step(); W.step(propNoise);
  const me = G.me; if (me && me.on === 'alive' && me.gun && fire && S.open === 'play') { if (me.team === 'Hider') { me.aimFrom = camAt.clone().addScaledVector(aimDir(me), camAt.distanceTo(eye(me))); } if (shoot(me)) { shake = 1; me.pitch = Math.min(1.45, me.pitch + 0.028 * GUNS[me.gun.k].kick); drop = 1; } fire = !!keys.hold; }
  if (me && me.on === 'alive' && me.gun?.ammo === 0 && !me.gun.load && me.gun.wait === 0) reload(me);
- if (G.phase === 'over' && G.me && (G.t -= 0) !== undefined) { S.overT = (S.overT || 0) + 1 / 60; if (S.overT > 8) begin(G.mode); } else S.overT = 0;
+ if (G.phase === 'over' && G.me && (G.t -= 0) !== undefined) { S.overT = (S.overT || 0) + 1 / 60; if (S.overT > 8 && S.open === 'play') begin(G.mode); } else S.overT = 0;
 };
 const camera = (k, dt) => {
  const me = G.me; let first = false;

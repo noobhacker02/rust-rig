@@ -24,6 +24,7 @@ export const CFG = {
  LeverRecharge: 12, // after a lever the next one works only after this long, so that the hunters get a chance
  GiggleAfter: 15, // a hider who stays in one spot this long has to giggle
  TurncoatWait: 6, // from the last hit until one is back as a hunter
+ TurncoatHealth: 50, // one rifle hit. The first hunters have 100 and take two
  HitShield: 0.35 // after a hit nothing else counts for this long
 };
 /** what each number is called in the panel: [name, least, most, step, group] */
@@ -33,10 +34,10 @@ export const PANEL = {
  SprintSpeed: ['Sprint speed', 12, 36, 0.5, 'Moving'],
  HunterSpeed: ['Hunter walk', 8, 24, 0.5, 'Moving'],
  JumpSpeed: ['Jump', 20, 80, 1, 'Moving'],
- Gravity: ['Gravity', 40, 300, 1, 'Things'],
+ Gravity: ['Gravity', 60, 300, 1, 'Things'],
  PushForce: ['Push furniture', 200, 6000, 50, 'Things'],
  ShotPush: ['Shot push', 2, 60, 1, 'Things'],
- JerkForce: ['Jerk when hit', 0.2, 3, 0.1, 'Things'],
+ JerkForce: ['Jerk when hit', 0.2, 2, 0.1, 'Things'],
  PropNoiseSpeed: ['Bump needed for noise', 3, 30, 1, 'Things'],
  WalkNoise: ['Walk heard from', 5, 80, 1, 'Giveaways'],
  SprintNoise: ['Sprint heard from', 10, 120, 1, 'Giveaways'],
@@ -47,7 +48,7 @@ export const PANEL = {
 export const MODES = {
  test: {name: 'Physics room', players: 4, hunters: 0, levers: 5, time: 0},
  quick: {name: 'Quick round', players: 4, hunters: 1, levers: 3, time: 120},
- full: {name: 'Full round', players: 8, hunters: 2, levers: 4, time: 240}
+ full: {name: 'Full round', players: 8, hunters: 2, levers: 3, time: 240}
 };
 export const GUNS = {
  shotgun: {name: 'Shotgun', mag: 4, pellets: 8, spread: 0.05, damage: 18, wait: 0.95, reload: 0.62, each: true, kick: 1, range: 160, noise: 200},

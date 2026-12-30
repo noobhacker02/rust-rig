@@ -40,13 +40,16 @@ export const hear = (a, p, range, kind) => {
 };
 const turn = (a, x, z, y, f = 0.12) => { const w = Math.atan2(-(x - a.p1.x), -(z - a.p1.z)); let d = w - a.look; d = Math.atan2(Math.sin(d), Math.cos(d)); a.look += Math.max(-0.16, Math.min(0.16, d * f)); const e = eye(a), p = Math.atan2(y - e.y, Math.hypot(x - e.x, z - e.z)); a.pitch += (p - a.pitch) * f; return Math.abs(d); };
 const lit = p => lights.some(l => { const q = l.light.position, d = q.distanceTo(p); return d < 26 && !rayWall(q, V(p.x, p.y + 3, p.z)); });
+/** a shadow on the wall: the first time the bot goes to look, a second one soon after makes it sure */
+const glimpse = (h, a, d) => { const b = h.brain; if (b.of === a && now - b.glT < 5) b.sure = now + 0.9; else { const r = d * 0.12 + 1; b.fresh = {p: V(a.p1.x + rnd(-r, r), a.p1.y, a.p1.z + rnd(-r, r)), t: now, d, kind: 'shadow'}; } b.of = a; b.glT = now; };
 /** how clearly a hunter sees a hider now, from 0 to 1 */
 const sees = (h, a) => {
  const e = eye(h), p = V(a.p1.x, a.p1.y + a.h * 0.6, a.p1.z), d = e.distanceTo(p); let s = 0;
  const armed = a.gun && G.phase === 'final';
  if (a.team === 'Hunter' || now < a.green || now - a.shotT < 0.7) s = 1; else if (armed) s = d < 55 ? 0.6 : 0.2; else { s = a.vis * Math.max(0, 1 - d / CFG.ShimmerRange); if (now < a.bump) s = 1; }
  const dir = Math.atan2(-(p.x - e.x), -(p.z - e.z)) - h.look, off = Math.abs(Math.atan2(Math.sin(dir), Math.cos(dir))); if (off > 1) return 0;
- if (s < 0.3 && a.fast > 3 && d < 34 && off < 0.7 && now > (h.brain.lit || 0)) { h.brain.lit = now + 0.5; if (Math.random() < 0.16 && lit(a.p1)) s = Math.max(s, 0.35); }
+ if (s < 0.3 && a.fast > 3 && d < 34 && off < 0.7 && now > (h.brain.lit || 0)) { h.brain.lit = now + 0.5; if (Math.random() < 0.06 && lit(a.p1) && !rayWall(e, p, Q.see)) glimpse(h, a, d); }
+ if (now < (h.brain.sure || 0) && a === h.brain.of && a.fast > 3) s = Math.max(s, 0.5);
  if (s < 0.05 || rayWall(e, p, Q.see)) return 0;
  return Math.min(1, s);
 };
@@ -73,16 +76,16 @@ const hunter = a => {
  if (now > (b.look || 0)) { b.look = now + 0.12; let best = 0, who = null; for (const h of G.all) if (h.team === 'Hider' && h.on === 'alive') { const s = sees(a, h); if (s > best) { best = s; who = h; } } if (who) { b.sus = {p: V(who.p1.x, who.p1.y + who.h * 0.55, who.p1.z), s: best, t: now}; b.seen = Math.min(1.5, b.seen + best * 0.3); } else b.seen = Math.max(0, b.seen - 0.06); }
  if (b.sus && now - b.sus.t < 0.35 && b.seen > 0.3) {
   const d = a.p1.distanceTo(b.sus.p); if (a.guns.shotgun) hold(a, d < 28 ? 'shotgun' : 'revolver');
-  b.plan = 'fire'; aimAt(a, b.sus.p, 0.05 + 0.09 * (1 - b.sus.s), 0.5); if (d > 14) { if (now > (b.re || 0)) { b.re = now + 1; go(a, b.sus.p); } walk(a, 'walk', false); } return;
+  b.plan = 'fire'; aimAt(a, b.sus.p, 0.06 + 0.12 * (1 - b.sus.s), 0.65); if (d > 14) { if (now > (b.re || 0)) { b.re = now + 1; go(a, b.sus.p); } walk(a, 'walk', false); } return;
  }
- b.aim = Math.max(0, b.aim - 1 / 40);
+ if (!b.guess) b.aim = Math.max(0, b.aim - 1 / 40);
  const f = b.fresh;
  if (f && f.t > (b.took || 0) && f.kind !== 'shot' && now - f.t > 0.18) {
   b.took = f.t; b.plan = 'look'; b.goal = f.p; go(a, f.p); b.wait = rnd(1, 2.4);
   // something is very near: a shot at the noise, sometimes
-  b.guess = (f.kind === 'step' || f.kind === 'giggle') && f.d < 24 && Math.random() < 0.4 ? {p: V(f.p.x, f.p.y + 2.6, f.p.z), t: now + 1} : null;
+  b.guess = (f.kind === 'step' || f.kind === 'giggle') && f.d < 24 && Math.random() < 0.18 ? {p: V(f.p.x, f.p.y + 2.6, f.p.z), t: now + 1} : null;
  }
- if (b.guess) { if (now > b.guess.t || rayWall(eye(a), b.guess.p, Q.see)) b.guess = null; else { if (aimAt(a, b.guess.p, 0.05, 0.4)) { b.guess = null; b.aim = 0; } return; } }
+ if (b.guess) { if (now > b.guess.t || rayWall(eye(a), b.guess.p, Q.see)) b.guess = null; else { if (aimAt(a, b.guess.p, 0.1, 0.4)) { b.guess = null; b.aim = 0; } return; } }
  const there = walk(a, b.plan === 'look' && b.way.length > 12 && f?.kind === 'lever' ? 'run' : 'walk');
  if (there) { b.wait -= 1 / 60; a.look += Math.sin(now * 1.3 + a.i) * 0.03; a.pitch *= 0.95; if (b.wait < 0) { b.plan = 'walk'; b.wait = rnd(0.3, 1.6); const l = levers.filter(l => l.used && !l.on); go(a, Math.random() < 0.3 && l.length ? pick(l).stand : mid(pick(spots))); if (a.gun.ammo < GUNS[a.gun.k].mag) reload(a); } }
 };
@@ -91,7 +94,7 @@ const hider = a => {
  if (G.phase === 'final' && a.gun) {
   if (a.gun.ammo === 0) reload(a);
   const t = foes.filter(h => !rayWall(eye(a), eye(h), Q.see)).sort((x, y) => x.p1.distanceTo(a.p1) - y.p1.distanceTo(a.p1))[0];
-  if (t && a.gun.ammo) { b.plan = 'fire'; aimAt(a, V(t.p1.x, t.p1.y + 3.2, t.p1.z), 0.05, 0.75); if (b.aim > 0.3 && a.gun.wait > 0.2) b.aim = 0.1; return; }
+  if (t && a.gun.ammo) { b.plan = 'fire'; aimAt(a, V(t.p1.x, t.p1.y + 3.2, t.p1.z), 0.035, 0.55); if (now > (b.dodge || 0)) { b.dodge = now + rnd(0.5, 1.2); b.sign = -b.sign || 1; } { const x = t.p1.x - a.p1.x, z = t.p1.z - a.p1.z, l = Math.hypot(x, z) || 1; a.inp.x = -z / l * b.sign; a.inp.z = x / l * b.sign; } if (b.aim > 0.3 && a.gun.wait > 0.2) b.aim = 0.1; return; }
   if (walk(a, 'walk')) go(a, foes.length && Math.random() < 0.6 ? pick(foes).p1 : mid(pick(spots))); return;
  }
  if (now < a.green && b.plan !== 'flee') { b.plan = 'flee'; let best = null, m = -1; for (let i = 0; i < 6; i++) { const p = mid(pick(spots)), d = close ? p.distanceTo(close.p1) : 0; if (d > m) { m = d; best = p; } } go(a, best); }
