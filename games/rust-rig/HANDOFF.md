@@ -32,8 +32,12 @@ Open: `camp.cjs 11` was red in two of nine runs on this build, not understood (M
 - **A1 step 2:** battery, headlight, door, engine, petrol, fuse as movements, and one small engine for all jobs (`steps.js`): `scratchpad/a2`, patch `a1-step2.patch`, notes `notes/actions2.md`
 - **O1 plan** for the open desert: written, `PLAN_OPEN.md` with `team/notes/o1/map.jpg` and a rough trial (`before-after.jpg`). The critic reads it since 02:31 (`scratchpad/notes/critic-o1.md`). Then step 1 ("drive off the road, there is a world")
 - **V2:** dead bodies apart, pickup and four by four to put together, painted loot, the burst through walls: `scratchpad/v2`, patch `v2.patch`, notes `notes/after.md`
+- load time, old (hands of 28 Dec) and new side by side on the busy test machine: 23.4 and 24.0 s against 24.8 and 24.9 s until the menu, 4 % more: not a problem
+- first look at all guns for G2: `team/notes/g2/`
 - the lead: `camp.cjs 11` understood and put right (MISTAKES 24), the warning at a road block (`STARE`, `test/warn.cjs`), on the session branch only so far. Now: how long the game takes to open
 Then: breaker, whole test run, main, link.
+
+**What a window holds (measured 30 Dec):** three helpers and the lead used 51 % in 30 minutes, 1.7 % a minute, and 6 % of the week. So a window is about 50 minutes of three helpers, not five hours, and the week holds about ten jobs of one hour. Tell every helper a fixed hour to hand in, 35 to 40 minutes after the start, and keep 20 % for merging, tests and the link.
 
 ### The run before (29 Dec, 21:01 to 23:30 UTC)
 **This run (29 Dec, 21:01 to 02:00 UTC).** Light (L1), own view (V1) and the truck wheel (A1 step 1) are put together in the source, build bf0c9abb: 52 of 52 green at 22:49 UTC. Then the breaker (`team/notes/breaker-30dec.md`): five findings, one stops the game; all five put right by the lead with new scenes in `work.cjs` and `view.cjs`, build 1497a334, all green at 23:24 UTC, in `main` and in the link.
