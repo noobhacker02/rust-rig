@@ -124,6 +124,18 @@ const REC = {
   ['plank', 10, 0.07, 0.035, 0.5, ['#b08a58', '#8a6a40']],
   ['chunk', 5, 0.11, 0.08, 0.13, ['#3d3023', '#2c2219']]
  ],
+ cactus: [
+  ['chunk', 9, 0.26, 0.2, 0.34, ['#4d5a36', '#5f6e42', '#3a4629']],
+  ['plank', 8, 0.12, 0.05, 0.4, ['#a9b07c', '#7f8c58']]
+ ],
+ joshua: [
+  ['rod', 4, 0.2, 0.2, 0.8, ['#7a6548', '#5d4a36']],
+  ['plank', 12, 0.05, 0.02, 0.34, ['#7d8a55', '#94825a', '#6c7c48']]
+ ],
+ stone: [
+  ['chunk', 16, 0.42, 0.26, 0.5, ['#8f5a3e', '#a87450', '#6e4630']],
+  ['chunk', 8, 0.16, 0.12, 0.2, ['#bd8c62', '#8f5a3e']]
+ ],
  pane: [
   ['glass', 24, 0.15, 0.008, 0.17, ['#b9dbe2', '#8fb4c0', '#dff0f2']],
   ['rod', 3, 0.05, 0.05, 0.8, ['#8a8f94', '#5a4a38']]
@@ -360,21 +372,30 @@ export function smash(b, vx, vz, f = 1) {
   shards(b.kind, 3, x, y + 0.5, z, vx * 0.3, vz * 0.3, 0.5);
   return;
  }
- if (b.kind === 'tree') {
+ // what grows or lies there: a tree, a cactus, a slab of sandstone
+ if (b.o) {
   b.o.c.off = true;
   if (!b.m0) {
-   b.m0 = new V.Matrix4();
-   b.o.inst.getMatrixAt(b.o.id, b.m0);
+   b.m0 = b.o.all.map(([m, i]) => {
+    const q = new V.Matrix4();
+    m.getMatrixAt(i, q);
+    return q;
+   });
    TREES.push(b);
   }
   D.position.set(0, -60, 0);
   D.scale.setScalar(0);
   D.updateMatrix();
-  b.o.inst.setMatrixAt(b.o.id, D.matrix);
-  b.o.inst.instanceMatrix.needsUpdate = true;
-  shards('tree', 18, x, y + 0.4, z, vx, vz);
-  S.wood(x, z);
-  burst(14, x, y + 1.2, z, 2.4, {s: 0.07, g: 0, l: 1.1, a: 0.9, r: 0.16, gn: 0.2, b: 0.08, gr: 4, dr: 1.4});
+  for (const [m, i] of b.o.all) ((m.instanceMatrix.needsUpdate = true), m.setMatrixAt(i, D.matrix));
+  const st = b.kind === 'stone';
+  shards(b.kind, 18, x, y + 0.4, z, vx * (st ? 0.6 : 1), vz * (st ? 0.6 : 1));
+  if (st) {
+   S.thud(x, z, 1.3);
+   burst(12, x, y + 0.5, z, 1.8, {s: 0.5, g: 1.2, l: 1.3, a: 0.3, r: 0.2, gn: 0.14, b: 0.09});
+  } else {
+   S.wood(x, z);
+   burst(14, x, y + 1.2, z, 2.4, {s: 0.07, g: 0, l: 1.1, a: 0.9, r: 0.16, gn: 0.2, b: 0.08, gr: 4, dr: 1.4});
+  }
   return;
  }
  b.c.off = true;
@@ -400,8 +421,7 @@ export const regrow = () => {
  for (const b of TREES) {
   b.o.c.off = false;
   b.hp = 1;
-  b.o.inst.setMatrixAt(b.o.id, b.m0);
-  b.o.inst.instanceMatrix.needsUpdate = true;
+  b.o.all.forEach(([m, i], n) => ((m.instanceMatrix.needsUpdate = true), m.setMatrixAt(i, b.m0[n])));
  }
 };
 

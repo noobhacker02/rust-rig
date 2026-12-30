@@ -28,8 +28,8 @@ New in it since 29 Dec: the light (L1), the truck wheel nut by nut and the batte
 
 ## In work right now
 **The run of 30 Dec, 02:01 to 07:00 UTC.** In `main` and in the link since 03:20: the battery (A1 step 2), bodies on each other, real loot only, the burst stops at walls (V2), road blocks that warn. The lamp at close work followed right after (see the top of `test/out/all.txt` and `CHANGES.md`).
-**O1 step 1, the open desert, is built and NOT merged:** `team/notes/o1/step1.patch` (from the root of the repository: `git apply -3 --index games/rust-rig/team/notes/o1/step1.patch`, no conflicts on 96a9332), picture `team/notes/o1/step1.jpg`, notes with traps `team/notes/open.md`, test `test/open.cjs`. The builder's own runs were green (open, list, desert, first, climb, gates). What the lead saw in the pictures and the builder says himself:
-- a round dark patch lies alone on the sand (picture 200 m out): the moon's shadow is only drawn 32 m around you, so the shadow of a rock is cut off from its rock. On the road nobody saw that. Let it fade out at the edge (`stage.js`, the call with `directionalShadowMap`)
+**O1 step 1, the open desert, is merged on the session branch only (`claude/intelligent-curie-gffrrs`), NOT in `main` and NOT in the link:** nobody but its builder has tested it. If something else has to go out before it: `git revert` that one commit, the patch stays in `team/notes/o1/step1.patch`. Picture `team/notes/o1/step1.jpg`, notes with traps `team/notes/open.md`, test `test/open.cjs`. The builder's own runs were green (open, list, desert, first, climb, gates). What the lead saw in the pictures and the builder says himself:
+- the round dark patch on the sand in the picture 200 m out is right: the moon stands high behind the rock and it is the shadow of its wide head (every light's shadow switched off one by one, 30 Dec, 04:05 UTC). Nothing to do
 - from the road the ship's lamp is a small dot, the ship is dark, the far mountains are flat shapes; between 60 and 180 m there is little to find
 - never tried: raiders' cars out there, storms, every other test, four players split up far out
 - the first minute looks different, because the big towers left the roadside: look at it before it goes out
@@ -62,7 +62,7 @@ At most three browsers at the same time on this machine, all helpers together: w
 The whole list with the state of each wish is the table at the top of `WISHES.md`. A window holds three helpers for about 40 minutes, so three jobs each time, all with a fixed hour to hand in.
 
 **The start at 07:01 UTC (11 am for the owner): three helpers at once**
-1. **O1 step 1 into the game:** the lead merges the patch and starts the whole test run at once; a **breaker** (`rust-rig-breaker`) goes at it: raiders' cars out there, storms, hunts, getting stuck, falling through, split screen, the first minute; one builder puts right what is found and the list above. Then `main` and the link.
+1. **O1 step 1 into the game** (merged on the session branch; what the whole test run said is in "In work right now"): a **breaker** (`rust-rig-breaker`) goes at it: raiders' cars out there, storms, hunts, getting stuck, falling through, split screen, the first minute; one builder puts right what is found and the list above. Then `main` and the link.
 2. **The car you choose in the yard has to be put together** (the owner, 27 Dec): how, and which places in the code, is in `team/notes/after.md`; the draft is `team/notes/v2/cars_draft.patch`.
 3. **A1, the jobs of the yard that are left** (headlight, door, engine, petrol, fuse), first the start of the battery job (hands behind the grille), then searching (`team/notes/actions2.md`, `PLAN_ACTIONS.md`).
 
@@ -93,5 +93,5 @@ node tools/names.mjs                         # names that new code uses and that
 Usage: `list_events` on the own session with kinds `rate_limit_event`, read `unifiedWindows`.
 
 ## The game link
-**Newest version: `1798600840-c744`, 30 Dec 03:20 UTC, build 5d3843e5** (use it as `base_version` for the next one).
+**Newest version: `1798603329-c9ac`, 30 Dec 04:02 UTC, build 17cb7f71** (use it as `base_version` for the next one).
 An artifact, private to the owner until they share it: https://claude.ai/artifact/KcfZ2iJ3vssBVgfSoEfs3w (slug `96bf4957-3feb-4a7e-b946-51beced68272`). First version 29 Dec 2026, 09:49 UTC, the same build as `index.html` of that day. A new version reloads the page for whoever is playing: not in the middle of an evening.

@@ -27,8 +27,12 @@ import {
  moon,
  puff,
  burst,
- DUST
+ DUST,
+ BACK,
+ SKY
 } from './look.js';
+import * as OP from './open.js';
+import {ship} from './places.js';
 import './rig.js';
 import {notesInit, readCount, NOTES} from './notes.js';
 import {stepTracks, clearTracks} from './tracks.js';
@@ -124,6 +128,8 @@ import {makeBody, paintSkin} from './body.js';
 const $ = i => document.getElementById(i),
  v1 = new V.Vector3();
 buildWorld();
+OP.farLand(BACK, ship);
+let nearD = 130;
 scene.add(root);
 poolInit();
 dogInit();
@@ -1324,13 +1330,15 @@ export function render(n, d) {
  if (G.mode === 'test') for (const c of tests.cams) eyes.push(c.position);
  if (G.mode === 'intro') eyes.push(filmCam.position);
  if (!eyes.length) eyes.push(TR.p);
- World.cull?.(eyes);
+ const D = World.cull(eyes);
+ nearD = D;
  for (const i of items) {
   i.g.visible = !i.gone && !i.by;
   if (i.g.visible) i.g.position.set(i.x, i.y, i.z);
  }
  flashL.intensity *= Math.exp(-20 * d);
  mood(G.mode === 'intro' ? -filmCam.position.z : -TR.p.z, n, d);
+ OP.stepFar(eyes, D, SKY.hor.value, G.storm || 0, n);
  for (const l of LAMPS)
   if (l.mesh) {
    const m = l.mesh.material;
@@ -1500,6 +1508,7 @@ export function render(n, d) {
    }
    if (cam === cab) cam.fov *= 0.92 - 0.04 * (cam.near_ || 0);
    else if (((ps[0].mode === 'seat' && ps[0].seat < 2) || (ps[0].mode === 'car' && !ps[0].cs)) && cam.aspect > 1.2) cam.fov *= 1.21;
+   cam.far = OP.reach(cam.position.z, nearD);
    cam.updateProjectionMatrix();
    const f = ps.length > 1 && cam === cab ? fxM.set(max(...ps.map(p => p.sc || 0)) * 0.6, 0, 0, 0).clone() : ps[0].fx;
    return {

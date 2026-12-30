@@ -1,7 +1,7 @@
 // The infected. They share one step function; each kind has its own rules inside it.
 import {wayIn, pull} from './doors.js';
 import {V, G, T, sin, cos, atan2, hypot, min, max, abs, PI, floor, clamp, lerp, smooth, ease, wrap, rnd, pick, rng} from './core.js';
-import {ground, surf, collide, los, route, inside, near, SPAWN, HOT, LAMPS, roadX, placeAt, WRK} from './world.js';
+import {ground, surf, collide, los, route, inside, near, SPAWN, HOT, LAMPS, roadX, placeAt, WRK, edge} from './world.js';
 import {burst, puff, U} from './look.js';
 import {makeBody} from './body.js';
 import {onBody} from './heaps.js';
@@ -2482,7 +2482,7 @@ function bring(t, n, p, goal, r0 = 27) {
    e = r0 + rnd() * 9,
    x = p.x + cos(a) * e,
    z = p.z + sin(a) * e;
-  if (inside(x, z) || abs(x - roadX(-z)) > 60 || (t === 'digger' && !legal(x, z)) || L.some(q => hypot(q.x - x, q.z - z) < 21)) continue;
+  if (inside(x, z) || abs(x - roadX(-z)) > edge(-z) - 14 || (t === 'digger' && !legal(x, z)) || L.some(q => hypot(q.x - x, q.z - z) < 21)) continue;
   spawn(t, x, z, 0, 'hunt', {goal: {x: goal.x, z: goal.z}, gt: 20, hu: 1});
   made++;
  }
