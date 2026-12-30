@@ -36,7 +36,6 @@ L.run(async b => {
  // a stray is its own small body and still jerks more, a foot swings faster than a hand
  // getting up from every side while one turns round at once: a leg changed sides half way (68 cm at the knee, 30 Dec)
  const up = await p.evaluate(() => {
-  for (const k in jumps.out) delete jumps.out[k];
   rig.start(1);
   const {P, G, TR} = rig,
    q = P[0],
@@ -55,12 +54,29 @@ L.run(async b => {
   };
   for (let i = 0; i < 48; i++) {
    const a = (i * Math.PI) / 8;
-   Object.assign(q, {mode: 'foot', seat: -1, car: null, gr: null, mv: null, carry: null, x: rig.roadX(s) + 1, z: -s, y: undefined, vx: 0, vz: 0, yaw: a * 2.3});
+   Object.assign(q, {
+    mode: 'foot',
+    seat: -1,
+    car: null,
+    gr: null,
+    mv: null,
+    carry: null,
+    x: rig.roadX(s) + 1,
+    z: -s,
+    y: undefined,
+    vx: 0,
+    vz: 0,
+    up: 0,
+    yaw: a * 2.3
+   });
    for (let j = 0; j < 12; j++) step();
+   // (from here on it counts, not the leap out of the seat)
+   if (!i) for (const k in jumps.out) delete jumps.out[k];
    rig.knock(q, Math.sin(a) * 4, 2, Math.cos(a) * 4);
    for (let j = 0; j < 400 && q.mode === 'rag'; j++) step();
    if (q.up > 0) ups++;
-   for (let j = 0; j < 75; j++) {
+   // (long enough: the leap to the next place must not count as getting up)
+   for (let j = 0; j < 100; j++) {
     q.yaw += i % 3 ? (i % 2 ? 0.063 : -0.063) : 0;
     step();
    }

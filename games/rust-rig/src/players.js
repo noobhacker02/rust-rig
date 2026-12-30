@@ -3207,8 +3207,11 @@ export function stepPlayer(p, d, act) {
    p.safe = max(p.safe, 1.5);
    /* time to get away */ p.vx = p.vz = 0;
    unfoot(p);
-   p.y = p.body.p[0].y;
    collide(p, 0.33);
+   // the feet stand on what the body lies on. (With the height of the hips here the whole body fell 30 cm into the ground in the next picture)
+   const h = p.body.p[0].y,
+    y = support(p.x, p.z, h + 0.1).y;
+   p.y = h - y < 0.7 ? y : h - 0.2;
    p.body.riseStart(UPT, 1);
    p.up = UPT;
   }

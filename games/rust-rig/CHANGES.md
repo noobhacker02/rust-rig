@@ -10,7 +10,7 @@ Newest on top, in plain words. Pictures are in `pictures/`.
 
 **Nobody appears out of nothing by day.** At night the dark hides where they come from. In the sun they now come from behind something, from behind you, or from far away in the haze.
 
-**Getting up looks right.** Your feet stay on the ground while you get up. (Before: the legs went 40 cm into the ground, and one could jump half a metre.)
+**Getting up looks right.** Your feet stay on the ground while you get up. (Before: the body dropped 30 cm into the ground first, the legs even deeper, and one leg could jump half a metre.)
 
 **You choose where and when you start.** Menu, "Choose the trip": every area is open now, or "Random". And the time of day: night, before sunrise, day, evening.
 
