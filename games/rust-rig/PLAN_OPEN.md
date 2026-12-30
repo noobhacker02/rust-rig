@@ -1,4 +1,6 @@
-# O1: the open desert (plan, 30 Dec 2026, waits for the critic)
+# O1: the open desert (plan, 30 Dec 2026, reviewed the same day)
+
+**Read part 16 first: it is what the review changed, and it wins over everything above it.**
 
 The owner's words: "The map make it open world with decisions". Four big open areas one after the other, free inside each one, a gate to the next, **desert first**. Decisions that count: **the people you meet** (they remember) and **what you take along**.
 Map for the owner: `team/notes/o1/map.jpg`. Today and trial side by side: `team/notes/o1/before-after.jpg`. Scripts and raw numbers: `team/notes/o1/` (`run1`, `run2`, `run3`, `land.mjs`, `proto.mjs`; they were written for another folder, set the paths first).
@@ -231,3 +233,38 @@ Step 1 longer than two hours? Hand in after the land, the list per view is then 
 
 ## 15. Not checked
 The old tests on the trial. The loading time (run 3 ran into its limit there). Which quality level the test page used. Real milliseconds on a graphics card. The city by truck. All minutes in part 5 are worked out from distances, nobody has played them.
+
+## 16. After the review (30 Dec, 02:43 UTC). This wins
+The critic: build it, changed (`team/notes/critic-o1.md`; every place in the source checked by the lead). What changes:
+
+1. **The truck leaves the road almost anywhere,** not at six openings. The owner: "not only a road with more branches". Cacti and Joshua trees break the way dead trees do today, the ways are kept free of plants (`wild()`), and only big rocks, wrecks and houses stop it. Proof: the 14 blind tries of run 3 again, 10 of them reach 100 m (today and in the trial: none).
+2. **They find you out there from the first step on.** Today nobody finds a way past 73 m (`world.js` 500), hunts end at 60 m (`monsters.js` 2479), others at 62 m (`story.js` 628). All of them ask `edge(s)` in step 1. Without it the open desert is the safest place in the game.
+3. **Speed:** the cheap cure first: every view gets as far a reach as `cull()` says (`D`, fog), sky, far land and lamps are drawn at the far end. A list for each view only if that is not enough. Too slow means fewer plants, bigger squares (88 m), shorter reach, not a narrower desert (only what is in the fog is drawn anyway). Compared like with like: the same places, on Medium and High, with one player, four together on the road and four split up, at most 10 % over today, and the loading time too.
+4. **The desert gets a second ground grid of its own,** the other three areas stay exactly as they are.
+5. **Petrol:** the pump in the yard holds 160 L and the tank 100, so the gate could be paid before the trip starts. The pump goes down to about 20 L in the step with the gate, and "pay 60 L" is left out.
+6. **Dead friends come back near the others,** not only at the next place further north (`back.js`). In step 2.
+
+### Step 1 is two jobs, in this order
+- a. `edge(s)`, second grid, tiles, all walls: `world.js` 346 and 500, `truck.js` 1042, `cars.js` 1199, `objects.js` 331, `monsters.js` 2479, `story.js` 628.
+- b. Things break, ways are free, the 14 tries pass. **From here it can be shown.**
+- c. The ship far out with its lamp, far land without black holes, one track to it, things to find and a few sleepers.
+- d. Speed: reach, squares, measure.
+- e. Tests (`open.cjs`, red on today's game) and pictures.
+
+Left out for now: plane, bones, east loop, mast hill, the two gaps in the old barrier, half petrol use, half of the 620 groups of plants.
+
+**What must be right before the owner gets it:** 10 of 14 tries reach 100 m; road, ship and back by truck and on foot, never stuck, never under the ground; a hunt comes 150 m out and finds its way round the ship; no holes, nothing floats, the ship's lamp is seen from three points of the road; the speed of point 3; 2,000 heights in forest, snow and city as before; no wrong text out there; the first 60 seconds as today (`first.cjs`); all runs green; somebody who did not build it has looked at the pictures.
+
+**Look at these tests first:** `climb` (30 m out, the ground changes from 26 m), `light`, `lies`, `cablies` (the sand wall is gone, the heights for the sky end at 220 m), `desert`, `bench`, `frame`, `trip`, and `camp 11`, `first`, `beat` because new sleepers shift the luck.
+
+### The order after step 1
+| | What | Why now |
+|---|---|---|
+| 2 | They find you, small: runners and road worker along the truck's heading, a sign for whoever is alone, dead friends near the others, texts ask for the distance, raider cars turn round when the truck is over 60 m out | else it is big but empty |
+| 3 | **The walker**, small, on the road: take along, give an antidote, or leave. It pays off inside the desert: turns in your truck, or stands at Redfield with a gun | the first real decision, which is what the owner asked for |
+| 4 | **The gate**, small: only bell and crank | the second decision: what you take along |
+| 5 | **The long jam**, south half | big roads full of cars, asked for on 27 Dec |
+
+Paper map, west, east, trader, hurt raider and save points wait. Every finished step goes straight into `main`.
+
+**Decided by the team** (`DECISION_LOG.md` D28): the bell is the first strange load; whoever you take along can turn, and people can die for good. **Only the owner can say:** 20 to 40 minutes for each area makes an evening of one and a half to two and a half hours. Is that right?

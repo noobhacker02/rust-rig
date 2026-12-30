@@ -30,7 +30,7 @@ Open: `camp.cjs 11` was red in two of nine runs on this build, not understood (M
 ## In work right now
 **This run (30 Dec, 02:01 to 07:00 UTC), three helpers at work since 02:06 UTC,** each in its own git worktree, each saves as it goes; the lead copies it into the repository:
 - **A1 step 2:** battery, headlight, door, engine, petrol, fuse as movements, and one small engine for all jobs (`steps.js`): `scratchpad/a2`, patch `a1-step2.patch`, notes `notes/actions2.md`
-- **O1 plan** for the open desert: written, `PLAN_OPEN.md` with `team/notes/o1/map.jpg` and a rough trial (`before-after.jpg`). The critic reads it since 02:31 (`scratchpad/notes/critic-o1.md`). Then step 1 ("drive off the road, there is a world")
+- **O1 plan** for the open desert: written, `PLAN_OPEN.md` with `team/notes/o1/map.jpg` and a rough trial (`before-after.jpg`). The critic has read it (02:43): build it, changed. Part 16 of the plan wins. Step 1 is the next window's job
 - **V2:** dead bodies apart, pickup and four by four to put together, painted loot, the burst through walls: `scratchpad/v2`, patch `v2.patch`, notes `notes/after.md`
 - load time, old (hands of 28 Dec) and new side by side on the busy test machine: 23.4 and 24.0 s against 24.8 and 24.9 s until the menu, 4 % more: not a problem
 - first look at all guns for G2: `team/notes/g2/`
@@ -62,14 +62,17 @@ Not measured yet (`team/notes/breaker-m1.md`): two players at once, bullets of r
 At most three browsers at the same time on this machine, all helpers together: with five the memory was full and one was killed ("Target crashed").
 
 ## Next, in this order
-The whole list with the state of each wish is the table at the top of `WISHES.md`. In short:
-1. Finish what is in work (see above), one tested build, into the link.
-2. A **breaker** for hands, light, wheels and own view: nobody who did not build them has tried to break them yet.
-3. **A1 step 2:** the rest of the yard (battery, door, lamp, fuse), then searching. After that repairs, cars, generator, people, the rest.
-4. **O1:** measure how far from the road one can go in the desert today, plan, critic, build. The motorway (92 m) is part of it.
-5. The car you choose in the yard: the five fronts for cars, a wheel to fit (nothing to put together today).
-6. **G2/E1** guns and AI, **S2** sound (the plan needs a critic first), **M2** raiders and friends with recorded movements (the mixer in `src/moves.js` can do it; needed: more in `tools/moves.mjs` `LIST`, a hook in `anim()` like the one for infected).
-7. Left over: claw, scream and getting up from lying as recorded movements (M1); the kick with a real controller (`recoil()` in `players.js`).
+The whole list with the state of each wish is the table at the top of `WISHES.md`. A window holds three helpers for about 40 minutes, so three jobs each time, all with a fixed hour to hand in.
+
+**The start at 07:01 UTC (11 am for the owner): three helpers at once**
+1. **O1 step 1, a and b, then c** (`PLAN_OPEN.md` part 16, it wins): one builder, alone in `world.js`, `places.js`, `desert.js`. Hand in after b if time is short: from there it can be shown.
+2. **The car you choose in the yard has to be put together** (the owner, 27 Dec): how, and which places in the code, is in `team/notes/after.md`; a draft is in `scratchpad/v2_cars_draft.patch` if it is still there.
+3. **A1, the jobs of the yard that are left, then searching** (`team/notes/actions2.md`, `PLAN_ACTIONS.md`).
+
+**The start at 12:01 UTC:** a **breaker** for everything of the two windows before (hands, wheels, light, own view, yard jobs, bodies, road block), O1 step 1 d and e, A1 repairs.
+
+**After that:** O1 steps 2 to 5 (part 16), A1 cars, generator, people; **G2/E1** guns, aiming and AI (`team/notes/g2/`; aimed, some guns are a black disc), **S2** sound (critic first), **M2** raiders and friends with recorded movements (the mixer in `src/moves.js` can do it; needed: more in `tools/moves.mjs` `LIST`, a hook in `anim()`).
+Left over: claw, scream and getting up from lying as recorded movements (M1); the kick with a real controller (`recoil()` in `players.js`).
 
 ## Small faults that are known and not fixed
 - `doors.cjs` was red on GitHub for `0e2101b` (main): the test, not the door (an infected leaned against it). Corrected 29 Dec, `MISTAKES.md` 18
@@ -80,7 +83,7 @@ The whole list with the state of each wish is the table at the top of `WISHES.md
 - Not checked: how fast it runs on the owner's computer, how it sounds, how a real controller feels. A speed check on a quiet machine is still open (drawing calls, triangles, time in the code).
 
 ## Questions the owner has not answered yet
-Do the kick, the sounds and the controller feel right? Browser or later a real program? Do Codex's pieces need a yes each time?
+Is an evening of one and a half to two and a half hours right (20 to 40 minutes for each of the four open areas)? Is the bell right as the first strange load (we go on with yes)? Is putting on a wheel too fast, too slow or right? Is the new light too dark? Do the kick, the sounds and the controller feel right? Browser or later a real program? Do Codex's pieces need a yes each time?
 
 ## How to go on
 ```

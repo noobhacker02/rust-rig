@@ -8,6 +8,14 @@ The owner asked for it on 29 Dec: "write down each decision we make, in depth, a
 
 ---
 
+## D28. The open desert: the road stays, the land beside it opens, and you can leave the road anywhere (30 Dec)
+- **The choice:** (a) keep the road as the line everything hangs on and make the desert 310 m wide on each side; (b) a new map of its own; (c) a second road beside the first.
+- **Decided:** (a), after a rough trial that already runs, and changed by the critic: the truck leaves the road almost anywhere, enemies come after you out there from the first step on. **By:** the team (plan by one helper, review by another, places in the source checked by the lead). The wish, the four areas and the desert first are the owner's (D22).
+- **Why:** (b) means 211 places in 23 files and 37 tests without anything to play for days. (c) is what the owner did not want: "not only a road with more branches". (a) can be played after one step and keeps what works.
+- **What it costs:** the desert stays one long valley with the road in the middle. The land has to hide that: mountains to drive round, a motorway and a dry river across, places 100 to 220 m out.
+- **Also decided by the team:** the ship's bell is the first strange load (heavy, loud, opens the gate). Somebody you take along can turn in your truck, and people can die for good, because otherwise the decision weighs nothing. The owner was asked about the bell on 30 Dec; if they say no, it changes.
+- **Look again:** after step 1, with the owner's word on how it feels, and if four players split up cost more than 10 % over today.
+
 ## D27. How a job at a wheel works, the pattern for the other 27 (30 Dec)
 - **The choice:** where to keep how far a job is, which tool, how long, and what shows it.
 - **Decided:** the wheel itself keeps it (it sits = 10 of 100, every nut +7.5, the eighth makes it 100). So what is done stays done, a friend can go on, nothing extra has to be saved or cleared. A wheel brace instead of the pipe wrench, because the head of the pipe wrench (13 cm) covers the whole circle of nuts (17 cm). Eight nuts, not five. The same 2.8 and 1.8 seconds as before. No ring for these two jobs, the nuts show it. The left hand sets, the right hand turns, the last nut takes both. **By:** us, after the critic's seven points; "movement instead of a wait" is the owner's.
