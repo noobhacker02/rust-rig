@@ -73,7 +73,8 @@ Only the owner changes these. If two lines disagree, the newer one counts. The f
 ## The open world (the owner, 30 Dec)
 - A trip takes as long as you like.
 - More infected at night, more raiders in the morning. You can rest and sleep.
-- You might start in any zone, and there is an end in every zone. Every zone has its own map, and you can choose. (The four areas of 29 Dec stay, their fixed order does not.)
+- You might start in any zone, and there is an end in every zone. Every zone has its own map. (The four areas of 29 Dec stay, their fixed order does not.)
+- **Where you start is random. For now the owner picks the zone in the menu** (so that every zone can be tried).
 - Nobody tells you where to go. You find out: a map that opens as you explore, radio signals, radio towers you climb, a compass at the top.
 - Dying Light is the reference for how enemies behave and how the world works, Mad Max for the towers. Research with helpers first.
 - The light is too bright: the night gets darker.
@@ -81,7 +82,6 @@ Only the owner changes these. If two lines disagree, the newer one counts. The f
 - **Enemies are not unlimited.** Certain areas have a certain bunch, you can clear a place. They come back when you leave or go too far.
 
 ## Waits for the owner
-- How a trip starts: you pick the zone, or the game drops you somewhere (asked 30 Dec)
 - The five ideas in `PLAN3.md` (truck as one of the crew, screens that lie, a load for every trip, nobody just sits there, no trip like the last): proposals, told to the owner on 27 Dec. No answer yet
 - Codex's finished work: does each piece wait for a yes, or does everything that passes go in by itself? Until then it waits for a yes
 - If there is a load at all (the owner on the bell, 30 Dec: "this goes way off the game's logic"): old dynamite, pig, or a huge infected asleep in a cage (plan 2a). The bell is out

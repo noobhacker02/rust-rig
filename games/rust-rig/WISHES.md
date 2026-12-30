@@ -370,7 +370,6 @@ Goes first. What it means for the work: characters you can read at a glance (who
 - **Yes to flares, no bell.** You shoot one at the gate, they open, and **you have a few minutes to get in. Who is not in by then is dead.**
 - **Where the flare is, there are always many infected.** We read it as: the place where you find it is full of them (told to the owner like that, they can put it right).
 - **Not unlimited enemies.** Every area has its own bunch, infected or raiders. Kill them all and the place is clear. They come back when you leave or go too far away. Like in Dying Light.
-- Not answered yet: do you pick the zone at the start yourself, or does the game drop you somewhere?
 
 > "And push to git and fix all errors bro. What do you mean, it has errors?" (30 Dec, 05:36 UTC, about one red run on GitHub)
 
@@ -379,3 +378,7 @@ Goes first. What it means for the work: characters you can read at a glance (who
 > "Write all my decisions down bro, make sure you have everything okay, and keep working on it" (30 Dec, 05:45 UTC)
 
 - **Checked against everything the owner typed since 29 Dec.** Three were missing in `DECISIONS.md` and are in it now: every zone has its own map, helpers remember across limits, fix all errors.
+
+> "1 yes flares, and 2 it's random, but for now let me select it okay" (30 Dec, 05:50 UTC)
+
+- **The zone you start in is random. For now the owner picks it in the menu.**

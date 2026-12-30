@@ -35,7 +35,8 @@ The owner asked for it on 29 Dec: "write down each decision we make, in depth, a
 - **Why (theirs):** you have to figure it out yourself. References: Dying Light for enemies and world, Mad Max for the towers.
 - **What follows:** the plan (`PLAN_OPEN.md`) has to be changed before anything after step 1 is built: "Drive north" and the fixed row desert, forest, snow, city no longer fit; day and night need a sun, a sky and lamps that work by day; sleeping needs safe places and saving. First research with helpers, then a new part of the plan, then the critic.
 - **What stays from step 1:** wide land on both sides, a lamp you see from far away, the radio mast on the hill that is already in the plan. It fits what the owner wants.
-- **Open:** how you choose a zone, how long a day lasts, how a zone's gate opens (the bell is not a yes).
+- **Where a trip starts (the owner, 30 Dec, 05:50 UTC): random, but for now they pick it.** So the menu gets "Start in: desert, forest, snow, city" and "Random" beside it; later random is what a new trip does by itself.
+- **Open:** how long a day lasts. The gate: D31.
 
 ## D28. The open desert: the road stays, the land beside it opens, and you can leave the road anywhere (30 Dec)
 - **The choice:** (a) keep the road as the line everything hangs on and make the desert 310 m wide on each side; (b) a new map of its own; (c) a second road beside the first.
