@@ -326,7 +326,7 @@ const FU = {
 };
 /** the ship's lamp turns: how often it comes round, in seconds */
 const TURN = 11;
-export const FAR = {land: null, lamp: null, beam: null};
+export const FAR = {land: null, lamp: null, beam: null, two: null};
 /** a ring of table mountains behind the rim: [distance, height, seed] */
 const ring = (P, I, r, H, sd) => {
  const n = 420,
@@ -444,6 +444,23 @@ vec3 e=at-cameraPosition-w;float r=dot(e,e);c+=kl*vec3(1.,.6,.28)*3.2/(36.+r)*(.
   })
  );
  for (const m of [FAR.lamp, FAR.beam]) ((m.frustumCulled = false), back.add(m));
+ // the lamp over the gate in the wall, and the red light in the sky (wall.js says where and how bright)
+ const tg = new V.BufferGeometry();
+ tg.setAttribute('position', new V.Float32BufferAttribute(new Float32Array(6), 3));
+ tg.setAttribute('tint', new V.Float32BufferAttribute(new Float32Array(6), 3));
+ tg.setAttribute('big', new V.Float32BufferAttribute(new Float32Array(2), 1));
+ FAR.two = new V.Points(
+  tg,
+  new V.ShaderMaterial({
+   ...add,
+   vertexShader:
+    'attribute vec3 tint;attribute float big;varying vec3 c;uniform float h,den;void main(){vec4 p=viewMatrix*vec4(position,1.);float l=length(p.xyz);c=tint*exp(-l*den*.14);gl_PointSize=clamp(h*big/l,h*.012,h*.5);gl_Position=projectionMatrix*p;}',
+   fragmentShader:
+    'varying vec3 c;uniform float k;void main(){float r=length(gl_PointCoord-.5)*2.;if(r>1.)discard;float s=1.-r;gl_FragColor=vec4(c*k*(exp(-r*r*170.)*7.+exp(-r*r*16.)*.24+.05*s*s)*s,1.);}'
+  })
+ );
+ FAR.two.frustumCulled = false;
+ back.add(FAR.two);
 }
 /** before the picture: what the far land looks like from here. D = where the near picture ends */
 export function stepFar(eyes, D, hor, storm, n) {
@@ -462,7 +479,7 @@ export function stepFar(eyes, D, hor, storm, n) {
  else FU.mc.value.setRGB(0.55, 0.72, 1).multiplyScalar(c.moon);
  FU.kl.value = 1 - 0.92 * c.light;
  FU.a.value = G.calm ? 0.9 : ((n / 1000 / TURN) % 1) * PI * 2;
- for (const k of ['land', 'lamp', 'beam']) FAR[k].visible = on && FU.k.value > 0.01 && !(FAR.off && k !== 'land');
+ for (const k of ['land', 'lamp', 'beam', 'two']) FAR[k].visible = on && FU.k.value > 0.01 && !(FAR.off && k !== 'land');
 }
 /** how far the near picture has to reach from here: in the desert to the end of the fog, elsewhere as ever */
 export const reach = (z, D) => lerp(260, min(260, D + 8), smooth(-440, -380, -z) * (1 - smooth(300, 340, -z)));

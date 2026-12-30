@@ -1,4 +1,5 @@
 // Guns, the shared bag, searching, making things, garages, throwing, and what is kept between trips.
+import {known} from './wall.js';
 import {REACH, BOX, BOXN, have, use, gain, shift, roomOf, used, mine, can, pay, cost, words, unpack, packed, least, leastAll} from './bag.js';
 import {TABS, stepInv, turnPage} from './inv.js';
 import {CAN, litres, drain, kept as cargoKept, restore as cargoRestore} from './cargo.js';
@@ -706,13 +707,23 @@ export const PAGES = {
  }),
  notes: p => ({
   h: 'Notes, ' + readCount() + ' of ' + NOTES.length,
-  r: (readCount() ? NOTES.filter(n => G.read?.[n.i]) : [{h: 'Nothing read yet', none: 1}]).map(n => ({
-   t: n.h,
-   ok: !n.none,
-   do() {
-    open(p, 'note', {...n, back: 1});
-   }
-  })),
+  r: [
+   {
+    t: 'What we know',
+    s: known().length ? '' : 'nothing yet',
+    ok: known().length > 0,
+    do() {
+     open(p, 'note', {h: 'What we know', t: known().join('\n\n') + '\n', back: 1});
+    }
+   },
+   ...(readCount() ? NOTES.filter(n => G.read?.[n.i]) : [{h: 'Nothing read yet', none: 1}]).map(n => ({
+    t: n.h,
+    ok: !n.none,
+    do() {
+     open(p, 'note', {...n, back: 1});
+    }
+   }))
+  ],
   back: 'bag'
  }),
  // drawn and steered by chart.js
@@ -1202,7 +1213,8 @@ const struck = o => {
 // a flare in the air or on the ground: a lamp, a flame, and something the infected walk towards
 const FL = [];
 export function fireFlare(p, f) {
- const l = lamp(p.x, p.y, p.z, '#ff3a1c', 60, 34);
+ // white. The one red round there is goes up from wall.js
+ const l = lamp(p.x, p.y, p.z, '#fff0d6', 60, 34);
  FL.push({x: p.x, y: p.y, z: p.z, vx: f.x * 34, vy: f.y * 34 + 1.2, vz: f.z * 34, t: 24, l, on: null, fire: null, b: 0});
 }
 function stepFlares(d) {
@@ -1267,7 +1279,18 @@ function stepFlares(d) {
   const k = min(1, o.t / 3);
   o.l.i = (o.down ? 46 : 70) * k * (G.calm ? 1 : 0.88 + 0.12 * Math.random());
   if (rnd() < 0.8)
-   puff(o.x, o.y + 0.05, o.z, {vx: (rnd() - 0.5) * 0.6, vy: 1.2 + rnd(), vz: (rnd() - 0.5) * 0.6, s: 0.12, g: 0.5, l: 1.6, a: 0.22, r: 0.35, gn: 0.1, b: 0.08});
+   puff(o.x, o.y + 0.05, o.z, {
+    vx: (rnd() - 0.5) * 0.6,
+    vy: 1.2 + rnd(),
+    vz: (rnd() - 0.5) * 0.6,
+    s: 0.12,
+    g: 0.5,
+    l: 1.6,
+    a: 0.22,
+    r: 0.34,
+    gn: 0.33,
+    b: 0.31
+   });
   if (rnd() < 0.9)
    puff(o.x, o.y + 0.04, o.z, {
     vx: (rnd() - 0.5) * 3,
@@ -1278,8 +1301,8 @@ function stepFlares(d) {
     l: 0.35,
     glow: 8,
     r: 1,
-    gn: 0.35,
-    b: 0.15,
+    gn: 0.9,
+    b: 0.72,
     gr: 6
    });
   if ((o.n = (o.n || 0) - d) < 0) {

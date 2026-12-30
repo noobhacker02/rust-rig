@@ -427,6 +427,19 @@ itemMesh.bolts = () => {
  k.done(g);
  return g;
 };
+/** the one red round: a thick case with a brass foot, and it is seen in the dark */
+itemMesh.red = () => {
+ const g = new V.Group(),
+  k = new Kit();
+ k.cyl(M.red, 0, 0.036, 0.01, 0.034, 0.034, 0.17, PI / 2);
+ k.cyl(M.brass, 0, 0.036, 0.105, 0.038, 0.038, 0.036, PI / 2);
+ k.done(g);
+ const m = new V.Mesh(new V.CylinderGeometry(0.035, 0.035, 0.05, 14), new V.MeshBasicMaterial({color: new V.Color(1.5, 0.16, 0.1)}));
+ m.rotation.x = PI / 2;
+ m.position.set(0, 0.036, -0.055);
+ g.add(m);
+ return g;
+};
 itemMesh.flares = () => {
  const g = new V.Group(),
   k = new Kit();
@@ -513,6 +526,7 @@ function takeSack(p, b) {
 export const roomFor = (p, k) => fits(p.bag || {}, roomOf(p), k) > 0 || (REACH.near(p) && fits(BOX, BOXN, k) > 0);
 /** everything of somebody who is dead lies where they lie, or in the locker when that is near */
 function leaveAll(p) {
+ G.dropRed?.(p);
  if (atRide(p, 8)) return hand(p);
  const has = p.bag || {};
  p.bag = {};
@@ -1250,6 +1264,7 @@ function exit1(seat, dz, y, out, free) {
 }
 export function goDown(p) {
  p.hl = null;
+ G.dropRed?.(p);
  leaveCar(p);
  dropCarry(p);
  if (p.gr) endGrab(p, true);
@@ -1572,6 +1587,15 @@ export function shoot(p) {
   w = WPN[g.id];
  if (p.cd > 0 || p.rel > 0 || p.sw > 0) return;
  if (w.melee) return swing(p, g, w);
+ // the red round goes in by hand, whatever else is in the barrel
+ if (g.id === 'flaregun' && p.red && G.fireRed(p)) {
+  p.cd = w.rate;
+  p.kick = max(p.kick, w.kick);
+  recoil(p, w);
+  rumble(p, 260, 0.8);
+  G.shots++;
+  return;
+ }
  if (g.n < (w.use || 1) * 0.99) return void (g.n = w.use ? 0 : g.n);
  g.n -= w.use || 1;
  p.cd = w.rate;
@@ -2420,6 +2444,7 @@ function jobs(p) {
       lamp: '{use}: pick up the headlight',
       fuse: '{use}: take the winch fuse',
       scrap: '{use}: take the scrap',
+      red: '{use}: take the red round',
       gun: '{use}: take the ' + (WPN[b.gid]?.n || '').toLowerCase()
      }[b.k] || '{use}: take the ' + words(b.k, 1).slice(2),
     it: b,
@@ -2430,6 +2455,7 @@ function jobs(p) {
       S.thud(p.x, p.z, 0.4);
      } else {
       if (b.k === 'sack') return takeSack(p, b);
+      if (b.k === 'red') return G.takeRed(p, b);
       let w = b.k === 'ammo' ? WPN[curGun(p).id].a || 'shells' : b.k;
       if (w === 'gas') w = 'rifle';
       if (KINDS.includes(w) && !roomFor(p, w)) return note(p, 'Your bag is full');
@@ -4027,7 +4053,7 @@ function gunHands(p, q, hit) {
   w = WPN[g.id];
  if (p.rel > 0 && w.one && hit('fire')) breakOff(p);
  else if (hit('fire') || (w.auto && q.fire)) {
-  if (w.melee || g.n >= (w.use || 1) * 0.99) shoot(p);
+  if (w.melee || g.n >= (w.use || 1) * 0.99 || (g.id === 'flaregun' && p.red && G.redOk(p))) shoot(p);
   else if (hit('fire') && rounds(p, w) < 1) {
    S.empty ? S.empty() : S.ui(0.8);
    if (w.a === 'gas') note(p, Cargo.litres() < 1 ? 'No petrol in the cans' : 'Fill it next to the cans in the truck', 3);

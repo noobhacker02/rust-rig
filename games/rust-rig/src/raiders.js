@@ -2710,7 +2710,7 @@ function driveCar(c, d) {
   // nobody can see it any more: it finds the road again far behind
   if (k.fails > 1 && dist > 58 && ch && !ch.off && (k.bk || 0) < 2 && !live().some(p => hypot(p.x - c.p.x, p.z - c.p.z) < 50)) {
    const g = -TR.p.z - ch.dir * 72;
-   if (g > (World.START ?? 0) + 6 && g < World.END - 6) {
+   if (g > (World.START ?? 0) + 6 && g < World.END - 6 && !G.shutOut(TR.p.x, -g, true)) {
     const x = roadX(g),
      y = World.roadYaw(g) + (ch.dir < 0 ? PI : 0);
     c.p.set(x, ground(x, -g) + 0.75, -g);
@@ -2777,11 +2777,18 @@ export function raidCars(n = 1, o = {}) {
  let men = o.cs ? leave(o.cs, n * seats) : G.bunch.band(TR.p.z).home;
  for (let i = 0; i < n && men > 0; i++) {
   // in the forest nobody keeps up with a truck: they wait in front, in the dark beside the road, and pull out when you are there
-  const ahead = o.dark || (behind && (had + i === 2 || (had + i === 1 && n + had === 2)));
+  let ahead = o.dark || (behind && (had + i === 2 || (had + i === 1 && n + had === 2)));
   let S_ = clamp(o.dark ? s + 80 + i * 10 : ahead ? s + 78 : s - dir * (62 + i * 13), lo + 4, World.END - 4),
    trk = 0;
   for (let q = 0; o.dark && !trk && q < 6; q++) if (!(trk = sideTrack(S_, i % 2 ? 1 : -1))) S_ = min(S_ + 6, World.END - 4);
   if (o.dark && !trk && i) continue;
+  // nobody starts behind the shut wall in the north: then from the other side
+  if (G.shutOut(TR.p.x, -S_, true)) {
+   S_ = 2 * s - S_;
+   ahead = !ahead;
+   trk = 0;
+   if (S_ < lo + 4 || S_ > World.END - 4 || G.shutOut(TR.p.x, -S_, true)) continue;
+  }
   // by day one sees far: they come from behind the next bend, or from where the haze begins
   const on = (ahead ? 1 : -1) * dir * 12;
   for (let q = 0; !trk && q < 7 && S_ + on > lo + 4 && S_ + on < World.END - 4 && plain(World.laneX(S_, i % 2 ? 1 : -1, 1.8), -S_, 150); q++) S_ += on;
@@ -2891,6 +2898,8 @@ function stepChase(d) {
   }
  }
  ch.away = nr > RT.loseAt * 0.55 ? ch.away + d : 0;
+ // the gate came down between them and you
+ if (!ch.off && any && ch.cars.every(c => c.dead || G.shutOut(c.p.x, c.p.z, true))) ch.off = true;
  if (!ch.off && ((any && ch.away > 9) || ch.t > 150)) {
   ch.off = true;
   say('They are falling back', 3);

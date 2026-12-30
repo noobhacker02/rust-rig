@@ -35,7 +35,7 @@ import {
 import {edge, SHIP} from './open.js';
 let R = rng(77);
 /** something new in an old place: every box asks R for its shade, so R is lent a dice of its own meanwhile and nothing else on the road moves */
-const apart = (n, f) => {
+export const apart = (n, f) => {
  const keep = R;
  R = rng(n);
  f();
@@ -5793,6 +5793,127 @@ function shipCamp() {
  ])
   k.item(n, x, z);
 }
+/** where the captain kept the red round: [x, y, z] of it and of the flare gun beside it */
+export const cabin = {red: [0, 0, 0], gun: [0, 0, 0]};
+/** The wheelhouse came down with the mast and lies beside the hull. Somebody shut themselves in there with the only thing that opens the gate */
+function wheelhouse() {
+ const x = -200,
+  s = 16,
+  k = new At(x, ground(x, -s) + 0.06, -s, 0),
+  W = 5.4,
+  D = 3.9,
+  g = '#a9aca2',
+  f = house(k, {
+   name: "The captain's cabin",
+   w: W,
+   d: D,
+   h: 2.5,
+   mt: X.metal,
+   col: g,
+   crook: 0.075,
+   flare: 0,
+   posts: 0,
+   in: [X.wood, '#6f5338'],
+   floor: [X.wood, '#5a4532'],
+   cc: '#8a867a',
+   roof: 'none',
+   front: [
+    {u: 1.15, w: 1.5, y: 1.05, h: 0.85},
+    {u: 2.75, w: 0.95, h: 2, kind: 'door', main: 1, metal: 1, col: '#7a3226', ajar: 1},
+    {u: 4.3, w: 1.5, y: 1.05, h: 0.85}
+   ],
+   back: [
+    {u: 1.3, w: 1.6, y: 1.05, h: 0.85, kind: 'board'},
+    {u: 4, w: 1.6, y: 1.05, h: 0.85}
+   ],
+   left: [{u: 1.9, w: 2, y: 1.05, h: 0.85}],
+   right: [{u: 1.9, w: 2, y: 1.05, h: 0.85, kind: 'board'}]
+  });
+ // the roof with its rail, the broken mast and the dead radar on it
+ k.cb(X.metal, '#8e9188', 0, 2.62, -D / 2, W + 0.5, 0.2, D + 0.6, 0.05);
+ k.box(X.metal, '#7a2f22', 0, 2.34, 0.02, W, 0.22, 0.02);
+ for (const e of [-1, 1]) {
+  k.bar(X.chrome, '#75797c', (e * W) / 2, 3.3, 0.1, (e * W) / 2, 3.3, -D - 0.1, 0.03, 5);
+  for (const z of [0.1, -D / 2, -D - 0.1]) k.bar(X.chrome, '#75797c', (e * W) / 2, 2.7, z, (e * W) / 2, 3.3, z, 0.025, 5);
+ }
+ k.bar(X.metal, '#6d4a36', 1.6, 2.6, -2.6, 6.2, 4.7, -4.4, 0.09, 7);
+ k.cb(X.metal, '#8e9188', 4.9, 4.25, -3.9, 1.9, 0.24, 0.3, 0.05, 0.2, 0.5, 0.42);
+ k.cyl(X.metal, '#5a5f61', -1.6, 3.0, -2.7, 0.26, 0.3, 0.6, 0, 0, 0, 12);
+ // torn steel where it broke off, and plates that lie about
+ for (let i = 0; i < 9; i++)
+  k.cb(
+   X.metal,
+   pk(['#6d4a36', '#8e9188', '#59503f']),
+   -2.5 + i * 0.62,
+   0.1 + R() * 0.2,
+   -D - 0.22,
+   0.5 + R() * 0.4,
+   0.5 + R() * 0.5,
+   0.05,
+   0.02,
+   0.3 + R() * 0.5,
+   R() * 0.5,
+   R() * 0.6
+  );
+ for (const [a, b, c] of [
+  [-4.2, 1.6, 0.5],
+  [3.9, 2.4, 2.1],
+  [-3.4, -5.6, 1.2]
+ ])
+  k.at(a, ground(k.wx(a, b), k.wz(a, b)) - k.y, b, c).cb(X.metal, '#8a5a44', 0, 0.06, 0, 1.5, 0.05, 1, 0.02, 0.05, 0, 0.06);
+ // inside: the wheel and the engine telegraph at the front, the chart table with the box, the captain beside it
+ f.cb(X.wood, '#4a3524', -1.35, 0.55, -0.75, 0.5, 1.1, 0.34, 0.04);
+ for (let i = 0; i < 8; i++) {
+  const a = (i * PI) / 4;
+  f.bar(X.wood, '#7a5634', -1.35, 1.12, -1.02, -1.35 + cos(a) * 0.52, 1.12 + sin(a) * 0.52, -1.02, 0.022, 6);
+ }
+ f.geo(X.wood, '#7a5634', new V.TorusGeometry(0.4, 0.035, 7, 22), -1.35, 1.12, -1.02);
+ f.cyl(X.chrome, '#8a7a4a', 0.95, 0.5, -0.65, 0.07, 0.09, 1, 0, 0, 0, 10);
+ f.cyl(X.chrome, '#8a7a4a', 0.95, 1.08, -0.65, 0.17, 0.17, 0.2, 0, 0, PI2, 14);
+ table(f, 1.35, -3.25, 0, 1.5, 0.75, {clutter: 0});
+ f.box(X.cloth, '#c3b48e', 0.95, 0.775, -3.2, 0.62, 0.006, 0.46, 0, 0.2);
+ {
+  // the box: red outside, open, with straw in it
+  const b = f.at(1.62, 0.77, -3.28, -0.12);
+  b.cb(X.metal, '#8c1d14', 0, 0.07, 0, 0.4, 0.13, 0.26, 0.012);
+  b.box(X.cloth, '#b39a5a', 0, 0.137, 0, 0.35, 0.012, 0.21);
+  b.cb(X.metal, '#8c1d14', 0, 0.24, -0.15, 0.4, 0.26, 0.03, 0.01, -0.2);
+  cabin.red = [b.wx(0, 0.01), b.y + 0.15, b.wz(0, 0.01)];
+  const c = f.at(0.98, 0.77, -3.08);
+  cabin.gun = [c.wx(0, 0), c.y + 0.03, c.wz(0, 0)];
+ }
+ // the captain lies in his bunk, the blanket up to the chest, his white cap over the face, one arm hangs out
+ {
+  const b = f.at(-1.95, 0, -2.75),
+   c = '#3f4a5a',
+   ball = new V.SphereGeometry(1, 14, 10);
+  for (const e of [-1, 1]) {
+   b.cb(X.metal, '#565b5c', 0, 0.55, e * 0.98, 0.92, 0.04, 0.05, 0.012);
+   for (const g of [-1, 1]) b.box(X.metal, '#565b5c', g * 0.45, 0.4, e * 0.98, 0.05, 0.8, 0.05);
+   b.box(X.metal, '#565b5c', e * 0.45, 0.32, 0, 0.04, 0.08, 1.95);
+  }
+  b.cb(X.cloth, '#8f8874', 0, 0.44, 0, 0.88, 0.2, 1.9, 0.06);
+  b.cb(X.cloth, '#a39c88', 0, 0.59, -0.72, 0.6, 0.13, 0.36, 0.06, 0.08);
+  b.cb(X.cloth, c, 0, 0.57, 0.28, 0.94, 0.1, 1.3, 0.04);
+  b.cb(X.cloth, c, 0.02, 0.67, -0.08, 0.52, 0.2, 0.6, 0.1);
+  b.cb(X.cloth, c, 0, 0.64, 0.36, 0.4, 0.17, 0.8, 0.08);
+  b.cb(X.cloth, c, 0, 0.69, 0.8, 0.3, 0.24, 0.17, 0.08);
+  b.cb(X.cloth, c, 0.47, 0.42, 0.28, 0.03, 0.3, 1.25, 0.012);
+  b.cb(X.cloth, '#1d2738', 0, 0.67, -0.45, 0.48, 0.19, 0.26, 0.09);
+  b.geo(X.cloth, '#7d6a5a', ball, 0, 0.73, -0.69, 0, 0, 0, 0.1);
+  b.geo(X.cloth, '#8d8a80', ball, 0, 0.72, -0.725, 0, 0, 0, 0.104);
+  b.cyl(X.cloth, '#c9c5b7', 0.01, 0.84, -0.68, 0.135, 0.115, 0.07, 0.42, 0, 0.12, 18);
+  b.cb(X.gloss, '#14161a', 0.01, 0.8, -0.56, 0.2, 0.02, 0.09, 0.008, 0.5);
+  b.bar(X.cloth, '#1d2738', 0.2, 0.67, -0.45, 0.51, 0.55, -0.37, 0.056, 10);
+  b.bar(X.cloth, '#1d2738', 0.51, 0.55, -0.37, 0.54, 0.29, -0.31, 0.047, 10);
+  b.geo(X.cloth, '#1d2738', ball, 0.51, 0.55, -0.37, 0, 0, 0, 0.056);
+  b.geo(X.cloth, '#7d6a5a', ball, 0.54, 0.235, -0.3, 0, 0, 0, 0.046);
+  b.cyl(X.gloss, '#22382a', 0.7, 0.045, -0.16, 0.038, 0.038, 0.2, PI2, 0, 0.7, 12);
+  b.col(-0.47, -1, 0.47, 1, {tall: false});
+ }
+ lampHang(f, 0.3, 2.12, -1.9, 1, {i: 9, d: 9, c: '#ffb070'});
+ k.lamp(-0.6, 2.2, 1.6, '#ff8a5a', 16, 12, {mesh: glowBox(k, 0.05, 2.28, 0.12, 0.18, 0.14, 0.12, '#ff7a4a')});
+}
 function giants() {
  // a cargo ship the sea left behind
  {
@@ -8436,5 +8557,8 @@ export function buildPlaces() {
  avenue();
  stranded();
  apart(5300, shipCamp);
+ apart(5301, wheelhouse);
+ // a shelf in the caravan, for the card with the red star
+ apart(5302, () => table(siteAt(-212, 15, -1), 0, -2.3, 0, 1.1, 0.55, {clutter: 0}));
  bake();
 }

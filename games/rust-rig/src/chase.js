@@ -92,6 +92,8 @@ const NOBIG = [
  [-420, -330],
  [-10, 134],
  [120, 185],
+ // in front of the wall and behind it: the gate brings its own
+ [285, 372],
  [455, 505],
  [720, 800],
  [880, 925],

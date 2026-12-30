@@ -37,6 +37,10 @@ jobs:
             run: node test/raiders.cjs && node test/acts.cjs && node test/hunts.cjs
           - name: every place has its own number of enemies
             run: node test/bunch.cjs
+          - name: the wall, and what opens it
+            run: node test/flare.cjs wall,far,white,wake,wait,lost
+          - name: the red light, three minutes to get in
+            run: node test/flare.cjs run,run4,end,left,under,on
           - name: guns kick, hits are felt
             run: node test/shots.cjs && node test/drive.cjs && node test/motor.cjs
           - name: quiet, waves and the one who follows you

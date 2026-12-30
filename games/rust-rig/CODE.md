@@ -21,6 +21,8 @@
 | `deal.js` | The road number: which cars, loot, infected, weather and radio headline this trip has |
 | `visions.js` | The big lies of a bitten player: second moon, headlights in the mirror, the door outside. `lies.js` chooses when. `openSky` in `world.js` knows how high everything stands (`stand` fills it) |
 | `gates.js` | The two gates on the motorway: boards, who waits where, what lies at the end |
+| `wall.js` | The gate in the north of the desert: the red round, the light in the sky, the three minutes, who comes, who is through and who is dead. Whoever sends somebody near s 338 asks `G.shutOut(x, z, car)` first. Tests that drive past it call `rig.openWall()` |
+| `wallbody.js` | How that wall looks and what it stands in the way of; the dead in front of it |
 | `lumps.js` | Bodies on the road under the wheels: how much higher a wheel stands (`G.lump`) |
 | `under.js` | The dark patch below every vehicle, one drawing call |
 | **People** | |

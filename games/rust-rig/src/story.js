@@ -19,6 +19,8 @@ import {regrow} from './breaks.js';
 import {SHIP} from './open.js';
 import {resetBunch, fillBunch, stepBunch} from './bunch.js';
 import {scare, stepLies} from './lies.js';
+import {wall} from './wallbody.js';
+import {GW, stepWall} from './wall.js';
 import {M, spawn, hurtM, stageM, clearM, noise} from './monsters.js';
 const v = new V.Vector3();
 export const NAMES = ['Desert', 'Forest', 'Snow', 'City'],
@@ -289,6 +291,12 @@ export function objective() {
    : s > END - 170
      ? 'Cross the bridge'
      : 'Drive through the city to the bridge';
+ if (s < wall.s + 3 && GW.st !== 'up' && GW.st !== 'past')
+  return GW.st === 'run'
+   ? 'Get inside before the light is out'
+   : G.read?.[G.redNote]
+     ? 'Something red opens the gate in the north'
+     : 'Get out of the desert alive';
  if (s < LOG_S - 55) return 'Drive north';
  if (!G.logDone && s < LOG_S + 8) {
   if (!G.cue.log) return 'Drive north';
@@ -536,7 +544,8 @@ export function stepStory(d) {
  }
  G.heat = max(0, G.heat - d * 0.05);
  for (let k = G.stage + 1; k < CHECK.length; k++)
-  if (s > CHECK[k] && G.stage < k) {
+  // (while the red light burns the wall says who is through)
+  if (s > CHECK[k] && G.stage < k && !(k === 1 && GW.st === 'run')) {
    G.stage = k;
    G.second = false;
    for (const p of P)
@@ -637,6 +646,7 @@ export function stepStory(d) {
   }
  }
  standBy(s, d, L);
+ stepWall(d);
  underStep(d, s, L);
  // more of them come when it is loud
  const n = L.length,

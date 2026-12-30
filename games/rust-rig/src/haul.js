@@ -10,7 +10,8 @@ import {boom} from './breaks.js';
 export const HAUL = {s: 'no'};
 const H = HAUL,
  WIN = [
-  [160, 435],
+  // it has to stand still before the wall at 338
+  [46, 290],
   [500, 860],
   [1084, 1490]
  ],

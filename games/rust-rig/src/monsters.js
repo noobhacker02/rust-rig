@@ -117,6 +117,8 @@ export function spawn(t, x, z, yaw = 0, s = 'idle', o = {}) {
  M.push(m);
  // whose number he is (bunch.js). Whoever is outside the numbers says why: o.out
  G.bunch.came(m);
+ // the wall is shut between him and everybody: he is not there, whoever sent him
+ if (s !== 'idle' && !m.gate && G.shutOut?.(m.x, m.z)) m.s = 'off';
  return m;
 }
 const used = () => {
@@ -2049,8 +2051,11 @@ const KIND = {
      o.gt = 16;
     }
    const n = min(4, 1 + live().length);
-   G.beat.own(28);
-   bring(-m.z > 1010 || -m.z > 345 ? 'runner' : 'stray', n, p || g, g);
+   // (under the red light they are coming anyway, and their number is fixed: wall.js)
+   if (G.wall.st !== 'run') {
+    G.beat.own(28);
+    bring(-m.z > 1010 || -m.z > 345 ? 'runner' : 'stray', n, p || g, g);
+   }
    if (G.raidT !== undefined) G.raidT = min(G.raidT, 24);
    HU.t = max(HU.t, 45);
    G.say?.('It called the others', 3);

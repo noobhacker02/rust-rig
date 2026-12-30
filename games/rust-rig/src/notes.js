@@ -92,8 +92,16 @@ export const NOTES = [
   u: 0.1,
   h: 'To whoever has my truck',
   t: 'If you read this, she made it all the way. So did we. We hold two seats for you in the last car. Do not stop on the bridge.\nDusty and Ines'
+ },
+ // new ones go to the end: which ones were read is kept by their number
+ {
+  at: -212,
+  u: -0.12,
+  h: 'A card with a red star on it',
+  t: 'We stood in front of the gate in the north for two days. White flares, headlights, a burning car: they look down at us and nothing moves. Then somebody from the ship in the west sent up a red one, and it opened. Three minutes. Something red opens the gate in the north. The captain has one more. He does not open his door.'
  }
 ];
+G.redNote = NOTES.length - 1;
 let mat = null;
 function paperMat() {
  if (mat) return mat;
@@ -183,6 +191,8 @@ export function readNote(n) {
  if (!G.read[n.i]) {
   G.read[n.i] = 1;
   if (n.m) G.newMark = true;
+  // the card with the red star: from now on the star is on the map (chart.js)
+  if (n.i === G.redNote) G.redStar = true;
   G.saveRead?.();
  }
  S.noise(0.22, 3100, 0.14, 0, 'bandpass', 1200);

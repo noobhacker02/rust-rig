@@ -153,7 +153,8 @@ function wild() {
    z = TR.p.z + Math.cos(w) * e,
    h = ground(x, z),
    o = {x, z};
-  if (aside(o) > edge(-z) - 20 || inside(x, z) || [-1.5, 1.5].some(k => abs(ground(x + k, z) - h) > 0.6 || abs(ground(x, z + k) - h) > 0.6)) continue;
+  if (aside(o) > edge(-z) - 20 || inside(x, z) || G.shutOut(x, z) || [-1.5, 1.5].some(k => abs(ground(x + k, z) - h) > 0.6 || abs(ground(x, z + k) - h) > 0.6))
+   continue;
   collide(o, 1.1);
   if (hypot(o.x - x, o.z - z) < 0.01) return {x, z, y: h};
  }
@@ -161,13 +162,15 @@ function wild() {
 }
 function place(s) {
  for (let i = 0; i < 40; i++) {
-  const q = s + rnd() * 34,
-   sd = rnd() < 0.5 ? -1 : 1,
+  let q = s + rnd() * 34;
+  // not behind the shut wall, where nobody gets to
+  if (G.shutOut(roadX(q), -q)) q -= 60;
+  const sd = rnd() < 0.5 ? -1 : 1,
    x = roadX(q) + sd * (WIDE(q) + 6.6 + rnd() * (s < 1000 ? 7 : 3)),
    z = -q,
    h = ground(x, z),
    o = {x, z};
-  if (inside(x, z) || abs(h - ground(roadX(q), z)) > 2.2 || abs(ground(x + 1, z) - h) > 0.45 || abs(ground(x, z + 1) - h) > 0.45) continue;
+  if (inside(x, z) || G.shutOut(x, z) || abs(h - ground(roadX(q), z)) > 2.2 || abs(ground(x + 1, z) - h) > 0.45 || abs(ground(x, z + 1) - h) > 0.45) continue;
   collide(o, 1.1);
   if (hypot(o.x - x, o.z - z) < 0.01) return {x, z, y: h};
  }

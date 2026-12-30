@@ -1197,6 +1197,20 @@ export function mood(s, n, d) {
   moon.color.set('#ffdcaa').lerp(col.set('#ff8a48'), CLOCK.low * 0.85);
  }
  if (inside > 0.02) hemi.color.lerp(col.set('#c08a55'), inside * 0.6);
+ const rd = G.red || 0;
+ if (rd > 0.005) {
+  // the red light over the wall: no lamp of its own, the sky and the moon turn red (by day one sees it, it does not light the land)
+  const q = rd * (1 - 0.74 * dl) * (1 - inside);
+  fg.color.lerp(col.set('#4a120c'), q * 0.72);
+  SKY.top.value.lerp(col.set('#2a0a0a'), q * 0.7);
+  SKY.hor.value.lerp(col.set('#7a2014'), q * 0.62);
+  SKY.lum.value.lerp(col.set('#4c1610'), q * 0.6);
+  hemi.color.lerp(col.set('#e0402a'), q * 0.8);
+  hemi.groundColor.lerp(col.set('#5a140c'), q * 0.7);
+  hemi.intensity *= 1 + 0.8 * q;
+  moon.color.lerp(col.set('#ff4a30'), q * 0.94);
+  moon.intensity = lerp(moon.intensity, max(moon.intensity, 3.4 * now.dark), q);
+ }
  scene.environment = envs[dl > 0.45 ? 4 : s < 335 ? 0 : s < 660 ? 1 : s < 1010 ? 2 : 3];
  // (the day's own sky takes over while it is as faint as the night's)
  scene.environmentIntensity =

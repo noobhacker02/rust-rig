@@ -50,6 +50,8 @@ import {stepLeaves} from './leaves.js';
 import {stepPhotos, shoot, hang, crashed, resetPhotos, album} from './photos.js';
 import {stepDog, drawDog, resetDog, dogInit, dogBody, DOG} from './dog.js';
 import {stepTrader, drawTrader, resetTraders, traders} from './trader.js';
+import {resetWall, drawWall, openWall, GW} from './wall.js';
+import {wall} from './wallbody.js';
 import {NIGHTS, setNight, nightLamps, lampsBack} from './nights.js';
 import {TR, SEATS, ENG, RIG, showRigs, W, stepTruck, drawTruck, stepLog, resetTruck} from './truck.js';
 import {poseCargo, stepCargo, CAN, litres} from './cargo.js';
@@ -442,6 +444,7 @@ function start(k, again, watch) {
  resetDrop(k);
  resetHaul(k);
  resetGates(k);
+ resetWall(k);
  resetEvents(k);
  resetHarpoon();
  endYard();
@@ -1097,6 +1100,7 @@ function hud() {
         ? strip(p) +
           '<b>' +
           cw.n +
+          (p.red && cg.id === 'flaregun' ? ' <span style="color:#ff5a44">red</span>' : '') +
           '</b>' +
           (cw.melee
            ? ''
@@ -1372,6 +1376,7 @@ export function render(n, d) {
  drawTruck(n, d);
  drawHarpoon(P, d);
  drawTrader(P, n, d);
+ drawWall(P, n, d);
  drawDog(P, n, d);
  drawDrop(n, d);
  poseCargo();
@@ -1949,6 +1954,9 @@ if (location.hash.startsWith('#debug')) {
   makeBody,
   dress,
   startYard,
+  openWall,
+  GW,
+  wall,
   YARD: World.YARD,
   HAUL,
   GT,
@@ -2043,6 +2051,7 @@ if (location.hash.startsWith('#debug')) {
    drawTruck(n, d);
    drawHarpoon(P, d);
    drawTrader(P, n, d);
+   drawWall(P, n, d);
    drawDog(P, n, d);
    drawDrop(n, d);
    drawCars(n, d);

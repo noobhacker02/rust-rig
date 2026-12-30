@@ -8,6 +8,7 @@ import * as OP from './open.js';
 export {edge, TRACK, SHIP, FAR} from './open.js';
 const {edge, DG} = OP;
 import {buildPlaces, finale, X, XC, small, car as wreckCar, At} from './places.js';
+import {buildWall, inWall} from './wallbody.js';
 export {hold, YARD, TOPS, WRK, BIG, UNDER, GARAGES, CAMPS, INTER, cull, setFog, stationSign, tube as stationTube} from './places.js';
 const R = rng(11);
 export const START = -420,
@@ -120,7 +121,8 @@ export const trailD = (x, s) => {
 export const YZ = 444,
  inYard = (x, z) => z > YZ - 1 && z < YZ + 58 && abs(x) < 27;
 PADS.push({x: 0, s: -475, rx: 27, rs: 33, y: 0, yd: 1});
-const wild = o => (o.s > -437 || abs(o.x) > 30) && OP.wayD(o.x, o.s) > 3.2 && !(o.s > HWY[0] && o.s < HWY[3] && abs(o.x - roadX(o.s)) < roadHW(o.s) + 1.4),
+const wild = o =>
+  (o.s > -437 || abs(o.x) > 30) && OP.wayD(o.x, o.s) > 3.2 && !(o.s > HWY[0] && o.s < HWY[3] && abs(o.x - roadX(o.s)) < roadHW(o.s) + 1.4) && !inWall(o.x, o.s),
  mow = L => {
   for (let i = L.length; i--;) if (!wild(L[i])) L.splice(i, 1);
  };
@@ -355,6 +357,8 @@ export const inRing = (w, x, z) => w.ring && hypot(x - w.ring[0], z - w.ring[1])
 export function collide(o, r) {
  let hit = null;
  near(o.z - r - 1, o.z + r + 1, w => {
+  // the gate in the wall is high enough for people before it is for cars
+  if (w.ride) return;
   if (w.box) {
    const nx = clamp(o.x, w.x0, w.x1),
     nz = clamp(o.z, w.z0, w.z1),
@@ -767,6 +771,7 @@ export function buildWorld() {
  snow();
  wrecks();
  finale();
+ buildWall();
  OP.mesaWalls(circ);
  desert({
   breaks,
@@ -1593,7 +1598,7 @@ function plants() {
  }
  OP.spread([...hd.map(h => h.L), K], roadX);
  OP.sow({roadX, clear, circ, breaks, D, K, GD, CA});
- for (const L of [D, K, GR, GD, GS, BU, FE, DR, CA, ...hd.map(h => h.L)]) mow(L);
+ for (const L of [D, K, GR, GD, GS, BU, FE, DR, CA, ...hd.map(h => h.L), ...gnarl.map(g => g.L), ...pines.flatMap(p => [p.L, p.S, p.FL, p.FS])]) mow(L);
  for (const [k, a] of BK)
   if (k > -5 && k < 9)
    BK.set(
@@ -1612,6 +1617,12 @@ function plants() {
     k,
     a.filter(c => c.box || wild({x: c.x, s: -c.z}))
    );
+ for (const [k, a] of BK)
+  if (k <= cell(-320) && k >= cell(-356))
+   BK.set(
+    k,
+    a.filter(c => c.box || !inWall(c.x, -c.z))
+   ); // the wall
  for (let i = 0; i < 520; i++) {
   const s = 690 + R() * 310,
    x = rx(s, R() < 0.5 ? 30 : 100);

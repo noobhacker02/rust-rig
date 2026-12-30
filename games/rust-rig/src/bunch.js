@@ -93,6 +93,8 @@ export const B = (G.bunch = {
  calm: [],
  step: stepBunch,
  take,
+ /** a spot out of sight around q for somebody who is outside the numbers */
+ spot: (q, ok) => from({x: q.x, z: q.z, r: 1e9}, q, ok, live()),
  one,
  came,
  book,
@@ -232,11 +234,11 @@ function from(b, q, ok, L) {
  }
  return null;
 }
-/** up to n who can come to `q`, the nearest places first, each with the spot he starts from. []: nobody is left around here. ok(x, z): what else the spot has to be */
-function take(n, q, ok) {
+/** up to n who can come to `q`, the nearest places first, each with the spot he starts from. []: nobody is left around here. ok(x, z): what else the spot has to be. far: how far away a place still hears it */
+function take(n, q, ok, far = REACH) {
  const out = [],
   L = live();
- for (const b of B.all.filter(b => !b.own && b.home > 0 && off(b, q.x, q.z) < REACH).sort((a, b) => off(a, q.x, q.z) - off(b, q.x, q.z))) {
+ for (const b of B.all.filter(b => !b.own && b.home > 0 && off(b, q.x, q.z) < far).sort((a, b) => off(a, q.x, q.z) - off(b, q.x, q.z))) {
   for (let k = b.home; k-- && out.length < n;) {
    const s = from(b, q, ok, L);
    if (!s) break;
