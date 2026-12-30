@@ -1,10 +1,8 @@
 # Where we are: read this first after every break
 
-**NOT OUT YET (30 Dec, 13:31 UTC):** the whole test run on build 48b2cab5 is going on. As long as this line and words like NEWVER stand here, `main` and the link are still the version of 09:27 UTC (`1798622778-a358`, build dba76c06), and the next step is: `test/out/all.txt` green, `tools/ship.sh <message> main`, the link, then fill in this file.
+Updated: 30 Dec 2026, 14:00 UTC. **Always two starts are armed**, one minute after the next reset and one after the reset after that (now 30 Dec, 17:01 and 22:01 UTC). First thing at every start: arm the one that is missing (next: 31 Dec, 03:01 UTC). The owner's clock is four hours ahead of UTC (they call 21:00 UTC "1 am"): give them times on their clock.
 
-Updated: 30 Dec 2026, UPDATED UTC. **Always two starts are armed**, one minute after the next reset and one after the reset after that (now 30 Dec, 17:01 and 22:01 UTC). First thing at every start: arm the one that is missing (next: 31 Dec, 03:01 UTC). The owner's clock is four hours ahead of UTC (they call 21:00 UTC "1 am"): give them times on their clock.
-
-**The week is nearly used up:** WEEK of the weekly limit on 30 Dec, UPDATED UTC. It starts anew on 5 Jan, 09:00 UTC. A window up to 90 % costs about 11 % of the week. So one full window and a bit are left before 90 % of the week. Stop at 90 % of the week too, so that the owner can still ask for something. The most important job comes first.
+**The week is nearly used up:** 71 % of the weekly limit on 30 Dec, 13:59 UTC. It starts anew on 5 Jan, 09:00 UTC. A window up to 90 % costs about 11 % of the week. So one full window and a bit are left before 90 % of the week. Stop at 90 % of the week too, so that the owner can still ask for something. The most important job comes first.
 
 ## The goal
 `GOAL.md`. In short: first how it looks, how it feels, fun and fear.
@@ -15,8 +13,8 @@ Updated: 30 Dec 2026, UPDATED UTC. **Always two starts are armed**, one minute a
 - Finished and tested steps go straight into `main`. Write down everything the owner says (`WISHES.md`), every decision in depth (`DECISION_LOG.md`).
 - Short, plain answers to the owner, with pictures.
 
-## The state that is out (30 Dec, UPDATED UTC)
-`main`, `index.html` and the artifact (version `NEWVER`) have the same build (md5 NEWMD5). NTESTS of NTESTS runs green on it (`bash test/all.sh`, about 25 minutes).
+## The state that is out (30 Dec, 14:00 UTC)
+`main`, `index.html` and the artifact (version `1798639137-6808`) have the same build (md5 48b2cab50b63f2566022c87b7d1b106f). 61 of 61 runs green on it (`bash test/all.sh`, about 25 minutes).
 New in it since the version of 09:27 UTC:
 | What | Code | Test | Notes |
 |---|---|---|---|
@@ -25,7 +23,7 @@ New in it since the version of 09:27 UTC:
 | **Engine and petrol by hand** | `src/filling.js` | `work.cjs engine fill` | `team/notes/actions4.md` |
 | Steps that walk round somebody who is alone in the dark | `round` in `src/spooks.js` | `bunch.cjs stay` | D38 |
 
-Two breakers have been at it, everything they found is put right (MISTAKES 36 to 39).
+Two breakers have been at it. What they found is put right (MISTAKES 36 to 39) except two things, both in the list of small things below: infected who play dead get or lose their body in plain sight by day (old), and fewer run at the truck on the desert road by day. The repairs themselves have tests, but no breaker has looked at them again.
 
 **For an update of the game link:** all tests green, `node build.mjs`, `cmp index.html test/out/game.html`, `node test/frame.cjs`, then publish `index.html` to the same artifact (never a new one), so the owner's link stays the same.
 
@@ -80,5 +78,5 @@ node team/notes/feel-scripts/couch.cjs       # the breaker's parts for enemies (
 Usage: `list_events` on the own session with kinds `rate_limit_event`, read `unifiedWindows`.
 
 ## The game link
-**Newest version: `NEWVER`, 30 Dec UPDATED UTC, build NEWMD5SHORT** (use it as `base_version` for the next one).
+**Newest version: `1798639137-6808`, 30 Dec 14:00 UTC, build 48b2cab5** (use it as `base_version` for the next one).
 An artifact, private to the owner until they share it: https://claude.ai/artifact/KcfZ2iJ3vssBVgfSoEfs3w (slug `96bf4957-3feb-4a7e-b946-51beced68272`). First version 29 Dec 2026, 09:49 UTC, the same build as `index.html` of that day. A new version reloads the page for whoever is playing: not in the middle of an evening.

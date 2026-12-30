@@ -8,6 +8,13 @@ The owner asked for it on 29 Dec: "write down each decision we make, in depth, a
 
 ---
 
+## D39. How the rest of the week is used (30 Dec, 14:00 UTC)
+- **The choice:** 71 % of the weekly limit are used, it starts anew on 5 Jan, 09:00 UTC. A window up to 90 % costs about 11 % of it. Go on at every reset as ordered, or spread what is left over the days?
+- **Decided for now, by us:** go on as the owner ordered (run to 90 %, start again after the reset), the biggest open wish first: the gate with the red flare. **Stop at 90 % of the week too**, not only of the window. The owner is told and can say otherwise.
+- **Why:** the order is clear. And the last 10 % stay free, so that they can still ask something or have a fault repaired before 5 Jan.
+- **What follows:** one full window and a bit. That holds the gate, the map and the small actions, then a breaker. Not the look-out, sleep, radio and mast: those come after 5 Jan.
+- **Look at it again:** when the owner answers, or on 5 Jan.
+
 ## D38. How the enemies come to an end (30 Dec)
 - **By:** the owner (D32): "not unlimited", "a certain bunch like in Dying Light", "you can often clear places", "they respawn if you leave or go too far". The numbers are ours, first tries.
 - **Decided:** 19 places with a name, every 80 m of road and 17 spots far out in the desert have a number of their own. The ship 16 for two players (13 alone, 21 for four), a caravan 3, a piece of road those who stand there and 3 more. Whoever is sent after you comes from the nearest place that still has somebody, and from that side.

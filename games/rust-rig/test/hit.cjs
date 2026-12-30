@@ -207,6 +207,9 @@ L.run(async b => {
    q.x = home.x;
    q.z = home.z;
    q.y = rig.ground(q.x, q.z);
+   // who ran away from the last one may stand on the roof of the truck by now: they are not up there any more
+   q.mv = q.rd = null;
+   q.vy = 0;
    // the others are far away, or it goes for one of them
    P.slice(1).forEach((o, k) => ((o.x = home.x - f[0] * (150 + k)), (o.z = home.z - f[1] * (150 + k))));
    q.vx = q.vz = 0;
@@ -276,6 +279,7 @@ L.run(async b => {
   rig.clearM();
   q.x = home.x;
   q.z = home.z;
+  q.mv = q.rd = null;
   const c1 = rig.spawn('crawler', q.x + f[0] * 3, q.z + f[1] * 3, 0, 'hunt'),
    c2 = rig.spawn('runner', q.x + f[0] * 7, q.z + f[1] * 7, 0, 'hunt');
   for (const o of [c1, c2]) ((o.wait = 99), (o.hp = 400), rig.bindM(o));
