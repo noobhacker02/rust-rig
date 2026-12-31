@@ -95,6 +95,12 @@ The whole list: `games/rust-rig/LESSONS.md` in `main` (the owner sent it on 30 D
 
 How we read it: walk faster; being seen must not be the end at once; bigger bodies and hitboxes; more guns; shadows one can aim by. Status: see "Fifth message, what we made" below.
 
+## What the owner said on 31 Dec, sixth message (typing errors put right by us)
+"Let's post this game to Roblox, I feel right now it has enough. Just let's add customizations so we can earn Robux or money, that's the goal, the rest is fine. And an ability to increase FOV. And make the map there so you can open it and see where the levers are. And make [levers, or hiders: asked] slightly visible, not invisible, please."
+
+- **The owner's yes to posting.** The last click is theirs, in Studio with their own account. Nobody has run the game in Studio yet: one test there first.
+- Order: paid looks (only looks, never an advantage), field of view, map with levers, levers easier to see. In Roblox, and in the browser what is quick.
+
 ## Where we are and what is next
 31 Dec 2026, about 11 am on the owner's clock.
 
