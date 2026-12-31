@@ -37,6 +37,8 @@ local UDim2 = { new = function(a, b, c, d) assert(a and b and c and d) return ta
 local Vector2 = { new = function(a, b) return { X = a, Y = b } end }
 local Color3 = { fromRGB = function(a, b, c) assert(a and b and c and a <= 255 and b <= 255 and c <= 255) return tagged(C3, { a, b, c }) end }
 local PhysicalProperties = { new = function(...) for _, v in { ... } do assert(v >= 0 and v <= 100) end return tagged(PP, {}) end }
+local OverlapParams = { new = function() return tagged(RP, { FilterDescendantsInstances = {} }) end }
+local UDim = { new = function(a, b) assert(a and b) return { a, b } end }
 local RaycastParams = { new = function() return tagged(RP, { FilterDescendantsInstances = {} }) end }
 local Random = { new = function() return { NextNumber = function(_, a, b) return if a then a + math.random() * (b - a) else math.random() end, NextInteger = function(_, a, b) return math.random(a, b) end } end }
 -- rows of numbers and colours for lamps and dust: only looks that the right things go in
@@ -60,11 +62,12 @@ local function tick(dt) NOW += dt; local l = QUEUE; QUEUE = {}; for _, q in l do
 local os = { clock = function() return NOW end, time = function() return NOW // 1 end }
 
 -- ---- things
+local OWNER, SAID = setmetatable({}, { __mode = "k" }), {}
 local function signal() local l = {}; return { Connect = function(_, f) assert(f); local c = { Connected = true }; l[c] = f; c.Disconnect = function() l[c] = nil end; return c end, fire = function(_, ...) local n = {}; for c, f in l do n[#n + 1] = f end for _, f in n do task.spawn(f, ...) end end, count = function() local n = 0; for _ in l do n += 1 end return n end } end
 local I, M, WORLD, NEXT = {}, {}, nil, 0
 local function member(class, k) while class do local c = CLASSES[class]; if not c then error("no class " .. class) end if c[2][k] then return c[2][k] end class = c[1] end return nil end
 local function isa(class, k) while class do if class == k then return true end class = CLASSES[class][1] end return false end
-local START = { Position = Vector3.zero, Size = Vector3.new(4, 1.2, 2), CFrame = CFrame.identity, AssemblyLinearVelocity = Vector3.zero, AssemblyAngularVelocity = Vector3.zero, Value = 0, Transparency = 0, Volume = 0.5, Enabled = true, MoveDirection = Vector3.zero, WorldPosition = Vector3.zero, C0 = CFrame.identity, C1 = CFrame.identity, Anchored = false, CanCollide = true, Transform = CFrame.identity, Brightness = 1, Health = 100, HipHeight = 0, LocalTransparencyModifier = 0, BackgroundTransparency = 0, Text = "", TextureID = "", Visible = true }
+local START = { Position = Vector3.zero, Size = Vector3.new(4, 1.2, 2), CFrame = CFrame.identity, AssemblyLinearVelocity = Vector3.zero, AssemblyAngularVelocity = Vector3.zero, Value = 0, Transparency = 0, Volume = 0.5, Enabled = true, MoveDirection = Vector3.zero, AssemblyMass = 10, AssemblyCenterOfMass = Vector3.zero, WorldPosition = Vector3.zero, C0 = CFrame.identity, C1 = CFrame.identity, Anchored = false, CanCollide = true, Transform = CFrame.identity, Brightness = 1, Health = 100, HipHeight = 0, LocalTransparencyModifier = 0, BackgroundTransparency = 0, Text = "", TextureID = "", Visible = true }
 local function has(o, k) if o.gone and k ~= "Parent" and k ~= "Name" then error("something destroyed is used: " .. o.class .. "." .. k, 3) end end
 I.__index = function(o, k)
 	local d = rawget(o, "d")
@@ -100,18 +103,21 @@ M.WaitForChild = function(o, n) return M.FindFirstChild(o, n) or error("waits fo
 function M.FindFirstChildOfClass(o, n) for _, c in D(o).kids do if c.ClassName == n then return c end end return nil end
 function M.FindFirstAncestorOfClass(o, n) local u = o.Parent; while u and u.ClassName ~= n do u = u.Parent end return u end
 function M.FindFirstAncestor(o, n) local u = o.Parent; while u and u.Name ~= n do u = u.Parent end return u end
+function M.IsDescendantOf(o, a) local u = o.Parent; while u do if u == a then return true end u = u.Parent end return false end
 function M.IsA(o, n) return isa(o.ClassName, n) end
 function M.Destroy(o) local d = D(o); if d.gone then return end for _, c in table.clone(d.kids) do M.Destroy(c) end o.Parent = nil; d.gone = true end
 function M.Clone(o) local map, joins = {}, {}; local function f(q) local d = D(q); local n = make(d.class); for k, v in d.p do D(n).p[k] = v end for k, v in d.a do D(n).a[k] = v end map[q] = n; for _, c in d.kids do f(c).Parent = n end return n end local r = f(o); for _, n in map do for k, v in D(n).p do if map[v] then D(n).p[k] = map[v] end end end return r end
 function M.GetAttribute(o, k) return D(o).a[k] end
 function M.SetAttribute(o, k, v) assert(v == nil or type(v) ~= "table" or getmetatable(v) == V3 or getmetatable(v) == C3, "attribute " .. k); local d = D(o); if d.a[k] == v then return end d.a[k] = v; if d.as[k] then d.as[k]:fire() end end
 function M.GetAttributeChangedSignal(o, k) local d = D(o); d.as[k] = d.as[k] or signal(); return d.as[k] end
+function M.GetPropertyChangedSignal(o, k) assert(member(D(o).class, k) == "prop"); return M.GetAttributeChangedSignal(o, "property " .. k) end
 function M.GetPivot(o) return if o:IsA("BasePart") then o.CFrame else (o.PrimaryPart or o:FindFirstChildWhichIsA("BasePart")).CFrame end
 function M.FindFirstChildWhichIsA(o, n) for _, c in D(o).kids do if c:IsA(n) then return c end end return nil end
 function M.PivotTo(o, to) local from = M.GetPivot(o):Inverse(); for _, p in M.GetDescendants(o) do if p:IsA("BasePart") then p.CFrame = to * (from * p.CFrame) end end end
 function M.Play(o) assert(o.SoundId ~= nil and o.SoundId ~= ""); PLAYED[o.SoundId] = (PLAYED[o.SoundId] or 0) + 1 end
+function M.ApplyImpulse(o, v) assert(isv(v) and not o.Anchored); o.AssemblyLinearVelocity += v / o.AssemblyMass end
 M.ChangeState, M.ApplyImpulseAtPosition = function() end, function(_, a, b) assert(isv(a) and isv(b)) end
-function M.SetNetworkOwner(o) assert(not o.Anchored, "SetNetworkOwner on something anchored") end
+function M.SetNetworkOwner(o, p) assert(not o.Anchored, "SetNetworkOwner on something anchored"); assert(p == nil or not D(p).gone, "SetNetworkOwner for somebody who left"); OWNER[o] = p or "server" end
 M.GetServerTimeNow = function() return NOW end
 M.IsStudio = function() return false end
 local STEPS = {}
@@ -122,7 +128,7 @@ M.BindAction = function(_, name, f, phone, ...) assert(select("#", ...) > 0); BO
 M.SetTitle, M.SetPosition = function(_, n) assert(BOUND[n]) end, function(_, n, p) assert(BOUND[n] and getmetatable(p) == U2) end
 M.ViewportPointToRay = function(o) return { Origin = o.CFrame.Position, Direction = o.CFrame.LookVector } end
 function M.FireServer(o, ...) local p = game:GetService("Players").LocalPlayer; o.OnServerEvent:fire(p, ...) end
-function M.FireClient(o, p, ...) if p == game:GetService("Players").LocalPlayer then o.OnClientEvent:fire(...) end end
+function M.FireClient(o, p, ...) if o.Name == "Say" then SAID[p] = (...) end if p == game:GetService("Players").LocalPlayer then o.OnClientEvent:fire(...) end end
 function M.FireAllClients(o, ...) o.OnClientEvent:fire(...) end
 -- ---- players
 local PLAYERS = {}
@@ -166,7 +172,7 @@ function M.LoadCharacterWithHumanoidDescriptionAsync(p, d) assert(d.ClassName ==
 local function animate() for _, p in PLAYERS do local c = p.Character; if c and not D(c).gone then for _, d in M.GetDescendants(c) do if d.ClassName == "Motor6D" or d.ClassName == "AnimationConstraint" then d.Transform = axis(1, 0.05) end end end end end
 -- puts every part of a body where its joints say
 local function solve()
-	for _, p in PLAYERS do local c = p.Character; if c and not D(c).gone and c.PrimaryPart and not p:GetAttribute("Down") then
+	for _, p in PLAYERS do local c = p.Character; if c and not D(c).gone and c.PrimaryPart and not p:GetAttribute("Down") and not p:GetAttribute("Fall") then
 		local on = {}
 		for _, d in M.GetDescendants(c) do local k = d.ClassName
 			if k == "Motor6D" or k == "Weld" then if d.Part0 and d.Part1 and d.Enabled then on[d.Part0] = on[d.Part0] or {}; table.insert(on[d.Part0], { d.Part1, if k == "Weld" then d.C0 else d.C0 * d.Transform, d.C1 }) end
@@ -184,6 +190,9 @@ function M.Raycast(_, from, d, params)
 	end
 	for _, p in PLAYERS do local c = p.Character; if c and not D(c).gone and not table.find(params.FilterDescendantsInstances, c) then for _, b in c:GetChildren() do if b:IsA("BasePart") then local v = b.Position - from; local t = v:Dot(d) / d:Dot(d); if t > 0 and t < best and (v - d * t).Magnitude < 0.8 then best, who, at = t, b, from + d * t end end end end end
 	return if who then { Instance = who, Position = at } else nil
+end
+function M.GetPartBoundsInBox(_, at, size, params)
+	local l, p = {}, at.Position; for _, o in params.FilterDescendantsInstances do for _, b in M.GetDescendants(o) do if b:IsA("BasePart") and b.CanCollide then local q, h = b.Position - p, (b.Size + size) / 2; if math.abs(q.X) < h.X and math.abs(q.Y) < h.Y and math.abs(q.Z) < h.Z then l[#l + 1] = b end end end end return l
 end
 typeof = function(v) local m = realtype(v) == "table" and getmetatable(v); return if m == V3 then "Vector3" elseif m == CF then "CFrame" elseif m == I then "Instance" elseif m == EI then "EnumItem" elseif m == C3 then "Color3" else realtype(v) end
 game = make("DataModel", "Game")

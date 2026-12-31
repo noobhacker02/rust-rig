@@ -1,5 +1,5 @@
 --!strict
--- What one player sees and presses: who is invisible, the gun in front of the eyes, speed, buttons for phones, the texts.
+-- What one player sees and presses: who is how invisible, pushing, the gun in front of the eyes, speed, buttons for phones, the texts.
 -- The show (light, change into a robot, stage at the end) is in Stage.luau, its times and poses in Show.luau.
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
@@ -9,7 +9,7 @@ local Action = game:GetService("ContextActionService")
 local C = require(RS:WaitForChild("Configs"):WaitForChild("GameConfig")) :: any
 local Show, Stage = require(RS:WaitForChild("Show")) :: any, require(script.Parent:WaitForChild("Stage")) :: any
 local net, state, guns = RS:WaitForChild("Net") :: any, RS:WaitForChild("State"), RS:WaitForChild("Guns")
-local Shoot, Reload, Say, Fx = net:WaitForChild("Shoot"), net:WaitForChild("Reload"), net:WaitForChild("Say"), net:WaitForChild("Fx")
+local Shoot, Reload, Push, Say, Fx = net:WaitForChild("Shoot"), net:WaitForChild("Reload"), net:WaitForChild("Push"), net:WaitForChild("Say"), net:WaitForChild("Fx")
 local me = Players.LocalPlayer
 local cam = workspace.CurrentCamera
 
@@ -47,7 +47,7 @@ local function list(): { string }
 	return if s == "" then {} else string.split(s, ",")
 end
 local function take(k: string)
-	if gun == k then
+	if gun == k and k ~= "" then -- "" always goes on: the gun of the last round has to leave the screen
 		return
 	end
 	gun = k
@@ -79,13 +79,17 @@ me:GetAttributeChangedSignal("Guns"):Connect(function()
 	take(list()[1] or "")
 end)
 
+-- on the floor or just getting up
+local function lies(): boolean
+	return me:GetAttribute("Fall") == true or workspace:GetServerTimeNow() - ((me:GetAttribute("Rise") :: number?) or 0) < Show.RISE * 0.7
+end
 local function left(): number
 	return (me:GetAttribute("Ammo_" .. gun) :: number?) or 0
 end
 local function fire()
 	local char = me.Character
 	local head = char and char:FindFirstChild("Head")
-	if gun == "" or os.clock() < wait or me:GetAttribute("Down") or not head or not head:IsA("BasePart") then
+	if gun == "" or os.clock() < wait or me:GetAttribute("Down") or lies() or not head or not head:IsA("BasePart") then
 		return
 	end
 	if left() < 1 then
@@ -103,10 +107,27 @@ local function fire()
 	Shoot:FireServer(gun, head.Position, (aim - head.Position).Unit)
 end
 
+-- both hands forward, where the player looks. The server decides who falls
+local pushed = 0
+local function push()
+	local main = me.Character and me.Character.PrimaryPart
+	local d = cam.CFrame.LookVector * Vector3.new(1, 0, 1)
+	if not main or main.Anchored or Stage.on or lies() or me:GetAttribute("Down") or os.clock() < pushed or d.Magnitude < 0.05 then
+		return
+	end
+	pushed = os.clock() + 1.1
+	main.CFrame = CFrame.lookAt(main.Position, main.Position + d)
+	main.AssemblyLinearVelocity += d.Unit * 9
+	Push:FireServer(d.Unit)
+end
+
 -- ---- keys, and buttons on phones
 local down: { [string]: boolean } = {}
 local function on(name: string, phone: boolean, f: ((boolean) -> ())?, ...: any)
 	Action:BindAction(name, function(_, s: Enum.UserInputState)
+		if s == Enum.UserInputState.Change then -- a finger that moves on the button still holds it
+			return Enum.ContextActionResult.Pass
+		end
 		down[name] = s == Enum.UserInputState.Begin
 		if f then
 			f(s == Enum.UserInputState.Begin)
@@ -124,6 +145,11 @@ on("Shoot", true, function(b)
 		fire()
 	end
 end, Enum.UserInputType.MouseButton1, Enum.KeyCode.ButtonR2)
+on("Push", true, function(b)
+	if b then
+		push()
+	end
+end, Enum.KeyCode.F, Enum.KeyCode.ButtonR1)
 on("Reload", true, function(b)
 	if b and gun ~= "" then
 		Reload:FireServer(gun)
@@ -142,61 +168,83 @@ for i, k in { Enum.KeyCode.One, Enum.KeyCode.Two } do
 		end
 	end, k)
 end
-Action:SetPosition("Shoot", UDim2.new(1, -110, 1, -190))
-Action:SetPosition("Creep", UDim2.new(1, -180, 1, -80))
-Action:SetPosition("Run", UDim2.new(1, -180, 1, -150))
-Action:SetPosition("Reload", UDim2.new(1, -50, 1, -210))
-Action:SetPosition("Gun", UDim2.new(1, -50, 1, -270))
-
--- ---- what others show: hot = seen for a moment because hit, shot or fast
-local function clearness(p: Player, char: Model): number
-	if p:GetAttribute("Side") ~= "Hider" then
-		return 0
+-- the jump button of Roblox is bigger on tablets: there ours stand round it
+local function place()
+	local v = workspace.CurrentCamera.ViewportSize
+	local big = math.min(v.X, v.Y) > 500
+	for name, q in {
+		Shoot = if big then { -230, -160 } else { -110, -190 },
+		Push = if big then { -110, -80 } else { -110, -138 },
+		Creep = if big then { -230, -95 } else { -180, -80 },
+		Run = if big then { -230, -225 } else { -180, -150 },
+		Reload = if big then { -105, -265 } else { -50, -210 },
+		Gun = if big then { -165, -265 } else { -50, -270 },
+	} do
+		Action:SetPosition(name, UDim2.new(1, q[1], 1, q[2]))
 	end
-	local mine = side() ~= "Hunter" or p == me
-	local phase, t = Stage.clock()
-	if p:GetAttribute("Down") or workspace:GetServerTimeNow() - ((p:GetAttribute("Hit") :: number?) or 0) < 1.4 or phase == "lobby" or phase == "pick" or phase == "over" then
-		return 0
-	end
-	-- in the show everybody sees the others fade. Whoever becomes the robot stays as they are
-	local on = if phase ~= "change" then 1 elseif p:GetAttribute("Pick") then 0 else Show.fade(t)
-	if mine then
-		return 0.65 * on
-	end
-	local main = char.PrimaryPart
-	if not main then
-		return HIDDEN * on
-	end
-	-- near: a little of them can be seen, far away nothing. Fast and near: a shimmer
-	local v, d = main.AssemblyLinearVelocity * Vector3.new(1, 0, 1), (main.Position - cam.CFrame.Position).Magnitude
-	local seen = 1 - C.HiderSeen
-	local clear = seen + (HIDDEN - seen) * math.clamp(d / C.HiderSeenFar, 0, 1)
-	local s = math.clamp((v.Magnitude - C.ShimmerSpeed) / 12, 0, 1) * math.clamp(1 - d / C.ShimmerRange, 0, 1)
-	return math.min(clear, HIDDEN - s * 0.3) * on
 end
-local function paint(char: Model, clear: number, green: boolean, gunToo: boolean)
+place()
+workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(place)
+
+-- ---- what others show. How clear a body is (1 is gone) and how clear its thin outline. Every computer decides that for itself:
+-- the own body is a faint shade, other hiders are only an outline, so one can run into them, a robot sees nearly nothing
+local THIN = 0.985 -- a body that is quite gone has perhaps no outline either
+local function clearness(p: Player, char: Model): (number, number)
+	if p:GetAttribute("Side") ~= "Hider" then
+		return 0, 1
+	end
+	local phase, t = Stage.clock()
+	local now = workspace:GetServerTimeNow()
+	if p:GetAttribute("Down") or now - ((p:GetAttribute("Hit") :: number?) or 0) < 1.4 or phase == "wait" or phase == "lobby" or phase == "pick" or phase == "over" then
+		return 0, 1
+	end
+	-- everybody sees the others fade. Whoever becomes the robot stays as they are
+	local on = if phase ~= "change" then 1 elseif p:GetAttribute("Pick") then 0 else Show.fade(t)
+	local main, body, line = char.PrimaryPart, 0.86, 0.3
+	local d = if main then (main.Position - cam.CFrame.Position).Magnitude else 99
+	if p ~= me and side() ~= "Hunter" then
+		body, line = THIN, 1 - (if p:GetAttribute("Fall") then 0.75 else 0.42) * math.max(0.25, 1 - d / 60)
+	elseif p ~= me then
+		-- near: a little of them can be seen, far away nothing. Fast and near: a shimmer. Touched: plain for a moment
+		local v = if main then (main.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude else 0
+		local seen = C.HiderSeen * math.clamp(1 - d / C.HiderSeenFar, 0, 1)
+		local s = math.clamp((v - C.ShimmerSpeed) / 12, 0, 1) * math.clamp(1 - d / C.ShimmerRange, 0, 1)
+		body, line = HIDDEN - math.max(seen * 0.25, s * 0.3), 1 - math.max(seen * 0.8, s * 0.4)
+		if now - ((p:GetAttribute("Bump") :: number?) or 0) < 0.7 then
+			body, line = 0.5, 0.3
+		end
+	end
+	return body * on, 1 - (1 - line) * on
+end
+local function paint(p: Player, char: Model, clear: number, line: number)
+	local green, lying = p:GetAttribute("Side") == "Hider", p:GetAttribute("Fall") == true
 	for _, d in char:GetDescendants() do
 		if d:IsA("BasePart") and d.Name ~= "HumanoidRootPart" then
-			local g = d:FindFirstAncestor("Gun") ~= nil
-			d.Transparency = if g and not gunToo then 0 else clear
+			d.Transparency = if d:FindFirstAncestor("Gun") then (if lying or d.Name == "Hand" then 1 else 0) else clear
 		elseif d:IsA("Decal") then
 			d.Transparency = clear
 		end
 	end
-	local h = char:FindFirstChild("Glow")
-	if green and not h then
-		local n = Instance.new("Highlight")
-		n.Name, n.FillColor, n.FillTransparency, n.OutlineTransparency, n.DepthMode, n.Parent = "Glow", Color3.fromRGB(47, 210, 74), 0.3, 1, Enum.HighlightDepthMode.Occluded, char
-	elseif not green and h then
+	-- one Highlight for each hider, never more than there are players. Who shows nothing has none
+	local h = char:FindFirstChild("Glow") :: Highlight?
+	local want = green and (clear < 0.6 or line < 0.96)
+	if want and not h then
+		h = Instance.new("Highlight")
+		local n = h :: Highlight
+		n.Name, n.FillColor, n.OutlineColor, n.DepthMode, n.Parent = "Glow", Color3.fromRGB(47, 210, 74), Color3.fromRGB(110, 255, 140), Enum.HighlightDepthMode.Occluded, char
+	elseif not want and h then
 		h:Destroy()
-	elseif h and h:IsA("Highlight") then
+		h = nil
+	end
+	if h then
 		-- caught in the middle of a round: bright. In the show less, so that the face can be seen
 		local phase = state:GetAttribute("Phase")
-		h.FillTransparency = math.min(1, (if phase == "hunt" or phase == "final" then 0.3 else 0.65) + clear)
+		h.FillTransparency = if clear > 0.8 then 1 else math.min(1, (if phase == "hunt" or phase == "final" then 0.3 else 0.65) + clear * 0.4)
+		h.OutlineTransparency = line
 	end
 end
 -- a body is painted again when something changed, and four times a second for parts that came later
-local painted: { [Model]: { v: number, green: boolean, t: number } } = setmetatable({}, { __mode = "k" }) :: any
+local painted: { [Model]: { v: number, line: number, side: any, t: number } } = setmetatable({}, { __mode = "k" }) :: any
 
 -- ---- pictures of shots, confetti, giggles
 local function bit(at: Vector3, color: Color3, v: Vector3, size: number, life: number)
@@ -237,7 +285,7 @@ Fx.OnClientEvent:Connect(function(what: string, a: any, b: any, c: any)
 		s.WorldPosition, s.Parent = tip, workspace.Terrain
 		l.Color, l.Brightness, l.Range, l.Shadows, l.Parent = Color3.fromRGB(255, 180, 100), 8, 40, true, s
 		task.delay(0.08, s.Destroy, s)
-		sound("rbxasset://sounds/Rocket shot.wav", tip, if a == me then 0.5 else 0.8, C.Guns[b].noise)
+		sound("rbxasset://sounds/impact_explosion_03.mp3", tip, if a == me then 0.5 else 0.8, C.Guns[b].noise)
 		for _, e in c do
 			local d = (e - tip).Magnitude
 			local t = Instance.new("Part")
@@ -252,9 +300,17 @@ Fx.OnClientEvent:Connect(function(what: string, a: any, b: any, c: any)
 		for i = 1, 40 do
 			bit(a, PARTY[i % 5 + 1], Vector3.new(math.random(-18, 18), math.random(12, 40), math.random(-18, 18)), 0.3, 1.8)
 		end
-		sound("rbxasset://sounds/snap.mp3", a, 1, 80)
+		sound("rbxasset://sounds/impact_water.mp3", a, 1, 80)
 	elseif what == "giggle" then
-		sound("rbxasset://sounds/electronicpingshort.wav", a + Vector3.new(0, 4, 0), 0.7, 46)
+		sound("rbxasset://sounds/volume_slider.ogg", a + Vector3.new(0, 4, 0), 0.7, 46)
+	elseif what == "nudge" then -- pushed, but stands firm: a step back
+		local main = me.Character and me.Character.PrimaryPart
+		if main and not main.Anchored then
+			main.AssemblyLinearVelocity += a
+		end
+		Stage.shake(0.6)
+	elseif what == "wobble" then
+		Stage.shake(1)
 	elseif what == "hit" then
 		dot.TextColor3 = Color3.fromRGB(80, 255, 110)
 		task.delay(0.15, function()
@@ -275,16 +331,16 @@ Run.RenderStepped:Connect(function(dt: number)
 		stamina = math.clamp(stamina + (if run then -dt / C.StaminaSeconds else dt / (C.StaminaSeconds * 1.4)), 0, 1)
 		tired = if stamina <= 0 then true elseif stamina > 0.35 then false else tired
 		local hunter = team == "Hunter"
-		hum.WalkSpeed = if down.Creep then C.CreepSpeed elseif run then (if hunter then C.HunterSprint else C.SprintSpeed) elseif hunter then C.HunterSpeed else C.WalkSpeed
+		hum.WalkSpeed = if lies() then 0 elseif down.Creep then C.CreepSpeed elseif run then (if hunter then C.HunterSprint else C.SprintSpeed) elseif hunter then C.HunterSpeed else C.WalkSpeed
 	end
 	for _, p in Players:GetPlayers() do
 		local c = p.Character
 		if c and c.Parent then
-			local v, old = clearness(p, c), painted[c]
-			local green = p:GetAttribute("Side") == "Hider" and v < 0.5
-			if not old or old.green ~= green or math.abs(old.v - v) > 0.004 or os.clock() - old.t > 0.25 then
-				paint(c, v, green, false)
-				painted[c] = { v = v, green = green, t = os.clock() }
+			local v, line = clearness(p, c)
+			local old, team2 = painted[c], p:GetAttribute("Side")
+			if not old or old.side ~= team2 or math.abs(old.v - v) > 0.02 or math.abs(old.line - line) > 0.04 or os.clock() - old.t > 0.25 then
+				paint(p, c, v, line)
+				painted[c] = { v = v, line = line, side = team2, t = os.clock() }
 			end
 			-- steps: who creeps cannot be heard, who runs can be heard far
 			local main = c.PrimaryPart
@@ -296,14 +352,15 @@ Run.RenderStepped:Connect(function(dt: number)
 			end
 		end
 	end
-	-- only hiders are asked to pull
+	-- only hiders are asked to pull, and only when the levers have power
+	local open = team == "Hider" and not me:GetAttribute("Down") and not lies() and state:GetAttribute("Phase") == "hunt" and ((state:GetAttribute("Charge") :: number?) or 0) <= workspace:GetServerTimeNow()
 	local h = workspace:FindFirstChild("House")
 	local levers = h and h:FindFirstChild("Levers")
 	if levers then
 		for _, l in levers:GetChildren() do
 			local ask = l:FindFirstChild("Pull", true)
 			if ask and ask:IsA("ProximityPrompt") then
-				ask.MaxActivationDistance = if team == "Hider" then 6 else 0
+				ask.MaxActivationDistance = if open then 6 else 0
 			end
 		end
 	end
@@ -317,7 +374,7 @@ Run.RenderStepped:Connect(function(dt: number)
 	kick *= math.exp(-dt * 11)
 	if view and not Stage.on then
 		local go = if hum and hum.MoveDirection.Magnitude > 0.1 then math.sin(os.clock() * 9) * 0.04 else 0
-		view:PivotTo(cam.CFrame * CFrame.new(0.8 + go, -1.05 - math.abs(go), -2 + kick * 0.5) * CFrame.Angles(kick * 0.3, 0.05, 0))
+		view:PivotTo(cam.CFrame * CFrame.new(0, if me:GetAttribute("Fall") then -30 else 0, 0) * CFrame.new(0.8 + go, -1.05 - math.abs(go), -2 + kick * 0.5) * CFrame.Angles(kick * 0.3, 0.05, 0))
 	end
 	local phase, ends, now = (state:GetAttribute("Phase") :: string?) or "wait", (state:GetAttribute("Ends") :: number?) or 0, workspace:GetServerTimeNow()
 	local t = math.max(0, math.ceil(ends - now))
@@ -327,7 +384,7 @@ Run.RenderStepped:Connect(function(dt: number)
 	elseif team == "" then
 		top.Text = "A round is on. You play in the next one"
 	elseif phase == "lobby" then
-		top.Text = "Everybody is green. Soon one of you turns into a robot   " .. clock
+		top.Text = "Everybody is green. Soon one of you turns into a robot"
 	elseif Stage.on then
 		top.Text = ""
 	elseif phase == "hide" then
@@ -345,12 +402,6 @@ Run.RenderStepped:Connect(function(dt: number)
 	end
 	ammo.Text = if gun ~= "" and not me:GetAttribute("Down") then `{left()}  {C.Guns[gun].name}` else ""
 	dot.Text = if gun ~= "" then "+" else ""
-end)
-state:GetAttributeChangedSignal("Phase"):Connect(function()
-	if state:GetAttribute("Phase") == "hide" then
-		task.wait(0.5)
-		tell(if side() == "Hunter" then "You are a robot. Wait for the bell, then listen for steps and watch the shadows" else "Now you are hard to see, but they can hear you. Run and hide, then pull the levers!")
-	end
 end)
 Stage.open(bit, sound)
 -- nobody leaves the round with the reset button. Roblox needs a moment until it listens

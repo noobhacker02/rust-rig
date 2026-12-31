@@ -16,3 +16,11 @@ The sounds come from OpenGameArt, taken from the copy at github.com/zuujis-cc0 (
 
 Everything else (house, furniture, bodies, pictures on surfaces, the other sounds) is made by our own code.
 Programs inside the page: three.js (MIT), Rapier (Apache-2.0).
+
+## Movements (`src/clips.json`)
+Both **CC0 1.0**, licence files read in the copies on 31 Dec 2026. Turned onto our bones, rounded and cut by us.
+
+| Movement | Made by | Source |
+|---|---|---|
+| run, sprint, dance | Quaternius, Universal Animation Library | github.com/J-Ponzo/gltf-universal-animation-library |
+| cheer, get up | Kay Lousberg, KayKit Character Pack: Adventurers | github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0 |

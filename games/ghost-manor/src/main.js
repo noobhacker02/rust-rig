@@ -5,6 +5,7 @@ import * as gun from './guns.js';
 import {makeEnv} from './forms.js';
 import {film, draw as drawShow, dim, LONG, st} from './show.js';
 import {G, startRound, step, drawAll, shoot, reload, hold, eye, aimDir, propNoise, leverNear, become, shove, stumble, up, hurt, put, noise, place} from './game.js';
+import {CLIPS} from './clips.js';
 import {makeNet, path, wrong} from './bots.js';
 import {start as soundOn, listen, play, ear, has, recorded} from './sound.js';
 import {middle, push as pushLimp} from './limp.js';
@@ -66,7 +67,7 @@ addEventListener('keydown', e => {
  if (c === 'KeyP') return tune(); if (c === 'Escape' && (S.open === 'tune' || S.drag)) return S.open === 'tune' ? resume() : pause(); if (S.open !== 'play') return;
  keys[c] = true; const me = G.me;
  if (c === 'KeyV') { if (G.mode === 'test' || G.phase === 'over') { S.xray = !S.xray; G.say(S.xray ? 'You see the invisible now' : 'Invisible again'); } else G.say('Only in the physics room'); }
- if (c === 'KeyT' && G.mode === 'test') begin('test', me.team === 'Hider' ? 'Hunter' : 'Hider'); if (c === 'KeyF') { shove(me); if (me.team === 'Hunter') shake = Math.max(shake, 0.6); } if (c === 'KeyG' && G.mode === 'test') { S.slow = !S.slow; G.say(S.slow ? 'Slow motion' : 'Normal speed'); }
+ if (c === 'KeyT' && G.mode === 'test') { const h = S.house, nr = S.nr; if (h === 'new' && HOUSE.seed) { S.house = 'nr'; S.nr = HOUSE.seed; } begin('test', me.team === 'Hider' ? 'Hunter' : 'Hider'); S.house = h; S.nr = nr; } if (c === 'KeyF') { shove(me); if (me.team === 'Hunter') shake = Math.max(shake, 0.6); } if (c === 'KeyG' && G.mode === 'test') { S.slow = !S.slow; G.say(S.slow ? 'Slow motion' : 'Normal speed'); }
  if (c === 'KeyO') { S.show = !S.show; $('speed').hidden = !S.show; }
  if (c === 'KeyR' && me.on === 'alive') reload(me); if (c === 'Digit1' && me.on === 'alive') hold(me, 'shotgun'); if (c === 'Digit2' && me.on === 'alive') hold(me, 'revolver');
  if (c === 'Enter' && G.phase === 'over') begin(G.mode);
@@ -75,7 +76,7 @@ addEventListener('keyup', e => (keys[e.code] = false)); addEventListener('blur',
 addEventListener('mousemove', e => { if (S.open !== 'play' || !G.me || (!document.pointerLockElement && !(S.drag && e.buttons))) return; const k = 0.0022 * S.sens * (1 - S.zoom * 0.45), mx = Math.max(-220, Math.min(220, e.movementX)), my = Math.max(-220, Math.min(220, e.movementY)); S.moved = (S.moved || 0) + Math.abs(mx) + Math.abs(my); G.me.look -= mx * k; G.me.pitch = Math.max(-1.45, Math.min(1.45, G.me.pitch - my * k)); sway.x += mx * 0.0004; sway.y += my * 0.0004; });
 $('c').addEventListener('mousedown', e => { if (S.open !== 'play') return; if (!document.pointerLockElement) { S.moved = 0; S.press = S.drag && e.button === 0; lock(); if (e.button === 2) keys.zoom = true; return; } if (e.button === 0) fire = true; if (e.button === 2) keys.zoom = true; });
 // without a caught mouse: dragging looks around, a click that does not move shoots
-addEventListener('mouseup', e => { if (e.button === 0) { fire = !!S.press && S.moved < 6 && S.open === 'play'; S.press = false; } if (e.button === 2) keys.zoom = false; }); addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('mouseup', e => { if (e.button === 0) { if (!document.pointerLockElement) fire = !!S.press && S.moved < 6 && S.open === 'play'; S.press = false; } if (e.button === 2) keys.zoom = false; }); addEventListener('contextmenu', e => e.preventDefault());
 // ---- what is written
 G.say = (t, s = 3) => { $('say').textContent = t; $('say').style.opacity = 1; S.sayT = s; };
 const pings = [];
@@ -87,7 +88,7 @@ const splash = () => {
  const on = G.me && !G.fast && ((G.phase === 'change' && G.t < 0.7) || (G.phase === 'hide' && G.hideT - G.t < 2.4)), e = $('who');
  if (on === (e.dataset.on === '1')) return; e.dataset.on = on ? '1' : ''; if (!on) { e.hidden = true; return; }
  const mine = G.me.team, col = (t, title, what) => { const l = G.all.filter(a => a.team === t); return `<div class="${t} ${t === mine ? 'mine' : ''}">${FACE[t]}<b>${t === mine ? 'You are ' + (t === 'Hider' ? 'a hider' : l.length > 1 ? 'a robot' : 'the robot') : title}</b><i>${what}</i><p>${l.map(a => `<span class="${a.me ? 'me' : ''}">${esc(a.me ? 'You' : a.name)}</span>`).join('')}</p></div>`; };
- e.innerHTML = col('Hider', 'Hiders', `Pull ${G.need} levers or stay hidden`) + '<em>VS</em>' + col('Hunter', 'Robots', 'Find every hider in time'); e.hidden = false; play('lever', null, 0.6);
+ e.innerHTML = col('Hider', 'Hiders', `Run and hide! Then pull ${G.need} levers`) + '<em>VS</em>' + col('Hunter', 'Robots', 'Find every hider in time'); e.hidden = false; play('lever', null, 0.6);
 };
 const hud = dt => {
  const me = G.me; if (!me) return; if ((S.sayT -= dt) < 0) $('say').style.opacity = 0;
@@ -104,7 +105,7 @@ const hud = dt => {
  $('hud').classList.toggle('film', !!G.stage); splash(); if ($('count').dataset.v !== `${G.count || ''}`) { $('count').dataset.v = $('count').textContent = G.count || ''; $('count').classList.toggle('word', G.count === 'START!'); $('count').classList.remove('go'); void $('count').offsetWidth; $('count').classList.add('go'); }
  const over = G.phase === 'over' && (G.stage || !G.me); $('over').hidden = !over; if (over && $('over').dataset.v !== `${G.endT}`) {
   $('over').dataset.v = G.endT; const w = G.result.who, best = (k, t) => { const a = [...G.all].sort((x, y) => (y[k] || 0) - (x[k] || 0))[0]; return a?.[k] ? `<div><b>${a.name}</b><span>${(typeof t === 'string' ? t : t(a)).replace('#', a[k])}</span></div>` : ''; };
-  $('over').className = w; $('over').innerHTML = `<h2>${me.team === w ? 'Victory' : 'Defeat'}</h2><h1>${w === 'Hider' ? 'Hiders win!' : 'Robots win!'}</h1><p>${G.result.why}</p><div class="best">${best('score', a => (a.team === 'Hunter' ? 'caught #' : `beat # robot${a.score > 1 ? 's' : ''}`))}${best('pulls', 'pulled # levers').replace('1 levers', '1 lever')}${best('bumps', 'bumped into things # times')}${best('shoves', 'pushed over #').replace(' 1 times', ' once')}</div><p class="next">Enter: next round &nbsp; Esc: menu</p>`; }
+  $('over').className = w; $('over').innerHTML = `<h2>${me.team === w ? 'Victory' : 'Defeat'}</h2><h1>${w === 'Hider' ? 'Hiders win!' : 'Robots win!'}</h1><div class="best">${best('score', a => (a.team === 'Hunter' ? 'caught #' : `beat # robot${a.score > 1 ? 's' : ''}`))}${best('pulls', 'pulled # levers').replace('1 levers', '1 lever')}${best('bumps', 'bumped into things # times')}${best('shoves', 'pushed over #').replace(' 1 times', ' once')}</div><p class="why">${G.result.why}</p><p class="next">Enter: next round &nbsp; Esc: menu</p>`; }
 };
 /** names over the heads while the show runs */
 const tagL = [], tv = V();
@@ -118,7 +119,8 @@ const tags = () => {
 const input = () => { const me = G.me; if (!me) return; const c = Math.cos(me.look), s = Math.sin(me.look), f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0), r = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0); me.inp = S.open === 'play' ? {x: r * c - f * s, z: -r * s - f * c, sprint: keys.ShiftLeft || keys.ShiftRight, creep: keys.KeyC, jump: keys.Space, use: keys.KeyE} : {}; };
 const tick = () => {
  input(); step(); W.step(propNoise);
- const me = G.me; if (me && me.on === 'alive' && me.gun && fire && S.open === 'play') { if (me.team === 'Hider') { me.aimFrom = camAt.clone().addScaledVector(aimDir(me), camAt.distanceTo(eye(me))); } if (shoot(me)) { shake = 1; me.pitch = Math.min(1.45, me.pitch + 0.028 * GUNS[me.gun.k].kick); drop = 1; } fire = !!keys.hold; }
+ const me = G.me; if (me && me.on === 'alive' && me.gun && fire && S.open === 'play') { if (me.team === 'Hider') { me.aimFrom = camAt.clone().addScaledVector(aimDir(me), camAt.distanceTo(eye(me))); } if (shoot(me)) { shake = 1; me.pitch = Math.min(1.45, me.pitch + 0.028 * GUNS[me.gun.k].kick); drop = 1; } }
+ fire = !!keys.hold; { }
  if (me && me.on === 'alive' && me.gun?.ammo === 0 && !me.gun.load && me.gun.wait === 0) reload(me);
  if (G.phase === 'over' && G.me && (G.t -= 0) !== undefined) { S.overT = (S.overT || 0) + 1 / 60; if (S.overT > LONG.end && S.open === 'play') begin(G.mode); } else S.overT = 0;
 };
@@ -178,5 +180,5 @@ const loop = t => {
  const sp = S.slow ? 0.2 : 1; acc = Math.min(acc + real * sp * 60, 5); while (acc >= 1) { tick(); acc--; } frame(real, acc);
 };
 // for the tests: everything within reach
-window.GM = {shove, stumble, st, say: dt => hud(dt), LONG, G, W, S, CFG, MODES, T, keys, V, begin, tick, frame, step, become, hurt, put, hold, reload, noise, shoot, place, path, eye, aimDir, has, recorded, gunMesh: gun.gunMesh, house, HOUSE, ROOMS, BL: () => BLOCKS, startRound, cam: () => cam, ren: () => ren, camTo: (p, l) => { cam.position.set(...p); cam.lookAt(...l); }, pose: dt => { const f = camera(1, dt); hands(dt, f); gun.draw(dt); }, raw: () => { W.draw(1, W.now, cam.position); gun.draw(0.016); ren.clear(); ren.render(scene, cam); }, drawAll, setFire: v => (fire = v), luau, noiseOf: propNoise, sound: soundOn};
+window.GM = {CLIPS, shove, stumble, st, say: dt => hud(dt), LONG, G, W, S, CFG, MODES, T, keys, V, begin, tick, frame, step, become, hurt, put, hold, reload, noise, shoot, place, path, eye, aimDir, has, recorded, gunMesh: gun.gunMesh, house, HOUSE, ROOMS, BL: () => BLOCKS, startRound, cam: () => cam, ren: () => ren, camTo: (p, l) => { cam.position.set(...p); cam.lookAt(...l); }, pose: dt => { const f = camera(1, dt); hands(dt, f); gun.draw(dt); }, raw: () => { W.draw(1, W.now, cam.position); gun.draw(0.016); ren.clear(); ren.render(scene, cam); }, drawAll, setFire: v => (fire = v), luau, noiseOf: propNoise, sound: soundOn};
 init().catch(e => { console.error(e); $('lt').textContent = 'This browser cannot start the game: ' + e.message; });

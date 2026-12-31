@@ -1,5 +1,5 @@
 --!strict
--- The whole game on the server: which house, the green lobby, who becomes the robot, levers, shots, the last hit, turncoats, who wins, the stage at the end.
+-- The whole game on the server: which house, the green lobby, who becomes the robot, levers, shots, pushes and falls, the last hit, turncoats, who wins, the stage at the end.
 -- Players' computers only ask ("I shoot there"), the server decides. Numbers come from ReplicatedStorage/Configs/GameConfig.
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
@@ -16,17 +16,24 @@ local function remote(name: string): RemoteEvent
 	r.Name, r.Parent = name, net
 	return r
 end
-local Shoot, Reload, Say, Fx = remote("Shoot"), remote("Reload"), remote("Say"), remote("Fx")
+local Shoot, Reload, Push, Say, Fx = remote("Shoot"), remote("Reload"), remote("Push"), remote("Say"), remote("Fx")
 net.Parent = RS
+do -- a bubble over the head would show where an invisible hider stands
+	local b = game:GetService("TextChatService"):FindFirstChildOfClass("BubbleChatConfiguration")
+	if b then
+		b.Enabled = false
+	end
+end
 
 -- what everybody may know: phase, time, levers. As attributes they reach late players too
 local state = Instance.new("Configuration")
 state.Name = "State"
 state.Parent = RS
 
-type Man = { team: string, hp: number, ammo: { [string]: number }, wait: number, shield: number, down: boolean, turn: boolean, back: number, guns: { string }, load: number, hit: number, color: Color3 }
+type Man = { team: string, hp: number, ammo: { [string]: number }, wait: number, shield: number, down: boolean, turn: boolean, back: number, guns: { string }, load: number, hit: number, color: Color3, swap: number, push: number, held: boolean, fall: number?, fix: (() -> ())?, up: number, steady: number, bump: number, look: Vector3 }
+-- held: may not walk (chosen, or waits for the bell). fall: lies on the floor until then, fix: makes the joints whole again. up: stands again. steady: does not fall before that
 local men: { [Player]: Man } = {}
-local score: { [Player]: { caught: number, pulls: number, bumps: number } } = {} -- of this round, for the end
+local score: { [Player]: { caught: number, pulls: number, bumps: number, shoves: number } } = {} -- of this round, for the end
 local phase, root, shut = "wait", nil :: Instance?, nil :: (() -> ())?
 local pulled, charge = 0, 0
 local rng = Random.new()
@@ -172,20 +179,20 @@ local function measure()
 	state:SetAttribute("Stage", mid)
 	state:SetAttribute("Front", front)
 end
--- a body on its feet at a place on the floor, looking at the camera, held or free
-local function put(p: Player, at: Vector3, hold: boolean)
+-- a body on its feet at a place on the floor, looking at the camera or where look says, held or free
+local function put(p: Player, at: Vector3, hold: boolean, look: Vector3?)
 	local char = p.Character
 	local hum, main = char and char:FindFirstChildOfClass("Humanoid"), char and char.PrimaryPart
 	if char and hum and main then
 		local up = if hum.RigType == Enum.HumanoidRigType.R6 then 3 else hum.HipHeight + main.Size.Y / 2
-		char:PivotTo(CFrame.lookAt(at + Vector3.new(0, up, 0), at + Vector3.new(0, up, front)))
+		char:PivotTo(CFrame.lookAt(at + Vector3.new(0, up, 0), at + Vector3.new(0, up, 0) + (look or Vector3.new(0, 0, front))))
 		if not main.Anchored then
-			main.AssemblyLinearVelocity = Vector3.zero
+			main.AssemblyLinearVelocity, main.AssemblyAngularVelocity = Vector3.zero, Vector3.zero
 		end
 		main.Anchored = hold
 	end
 end
--- people in rows of up to eight, dz in front of the middle, more rows go behind
+-- the winners in rows of up to eight, dz in front of the middle, more rows go behind
 local function row(l: { Player }, dz: number, wide: number)
 	for i, p in l do
 		local r = (i - 1) // 8
@@ -194,12 +201,21 @@ local function row(l: { Player }, dz: number, wide: number)
 		put(p, mid + Vector3.new(((i - 1) % 8 - (n - 1) / 2) * math.min(wide, 19.5 / math.max(1, n - 1)), 0, front * z), true)
 	end
 end
+-- the losers stand at both sides, half behind the winners
+local function sides(l: { Player }, won: number)
+	for i, p in l do
+		local k = (i - 1) // 2
+		local x = math.min(9.6, math.min(8, won) * 1.3 + 1.4 + k * 1.7)
+		put(p, mid + Vector3.new(if i % 2 == 0 then -x else x, 0, front * math.max(-0.8 - k * 1.9, 1.5 - behind)), true)
+	end
+end
 
 -- ---- a new life in a team
 local function become(p: Player, team: string, turncoat: boolean): Man
 	local m: Man = {
 		team = team, hp = if turncoat then C.TurncoatHealth else 100, ammo = {}, wait = 0, load = 0, hit = 0,
 		shield = os.clock() + (if turncoat then 2 else 0), down = false, turn = false, back = 0, color = if turncoat then PAINT[5] else GREEN,
+		swap = 0, push = 0, held = false, up = 0, steady = os.clock() + 1, bump = 0, look = Vector3.zero,
 		guns = if team == "Hunter" then (if turncoat then { "revolver" } else { "shotgun", "revolver" }) else {},
 	}
 	for name, g in C.Guns do
@@ -209,6 +225,7 @@ local function become(p: Player, team: string, turncoat: boolean): Man
 	p:SetAttribute("Side", team)
 	p:SetAttribute("Down", false)
 	p:SetAttribute("Hit", 0)
+	p:SetAttribute("Fall", nil)
 	for name, n in m.ammo do
 		p:SetAttribute("Ammo_" .. name, n)
 	end
@@ -277,43 +294,139 @@ local function turncoat(p: Player)
 	holdGun(p.Character, m.guns[1])
 end
 
--- ---- the last hit: joints become loose, a push, no blood
-local function limp(char: Model, dir: Vector3)
-	local hum = char:FindFirstChildOfClass("Humanoid")
-	if hum then
-		hum.PlatformStand = true
-		hum:ChangeState(Enum.HumanoidStateType.Physics)
-	end
+-- ---- falling: joints become loose. Gives back a function that makes them whole again
+local function loosen(char: Model): () -> ()
+	local off, new, hard = {} :: { any }, {} :: { Instance }, {} :: { BasePart }
 	for _, j in char:GetDescendants() do
-		if j:IsA("Motor6D") and j.Part0 and j.Part1 and j.Part0.Name ~= "HumanoidRootPart" then
+		local part: Instance?
+		if j:IsA("Motor6D") and j.Enabled and j.Part0 and j.Part1 and j.Part0.Name ~= "HumanoidRootPart" then
 			local a, b, s = Instance.new("Attachment"), Instance.new("Attachment"), Instance.new("BallSocketConstraint")
 			a.CFrame, b.CFrame, a.Parent, b.Parent = j.C0, j.C1, j.Part0, j.Part1
 			s.Attachment0, s.Attachment1, s.LimitsEnabled, s.UpperAngle, s.Parent = a, b, true, 70, j.Part0
-			j.Enabled = false
-			j.Part1.CanCollide = true
+			table.insert(new, a)
+			table.insert(new, b)
+			table.insert(new, s)
+			part = j.Part1
+		elseif j:IsA("AnimationConstraint") and j.Enabled and j.Attachment0 and j.Attachment1 and j.Attachment0.Parent and j.Attachment0.Parent.Name ~= "HumanoidRootPart" then
+			part = j.Attachment1.Parent -- the new bodies have ball joints under the ones that move them
 		end
-	end
-	-- the new bodies have ball joints under the ones that move them: let go of those that move
-	for _, j in char:GetDescendants() do
-		if j:IsA("AnimationConstraint") and j.Attachment0 and j.Attachment1 and j.Attachment0.Parent and j.Attachment0.Parent.Name ~= "HumanoidRootPart" then
-			j.Enabled = false
-			local p = j.Attachment1.Parent
-			if p and p:IsA("BasePart") then
-				p.CanCollide = true
+		if part and part:IsA("BasePart") then
+			(j :: any).Enabled = false
+			table.insert(off, j)
+			if not part.CanCollide then
+				part.CanCollide = true
+				table.insert(hard, part)
 			end
 		end
 	end
-	local main = char.PrimaryPart
+	return function()
+		for _, j in off do
+			j.Enabled = true
+		end
+		for _, q in new do
+			q:Destroy()
+		end
+		for _, q in hard do
+			q.CanCollide = false
+		end
+	end
+end
+-- the body flies: all of it with go, the chest a little more, so that it turns over. The server moves it, so nobody can refuse to fall
+local function throw(char: Model, go: Vector3, chest: Vector3)
+	local hum, main = char:FindFirstChildOfClass("Humanoid"), char.PrimaryPart
+	if hum then
+		hum.PlatformStand = true
+	end
+	if not main or main.Anchored then
+		return
+	end
+	main:SetNetworkOwner(nil)
+	if hum then
+		hum:ChangeState(Enum.HumanoidStateType.Physics)
+	end
+	local v = main.AssemblyLinearVelocity + go
+	for _, b in char:GetChildren() do
+		if b:IsA("BasePart") then
+			b.AssemblyLinearVelocity = if b.Name == "UpperTorso" or b.Name == "Torso" or b.Name == "Head" then v + chest else v
+		end
+	end
+end
+
+-- falls over like a sack and gets up again after a moment. False when it stands too firm
+local function stumble(p: Player, m: Man, dir: Vector3, power: number): boolean
+	local now, char = os.clock(), p.Character
+	local main = char and char.PrimaryPart
+	if m.down or m.fall or m.held or now < m.steady or now < m.up or phase == "over" or loading[p] or not char or not main or main.Anchored then
+		return false
+	end
+	local hum = char:FindFirstChildOfClass("Humanoid")
+	if not hum or hum.Health <= 0 then
+		return false
+	end
+	hum.RequiresNeck = false -- else a loose neck is the end
+	m.fall, m.load = now + (if m.team == "Hunter" then 1.5 else 1.1), 0
+	m.look = main.CFrame.LookVector
+	m.fix = loosen(char)
+	p:SetAttribute("Fall", true)
+	throw(char, dir * 11 * power + Vector3.new(0, 10 * power, 0), dir * 12 * power)
+	House.noise(main.Position, "fall", 0.5)
+	return true
+end
+-- a free place on the floor near a point, for somebody who stands
+local NEAR = { { 0, 0 }, { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 }, { 1.6, 1.6 }, { -1.6, 1.6 }, { 1.6, -1.6 }, { -1.6, -1.6 } }
+local function floorAt(at: Vector3): Vector3?
+	local walls, room = RaycastParams.new(), OverlapParams.new()
+	walls.FilterType, walls.FilterDescendantsInstances, walls.RespectCanCollide = Enum.RaycastFilterType.Include, { (root :: any).House }, true
+	room.FilterType, room.FilterDescendantsInstances, room.RespectCanCollide = Enum.RaycastFilterType.Include, { (root :: any).House }, true
+	for _, q in NEAR do
+		local from = at + Vector3.new(q[1], 1, q[2])
+		local r = workspace:Raycast(from, Vector3.new(0, -10, 0), walls)
+		if r and #workspace:GetPartBoundsInBox(CFrame.new(r.Position + Vector3.new(0, 2.8, 0)), Vector3.new(1.8, 4.6, 1.4), room) == 0 then
+			return r.Position
+		end
+	end
+	return nil
+end
+local safe: { [Player]: Vector3 } = {} -- where somebody stood on the floor last
+local function getUp(p: Player, m: Man)
+	local fix, char = m.fix, p.Character
+	m.fall, m.fix = nil, nil
+	p:SetAttribute("Fall", nil)
+	local hum, main = char and char:FindFirstChildOfClass("Humanoid"), char and char.PrimaryPart
+	if not fix or not char or not hum or not main or not main:IsDescendantOf(workspace) then
+		return
+	end
+	local now, turn = os.clock(), main.CFrame
+	fix()
+	-- whoever lies on the back has the head behind, on the belly in front
+	local flat, back = turn.UpVector * Vector3.new(1, 0, 1), turn.LookVector.Y > 0
+	local look = if flat.Magnitude > 0.3 then flat.Unit * (if back then -1 else 1) else m.look
+	look = Vector3.new(look.X, 0, look.Z)
+	put(p, floorAt(main.Position) or safe[p] or mid, false, if look.Magnitude > 0.1 then look.Unit else nil)
+	hum.PlatformStand = false
+	hum:ChangeState(Enum.HumanoidStateType.GettingUp)
+	if not main.Anchored then
+		main:SetNetworkOwner(p)
+	end
+	m.up, m.steady = now + 0.6, now + (if m.team == "Hunter" then 7 else 2.6)
+	p:SetAttribute("Back", back)
+	p:SetAttribute("Rise", workspace:GetServerTimeNow())
+end
+-- stands still and cannot fall, or may walk again
+local function hold(p: Player, m: Man, on: boolean)
+	if on and m.fall then
+		getUp(p, m)
+	end
+	m.held = on
+	local main = p.Character and p.Character.PrimaryPart
 	if main then
-		main:SetNetworkOwner(nil)
-		main.AssemblyLinearVelocity += dir * 34 * C.JerkForce + Vector3.new(0, 30 * C.JerkForce, 0)
-		main.AssemblyAngularVelocity = Vector3.new(rng:NextNumber(-9, 9), rng:NextNumber(-9, 9), rng:NextNumber(-9, 9))
+		main.Anchored = on
 	end
 end
 
 local function hurt(p: Player, by: Player?, damage: number, dir: Vector3)
 	local m = men[p]
-	if not m or m.down or os.clock() < m.shield or phase == "over" or (by and men[by] and men[by].team == m.team) then
+	if not m or m.down or m.fall or os.clock() < m.shield or phase == "over" or (by and men[by] and men[by].team == m.team) then
 		return
 	end
 	m.hp -= if m.team == "Hider" then math.min(60, damage) else damage -- never one hit for a hider
@@ -330,7 +443,12 @@ local function hurt(p: Player, by: Player?, damage: number, dir: Vector3)
 		score[by].caught += 1
 	end
 	p:SetAttribute("Down", true)
-	limp(p.Character, dir)
+	local hum = p.Character:FindFirstChildOfClass("Humanoid")
+	if hum then
+		hum.RequiresNeck = false -- else Roblox plays its own sound of dying
+	end
+	loosen(p.Character)
+	throw(p.Character, dir * 17 * C.JerkForce + Vector3.new(0, 24 * C.JerkForce, 0), dir * 24 * C.JerkForce)
 	m.turn = m.team == "Hider" and phase ~= "final"
 	m.back = os.clock() + math.max(3, C.Modes[state:GetAttribute("Mode")].back)
 	Say:FireAllClients(p.DisplayName .. (if m.turn then " is a turncoat now" else " is out"))
@@ -343,6 +461,23 @@ local function hurt(p: Player, by: Player?, damage: number, dir: Vector3)
 	end)
 end
 
+-- a body that fell out of the world or died by itself counts as caught
+local function lost(p: Player, m: Man)
+	m.down, m.fall, m.fix = true, nil, nil
+	p:SetAttribute("Down", true)
+	m.turn = m.team == "Hider" and phase ~= "final"
+	m.back = os.clock() + math.max(3, C.Modes[state:GetAttribute("Mode")].back)
+	Say:FireAllClients(p.DisplayName .. (if m.turn then " is a turncoat now" else " is out"))
+	if p.Character then
+		p.Character:Destroy()
+	end
+end
+local function whole(p: Player): boolean
+	local char = p.Character
+	local main, hum = char and char.PrimaryPart, char and char:FindFirstChildOfClass("Humanoid")
+	return main ~= nil and main:IsDescendantOf(workspace) and hum ~= nil and hum.Health > 0
+end
+
 -- ---- shots
 local function has(m: Man, gun: string): boolean
 	return table.find(m.guns, gun) ~= nil
@@ -350,7 +485,7 @@ end
 
 Shoot.OnServerEvent:Connect(function(p: Player, gun: any, from: any, dir: any)
 	local m, char = men[p], p.Character
-	if type(gun) ~= "string" or typeof(from) ~= "Vector3" or typeof(dir) ~= "Vector3" or not m or not char or m.down or not has(m, gun) or (phase ~= "hunt" and phase ~= "final") then
+	if type(gun) ~= "string" or typeof(from) ~= "Vector3" or typeof(dir) ~= "Vector3" or not m or not char or m.down or m.fall or os.clock() < m.up or not has(m, gun) or (phase ~= "hunt" and phase ~= "final") then
 		return
 	end
 	-- a number that is no number, or a place far from the body, is somebody who cheats
@@ -364,7 +499,7 @@ Shoot.OnServerEvent:Connect(function(p: Player, gun: any, from: any, dir: any)
 	if (from - head.Position).Magnitude > 0.1 and workspace:Raycast(head.Position, from - head.Position, wall) then
 		from = head.Position
 	end
-	m.wait, m.load = now + g.wait * 0.95, 0
+	m.wait, m.load = now + g.wait * 0.8, 0
 	m.ammo[gun] -= 1
 	p:SetAttribute("Ammo_" .. gun, m.ammo[gun])
 	local look = CFrame.lookAt(Vector3.zero, dir.Unit)
@@ -396,12 +531,16 @@ Shoot.OnServerEvent:Connect(function(p: Player, gun: any, from: any, dir: any)
 	end
 end)
 
-Reload.OnServerEvent:Connect(function(p: Player, gun: any, hold: any)
+Reload.OnServerEvent:Connect(function(p: Player, gun: any, take: any)
 	local m = men[p]
 	if type(gun) ~= "string" or not m or m.down or not has(m, gun) then
 		return
 	end
-	if hold == true then
+	if take == true then
+		if os.clock() < m.swap then -- each time a gun is built: not a thousand times a second
+			return
+		end
+		m.swap = os.clock() + 0.1
 		if p.Character then
 			holdGun(p.Character, gun)
 		end
@@ -417,7 +556,7 @@ Reload.OnServerEvent:Connect(function(p: Player, gun: any, hold: any)
 	task.spawn(function()
 		while true do
 			task.wait(g.reload)
-			if men[p] ~= m or m.load ~= mine or m.down then
+			if men[p] ~= m or m.load ~= mine or m.down or m.fall then
 				return
 			end
 			m.ammo[gun] = if g.each then m.ammo[gun] + 1 else g.mag
@@ -429,6 +568,108 @@ Reload.OnServerEvent:Connect(function(p: Player, gun: any, hold: any)
 		end
 	end)
 end)
+
+-- ---- pushing: both hands forward. Whoever stands there falls over, robots too, and furniture flies
+local EARLY = { wait = true, lobby = true, pick = true, change = true }
+local function flat(v: Vector3): Vector3
+	return v * Vector3.new(1, 0, 1)
+end
+Push.OnServerEvent:Connect(function(p: Player, dir: any)
+	local m, now = men[p], os.clock()
+	local main = p.Character and p.Character.PrimaryPart
+	if typeof(dir) ~= "Vector3" or dir ~= dir or not m or not main or m.down or m.fall or m.held or now < m.up or now < m.push or phase == "over" then
+		return
+	end
+	local d, size = flat(dir), flat(dir).Magnitude
+	if size < 0.1 or size > 1.5 then
+		return
+	end
+	d /= size
+	m.push = now + 1.1
+	p:SetAttribute("Shove", workspace:GetServerTimeNow())
+	local function near(at: Vector3, far: number): boolean
+		local way = flat(at - main.Position)
+		return way.Magnitude < far and way:Dot(d) > 0.55 * way.Magnitude
+	end
+	local hit, walls = false, RaycastParams.new()
+	walls.FilterType, walls.FilterDescendantsInstances, walls.RespectCanCollide = Enum.RaycastFilterType.Include, { (root :: any).House, (root :: any).Doors }, true
+	local eye = main.Position + Vector3.new(0, 1.5, 0)
+	for q, o in men do
+		local body = q ~= p and not o.down and not o.fall and q.Character and q.Character.PrimaryPart
+		if body and math.abs(body.Position.Y - main.Position.Y) < 3 and near(body.Position, 4.4) and not workspace:Raycast(eye, body.Position + Vector3.new(0, 1.5, 0) - eye, walls) then
+			hit = true
+			if o.team == "Hider" then
+				q:SetAttribute("Bump", workspace:GetServerTimeNow())
+			end
+			if stumble(q, o, d, 1.5) then
+				if score[p] then
+					score[p].shoves += 1
+				end
+				for w in men do
+					if w == q then
+						Say:FireClient(w, p.DisplayName .. " pushed you!")
+					elseif w == p then
+						Say:FireClient(w, "You pushed " .. q.DisplayName .. " over!")
+					elseif EARLY[phase] then
+						Say:FireClient(w, p.DisplayName .. " pushed " .. q.DisplayName .. " over!")
+					end
+				end
+			elseif not o.held then -- stands firm: only a step back. The own computer moves the body
+				Fx:FireClient(q, "nudge", d * 16)
+			end
+		end
+	end
+	for _, t in (root :: any).Props:GetChildren() do
+		local b = t:IsA("Model") and t.PrimaryPart
+		if b and not b.Anchored and math.abs(b.Position.Y - main.Position.Y) < 4 and near(b.Position, 4.2) then
+			hit = true
+			b:ApplyImpulse((d * 26 + Vector3.new(0, 9, 0)) * b.AssemblyMass)
+		end
+	end
+	House.noise(main.Position, "soft", if hit then 0.6 else 0.2)
+end)
+
+-- who runs into whom. Two who meet faster than FallSpeed both fall, a robot is heavy and only wobbles
+local function meet()
+	local now, l = os.clock(), {} :: { { p: Player, m: Man, at: Vector3, v: Vector3 } }
+	for p, m in men do
+		local main = p.Character and p.Character.PrimaryPart
+		if main and not m.down and not m.fall and not loading[p] then
+			table.insert(l, { p = p, m = m, at = main.Position, v = if main.Anchored then Vector3.zero else flat(main.AssemblyLinearVelocity) })
+		end
+	end
+	for i, a in l do
+		for j = i + 1, #l do
+			local b = l[j]
+			local way, v = flat(b.at - a.at), a.v - b.v
+			if math.abs(b.at.Y - a.at.Y) > 4 or way.Magnitude > 7 or way.Magnitude < 0.05 then
+				continue
+			end
+			local n, fast = way.Unit, v:Dot(way.Unit)
+			-- where they are nearest within the next moment: at the wall of the other body the speed is gone already
+			local t = if v.Magnitude > 1 then math.clamp(way:Dot(v) / v:Dot(v), 0, 0.08) else 0
+			local gap = (way - v * t).Magnitude
+			if gap < 2.2 and fast > C.FallSpeed then
+				for _, q in { { w = a, s = -1 }, { w = b, s = 1 } } do
+					if q.w.m.team == "Hunter" then
+						Fx:FireClient(q.w.p, "wobble")
+					elseif stumble(q.w.p, q.w.m, n * q.s, 0.9) then
+						Say:FireClient(q.w.p, "Ouch! Watch where you run")
+					end
+				end
+			end
+			if a.m.team ~= b.m.team and gap < 2.4 and not EARLY[phase] and phase ~= "over" then
+				local h, u = if a.m.team == "Hider" then a else b, if a.m.team == "Hider" then b else a
+				if now > h.m.bump then
+					h.p:SetAttribute("Bump", workspace:GetServerTimeNow())
+					House.noise(h.at, "soft", 0.4)
+					Say:FireClient(u.p, "You bumped into someone!")
+				end
+				h.m.bump = now + 0.7
+			end
+		end
+	end
+end
 
 -- ---- levers
 local function finale()
@@ -458,7 +699,11 @@ local function wire(lever: Instance)
 	ask.HoldDuration, ask.MaxActivationDistance, ask.RequiresLineOfSight, ask.Parent = C.LeverHold, 6, false, plate
 	ask.Triggered:Connect(function(p: Player)
 		local m = men[p]
-		if phase ~= "hunt" or not m or m.team ~= "Hider" or m.down or os.clock() < charge then
+		if phase ~= "hunt" or not m or m.team ~= "Hider" or m.down or m.fall or os.clock() < charge then
+			return
+		end
+		local main = p.Character and p.Character.PrimaryPart
+		if not main or (main.Position - plate.Position).Magnitude > 12 then -- a changed computer can press from anywhere
 			return
 		end
 		ask.Enabled = false
@@ -527,7 +772,7 @@ local function finish(who: string, why: string)
 	set("over", Show.LONG.over)
 	state:SetAttribute("Winner", who)
 	state:SetAttribute("Why", why)
-	for i, k in { "caught", "pulls", "bumps" } do
+	for i, k in { "caught", "pulls", "bumps", "shoves" } do
 		local most, name = 0, ""
 		for p, s in score do
 			local n = (s :: any)[k]
@@ -535,7 +780,7 @@ local function finish(who: string, why: string)
 				most, name = n, p.DisplayName
 			end
 		end
-		local what = if k == "caught" then `caught or beat {most}` elseif k == "pulls" then `pulled {most} ` .. (if most == 1 then "lever" else "levers") else "bumped into things " .. (if most == 1 then "once" else most .. " times")
+		local what = if k == "caught" then `caught or beat {most}` elseif k == "pulls" then `pulled {most} ` .. (if most == 1 then "lever" else "levers") elseif k == "bumps" then "bumped into things " .. (if most == 1 then "once" else most .. " times") else `pushed over {most}`
 		state:SetAttribute("Best" .. i, if most > 0 then name .. "\n" .. what else "")
 	end
 end
@@ -582,7 +827,7 @@ local function ask(): { Player }
 	end
 	return new
 end
--- the light and the change for those who were asked. False if one of them left or the number is not right any more: then it starts over
+-- the light and the change for those who were asked. Everybody else goes on walking, only they stand still. False if one of them left or the number is not right any more: then it starts over
 local function show(new: { Player }): boolean
 	local all: { Player } = {}
 	for p in men do
@@ -593,7 +838,7 @@ local function show(new: { Player }): boolean
 	end)
 	local jumps = {}
 	for k, p in new do -- the way of the light: by chance, never twice the same one after the other
-		local n, l, last = 13 + (k - 1) * 2, {}, p
+		local n, l, last = 11 + (k - 1) * 2, {}, p
 		l[n] = tostring(p.UserId)
 		for i = n - 1, 1, -1 do
 			local others = {}
@@ -609,8 +854,10 @@ local function show(new: { Player }): boolean
 	end
 	for _, p in all do
 		p:SetAttribute("Pick", if table.find(new, p) then true else nil)
+		if men[p].team == "Hider" then
+			hold(p, men[p], false)
+		end
 	end
-	row(all, 0, if #all > 5 then 2.75 else 3.6)
 	state:SetAttribute("Hops", table.concat(jumps, ";"))
 	local function wrong(): boolean
 		for _, p in new do
@@ -622,23 +869,22 @@ local function show(new: { Player }): boolean
 	end
 	local t = os.clock()
 	set("pick", Show.LONG.pick)
+	local told = false
 	while os.clock() - t < Show.LONG.pick do
-		task.wait(0.1)
+		task.wait(0.05)
 		if wrong() then
 			return false
 		end
-	end
-	local rest = {}
-	for _, p in all do
-		if men[p] and not table.find(new, p) then
-			table.insert(rest, p)
+		if not told and os.clock() - t >= Show.TOLD then
+			told = true
+			for _, p in new do
+				hold(p, men[p], true)
+			end
 		end
 	end
 	for i, p in new do
 		p:SetAttribute("Paint", PAINT[(robots() + i - 1) % 4 + 1])
 	end
-	row(rest, -2.6, 2.9)
-	row(new, 3.2, 4.6)
 	t = os.clock()
 	set("change", Show.LONG.change)
 	while os.clock() - t < Show.ON do
@@ -649,6 +895,7 @@ local function show(new: { Player }): boolean
 	end
 	for _, p in new do
 		local m = become(p, "Hunter", false)
+		m.held = true
 		m.color = p:GetAttribute("Paint") :: Color3
 		p:SetAttribute("WasHunter", os.clock())
 		if p.Character then
@@ -682,15 +929,17 @@ end
 local function stage()
 	local winners, others = {}, {}
 	for p, m in men do
-		m.guns, m.load = {}, 0
+		m.guns, m.load, m.held = {}, 0, true
+		if m.fall then
+			getUp(p, m)
+		end
 		ready(p, m)
 		local gun = p.Character and p.Character:FindFirstChild("Gun")
 		if gun then
 			gun:Destroy()
 		end
 		table.insert(if m.team == state:GetAttribute("Winner") then winners else others, p)
-		local hum = p.Character and p.Character:FindFirstChildOfClass("Humanoid")
-		if (m.down or not hum or hum.Health <= 0) and not loading[p] then
+		if (m.down or not whole(p)) and not loading[p] then
 			task.spawn(function()
 				if body(p, m) then
 					m.down = false
@@ -704,8 +953,8 @@ local function stage()
 		task.wait(0.1)
 	end
 	tidy()
-	row(winners, 2.2, 2.95)
-	row(others, -2.8, 3.1)
+	row(winners, 1.5, 2.6)
+	sides(others, #winners)
 	state:SetAttribute("OnStage", true)
 end
 
@@ -736,13 +985,13 @@ local function round()
 	set("lobby", Show.LONG.lobby)
 	local marks = (root :: any).Spawns.Hunter:GetChildren()
 	for i, p in all do
-		score[p] = { caught = 0, pulls = 0, bumps = 0 }
+		score[p] = { caught = 0, pulls = 0, bumps = 0, shoves = 0 }
 		p:SetAttribute("Pick", nil)
 		local m = become(p, "Hider", false)
 		ready(p, m)
 		task.spawn(function()
 			if body(p, m) then
-				put(p, marks[(i - 1) % #marks + 1].Position + Vector3.new(0, -3, (i - 1) // #marks * 2.5), phase ~= "lobby")
+				put(p, marks[(i - 1) % #marks + 1].Position + Vector3.new(0, -3, (i - 1) // #marks * 2.5), m.held)
 			end
 		end)
 	end
@@ -771,10 +1020,7 @@ local function round()
 	for p, m in men do
 		p:SetAttribute("Pick", nil)
 		ready(p, m)
-		local main = p.Character and p.Character.PrimaryPart
-		if main then
-			main.Anchored = m.team == "Hunter"
-		end
+		hold(p, m, m.team == "Hunter")
 	end
 	local ends = os.clock() + C.HideTime
 	local still: { [Player]: { at: Vector3, t: number } } = {}
@@ -805,9 +1051,12 @@ local function round()
 		end
 		for p, m in men do
 			local at = p.Character and p.Character.PrimaryPart
+			if not m.down and not loading[p] and not whole(p) then
+				lost(p, m)
+			end
 			-- hunters wait until the bell
-			if at and m.team == "Hunter" and not m.down then
-				at.Anchored = phase == "hide"
+			if at and m.team == "Hunter" and not m.down and phase ~= "over" and m.held ~= (phase == "hide") then
+				hold(p, m, phase == "hide")
 			end
 			if m.down and m.turn and now > m.back and phase ~= "over" then
 				task.spawn(turncoat, p)
@@ -835,14 +1084,62 @@ local function round()
 end
 
 Players.PlayerRemoving:Connect(function(p)
-	men[p], score[p], loading[p] = nil, nil, nil
+	men[p], score[p], loading[p], safe[p] = nil, nil, nil, nil
+end)
+
+-- twenty times a second: who fell gets up, who runs into somebody falls, who has no body before the round gets a new one
+local function bodies()
+	local now = os.clock()
+	for p, m in men do
+		if m.fall and now > m.fall then
+			getUp(p, m)
+		elseif not m.fall and not m.down and now > m.up then
+			local main = p.Character and p.Character.PrimaryPart
+			local hum = main and (p.Character :: Model):FindFirstChildOfClass("Humanoid")
+			if main and hum and hum.FloorMaterial ~= Enum.Material.Air then
+				safe[p] = main.Position - Vector3.new(0, if hum.RigType == Enum.HumanoidRigType.R6 then 3 else hum.HipHeight + main.Size.Y / 2, 0)
+			end
+		end
+		if EARLY[phase] and phase ~= "wait" and root and not m.down and not loading[p] and now > m.back and not whole(p) then
+			m.back, m.fall, m.fix = now + 2, nil, nil
+			task.spawn(function()
+				if body(p, m) then
+					put(p, mid, m.held)
+				end
+			end)
+		end
+	end
+	if phase ~= "over" then
+		meet()
+	end
+end
+task.spawn(function()
+	while true do
+		task.wait(0.05)
+		local fine, why = pcall(bodies)
+		if not fine then
+			warn("Ghost Manor: falling broke: " .. tostring(why))
+			task.wait(1)
+		end
+	end
 end)
 
 -- whoever comes in the middle of a round watches until the next one
 task.spawn(function()
 	while true do
 		if #Players:GetPlayers() < 2 and not STUDIO then
-			set("wait")
+			if state:GetAttribute("Phase") ~= "wait" then
+				set("wait")
+			end
+			for p, m in men do -- whoever was held for the show may walk again
+				if m.held then
+					hold(p, m, false)
+				end
+			end
+			if not root then -- the first player looks into the hall, not into the dark
+				build()
+				measure()
+			end
 			task.wait(1)
 		elseif #Players:GetPlayers() < 1 then
 			task.wait(0.5)
