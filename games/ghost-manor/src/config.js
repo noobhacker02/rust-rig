@@ -26,6 +26,9 @@ export const CFG = {
  HiderSeenFar: 60, // from here on it is nothing
  HideTime: 10,
  LeverHold: 2.2,
+ ClockHold: 5, // the clock is wound up bit by bit: what is done stays
+ FuseHold: 1.2,
+ RobotDown: 4, // a robot pushed from behind lies for this long
  GiggleAfter: 15, // a hider who stays in one spot this long has to giggle
  TurncoatHealth: 50, // one rifle hit. The first hunters have 100 and take two
  HealAfter: 10, // a hider nobody has hit for this long is well again
@@ -59,8 +62,8 @@ export const PANEL = {
 /** levers: how many of the five in the house are needed. recharge: seconds until the next lever has power. back: seconds until a hider who was hit comes back as a hunter. finale: how long it lasts */
 export const MODES = {
  test: {name: 'Physics room', players: 4, hunters: 0, levers: 5, time: 0, recharge: 0, back: 6, finale: 60},
- quick: {name: 'Quick round', players: 4, hunters: 1, levers: 3, time: 120, recharge: 14, back: 6, finale: 60},
- full: {name: 'Full round', players: 8, hunters: 2, levers: 3, time: 240, recharge: 8, back: 24, finale: 35}
+ quick: {name: 'Quick round', players: 4, hunters: 1, levers: 4, time: 150, recharge: 10, back: 6, finale: 60},
+ full: {name: 'Full round', players: 8, hunters: 2, levers: 5, time: 300, recharge: 6, back: 24, finale: 35}
 };
 export const GUNS = {
  shotgun: {name: 'Shotgun', mag: 4, pellets: 8, spread: 0.05, damage: 18, wait: 0.95, reload: 0.62, each: true, kick: 1, range: 160, noise: 200},

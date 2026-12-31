@@ -108,6 +108,11 @@ How we read it: walk faster; being seen must not be the end at once; bigger bodi
 - "Kind of a kill": we read it as knocked out for some seconds, not out of the round. Told to the owner, they may say otherwise.
 - More tasks than levers, longer rounds.
 
+## What the owner said on 31 Dec, eighth message (typing errors put right by us)
+"And when you do a task it should show that a task is there, so the animation should be there, and something that says [what you do] when you pull or do any action. You are visible when you do it, and you can continue from where you left the task and complete it."
+
+- Whoever works on a job is green for everybody, robots too. What is done stays. Text with the job and per cent, an arm movement of its own for each job.
+
 ## Where we are and what is next
 31 Dec 2026, about 11 am on the owner's clock.
 

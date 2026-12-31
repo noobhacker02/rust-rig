@@ -173,7 +173,7 @@ const raise = () => {
   const put = (geo, mat, x, y, z) => { const o = new T.Mesh(geo, mat); o.position.set(x, y, z); o.castShadow = true; arm.add(o); };
   for (const s of [-0.75, 0.75]) put(new T.BoxGeometry(0.16, 1.3, 0.12), mats.gold, s, 0.6, 0);
   put(new T.CylinderGeometry(0.2, 0.2, 2.1, 12).rotateZ(Math.PI / 2), new T.MeshStandardMaterial({color: 0xc9882a, roughness: 0.35}), 0, 1.25, 0);
-  const bulb = m(new T.SphereGeometry(0.2, 12, 8), new T.MeshStandardMaterial({color: 0x330000, emissive: 0xff2010, emissiveIntensity: 3}), 1.05, 1.02, 0.35), gl = glow(V(...l.p).addScaledVector(n, 0.8).add(V(0, 1, 0)), 2, 0xff3018);
+  const bulb = m(new T.SphereGeometry(0.2, 12, 8), new T.MeshStandardMaterial({color: 0x330000, emissive: 0xff2010, emissiveIntensity: 3}), 1.05, 1.02, 0.35), gl = glow(V(...l.p).addScaledVector(n, 0.8).add(V(0, 1, 0)), 3.4, 0xff3018);
   g.position.set(...l.p); g.rotation.y = l.r; root.add(g);
   levers.push({...l, on: false, t: 0, arm, bulb, gl, at: V(...l.p), n, stand: V(l.p[0] + n.x * 2.3, l.p[1] - 4.6, l.p[2] + n.z * 2.3), used: true});
  }
@@ -201,7 +201,9 @@ const moonlight = () => {
 };
 let moonM;
 const glow = (p, s, c, fire) => { const m = new T.Sprite(new T.SpriteMaterial({map: glowTex, color: c, blending: T.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.55})); m.position.copy(p); m.scale.set(s, s, 1); root.add(m); const g = {s: m, size: s, fire, y: p.y}; glows.push(g); return g; };
-export const setLever = (l, on) => { l.on = on; l.bulb.material.emissive.set(on ? 0x20ff50 : 0xff2010); l.gl.s.material.color.set(on ? 0x30ff60 : 0xff3018); };
+/** what has to be done at each of the five places: levers are red, the clock is blue, the fuse box is yellow */
+export const JOBC = {lever: [0xff2010, 0xff3018], clock: [0x2060ff, 0x3a80ff], fuse: [0xffb000, 0xffc030]};
+export const setLever = (l, on) => { const c = JOBC[l.job || 'lever']; l.on = on; l.bulb.material.emissive.set(on ? 0x20ff50 : c[0]); l.gl.s.material.color.set(on ? 0x30ff60 : c[1]); };
 export let now = 0;
 /** one step of 1/60 s. noise(prop, how hard) is called when something is stopped suddenly */
 export const step = noise => {
@@ -233,7 +235,7 @@ export const draw = (k, t, eye, busy) => {
  const fl = 1 + 0.5 * (Math.sin(t * 9.1) * 0.3 + Math.sin(t * 14.7) * 0.25 + Math.sin(t * 23.3) * 0.2);
  for (const l of lights) if (l.flick) l.light.intensity = l.i0 * (1 + (fl - 1) * l.flick * 3);
  for (const g of glows) if (g.fire) { const w = 1 + 0.16 * Math.sin(t * (7 + g.fire * 2.3) + g.fire); g.s.scale.x = g.size * w; if (g.fire > 1) { g.s.scale.y = 4.4 * (1 + 0.3 * Math.sin(t * (8 + g.fire * 1.7) + g.fire * 2)); g.s.position.y = g.y + g.s.scale.y * 0.2; } }
- for (const l of levers) { l.arm.rotation.x += ((l.on ? 2.5 : l.t * 1.4) - l.arm.rotation.x) * 0.25; l.gl.s.visible = l.bulb.visible = l.used; }
+ for (const l of levers) { l.arm.rotation.x += ((l.on ? 2.5 : l.job === 'clock' ? 0.5 : l.t * 1.4) - l.arm.rotation.x) * 0.25; l.arm.rotation.z = l.job === 'clock' && !l.on ? l.t * 25 : 0; l.gl.s.visible = l.bulb.visible = l.used; }
  // shadows: the two nearest lamps every picture, the others take turns
  const near = lights.map(l => [l.light.position.distanceToSquared(eye), l]).sort((a, b) => a[0] - b[0]);
  turn++; const here = roomAt(eye.x, eye.z);

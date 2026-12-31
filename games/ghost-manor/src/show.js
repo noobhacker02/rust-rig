@@ -36,7 +36,7 @@ const robot = a => { const p = a.p1.clone(), y = a.yaw, k = a.look; dropParts(a.
 const begin = () => {
  if (G.fast) { row(G.all.filter(a => a.team === 'Hider'), 7, 2.2); row(G.all.filter(a => a.team === 'Hunter'), -3.4, 4.6); for (const a of G.all) if (a.team === 'Hider') a.look = a.yaw; }
  for (const a of G.all) { if (a.team === 'Hider') gasp(a.rig, false); if (a.act) { a.act = null; if (a.brain) a.brain.wait = 0; } a.up = 0; if (a.held) a.held.visible = true; if (a.team === 'Hunter') { a.look = a.yaw; a.pitch = 0; } else a.pitch = Math.max(-0.5, Math.min(0.5, a.pitch)); }
- G.phase = 'hide'; G.t = G.hideT; play('bell', null, 0.7); if (G.me) G.say(!G.fast ? '' : G.me.team === 'Hider' ? `You are see-through now. Run and hide! Then pull any ${G.need} levers` : 'You are the robot. Wait until you have started up', 5);
+ G.phase = 'hide'; G.t = G.hideT; play('bell', null, 0.7); if (G.me) G.say(!G.fast ? '' : G.me.team === 'Hider' ? `You are see-through now. Run and hide! Then do any ${G.need} jobs, M is the map` : 'You are the robot. Wait until you have started up', 5);
 };
 /** bots before the hunt: they stroll and hop, push each other for fun, and back away from whoever changes */
 const stroll = t => {

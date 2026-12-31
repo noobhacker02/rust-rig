@@ -5,7 +5,7 @@ import * as gun from './guns.js';
 import {makeEnv} from './forms.js';
 import * as pic from './picture.js';
 import {film, draw as drawShow, dim, LONG, st} from './show.js';
-import {G, startRound, step, drawAll, shoot, reload, hold, slots, eye, aimDir, propNoise, leverNear, become, shove, stumble, up, hurt, put, noise, place} from './game.js';
+import {G, startRound, step, drawAll, shoot, reload, hold, slots, eye, aimDir, propNoise, leverNear, JOBS, fuse, become, shove, stumble, up, hurt, put, noise, place} from './game.js';
 import {CLIPS} from './clips.js';
 import {makeNet, path, wrong} from './bots.js';
 import {start as soundOn, listen, play, ear, has, recorded} from './sound.js';
@@ -64,6 +64,7 @@ addEventListener('keydown', e => {
  if (c === 'KeyT' && G.mode === 'test') { const h = S.house, nr = S.nr; if (h === 'new' && HOUSE.seed) { S.house = 'nr'; S.nr = HOUSE.seed; } begin('test', me.team === 'Hider' ? 'Hunter' : 'Hider'); S.house = h; S.nr = nr; } if (c === 'KeyF') { shove(me); if (me.team === 'Hunter') shake = Math.max(shake, 0.6); } if (c === 'KeyG' && G.mode === 'test') { S.slow = !S.slow; G.say(S.slow ? 'Slow motion' : 'Normal speed'); }
  if (c === 'KeyO') { S.show = !S.show; $('speed').hidden = !S.show; }
  if (c === 'KeyR' && me.on === 'alive') reload(me); if (/^Digit[1-5]$/.test(c) && me.on === 'alive' && slots(me)[c[5] - 1]) hold(me, slots(me)[c[5] - 1]);
+ if (c === 'KeyM') { $('map').hidden = !$('map').hidden; S.mapT = 0; }
  if (c === 'Enter' && G.phase === 'over') begin(G.mode);
 });
 addEventListener('keyup', e => (keys[e.code] = false)); addEventListener('blur', () => { for (const k in keys) keys[k] = false; fire = false; });
@@ -83,16 +84,16 @@ const splash = () => {
  const on = G.me && !G.fast && ((G.phase === 'change' && G.t < 0.7) || (G.phase === 'hide' && G.hideT - G.t < 2.4)), e = $('who');
  if (on === (e.dataset.on === '1')) return; e.dataset.on = on ? '1' : ''; if (!on) { e.hidden = true; return; }
  const mine = G.me.team, col = (t, title, what) => { const l = G.all.filter(a => a.team === t); return `<div class="${t} ${t === mine ? 'mine' : ''}">${FACE[t]}<b>${t === mine ? 'You are ' + (t === 'Hider' ? 'a hider' : l.length > 1 ? 'a robot' : 'the robot') : title}</b><i>${what}</i><p>${l.map(a => `<span class="${a.me ? 'me' : ''}">${esc(a.me ? 'You' : a.name)}</span>`).join('')}</p></div>`; };
- e.innerHTML = col('Hider', 'Hiders', `Run and hide! Then pull ${G.need} levers`) + '<em>VS</em>' + col('Hunter', 'Robots', 'Find every hider in time'); e.hidden = false; play('lever', null, 0.6);
+ e.innerHTML = col('Hider', 'Hiders', `Run and hide! Then do ${G.need} jobs (M: map)`) + '<em>VS</em>' + col('Hunter', 'Robots', 'Find every hider in time'); e.hidden = false; play('lever', null, 0.6);
 };
 const hud = dt => {
  const me = G.me; if (!me) return; if ((S.sayT -= dt) < 0) $('say').style.opacity = 0;
  const t = Math.max(0, Math.ceil(G.t)), test = G.phase === 'free', txt = test ? '' : `${(t / 60) | 0}:${String(t % 60).padStart(2, '0')}`; if ($('clock').textContent !== txt) $('clock').textContent = txt;
  const lv = `${G.pulled}/${G.need}`; if ($('lev').dataset.v !== lv) { $('lev').dataset.v = lv; $('lev').innerHTML = Array.from({length: G.need}, (_, i) => `<i class="${i < G.pulled ? 'on' : ''}"></i>`).join(''); }
- const early = /^(lobby|pick|change)$/.test(G.phase), n = x => G.all.filter(a => a.team === x && up(a)).length, r = `${me.team === 'Hider' ? 'You are a hider' : 'You are a hunter'}<small>${test ? 'Physics room. P: sliders, T: change sides, G: slow motion' : `${{lobby: 'Green lobby', pick: 'Who is the robot?', change: '', hide: `The ${n('Hunter') > 1 ? 'robots start' : 'robot starts'} in ${Math.ceil(G.t)}`, hunt: W.now < G.charge ? `Levers recharge: ${Math.ceil(G.charge - W.now)}` : 'Levers have power', final: 'Finale: the hiders have rifles', over: ''}[G.phase]}<br>${early ? `${G.all.length} players` : `${n('Hider')} hider${n('Hider') === 1 ? '' : 's'}, ${n('Hunter')} hunter${n('Hunter') === 1 ? '' : 's'}`}`}</small>`.replace(/^You are a \w+/, m => (early ? 'You are green' : m)); if ($('role').dataset.v !== r) { $('role').dataset.v = r; $('role').innerHTML = r; }
+ const early = /^(lobby|pick|change)$/.test(G.phase), n = x => G.all.filter(a => a.team === x && up(a)).length, r = `${me.team === 'Hider' ? 'You are a hider' : 'You are a hunter'}<small>${test ? 'Physics room. P: sliders, T: change sides, G: slow motion' : `${{lobby: 'Green lobby', pick: 'Who is the robot?', change: '', hide: `The ${n('Hunter') > 1 ? 'robots start' : 'robot starts'} in ${Math.ceil(G.t)}`, hunt: W.now < G.charge ? `Next job in ${Math.ceil(G.charge - W.now)}` : 'M: map with all jobs', final: 'Finale: the hiders have rifles', over: ''}[G.phase]}<br>${early ? `${G.all.length} players` : `${n('Hider')} hider${n('Hider') === 1 ? '' : 's'}, ${n('Hunter')} hunter${n('Hunter') === 1 ? '' : 's'}`}`}</small>`.replace(/^You are a \w+/, m => (early ? 'You are green' : m)); if ($('role').dataset.v !== r) { $('role').dataset.v = r; $('role').innerHTML = r; }
  const g = me.on === 'alive' && !me.act && me.gun; $('cross').hidden = !g; $('cross').className = W.now - G.hitT < 0.15 ? 'hit' : ''; const a = g ? `<b>${g.load ? (GUNS[g.k].each ? g.ammo : '...') : g.ammo}</b>${GUNS[g.k].name}<span>${slots(me).map((k, i) => `<i class="${k === g.k ? 'on' : ''}">${i + 1} ${GUNS[k].name}</i>`).join('')}</span>` : ''; if ($('ammo').dataset.v !== a) { $('ammo').dataset.v = a; $('ammo').innerHTML = a; }
  $('stam').hidden = me.on !== 'alive' || me.stam > 0.99; $('stam').querySelector('i').style.width = me.stam * 100 + '%';
- const l = me.on === 'alive' && me.team === 'Hider' && G.phase !== 'final' && leverNear(me); $('hint').hidden = !l; if (l) { $('hint').firstElementChild.textContent = G.phase === 'hide' ? 'Levers work after the bell' : W.now < G.charge ? `Power comes back in ${Math.ceil(G.charge - W.now)}` : me.pull ? 'Pulling...' : 'Hold E: pull the lever'; $('hint').querySelector('i').style.width = me.pull * 100 + '%'; }
+ const l = me.on === 'alive' && me.team === 'Hider' && G.phase !== 'final' && leverNear(me); $('hint').hidden = !l; if (l) { $('hint').firstElementChild.textContent = G.phase === 'hide' ? 'Jobs start after the bell' : W.now < G.charge ? `Power comes back in ${Math.ceil(G.charge - W.now)}` : l.job === 'fuse' && fuse.by !== me ? 'The fuse is missing. Find it! (M: map)' : me.pull ? `${JOBS[l.job || 'lever'].doing}... ${Math.round(me.pull * 100)}%  Everybody sees you!` : `Hold E: ${JOBS[l.job || 'lever'].say}${l.t > 0.01 ? ` (${Math.round(l.t * 100)}% done)` : ''}`; $('hint').querySelector('i').style.width = (me.pull || l.t) * 100 + '%'; }
  for (let i = pings.length; i--; ) { const p = pings[i]; if ((p.t -= dt * 1.1) < 0) { p.i.remove(); pings.splice(i, 1); continue; } const w = Math.atan2(-(p.p.x - me.p1.x), -(p.p.z - me.p1.z)) - me.look; p.i.style.transform = `rotate(${-w}rad)`; p.i.style.opacity = p.t * (0.25 + 0.75 * p.k); }
  $('flash').style.opacity = Math.max(0, 0.75 - (W.now - G.hurtT) * 1.2);
  const boot = G.phase === 'hide' && me.team === 'Hunter' && (G.fast || G.hideT - G.t > 2.4); $('boot').hidden = !boot; if (boot) { const p = Math.min(100, Math.round(100 * (1 - G.t / G.hideT))); if ($('boot').dataset.v !== `${p}`) { $('boot').dataset.v = p; $('boot').innerHTML = `<b>Robot is starting</b><div><i style="width:${p}%"></i></div><span>${['Oiling the knees', 'Tying the bow tie', 'Combing the moustache', 'Loading corks', 'Opening the eye'][Math.min(4, (p / 20) | 0)]}</span>`; } }
@@ -112,6 +113,18 @@ const tags = () => {
 };
 // ---- one picture
 const input = () => { const me = G.me; if (!me) return; const c = Math.cos(me.look), s = Math.sin(me.look), f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0), r = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0); me.inp = S.open === 'play' ? {x: r * c - f * s, z: -r * s - f * c, sprint: keys.ShiftLeft || keys.ShiftRight, creep: keys.KeyC, jump: keys.Space, use: keys.KeyE} : {}; };
+// ---- the map: rooms from above, every job and where you are. M opens and shuts it, one can go on walking
+const drawMap = () => {
+ const c = $('map'), show = !c.hidden && S.open === 'play' && G.me && !G.stage; c.style.visibility = show ? '' : 'hidden'; if (!show || W.now - (S.mapT || 0) < 0.1 && W.now >= S.mapT) return; S.mapT = W.now;
+ let x0 = 99, z0 = 99, x1 = -99, z1 = -99; for (const r of Object.values(ROOMS)) { x0 = Math.min(x0, r[0]); z0 = Math.min(z0, r[1]); x1 = Math.max(x1, r[2]); z1 = Math.max(z1, r[3]); }
+ const g = c.getContext('2d'), w = c.width, h = c.height, k = Math.min((w - 40) / (x1 - x0), (h - 70) / (z1 - z0)), X = x => 20 + (w - 40 - (x1 - x0) * k) / 2 + (x - x0) * k, Y = z => 46 + (h - 70 - (z1 - z0) * k) / 2 + (z - z0) * k;
+ g.clearRect(0, 0, w, h); g.fillStyle = 'rgba(24,12,10,.88)'; g.beginPath(); g.roundRect(0, 0, w, h, 18); g.fill(); g.textAlign = 'center'; g.fillStyle = '#ffe9c8'; g.font = '700 22px Georgia,serif'; g.fillText(`Jobs: ${G.pulled} of ${G.need} done`, w / 2, 32);
+ g.lineWidth = 3; g.font = '600 15px system-ui,sans-serif'; for (const [n, r] of Object.entries(ROOMS)) { g.fillStyle = 'rgba(120,66,40,.45)'; g.strokeStyle = '#c99a5a'; g.fillRect(X(r[0]), Y(r[1]), (r[2] - r[0]) * k, (r[3] - r[1]) * k); g.strokeRect(X(r[0]), Y(r[1]), (r[2] - r[0]) * k, (r[3] - r[1]) * k); g.fillStyle = 'rgba(255,233,200,.55)'; g.fillText(n.replace(/\d+$/, ''), X((r[0] + r[2]) / 2), Y((r[1] + r[3]) / 2) + 5); }
+ const dot = (p, col, t) => { g.beginPath(); g.arc(X(p.x), Y(p.z), 11, 0, 7); g.fillStyle = col; g.fill(); g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke(); g.fillStyle = '#fff'; g.font = '700 14px system-ui,sans-serif'; g.fillText(t, X(p.x), Y(p.z) + (Y(p.z) > h - 60 ? -16 : 27)); };
+ for (const l of W.levers) if (l.used) dot(l.at, l.on ? '#2fbf4e' : {lever: '#e2331f', clock: '#3a80ff', fuse: '#e0a100'}[l.job || 'lever'], l.on ? 'Done' : JOBS[l.job || 'lever'].name);
+ if (fuse.on && G.me.team === 'Hider') dot(fuse.by ? fuse.by.p1 : fuse.p, '#ffd84a', 'Fuse');
+ { const m = G.me; g.save(); g.translate(X(m.p1.x), Y(m.p1.z)); g.rotate(-m.look); g.beginPath(); g.moveTo(0, -15); g.lineTo(10, 11); g.lineTo(0, 5); g.lineTo(-10, 11); g.closePath(); g.fillStyle = m.team === 'Hider' ? '#46e060' : '#ffb02e'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#000'; g.stroke(); g.restore(); }
+};
 const tick = () => {
  input(); step(); W.step(propNoise);
  const me = G.me; if (me && me.on === 'alive' && me.gun && fire && S.open === 'play') { if (me.team === 'Hider') { me.aimFrom = camAt.clone().addScaledVector(aimDir(me), camAt.distanceTo(eye(me))); } if (shoot(me)) { shake = 1; me.pitch = Math.min(1.45, me.pitch + 0.028 * GUNS[me.gun.k].kick); drop = 1; } }
@@ -125,7 +138,7 @@ const camera = (k, dt) => {
  if (film(cam, dt)) { camAt.copy(cam.position); return false; }
  const at = me.p0.clone().lerp(me.p1, k), d = aimDir(me);
  S.zoom += ((keys.zoom && me.gun ? 1 : 0) - S.zoom) * Math.min(1, dt * 14); shake *= Math.exp(-dt * 11);
- const f = 75 - S.zoom * 26 + (me.fast > 17 ? 5 : 0) * (1 - S.zoom); if (Math.abs(cam.fov - f) > 0.05) { cam.fov += (f - cam.fov) * Math.min(1, dt * 9); cam.updateProjectionMatrix(); }
+ const f = (S.fov || 75) - S.zoom * 26 + (me.fast > 17 ? 5 : 0) * (1 - S.zoom); if (Math.abs(cam.fov - f) > 0.05) { cam.fov += (f - cam.fov) * Math.min(1, dt * 9); cam.updateProjectionMatrix(); }
  if (me.on === 'alive' && me.team === 'Hunter' && !me.act) {
   first = true; const go = Math.min(1, me.fast / 8) * (me.ground ? 1 : 0.2), b = me.phase * Math.PI * 2;
   cam.position.set(at.x, at.y + 5 + Math.max(-1, kickS.dip) - me.duck * 2.3 - Math.abs(Math.cos(b)) * 0.13 * go, at.z); cam.rotation.set(me.pitch + shake * 0.012 + kickS.r * 0.03, me.look, Math.sin(b) * 0.004 * go + me.lz * 0.12 + kickS.tilt * 0.05, 'YXZ');
@@ -163,7 +176,7 @@ const hands = (dt, first) => {
  vscene.userData.f.intensity = 30 * gun.flashNow();
 };
 const frame = (dt, k) => {
- const first = camera(k, dt), D = 1.35 * dim(); ren.toneMappingExposure += (D - ren.toneMappingExposure) * Math.min(1, dt * 6); W.draw(k, W.now, cam.position); G.cam = cam.position; drawAll(k, G.me, S.xray, first); gun.draw(dt); hands(dt, first); if (S.open !== 'menu') hud(dt);
+ const first = camera(k, dt), D = 1.35 * dim(); ren.toneMappingExposure += (D - ren.toneMappingExposure) * Math.min(1, dt * 6); W.draw(k, W.now, cam.position); G.cam = cam.position; drawAll(k, G.me, S.xray, first); gun.draw(dt); hands(dt, first); if (S.open !== 'menu') hud(dt); drawMap();
  listen(cam.position, cam.getWorldDirection(V()));
  pic.show(scene, cam); if (first) { ren.clearDepth(); ren.render(vscene, vcam); }
 };

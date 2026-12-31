@@ -3,7 +3,7 @@
 import {T, R, world, Q, levers, lights, rayWall, now} from './world.js';
 import {CFG, GUNS} from './config.js';
 import {W, D, SPAWN, ROOMS} from './mapdata.js';
-import {G, shove, eye, shoot, reload, hold, hiders, hunters} from './game.js';
+import {G, shove, eye, shoot, reload, hold, hiders, hunters, fuse} from './game.js';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), C = 2, NX = W, NZ = D, N = NX * NZ, rnd = (a, b) => a + Math.random() * (b - a), pick = l => l[(Math.random() * l.length) | 0];
 let floor, spots;
 /** where one can stand: a net of 2 by 2 studs with the height of the floor */
@@ -24,6 +24,8 @@ const mid = c => V(-W + (c % NX) * C + 1, floor[c], -D + ((c / NX) | 0) * C + 1)
 const free = (c, n) => floor[n] >= 0 && Math.abs(floor[n] - floor[c]) < 1.45;
 const near = c => { const x = c % NX, z = (c / NX) | 0, o = []; const E = x < NX - 1 && free(c, c + 1), w = x > 0 && free(c, c - 1), S = z < NZ - 1 && free(c, c + NX), n = z > 0 && free(c, c - NX); if (E) o.push(c + 1); if (w) o.push(c - 1); if (S) o.push(c + NX); if (n) o.push(c - NX); if (E && S && free(c, c + NX + 1)) o.push(c + NX + 1); if (E && n && free(c, c - NX + 1)) o.push(c - NX + 1); if (w && S && free(c, c + NX - 1)) o.push(c + NX - 1); if (w && n && free(c, c - NX - 1)) o.push(c - NX - 1); return o; };
 /** what is wrong with this house: places nobody can get to. Empty: a good one */
+/** any place on the floor where one can stand */
+export const somewhere = () => { if (!spots) makeNet(); return mid(pick(spots)); };
 export const wrong = () => {
  const at = (x, z, y = 0) => { const c = cell(x, z); return [c, c + 1, c - 1, c + NX, c - NX].some(n => floor[n] >= 0 && Math.abs(floor[n] - y) < 1.5); }, o = [];
  for (const l of levers) if (!at(l.stand.x, l.stand.z, l.stand.y)) o.push('lever ' + l.n);
@@ -54,7 +56,7 @@ const glimpse = (h, a, d) => { const b = h.brain; if (b.of === a && now - b.glT 
 const sees = (h, a) => {
  const e = eye(h), p = V(a.p1.x, a.p1.y + a.h * 0.6, a.p1.z), d = e.distanceTo(p); let s = 0;
  const armed = a.gun && G.phase === 'final';
- if (a.team === 'Hunter' || now < a.green || now - a.shotT < 0.7) s = 1; else if (armed) s = d < 55 ? 0.6 : 0.2; else { s = Math.max(a.vis * Math.max(0, 1 - d / Math.max(0.01, CFG.ShimmerRange)), d < 13 ? CFG.HiderSeen * 0.5 * (1 - d / 40) : 0); if (now < a.bump) s = 1; }
+ if (a.team === 'Hunter' || now < a.green || a.pull > 0 || now - a.shotT < 0.7) s = 1; else if (armed) s = d < 55 ? 0.6 : 0.2; else { s = Math.max(a.vis * Math.max(0, 1 - d / Math.max(0.01, CFG.ShimmerRange)), d < 13 ? CFG.HiderSeen * 0.5 * (1 - d / 40) : 0); if (now < a.bump) s = 1; }
  const dir = Math.atan2(-(p.x - e.x), -(p.z - e.z)) - h.look, off = Math.abs(Math.atan2(Math.sin(dir), Math.cos(dir))); if (off > 1) return 0;
  if (s < 0.3 && a.fast > 3 && d < 34 && off < 0.7 && now > (h.brain.lit || 0)) { h.brain.lit = now + 0.5; if (Math.random() < (lit(a.p1) ? 0.12 : 0.06) && !rayWall(e, p, Q.see)) glimpse(h, a, d); }
  // the rings on the floor
@@ -108,13 +110,15 @@ const hider = a => {
   if (walk(a, 'walk')) go(a, foes.length && Math.random() < 0.6 ? pick(foes).p1 : mid(pick(spots))); return;
  }
  // a robot right in front: push it over and run
- if (close && cd < 4.2 && now > (b.brave || 0)) { b.brave = now + 1.2; if (now > (close.steady || 0) && Math.random() < CFG.BotShove) { a.look = a.yaw = Math.atan2(a.p1.x - close.p1.x, a.p1.z - close.p1.z); shove(a); a.green = Math.max(a.green, now + 0.4); } }
+ if (close && cd < 4.2 && now > (b.brave || 0)) { b.brave = now + 1.2; if (now > (close.steady || 0) && -Math.sin(close.look) * (close.p1.x - a.p1.x) - Math.cos(close.look) * (close.p1.z - a.p1.z) > 0.5 * cd && Math.random() < CFG.BotShove * 5) { a.look = a.yaw = Math.atan2(a.p1.x - close.p1.x, a.p1.z - close.p1.z); shove(a); a.green = Math.max(a.green, now + 0.4); } }
  if (now < a.green && b.plan !== 'flee') { b.plan = 'flee'; let best = null, m = -1; for (let i = 0; i < 6; i++) { const p = mid(pick(spots)), d = close ? p.distanceTo(close.p1) : 0; if (d > m) { m = d; best = p; } } go(a, best); }
  if (b.plan === 'flee') { if (walk(a, 'run') || now > a.green + 3) { b.plan = 'rest'; b.wait = rnd(2, 4); } return; }
  const danger = close && cd < 22 && !rayWall(eye(a), eye(close));
  if (b.plan === 'pull') { if (b.lever.on || !b.lever.used) { b.plan = 'rest'; b.wait = rnd(1, 4); return; } if (danger && !a.pull && b.mood < 0.7) return; if (now < G.charge - 0.5) { a.inp.creep = true; return; } const d = Math.hypot(b.lever.stand.x - a.p1.x, b.lever.stand.z - a.p1.z); if (d > 3) { b.plan = 'rest'; b.wait = 0.2; return; } a.inp.use = true; return; }
  if (b.plan === 'go') { if (danger && cd < 11 && b.mood > 0.3 && (b.hush = (b.hush || 0) + 1 / 60) < 3) { a.inp.creep = true; return; } if (walk(a, danger || b.mood > 0.75 ? 'creep' : G.t < 45 && G.phase === 'hunt' ? 'run' : b.mood < 0.12 ? 'run' : 'walk')) { b.hush = 0; b.plan = b.lever ? 'pull' : 'rest'; b.wait = rnd(1, 4); } return; }
  b.wait -= 1 / 60; if (b.wait > 0 && a.still < 11) return;
- const l = levers.filter(l => l.used && !l.on); b.lever = l.length && (G.phase === 'hunt' || G.phase === 'free') && Math.random() < (G.mode === 'test' ? 0.4 : 0.8) ? pick(l) : null; b.plan = 'go'; b.mood = rnd(0, 1); go(a, b.lever ? b.lever.stand : mid(pick(spots)));
+ const l = levers.filter(l => l.used && !l.on && !(l.job === 'fuse' && fuse.by && fuse.by !== a)); b.lever = l.length && (G.phase === 'hunt' || G.phase === 'free') && Math.random() < (G.mode === 'test' ? 0.4 : 0.8) ? pick(l) : null; b.plan = 'go'; b.mood = rnd(0, 1); if (fuse.by === a) b.lever = levers.find(l => l.job === 'fuse');
+ // the fuse first, then to the box
+ if (b.lever?.job === 'fuse' && !fuse.by) { b.lever = null; go(a, fuse.p); } else go(a, b.lever ? b.lever.stand : mid(pick(spots)));
 };
 export const think = a => (a.team === 'Hunter' ? hunter(a) : hider(a));

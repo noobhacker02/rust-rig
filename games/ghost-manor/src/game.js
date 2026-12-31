@@ -1,5 +1,5 @@
 // People, rounds and rules. Nothing here draws the screen; main.js does that.
-import {T, R, world, GR, Q, levers, lights, setLever, rayWall, cast, onRug, resetProps, now, smash, toss, removeProp, props} from './world.js';
+import {T, R, world, scene, GR, Q, levers, lights, setLever, rayWall, cast, onRug, resetProps, now, smash, toss, removeProp, props} from './world.js';
 import {CFG, MODES, GUNS, SLOTS} from './config.js';
 import {SPAWN, HOUSE} from './mapdata.js';
 import * as show from './show.js';
@@ -7,7 +7,7 @@ import {makeRig, ACTS, setLook, lying, rise, dizzy, loseHat, pose, handsOn, stri
 import {goLimp, stepLimp, drawLimp, endLimp, middle} from './limp.js';
 import * as gun from './guns.js';
 import {play} from './sound.js';
-import {think, hear, newBrain} from './bots.js';
+import {think, hear, newBrain, somewhere} from './bots.js';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 export const G = {mode: 'test', phase: 'menu', t: 0, need: 3, pulled: 0, all: [], me: null, result: null, say: () => {}, ping: () => {}, noises: [], stats: {}};
 const NAMES = ['Biscuit', 'Moth', 'Pickles', 'Waffle', 'Tango', 'Nova', 'Bolt', 'Mango'], BIG = CFG.Big, TALL = 5.5 * BIG, LOW = 3, RAD = 0.92 * BIG;
@@ -42,7 +42,7 @@ export const up = a => a.on === 'alive' || a.on === 'fall';
 /** falls over like a sack, gets up again after a moment. dir: which way. Gives false when it stands too firm */
 export const stumble = (a, dir, power = 1, by = a) => {
  if (a.on !== 'alive' || now < (a.steady || 0) || a.act || a.rise < 1 || G.stage || G.phase === 'over') return false;
- place(a, 1); a.sq = a.sqv = a.lx = a.lz = 0; a.on = 'fall'; a.pull = 0; a.falls = (a.falls || 0) + 1; if (a.held) a.held.visible = false; a.col.setEnabled(false); if (a.gun) a.gun.load = 0;
+ place(a, 1); a.sq = a.sqv = a.lx = a.lz = 0; a.on = 'fall'; a.pull = 0; dropFuse(a); a.falls = (a.falls || 0) + 1; if (a.held) a.held.visible = false; a.col.setEnabled(false); if (a.gun) a.gun.load = 0;
  a.limp = goLimp(a.rig, a.v, dir, 'chest', 0.42 * power, true); noise(a.p1.clone().setY(a.p1.y + 2), 36, 'thing', a, 'soft', 1, by); play('boing', a.me ? null : a.p1, 0.5, 50, 1.2);
  if (a.me) G.say(by !== a ? `${by.name} pushed you!` : 'Ouch! Watch where you run', 2); return true;
 };
@@ -55,7 +55,8 @@ export const getUp = a => {
 export const shove = a => {
  if (a.on !== 'alive' || a.act || a.rise < 1 || now < (a.shoveT || -9) + 1.1 || G.stage) return; a.shoveT = now; if (a.team === 'Hider') a.yaw = a.look; a.still = 0;
  const d = V(-Math.sin(a.look), 0, -Math.cos(a.look)), near = (p, r) => { const x = p.x - a.p1.x, z = p.z - a.p1.z, l = Math.hypot(x, z); return l < r && (x * d.x + z * d.z) / (l || 1) > 0.55; }; let hit = false; a.v.addScaledVector(d, 9);
- for (const b of G.all) if (b !== a && b.on === 'alive' && Math.abs(b.p1.y - a.p1.y) < 3 && near(b.p1, 4.4) && !rayWall(eye(a), eye(b))) { hit = true; if (stumble(b, d, 1.5, a)) a.shoves = (a.shoves || 0) + 1; else if (!b.act) { b.v.addScaledVector(d, 16); b.sqv -= 1.5; } if (b.team === 'Hider') b.bump = now + 0.7; }
+ for (const b of G.all) if (b !== a && b.on === 'alive' && Math.abs(b.p1.y - a.p1.y) < 3 && near(b.p1, 4.4) && !rayWall(eye(a), eye(b))) { hit = true; const back = b.team !== 'Hunter' || -Math.sin(b.look) * d.x - Math.cos(b.look) * d.z > 0.35; if (!back && a.me) G.say('Robots only fall from behind', 2);
+  if (back && stumble(b, d, 1.5, a)) { a.shoves = (a.shoves || 0) + 1; if (b.team === 'Hunter') { b.ko = true; if (a.me) G.say(`You knocked ${b.name} out!`, 3); } } else if (!b.act) { b.v.addScaledVector(d, 16); b.sqv -= 1.5; } if (b.team === 'Hider') b.bump = now + 0.7; }
  for (const o of props) if (o.p1.y < a.p1.y + 5 && near(o.p1, 4.2)) { hit = true; const m = o.body.mass(); o.body.applyImpulse({x: d.x * m * 26, y: m * 9, z: d.z * m * 26}, true); o.by = a; o.byT = now; }
  noise(a.p1.clone().setY(a.p1.y + 3), hit ? 30 : 14, 'thing', a, 'soft', hit ? 0.9 : 0.4);
 };
@@ -176,23 +177,40 @@ export const hurt = (b, by, dmg, p, dir) => {
  if (by?.me) { play('hit', null, 0.9); G.hitT = now; } if (b.me) { play('boing', null, 0.6); G.hurtT = now; } else play('boing', p, 0.5, 60, 1.3);
  { const c = Math.cos(b.yaw), s = Math.sin(b.yaw), f = Math.min(1, dmg / 60) * 3.4; b.lvx += (dir.x * s + dir.z * c) * f; b.lvz -= (dir.x * c - dir.z * s) * f; b.sqv -= 1.6; }
  if (b.hp > 0) return;
- b.sq = b.lx = b.lz = 0; b.on = 'limp'; b.downT = now; b.turn = b.team === 'Hider' && G.phase !== 'final' && G.phase !== 'free'; b.col.setEnabled(false); b.pull = 0; if (b.held) { b.held.removeFromParent(); b.held = null; }
+ b.sq = b.lx = b.lz = 0; b.on = 'limp'; b.downT = now; dropFuse(b); b.turn = b.team === 'Hider' && G.phase !== 'final' && G.phase !== 'free'; b.col.setEnabled(false); b.pull = 0; if (b.held) { b.held.removeFromParent(); b.held = null; }
  place(b, 1);
  const y = p.y - b.p1.y; dizzy(b.rig); b.limp = goLimp(b.rig, b.v, dir, y > 4.5 * BIG ? 'head' : y > 2.8 * BIG ? 'chest' : 'legR', by?.gun?.k === 'revolver' ? 0.8 : 1);
  if (b.team === 'Hider') { const h = loseHat(b.rig); if (h) toss(h.m, h.p, h.q, {x: dir.x * 14 + b.v.x, y: 44, z: dir.z * 14 + b.v.z}, {x: Math.random() * 16 - 8, y: 9, z: Math.random() * 16 - 8}, 0.5, 0.2); } else for (let i = 0; i < 3; i++) gun.sparks(p, V(0, 1, 0), [0xd9a24a, 0x7d868f, 0x22242a][i], 7, 20);
  G.stats.downs = (G.stats.downs || 0) + 1; if (by) by.score = (by.score || 0) + 1;
  G.say(by?.me ? `You got ${b.name}!` : b.me ? (b.team === 'Hider' && G.phase !== 'final' ? 'Hit! You change sides...' : 'You are out!') : `${b.name} is ${b.team === 'Hider' && G.phase !== 'final' ? 'a turncoat now' : 'out'}`);
 };
-// ---- levers
+// ---- jobs: levers, a clock to wind up, and a fuse that lies somewhere and belongs into the fuse box
+export const JOBS = {lever: {name: 'Lever', time: 'LeverHold', say: 'pull the lever', doing: 'Pulling the lever'}, clock: {name: 'Clock', time: 'ClockHold', say: 'wind up the clock', doing: 'Winding up the clock'}, fuse: {name: 'Fuse box', time: 'FuseHold', say: 'fix the fuse box', doing: 'Fixing the fuse'}};
+export const fuse = {p: V(), by: null, on: false, m: null};
+const dropFuse = a => { if (fuse.by !== a) return; fuse.by = null; fuse.p.copy(a.p1); fuse.wait = now + 1; if (a.me) G.say('You dropped the fuse'); };
+const setJobs = plain => {
+ const l = levers.filter(l => l.used), jobs = plain ? [] : ['lever', 'clock', 'fuse', 'lever', 'clock'].slice(0, l.length); for (let i = jobs.length; i-- > 1; ) { const j = (Math.random() * (i + 1)) | 0; [jobs[i], jobs[j]] = [jobs[j], jobs[i]]; }
+ l.forEach((q, i) => { q.job = jobs[i] || 'lever'; q.t = 0; setLever(q, false); }); const box = l.find(q => q.job === 'fuse'); fuse.on = !!box; fuse.by = null; fuse.wait = 0;
+ if (box) { let best = null, m = 0; for (let i = 0; i < 12; i++) { const p = somewhere(), d = p.distanceTo(box.stand); if (d > m && d < 75) { m = d; best = p; } } fuse.p.copy(best || box.stand); }
+};
+const stepFuse = () => {
+ if (!fuse.m) { fuse.m = new T.Group(); const g = new T.CylinderGeometry(0.22, 0.22, 0.9, 14).rotateZ(Math.PI / 2), c = new T.CylinderGeometry(0.26, 0.26, 0.24, 14).rotateZ(Math.PI / 2), cap = new T.MeshStandardMaterial({color: 0xb87a2a, metalness: 0.7, roughness: 0.35}); fuse.m.add(new T.Mesh(g, new T.MeshBasicMaterial({color: new T.Color(2.6, 1.7, 0.35)}))); for (const s of [-1, 1]) { const q = new T.Mesh(c, cap); q.position.x = s * 0.45; fuse.m.add(q); } }
+ if (fuse.m.parent !== scene) scene.add(fuse.m); fuse.m.visible = fuse.on && !G.stage && G.phase !== 'over'; if (!fuse.m.visible) return;
+ const b = fuse.by; if (b) fuse.m.position.set(b.p1.x - Math.sin(b.yaw) * 1.1, b.p1.y + b.h * 0.5, b.p1.z - Math.cos(b.yaw) * 1.1); else { fuse.m.position.set(fuse.p.x, fuse.p.y + 1.3 + Math.sin(now * 2) * 0.15, fuse.p.z);
+  if ((G.phase === 'hunt' || G.phase === 'hide') && now > fuse.wait) for (const a of hiders()) if (a.on === 'alive' && a.p1.distanceTo(fuse.p) < 2.6) { fuse.by = a; play('shell', a.me ? null : a.p1, 0.7, 40); if (a.me) { const l = levers.find(l => l.job === 'fuse'); G.say(`You have the fuse! Bring it to the fuse box: ${l.n}`, 4); } break; } }
+ fuse.m.rotation.y = now * 1.4;
+};
 export const leverNear = a => levers.find(l => l.used && !l.on && Math.hypot(a.p1.x - l.stand.x, a.p1.z - l.stand.z) < 3.4 && Math.abs(a.p1.y - l.stand.y) < 2);
 const pulling = a => {
- const l = a.team === 'Hider' && a.inp.use && (G.phase === 'hunt' || G.phase === 'free') && now >= G.charge && leverNear(a);
+ const l = a.team === 'Hider' && a.inp.use && (G.phase === 'hunt' || G.phase === 'free') && now >= G.charge && leverNear(a), J = l && JOBS[l.job || 'lever'];
+ if (l && l.job === 'fuse' && fuse.by !== a) { a.pull = 0; return; }
  if (!l) { a.pull = 0; return; }
- if (!a.pull) play('tick', a.me ? null : l.at, 0.5, 30);
- a.pull += 1 / 60 / CFG.LeverHold; l.t = Math.min(1, Math.max(l.t, a.pull)); a.yaw = Math.atan2(l.n.x, l.n.z);
+ if (!a.pull) { play('tick', a.me ? null : l.at, 0.5, 30); a.pull = Math.min(0.98, l.t || 0.001); } // go on where somebody stopped
+ if (l.job === 'clock' && now > (l.tick || 0)) { l.tick = now + 0.55; noise(l.at.clone(), 34, 'thing', a, 'shell', 0.6); }
+ a.job = l.job; a.pull += 1 / 60 / CFG[J.time]; l.t = Math.min(1, Math.max(l.t, a.pull)); a.yaw = Math.atan2(l.n.x, l.n.z);
  if (a.pull < 1) return;
- a.pull = 0; setLever(l, true); G.pulled++; a.pulls = (a.pulls || 0) + 1; if (G.phase === 'hunt') G.charge = now + MODES[G.mode].recharge; noise(l.at.clone(), 130, 'lever', a, null); play('lever', l.at, 1, 160);
- const left = G.need - G.pulled; G.say(left > 0 ? `${l.n} lever is on. ${left} to go` : `${l.n} lever is on`);
+ a.pull = 0; if (l.job === 'fuse') fuse.on = false, fuse.by = null; setLever(l, true); G.pulled++; a.pulls = (a.pulls || 0) + 1; if (G.phase === 'hunt') G.charge = now + MODES[G.mode].recharge; noise(l.at.clone(), 130, 'lever', a, null); play('lever', l.at, 1, 160);
+ const left = G.need - G.pulled; G.say(left > 0 ? `${J.name} done: ${l.n}. ${left} to go` : `${J.name} done: ${l.n}`);
  if (left <= 0 && G.phase === 'hunt') finale();
 };
 const finale = () => {
@@ -206,7 +224,7 @@ const clear = () => { for (const a of G.all) { if (a.limp) endLimp(a.limp); disp
 export const startRound = (mode, role, nobody) => {
  ctl ||= (() => { const c = world.createCharacterController(0.05); c.enableAutostep(0.9, 0.3, false); c.enableSnapToGround(0.6); c.setMaxSlopeClimbAngle(0.9); c.setApplyImpulsesToDynamicBodies(false); return c; })();
  clear(); resetProps(); for (const c of show.st.cones || []) c.visible = false; const M = MODES[mode]; Object.assign(G, {mode, stage: false, pulled: 0, need: M.levers, result: null, stats: {}, hitT: -9, hurtT: -9, charge: 0, role});
- for (const l of levers) setLever(l, false);
+ setJobs(mode === 'test' || nobody === 'plain');
  if (mode === 'test') { G.phase = 'free'; G.t = 0; role ||= 'Hunter'; const n = role === 'Hunter' ? 3 : 1; if (!nobody) G.me = addActor(0, role, true); for (let i = 0; i < n; i++) addActor(i + 1, role === 'Hunter' ? 'Hider' : 'Hunter'); }
  else {
   if (!role) role = Math.random() < M.hunters / M.players ? 'Hunter' : 'Hider';
@@ -232,7 +250,7 @@ const giveaway = a => {
 };
 const after = a => {
  const wait = now - a.downT;
- if (a.on === 'fall') { stepLimp(a.limp); const m = middle(a.limp); if (a.limp.thud) { gun.puff(m.clone().setY(m.y - 0.4), 4, 5, 1.4, 0.12); play('soft', m, 0.7, 50, 0.9); } a.p0.copy(a.p1); a.p1.x = m.x; a.p1.z = m.z; a.fast = 0; if (a.limp.t > (a.team === 'Hunter' ? 1.5 : 1.1)) getUp(a); return; }
+ if (a.on === 'fall') { stepLimp(a.limp); const m = middle(a.limp); if (a.limp.thud) { gun.puff(m.clone().setY(m.y - 0.4), 4, 5, 1.4, 0.12); play('soft', m, 0.7, 50, 0.9); } a.p0.copy(a.p1); a.p1.x = m.x; a.p1.z = m.z; a.fast = 0; if (a.limp.t > (a.ko ? CFG.RobotDown : a.team === 'Hunter' ? 1.5 : 1.1)) { a.ko = false; getUp(a); } return; }
  if (a.limp) { stepLimp(a.limp); if (a.limp.thud) { const m = middle(a.limp).clone(); m.y = Math.max(0.3, m.y - 0.6); gun.puff(m, 7, 8, 1.8, 0.14); play('soft', m, Math.min(1, a.limp.thud / 50), 60, 0.8); if (a.limp.thud > 30) play('boing', m, 0.4, 50, 1.5); } if (a.limp.t > 2.4) { gun.confetti(middle(a.limp)); endLimp(a.limp); a.last = middle(a.limp).clone(); a.limp = null; a.rig.root.visible = false; a.on = a.on === 'limp' ? 'wait' : a.on; if (!a.turn && G.phase !== 'free') a.on = 'out'; } return; }
  if (a.on !== 'wait' || G.phase === 'over') return;
  if (G.phase === 'free') { if (wait > 3.4) become(a, a.team, (Math.random() * 8) | 0); }
@@ -254,14 +272,14 @@ export const step = () => {
   a.still = a.fast < 1 && !a.pull && a.team === 'Hider' && G.phase === 'hunt' ? a.still + 1 / 60 : 0;
   if (a.still > CFG.GiggleAfter) { a.still = CFG.GiggleAfter - 7; noise(a.p1.clone().setY(a.p1.y + 4), 46, 'giggle', a, 'giggle', 0.8); if (a.me) G.say('Oops, you giggled. Move!'); }
  }
- apart(); gun.step(1 / 60);
+ apart(); stepFuse(); gun.step(1 / 60);
 };
 /** puts the body where it is, k between two steps */
 export const place = (a, k) => {
  const r = a.rig; r.root.position.lerpVectors(a.p0, a.p1, k); r.root.rotation.set(a.lx, a.yaw, a.lz, 'YXZ'); { const y = 1 + a.sq, w = 1 / Math.sqrt(y); r.root.scale.set(w * BIG, y * BIG, w * BIG); }
  const c = Math.cos(a.yaw), s = Math.sin(a.yaw), sp = Math.hypot(a.v.x, a.v.z) || 1, wx = a.v.x / sp, wz = a.v.z / sp;
  let dp = a.phase - a.phase0; if (dp < -0.5) dp += 1;
- pose(r, {speed: gait(a.fast), fx: wx * c - wz * s, fz: wx * s + wz * c, phase: a.phase0 + dp * k, duck: a.duck, air: a.air, gun: a.gun ? 1 : 0, pitch: a.pitch, pull: a.pull, kick: a.kick}, now + a.i);
+ pose(r, {speed: gait(a.fast), fx: wx * c - wz * s, fz: wx * s + wz * c, phase: a.phase0 + dp * k, duck: a.duck, air: a.air, gun: a.gun ? 1 : 0, pitch: a.pitch, pull: a.pull && a.job === 'clock' ? 0.45 + 0.4 * Math.sin(now * 7) : a.pull && a.job === 'fuse' ? 0.25 + 0.12 * Math.sin(now * 16) : a.pull, kick: a.kick}, now + a.i);
  { const s = now - (a.shoveT ?? -9); if (s < 0.42) { const f = Math.sin(Math.min(1, s / 0.42) * Math.PI), b = r.bones; for (const [n, z] of [['R', 0.15], ['L', -0.15]]) { b['arm' + n].rotation.x += (1.55 - b['arm' + n].rotation.x) * f; b['arm' + n].rotation.z += (z - b['arm' + n].rotation.z) * f; b['fore' + n].rotation.x *= 1 - f * 0.9; b['hand' + n].rotation.x = 1.2 * f; } b.spine.rotation.x -= 0.3 * f; } }
  if (a.act) { r.root.position.y += a.up || 0; r.root.rotation.y += a.act === 'change' ? a.spin || 0 : 0; ACTS[a.act]?.(r.bones, now, a, r); }
  if (a.held && a.held.visible) { a.held.position.set(0.3, 4.05 - a.duck * 1.9, -0.75 + a.kick * 0.3); a.held.rotation.set(a.pitch + a.kick * 0.2, 0, 0); handsOn(r, a.held, gun.LOOKS[a.gun.k].grip, gun.LOOKS[a.gun.k].fore); }
@@ -290,6 +308,7 @@ export const drawAll = (k, view, xray, first) => {
   else if (G.phase === 'change' && a.act !== 'change' && show.st.fade > 0) setLook(a.rig, 'glass', 0, mine || show.st.fade < 0.5, 1 - (mine ? 0.86 : 0.99) * show.st.fade, show.st.fade * (mine ? 0.9 : 0.4));
   else if (/^(lobby|pick|change)$/.test(G.phase) || G.stage) setLook(a.rig, 'green');
   else if (a.on === 'limp' || xray || now < a.green) setLook(a.rig, 'green');
+  else if (a.pull > 0) setLook(a.rig, 'green'); // whoever works on a job can be seen by everybody
   else if (mine) setLook(a.rig, 'glass', 0, true, 0.14, 0.9);
   else if (!view || view.team === 'Hider' || G.phase === 'over') { const d = eyeAt.distanceTo(a.p1); setLook(a.rig, 'glass', 0, false, 0.012, (a.limp ? 0.75 : 0.42) * Math.max(0.25, 1 - d / 60)); } // friends: only an edge, so watch out
   else { const d = eyeAt.distanceTo(a.p1), seen = CFG.HiderSeen * Math.max(0, 1 - d / CFG.HiderSeenFar); setLook(a.rig, 'glass', a.vis * (now - a.shotT < 0.7 ? 1 : Math.max(0, 1 - d / Math.max(0.01, CFG.ShimmerRange))), false, seen * 0.08, seen * 1.6); }
