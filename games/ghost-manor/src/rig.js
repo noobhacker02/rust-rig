@@ -1,5 +1,7 @@
 // Two bodies on one skeleton: the smooth invisible one and the robot. Facing -z, +x is the right hand. In studs, 5.7 tall.
 import {T, scene} from './world.js';
+import {piece, form, coat, PAINT, RUBBER, METAL, GLOW} from './forms.js';
+import {PAINTS} from './config.js';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 export const TH = 1.42, SH = 1.38, HIP = 2.98;
@@ -9,6 +11,7 @@ export const BONES = {
  armR: ['chest', 0.62, 0.62, 0], foreR: ['armR', 0, -1.12, 0], handR: ['foreR', 0, -1.02, 0], armL: ['chest', -0.62, 0.62, 0], foreL: ['armL', 0, -1.12, 0], handL: ['foreL', 0, -1.02, 0],
  legR: ['hips', 0.32, -0.12, 0], shinR: ['legR', 0, -TH, 0], footR: ['shinR', 0, -SH, 0], legL: ['hips', -0.32, -0.12, 0], shinL: ['legL', 0, -TH, 0], footL: ['shinL', 0, -SH, 0]
 };
+const {PI} = Math;
 const NAMES = Object.keys(BONES), IX = Object.fromEntries(NAMES.map((n, i) => [n, i]));
 const makeBones = () => {
  const b = {};
@@ -24,14 +27,14 @@ const skinOf = () => {
  const at = (n, x = 0, y = 0, z = 0) => b[n].localToWorld(V(x, y, z)), P = [];
  /** from a to b, radius at a and at b, flat: how much thinner from front to back */
  const cap = (n, a, c, r0, r1, flat = 1) => P.push({n: IX[n], a, d: c.clone().sub(a), r0, r1, flat, l: c.distanceToSquared(a)});
- cap('hips', at('hips', -0.2, -0.05), at('hips', 0.2, -0.05), 0.43, 0.43, 0.86); cap('hips', at('hips', -0.24, -0.16, 0.14), at('hips', 0.24, -0.16, 0.14), 0.3, 0.3);
- cap('spine', at('spine', 0, -0.1), at('spine', 0, 0.5), 0.4, 0.42, 0.78); cap('chest', at('chest', -0.22, 0.3), at('chest', 0.22, 0.3), 0.47, 0.47, 0.78); cap('chest', at('chest', -0.4, 0.62), at('chest', 0.4, 0.62), 0.25, 0.25);
- cap('neck', at('neck', 0, -0.15), at('neck', 0, 0.3), 0.2, 0.18); cap('head', at('head', 0, 0.42, 0.03), at('head', 0, 0.42, 0.03), 0.43, 0.43, 1.05); cap('head', at('head', 0, 0.14, -0.1), at('head', 0, 0.2, -0.08), 0.27, 0.32);
+ cap('hips', at('hips', -0.2, 0), at('hips', 0.2, 0), 0.47, 0.47, 0.95); cap('hips', at('hips', -0.2, -0.1, 0.16), at('hips', 0.2, -0.1, 0.16), 0.33, 0.33);
+ cap('spine', at('spine', 0, 0, -0.1), at('spine', 0, 0.4, -0.06), 0.55, 0.5, 0.95); cap('chest', at('chest', -0.12, 0.2), at('chest', 0.12, 0.2), 0.46, 0.46, 0.85); cap('chest', at('chest', -0.4, 0.6), at('chest', 0.4, 0.6), 0.22, 0.22);
+ cap('neck', at('neck', 0, -0.15), at('neck', 0, 0.3), 0.24, 0.24); cap('head', at('head', 0, 0.48, 0.02), at('head', 0, 0.48, 0.02), 0.47, 0.47, 0.96); cap('head', at('head', -0.13, 0.2, -0.03), at('head', 0.13, 0.2, -0.03), 0.36, 0.36);
  for (const s of ['R', 'L']) {
-  cap('arm' + s, at('arm' + s, 0, -0.04), at('arm' + s, 0, -1.05), 0.235, 0.165); cap('fore' + s, at('fore' + s, 0, 0), at('fore' + s, 0, -0.98), 0.18, 0.115);
-  cap('hand' + s, at('hand' + s, 0, -0.05), at('hand' + s, 0, -0.3), 0.13, 0.12, 1); for (const z of [-0.12, -0.04, 0.05, 0.12]) cap('hand' + s, at('hand' + s, 0, -0.32, z), at('hand' + s, 0, -0.58 + Math.abs(z) * 0.6, z * 1.2), 0.05, 0.035); cap('hand' + s, at('hand' + s, 0, -0.1, -0.12), at('hand' + s, 0, -0.32, -0.24), 0.055, 0.04);
-  cap('leg' + s, at('leg' + s, 0, 0), at('leg' + s, 0, -TH + 0.05), 0.36, 0.21); cap('shin' + s, at('shin' + s, 0, 0), at('shin' + s, 0, -SH + 0.1), 0.215, 0.13); cap('shin' + s, at('shin' + s, 0, -0.35, 0.07), at('shin' + s, 0, -0.55, 0.06), 0.18, 0.16);
-  cap('foot' + s, at('foot' + s, 0, -0.02, 0.1), at('foot' + s, 0, -0.1, -0.42), 0.15, 0.11);
+  cap('arm' + s, at('arm' + s, 0, -0.04), at('arm' + s, 0, -1.05), 0.2, 0.165); cap('fore' + s, at('fore' + s, 0, 0), at('fore' + s, 0, -0.98), 0.17, 0.145);
+  cap('hand' + s, at('hand' + s, 0, -0.05), at('hand' + s, 0, -0.24), 0.17, 0.18, 1); for (const z of [-0.15, 0, 0.15]) cap('hand' + s, at('hand' + s, 0, -0.32, z), at('hand' + s, 0, -0.52 + Math.abs(z) * 0.4, z * 1.3), 0.085, 0.075); cap('hand' + s, at('hand' + s, 0, -0.1, -0.14), at('hand' + s, 0, -0.26, -0.29), 0.08, 0.07);
+  cap('leg' + s, at('leg' + s, 0, 0), at('leg' + s, 0, -TH + 0.05), 0.35, 0.22); cap('shin' + s, at('shin' + s, 0, 0), at('shin' + s, 0, -SH + 0.1), 0.215, 0.18);
+  cap('foot' + s, at('foot' + s, 0, -0.02, 0.1), at('foot' + s, 0, -0.06, -0.46), 0.19, 0.2);
  }
  const f1 = (p, x, y, z) => { const X = x - p.a.x, Y = y - p.a.y, Z = z - p.a.z, k = p.l ? Math.max(0, Math.min(1, (X * p.d.x + Y * p.d.y + Z * p.d.z) / p.l)) : 0, ax = X - p.d.x * k, ay = Y - p.d.y * k, az = (Z - p.d.z * k) / p.flat; return Math.hypot(ax, ay, az) - (p.r0 + (p.r1 - p.r0) * k); };
  const K = 15, F = (x, y, z) => { let s = 0; for (const p of P) { const d = f1(p, x, y, z); if (d < 0.9) s += Math.exp(-K * d); } return s ? -Math.log(s) / K : 0.9; };
@@ -63,57 +66,85 @@ const skinOf = () => {
  g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(no, 3)); g.setAttribute('skinIndex', new T.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new T.Float32BufferAttribute(sw, 4)); g.setIndex(idx);
  return g;
 };
-// ---- the robot: rods, rings and plates, each fixed to one bone
-const Y = 0xd79a12, K = 0x17181a, G = 0x4a4c50;
+// ---- the robot butler: each piece fixed to one bone. White is painted in the colour of each robot
+const WH = 0xffffff, K = 0x1b1c20, G = 0x7d868f, BR = 0xd9a24a, CL = 0x191a22, SHIRT = 0xe9e3d6, BOW = 0xb3161c, S = PI / 2;
 const robotOf = () => {
  const b = makeBones(); bind(b);
- const L = [], put = (n, f, x, y, z, w, h, d, c, rx = 0, rz = 0) => {
-  let g = f === 'cyl' ? new T.CylinderGeometry(0.5, 0.5, 1, 14) : f === 'ball' ? new T.SphereGeometry(0.5, 14, 10) : new T.BoxGeometry(1, 1, 1, 1, 1, 1);
-  g.scale(w, h, d).rotateX(rx).rotateZ(rz).translate(x, y, z).applyMatrix4(b[n].matrixWorld); g = g.toNonIndexed();
-  const m = g.attributes.position.count, col = new Float32Array(m * 3), k = new T.Color(c); if (c === 0xff2010) k.multiplyScalar(9);
-  for (let i = 0; i < m; i++) k.toArray(col, i * 3);
-  g.setAttribute('color', new T.BufferAttribute(col, 3)); g.deleteAttribute('uv');
+ const L = [], put = (n, ...p) => {
+  const g = piece(p).applyMatrix4(b[n].matrixWorld), m = g.attributes.position.count;
   g.setAttribute('skinIndex', new T.Uint16BufferAttribute(Array.from({length: m * 4}, (_, i) => (i % 4 ? 0 : IX[n])), 4)); g.setAttribute('skinWeight', new T.Float32BufferAttribute(Array.from({length: m * 4}, (_, i) => (i % 4 ? 0 : 1)), 4)); L.push(g);
- }, S = Math.PI / 2;
- put('hips', 'cyl', 0, -0.1, 0, 0.42, 1, 0.42, K, 0, S); put('hips', 'box', 0, 0.02, 0, 0.62, 0.4, 0.5, Y); put('hips', 'box', 0, -0.25, -0.05, 0.3, 0.3, 0.36, K);
- for (let i = 0; i < 4; i++) put('spine', 'cyl', 0, -0.05 + i * 0.18, 0, 0.36 - (i % 2) * 0.12, 0.13, 0.36 - (i % 2) * 0.12, i % 2 ? G : K); for (const s of [-1, 1]) put('spine', 'cyl', s * 0.24, 0.25, 0.05, 0.08, 0.8, 0.08, G);
- put('chest', 'box', 0, 0.32, 0, 1, 0.62, 0.58, Y); put('chest', 'box', 0, 0.02, 0, 0.66, 0.22, 0.5, K); put('chest', 'box', 0, 0.34, -0.31, 0.62, 0.34, 0.08, K); put('chest', 'cyl', 0, 0.34, -0.36, 0.2, 0.08, 0.2, G, S); put('chest', 'box', 0, 0.34, 0.36, 0.66, 0.5, 0.24, K); put('chest', 'cyl', 0, 0.64, 0, 0.3, 1.2, 0.3, K, 0, S);
- for (const s of [-1, 1]) put('chest', 'cyl', s * 0.2, 0.36, 0.5, 0.16, 0.62, 0.16, Y);
- put('neck', 'cyl', 0, 0.06, 0, 0.18, 0.5, 0.18, G); put('head', 'ball', 0, 0.36, 0.02, 0.72, 0.86, 0.78, Y); put('head', 'box', 0, 0.36, -0.25, 0.56, 0.36, 0.28, K); put('head', 'cyl', 0, 0.42, -0.4, 0.24, 0.1, 0.24, 0xff2010, S); put('head', 'cyl', 0, 0.42, -0.36, 0.34, 0.1, 0.34, G, S); put('head', 'box', 0, 0.06, -0.12, 0.42, 0.2, 0.46, Y); for (const s of [-1, 1]) { put('head', 'cyl', s * 0.37, 0.36, 0.02, 0.3, 0.12, 0.3, K, 0, S); put('head', 'cyl', s * 0.42, 0.74, 0.08, 0.04, 0.6, 0.04, G); }
+ };
+ // hips and a waist like a hose
+ put('hips', 'lathe', PAINT, WH, [0, 0, 0], [0, 0, 0], [[0, -0.32], [0.24, -0.3], [0.42, -0.12], [0.43, 0.06], [0.32, 0.2], [0, 0.22]]); put('hips', 'ring', METAL, BR, [0, 0.1, 0], [S, 0, 0], 0.405, 0.035);
+ for (let i = 0; i < 4; i++) put('spine', 'ring', RUBBER, K, [0, -0.08 + i * 0.13, 0], [S, 0, 0], 0.2 + (i % 2) * 0.02, 0.085); put('spine', 'rod', METAL, G, [0, 0.12, 0], [0, 0, 0], 0.7, 0.17);
+ // the chest: a barrel in a black waistcoat, white shirt, red bow tie, brass buttons, tails behind
+ put('chest', 'lathe', PAINT, WH, [0, 0, 0], [0, 0, 0], [[0, -0.22], [0.36, -0.2], [0.5, 0.04], [0.6, 0.34], [0.58, 0.56], [0.42, 0.74], [0.2, 0.8], [0, 0.8]]);
+ put('chest', 'lathe', RUBBER, CL, [0, 0, 0], [0, 0, 0], [[0.37, -0.23], [0.4, -0.22], [0.53, 0.03], [0.63, 0.33], [0.612, 0.55], [0.58, 0.575]]);
+ put('chest', 'side', RUBBER, SHIRT, [0, 0, 0], [0, -S, 0], [[-0.24, 0.58], [0.24, 0.58], [0.2, 0.3], [0, -0.06], [-0.2, 0.3]], 1.29, 0.02);
+ for (const s of [-1, 1]) put('chest', 'side', RUBBER, 0x2a2c38, [s * 0.02, 0, -0.635], [0, -S, s * 0.02], [[s * 0.2, 0.56], [s * 0.34, 0.5], [s * 0.3, 0.38], [s * 0.36, 0.34], [s * 0.02, -0.1], [s * 0.12, 0.2]].sort(() => 0), 0.05, 0.012);
+ put('chest', 'ball', METAL, BR, [0, 0.3, -0.655], [0, 0, 0], 0.065); put('chest', 'ball', METAL, BR, [0, 0.14, -0.64], [0, 0, 0], 0.065);
+ for (const s of [-1, 1]) put('chest', 'side', PAINT, WH, [s * 0.18, 0.05, 0.6], [0.12, s * 0.12, 0], [[-0.02, 0.2], [0.02, 0.2], [0.03, -0.1], [-0.02, -0.1]], 0.05, 0.01);
+ put('hips', 'side', RUBBER, CL, [-0.2, 0, 0.46], [0.12, -S, 0.08], [[-0.2, 0.36], [0.2, 0.36], [0.16, -0.6], [0, -0.82], [-0.16, -0.5]], 0.05, 0.015); put('hips', 'side', RUBBER, CL, [0.2, 0, 0.46], [0.12, -S, -0.08], [[-0.2, 0.36], [0.2, 0.36], [0.16, -0.5], [0, -0.82], [-0.16, -0.6]], 0.05, 0.015);
+ put('neck', 'rod', METAL, G, [0, 0.08, 0], [0, 0, 0], 0.5, 0.1); put('neck', 'ring', RUBBER, SHIRT, [0, -0.02, 0], [S, 0, 0], 0.17, 0.06);
+ for (const s of [-1, 1]) put('neck', 'side', RUBBER, BOW, [0, -0.07, -0.33], [0, -S, 0], [[s * 0.02, 0.05], [s * 0.27, 0.15], [s * 0.29, 0], [s * 0.27, -0.15], [s * 0.02, -0.05]].slice()[s < 0 ? 'reverse' : 'slice'](), 0.13, 0.03); put('neck', 'box', RUBBER, 0x7e0d12, [0, -0.07, -0.35], [0, 0, 0], 0.11, 0.13, 0.16, 0.04);
+ // the head: a round pot with one big eye, a lid over it, ears with bulbs, and a moustache
+ put('head', 'lathe', PAINT, WH, [0, 0, 0.02], [0, 0, 0], [[0, 0], [0.3, 0.01], [0.38, 0.07], [0.4, 0.3], [0.385, 0.52], [0.28, 0.7], [0.12, 0.78], [0, 0.79]]); put('head', 'ring', METAL, BR, [0, 0.09, 0.02], [S, 0, 0], 0.385, 0.03);
+ put('head', 'rod', METAL, K, [0, 0.38, -0.36], [S, 0, 0], 0.2, 0.235, 0.25, 22); put('head', 'ring', METAL, BR, [0, 0.38, -0.47], [0, 0, 0], 0.22, 0.042); put('head', 'ball', RUBBER, 0x120a08, [0, 0.38, -0.42], [0, 0, 0], 0.38, 0.38, 0.16); put('head', 'ball', RUBBER, GLOW, [0, 0.37, -0.485], [0, 0, 0], 0.23, 0.23, 0.08);
+ put('head', 'dome', PAINT, WH, [0, 0.5, -0.4], [-0.12, 0, 0], 0.54, 0.17, 0.34); for (const s of [-1, 1]) {
+  put('head', 'side', RUBBER, 0x22170f, [0, 0.12, -0.44], [0, -S, 0], [[0.01, 0.05], [0.14, 0.05], [0.24, 0], [0.33, 0.07], [0.27, -0.06], [0.14, -0.08], [0.01, -0.02]].map(p => [p[0] * s, p[1]])[s < 0 ? 'reverse' : 'slice'](), 0.09, 0.025);
+  put('head', 'rod', METAL, BR, [s * 0.42, 0.36, 0.03], [0, 0, S], 0.1, 0.13); put('head', 'rod', METAL, G, [s * 0.47, 0.36, 0.03], [0, 0, S], 0.08, 0.07); }
+ put('head', 'rod', METAL, G, [0.16, 0.86, 0.1], [0, 0, -0.18], 0.34, 0.018); put('head', 'ball', RUBBER, GLOW, [0.19, 1.05, 0.1], [0, 0, 0], 0.09);
  for (const s of ['R', 'L']) {
-  put('arm' + s, 'cyl', 0, 0, 0, 0.46, 0.4, 0.46, Y, 0, S); put('arm' + s, 'cyl', 0, 0, 0, 0.26, 0.5, 0.26, K, 0, S); put('arm' + s, 'cyl', 0, -0.55, 0, 0.17, 1, 0.17, K); put('arm' + s, 'box', 0, -0.56, 0.02, 0.26, 0.5, 0.26, Y);
-  put('fore' + s, 'cyl', 0, 0, 0, 0.34, 0.32, 0.34, Y, 0, S); put('fore' + s, 'cyl', 0, 0, 0, 0.18, 0.38, 0.18, K, 0, S); for (const z of [-0.08, 0.08]) put('fore' + s, 'cyl', 0, -0.5, z, 0.09, 0.95, 0.09, G); put('fore' + s, 'box', 0, -0.62, 0, 0.24, 0.46, 0.3, Y);
-  put('hand' + s, 'box', 0, -0.12, 0, 0.16, 0.26, 0.28, K); for (const z of [-0.1, 0, 0.1]) put('hand' + s, 'box', 0, -0.36, z, 0.07, 0.28, 0.07, G); put('hand' + s, 'box', 0, -0.2, -0.19, 0.07, 0.24, 0.07, G, 0.5);
-  put('leg' + s, 'cyl', 0, 0, 0, 0.44, 0.34, 0.44, Y, 0, S); put('leg' + s, 'cyl', 0, -0.7, 0, 0.2, 1.2, 0.2, K); put('leg' + s, 'box', 0, -0.68, -0.02, 0.32, 0.8, 0.34, Y); put('leg' + s, 'cyl', 0, -0.7, 0.2, 0.09, 1, 0.09, G);
-  put('shin' + s, 'cyl', 0, 0, 0, 0.36, 0.36, 0.36, Y, 0, S); put('shin' + s, 'cyl', 0, 0, 0, 0.2, 0.42, 0.2, K, 0, S); put('shin' + s, 'cyl', 0, -0.68, 0, 0.15, 1.2, 0.15, K); put('shin' + s, 'box', 0, -0.72, -0.05, 0.26, 0.74, 0.24, Y);
-  put('foot' + s, 'cyl', 0, 0, 0, 0.26, 0.3, 0.26, K, 0, S); put('foot' + s, 'box', 0, -0.13, -0.18, 0.32, 0.12, 0.8, Y); put('foot' + s, 'box', 0, -0.18, -0.18, 0.36, 0.06, 0.86, K);
+  const o = s === 'R' ? 1 : -1;
+  put('arm' + s, 'ball', PAINT, WH, [0, 0, 0], [0, 0, 0], 0.5); put('arm' + s, 'ring', METAL, BR, [0, -0.17, 0], [S, 0, 0], 0.155, 0.035); for (let i = 0; i < 7; i++) put('arm' + s, 'ring', RUBBER, K, [0, -0.27 - i * 0.105, 0], [S, 0, 0], 0.075, 0.058);
+  put('fore' + s, 'ball', METAL, G, [0, 0, 0], [0, 0, 0], 0.27); put('fore' + s, 'lathe', PAINT, WH, [0, 0, 0], [0, 0, 0], [[0, -0.86], [0.18, -0.86], [0.21, -0.78], [0.2, -0.45], [0.14, -0.14], [0, -0.1]]); put('fore' + s, 'rod', RUBBER, SHIRT, [0, -0.9, 0], [0, 0, 0], 0.12, 0.17); put('fore' + s, 'ball', METAL, BR, [o * 0.17, -0.9, 0], [0, 0, 0], 0.06);
+  put('hand' + s, 'box', RUBBER, 0x2b2d32, [0, -0.12, 0], [0, 0, 0], 0.17, 0.28, 0.3, 0.07); for (const z of [-0.1, 0.01, 0.12]) { put('hand' + s, 'pill', RUBBER, 0x2b2d32, [0, -0.3, z], [0, 0, 0], 0.1, 0.048); put('hand' + s, 'pill', METAL, G, [-o * 0.02, -0.42, z], [0, 0, -o * 0.25], 0.08, 0.043); } put('hand' + s, 'pill', RUBBER, 0x2b2d32, [0, -0.19, -0.2], [0.6, 0, 0], 0.12, 0.048);
+  put('leg' + s, 'ball', METAL, G, [0, 0, 0], [0, 0, 0], 0.4); put('leg' + s, 'lathe', PAINT, WH, [0, 0, 0], [0, 0, 0], [[0, -1.1], [0.15, -1.1], [0.18, -1.02], [0.25, -0.4], [0.24, -0.2], [0.14, -0.1], [0, -0.1]]); put('leg' + s, 'rod', RUBBER, K, [0, -1.2, 0], [0, 0, 0], 0.24, 0.1);
+  put('shin' + s, 'ball', METAL, G, [0, 0, 0], [0, 0, 0], 0.32); put('shin' + s, 'dome', PAINT, WH, [0, 0, -0.08], [-S, 0, 0], 0.32, 0.14); put('shin' + s, 'lathe', PAINT, WH, [0, 0, 0], [0, 0, 0], [[0, -1.2], [0.2, -1.2], [0.23, -1.12], [0.19, -0.7], [0.19, -0.35], [0.12, -0.16], [0, -0.12]]); put('shin' + s, 'ring', METAL, BR, [0, -1.17, 0], [S, 0, 0], 0.21, 0.03);
+  // spats and shiny shoes
+  put('foot' + s, 'dome', RUBBER, SHIRT, [0, -0.13, 0.02], [0, 0, 0], 0.44, 0.24, 0.5); put('foot' + s, 'dome', METAL, 0x1d1c22, [0, -0.2, -0.24], [0, 0, 0], 0.42, 0.25, 0.86); put('foot' + s, 'box', RUBBER, 0x0d0d0f, [0, -0.19, -0.2], [0, 0, 0], 0.42, 0.06, 0.92, 0.03);
  }
  return mergeGeometries(L);
 };
-let ghostG, robotG;
-const robotM = new T.MeshStandardMaterial({vertexColors: true, roughness: 0.42, metalness: 0.25}),
- shadowM = new T.MeshBasicMaterial({colorWrite: false, depthWrite: false});
+// ---- the funny side of a hider: eyes, mouth and a hat. All of it sits on the head
+const awake = () => form([...[-1, 1].flatMap(s => [['ball', RUBBER, 0xffffff, [s * 0.15, 0.5, -0.37], [0, 0, 0], 0.27, 0.32, 0.2], ['ball', RUBBER, 0x0b0b10, [s * 0.13, 0.48, -0.455], [0, 0, 0], 0.13, 0.17, 0.07], ['ball', RUBBER, 0xffffff, [s * 0.13 + 0.03, 0.53, -0.49], [0, 0, 0], 0.045]]), ['ring', RUBBER, 0x0b0b10, [0, 0.29, -0.385], [0.25, 0, PI], 0.12, 0.024, PI]]),
+ asleep = () => form([...[-1, 1].flatMap(s => [['ball', RUBBER, 0xffffff, [s * 0.15, 0.5, -0.37], [0, 0, 0], 0.27, 0.32, 0.2], ...[-1, 1].map(k => ['box', RUBBER, 0x0b0b10, [s * 0.15, 0.5, -0.47], [0, 0, k * PI / 4], 0.045, 0.24, 0.03, 0.01])]), ['ball', RUBBER, 0x0b0b10, [0, 0.23, -0.37], [0, 0, 0], 0.15, 0.17, 0.08], ['ball', RUBBER, 0xff6b7d, [0.03, 0.17, -0.42], [0.3, 0, 0], 0.1, 0.13, 0.07]]);
+const HATS = [
+ [['lathe', RUBBER, 0x2a2230, [0, 0.76, 0.02], [0, 0, -0.1], [[0.56, 0], [0.57, 0.04], [0.33, 0.07], [0.3, 0.5], [0.33, 0.72], [0, 0.73]].reverse()], ['rod', RUBBER, 0xc01c34, [0.012, 0.88, 0.02], [0, 0, -0.1], 0.12, 0.325, 0.32]],
+ [['rod', RUBBER, 0xff5fa8, [0, 1.12, 0.02], [0, 0, 0.12], 0.75, 0.34, 0.01], ['ring', RUBBER, 0xffe14d, [0.02, 0.98, 0.02], [S, 0.12, 0], 0.235, 0.04], ['ring', RUBBER, 0x4dd8ff, [0, 1.2, 0.02], [S, 0.12, 0], 0.13, 0.035], ['ball', RUBBER, 0xffe14d, [-0.045, 1.5, 0.02], [0, 0, 0], 0.17]],
+ [['dome', RUBBER, 0x5a3a22, [0, 0.8, 0.02], [0, 0, 0.08], 0.68, 0.42], ['lathe', RUBBER, 0x5a3a22, [0, 0.77, 0.02], [0, 0, 0.08], [[0.3, 0], [0.5, 0], [0.54, 0.08], [0.48, 0.06], [0.3, 0.06]]], ['ring', RUBBER, 0x1d120a, [0, 0.86, 0.02], [S, -0.08, 0], 0.325, 0.03]],
+ [['dome', RUBBER, 0xe23b2e, [0, 0.68, 0.02], [0, 0, 0], 0.86, 0.36], ['side', RUBBER, 0x2d6fd6, [0, 0.7, -0.45], [0, 0, 0], [[-0.05, 0.03], [0.28, 0], [0.28, -0.04], [-0.05, -0.02]], 0.5, 0.015], ['rod', METAL, 0xd9a24a, [0, 1.1, 0.02], [0, 0, 0], 0.18, 0.02], ['box', RUBBER, 0xffd23b, [0, 1.19, 0.02], [0.3, 0.5, 0], 0.72, 0.03, 0.13, 0.014]],
+ [['lathe', RUBBER, 0x4b2d86, [0, 0.72, 0.02], [0.12, 0, 0], [[0.7, 0], [0.7, 0.03], [0.36, 0.09], [0.3, 0.3], [0.17, 0.7], [0, 0.98]].reverse()], ['ring', METAL, 0xd9a24a, [0, 0.86, 0.04], [S + 0.12, 0, 0], 0.345, 0.05]]
+];
+let ghostG, robotG, faceG, dizzyG; const hatG = [], paintM = [], faceM = coat(0xffffff, 0.3);
+const shadowM = new T.MeshBasicMaterial({colorWrite: false, depthWrite: false});
 export const glassM = () => new T.MeshPhysicalMaterial({color: 0xffffff, transmission: 1, ior: 1.3, thickness: 1.5, roughness: 0.02, metalness: 0, iridescence: 1, iridescenceIOR: 1.9, iridescenceThicknessRange: [180, 520], specularIntensity: 1, envMapIntensity: 0, attenuationColor: 0xc8e8ff, attenuationDistance: 9});
-const greenM = new T.MeshStandardMaterial({color: 0x18b82c, emissive: 0x0a5a12, emissiveIntensity: 0.7, roughness: 0.5});
-export const makeRig = () => {
- ghostG ||= skinOf(); robotG ||= robotOf();
+const greenM = new T.MeshPhysicalMaterial({color: 0x2fd24a, emissive: 0x0b6a1a, emissiveIntensity: 0.55, roughness: 0.55, clearcoat: 0.25, clearcoatRoughness: 0.4, sheen: 0.6, sheenColor: 0xd8ffd0});
+/** paint: which robot colour, hat: which hat */
+export const makeRig = (paint = 0, hat = 0) => {
+ ghostG ||= skinOf(); robotG ||= robotOf(); faceG ||= awake(); dizzyG ||= asleep(); hatG[hat] ||= form(HATS[hat]);
  const root = new T.Group(), bones = makeBones(), list = NAMES.map(n => bones[n]);
  root.add(bones.hips); bind(bones); root.updateMatrixWorld(true);
  const sk = new T.Skeleton(list), r = {root, bones, glass: glassM(), look: ''};
  const mesh = (g, m) => { const o = new T.SkinnedMesh(g, m); root.add(o); o.bind(sk, new T.Matrix4()); o.frustumCulled = false; return o; };
- r.ghost = mesh(ghostG, r.glass); r.shade = mesh(ghostG, shadowM); r.shade.castShadow = true; r.shade.renderOrder = -1; r.robot = mesh(robotG, robotM); r.robot.castShadow = r.robot.receiveShadow = true;
+ r.ghost = mesh(ghostG, r.glass); r.shade = mesh(ghostG, shadowM); r.shade.castShadow = true; r.shade.renderOrder = -1; r.robot = mesh(robotG, paintM[paint] ||= coat(PAINTS[paint], 0.55)); r.robot.castShadow = r.robot.receiveShadow = true;
  for (const s of ['R', 'L']) bones['arm' + s].rotation.z = bones['leg' + s].rotation.z = 0;
+ const on = (g, m) => { const o = new T.Mesh(g, m); bones.head.add(o); return o; };
+ r.face = on(faceG, faceM); r.hat = on(hatG[hat], faceM); r.face.position.set(0, 0.03, -0.05); r.hat.position.y = 0.05; r.hat.scale.setScalar(1.08);
+ r.face.receiveShadow = r.hat.receiveShadow = true; r.hatShade = on(hatG[hat], shadowM); r.hatShade.position.y = 0.05; r.hatShade.scale.setScalar(1.08); r.hatShade.castShadow = true; r.hatShade.renderOrder = -1;
  scene.add(root);
  return r;
 };
+/** the eyes of somebody who was caught */
+export const dizzy = r => { r.face.geometry = dizzyG; };
 /** what one sees of it: 'robot', 'green', 'glass' with how clear (0 to 1), or 'none': only the shadow is left */
-export const setLook = (r, look, clear = 1) => {
- r.robot.visible = look === 'robot'; r.shade.visible = look !== 'robot'; r.ghost.visible = look === 'green' || (look === 'glass' && clear > 0.02);
+export const setLook = (r, look, clear = 1, face = look === 'green') => {
+ r.robot.visible = look === 'robot'; r.hatShade.visible = look !== 'robot'; r.face.visible = r.hat.visible = !!face && look !== 'robot'; r.shade.visible = look !== 'robot'; r.ghost.visible = look === 'green' || (look === 'glass' && clear > 0.02);
  r.ghost.material = look === 'green' ? greenM : r.glass; r.ghost.castShadow = false; r.ghost.receiveShadow = look === 'green';
  if (look === 'glass') { r.glass.ior = 1 + 0.3 * clear; r.glass.iridescence = clear; r.glass.specularIntensity = clear; r.glass.thickness = 1.5 * clear; r.glass.attenuationDistance = 9 / Math.max(0.05, clear); }
 };
 export const dispose = r => { scene.remove(r.root); r.glass.dispose(); r.ghost.skeleton.dispose(); };
-const {sin, cos, acos, atan2, asin, hypot, max, min, PI} = Math, mix = (a, b, k) => a + (b - a) * k;
+const {sin, cos, acos, atan2, asin, hypot, max, min} = Math, mix = (a, b, k) => a + (b - a) * k;
 const two = (a, b, l) => { l = min(l, a + b - 0.002); l = max(l, 0.5); return [acos((a * a + l * l - b * b) / (2 * a * l)), acos((b * b + l * l - a * a) / (2 * b * l)), l]; };
 /** a leg that puts its foot at x,y,z, seen from the hip joint */
 const tv = V(), iq = new T.Quaternion();

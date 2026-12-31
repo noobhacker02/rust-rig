@@ -2,6 +2,7 @@
 import * as W from './world.js';
 import {CFG, PANEL, MODES, GUNS, luau} from './config.js';
 import * as gun from './guns.js';
+import {makeEnv} from './forms.js';
 import {G, startRound, step, drawAll, shoot, reload, hold, eye, aimDir, propNoise, leverNear, become, hurt, put, noise, place} from './game.js';
 import {makeNet, path} from './bots.js';
 import {start as soundOn, listen, play, ear, has, recorded} from './sound.js';
@@ -15,9 +16,9 @@ const init = async () => {
  ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFShadowMap; ren.toneMapping = T.ACESFilmicToneMapping; ren.toneMappingExposure = 1.35; ren.autoClear = false; ren.transmissionResolutionScale = 0.7;
  scene = new T.Scene(); scene.background = new T.Color(0x080304); scene.fog = new T.Fog(0x140607, 45, 150);
  cam = new T.PerspectiveCamera(75, 1, 0.12, 220); vcam = new T.PerspectiveCamera(46, 1, 0.05, 20); vscene = new T.Scene();
- vscene.add(new T.HemisphereLight(0xffc89a, 0x3a1812, 1.5)); const d = new T.DirectionalLight(0xffb878, 1.9); d.position.set(-2, 4, 1); vscene.add(d); const f = new T.PointLight(0xffc070, 0, 12, 1); f.position.set(0.4, 0.1, -4); vscene.add(f); vscene.userData.f = f;
+ vscene.add(new T.HemisphereLight(0xffc89a, 0x3a1812, 0.9)); const d = new T.DirectionalLight(0xffb878, 1.9); d.position.set(-2, 4, 1); vscene.add(d); const f = new T.PointLight(0xffc070, 0, 12, 1); f.position.set(0.4, 0.1, -4); vscene.add(f); vscene.userData.f = f;
  await W.build(scene); gun.init(); makeNet();
- for (const k in GUNS) { vm[k] = gun.viewModel(k); vm[k].visible = false; vscene.add(vm[k]); }
+ makeEnv(ren); for (const k in GUNS) { vm[k] = gun.viewModel(k); vm[k].visible = false; vscene.add(vm[k]); }
  size(); addEventListener('resize', size);
  menu(); startRound('test', 'Hunter', true); S.open = 'menu'; $('load').hidden = true; $('menu').hidden = false;
  // everything is drawn once with each surface, so that nothing stutters later
@@ -110,7 +111,7 @@ const camera = (k, dt) => {
  camAt.copy(cam.position); return first;
 };
 const hands = (dt, first) => {
- const me = G.me; for (const k in vm) vm[k].visible = first && me.gun?.k === k; if (!first || !me.gun) return;
+ const me = G.me; if (me) gun.wear(me.paint || 0); for (const k in vm) vm[k].visible = first && me.gun?.k === k; if (!first || !me.gun) return;
  const m = vm[me.gun.k], g = me.gun, s = GUNS[g.k], b = me.phase * Math.PI * 2, go = Math.min(1, me.fast / 10), z = S.zoom, k = me.kick * s.kick;
  sway.x *= Math.exp(-dt * 9); sway.y *= Math.exp(-dt * 9);
  const load = g.load ? 1 : 0; m.userData.l = (m.userData.l || 0) + (load - (m.userData.l || 0)) * Math.min(1, dt * 9); const l = m.userData.l, w = Math.min(1, g.wait / 0.35) * (me.shotT > W.now - 1 ? 0 : 1);
@@ -131,5 +132,5 @@ const loop = t => {
  const sp = S.slow ? 0.2 : 1; acc = Math.min(acc + real * sp * 60, 5); while (acc >= 1) { tick(); acc--; } frame(real, acc);
 };
 // for the tests: everything within reach
-window.GM = {G, W, S, CFG, MODES, T, keys, V, begin, tick, frame, step, become, hurt, put, hold, reload, noise, shoot, place, path, eye, aimDir, has, recorded, startRound, cam: () => cam, ren: () => ren, camTo: (p, l) => { cam.position.set(...p); cam.lookAt(...l); }, raw: () => { W.draw(1, W.now, cam.position); gun.draw(0.016); ren.clear(); ren.render(scene, cam); }, drawAll, setFire: v => (fire = v), luau, noiseOf: propNoise, sound: soundOn};
+window.GM = {G, W, S, CFG, MODES, T, keys, V, begin, tick, frame, step, become, hurt, put, hold, reload, noise, shoot, place, path, eye, aimDir, has, recorded, gunMesh: gun.gunMesh, startRound, cam: () => cam, ren: () => ren, camTo: (p, l) => { cam.position.set(...p); cam.lookAt(...l); }, raw: () => { W.draw(1, W.now, cam.position); gun.draw(0.016); ren.clear(); ren.render(scene, cam); }, drawAll, setFire: v => (fire = v), luau, noiseOf: propNoise, sound: soundOn};
 init().catch(e => { console.error(e); $('lt').textContent = 'This browser cannot start the game: ' + e.message; });

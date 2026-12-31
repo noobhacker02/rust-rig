@@ -2,7 +2,7 @@
 import {T, R, world, GR, Q, levers, setLever, rayWall, onRug, resetProps, now, smash, removeProp, props} from './world.js';
 import {CFG, MODES, GUNS} from './config.js';
 import {SPAWN} from './mapdata.js';
-import {makeRig, setLook, pose, handsOn, strideOf, dispose} from './rig.js';
+import {makeRig, setLook, dizzy, pose, handsOn, strideOf, dispose} from './rig.js';
 import {goLimp, stepLimp, drawLimp, endLimp, middle} from './limp.js';
 import * as gun from './guns.js';
 import {play} from './sound.js';
@@ -23,7 +23,7 @@ const addActor = (i, team, me) => {
 export const become = (a, team, slot = 0, turncoat = false) => {
  if (a.limp) { endLimp(a.limp); a.limp = null; }
  if (a.rig) dispose(a.rig);
- a.rig = makeRig(); a.team = team; a.on = 'alive'; a.turn = false; a.hp = turncoat ? CFG.TurncoatHealth : 100; a.stam = 1; a.duck = 0; a.air = 0; a.vis = 0; a.green = a.bump = a.shield = -9; a.still = 0; a.giggle = 0; a.pull = 0; a.kick = 0; a.v.set(0, 0, 0); a.ground = true; a.shotT = -9; a.pt = 0; a.fast = 0; a.push = V();
+ a.paint = turncoat ? 4 : slot % 4; a.rig = makeRig(a.paint, a.i % 5); a.team = team; a.on = 'alive'; a.turn = false; a.hp = turncoat ? CFG.TurncoatHealth : 100; a.stam = 1; a.duck = 0; a.air = 0; a.vis = 0; a.green = a.bump = a.shield = -9; a.still = 0; a.giggle = 0; a.pull = 0; a.kick = 0; a.v.set(0, 0, 0); a.ground = true; a.shotT = -9; a.pt = 0; a.fast = 0; a.push = V();
  a.guns = {}; a.gun = null; a.held = null;
  if (team === 'Hunter') { give(a, 'revolver'); if (!turncoat) give(a, 'shotgun'); }
  // hunters come back where nobody stands near
@@ -138,7 +138,7 @@ export const hurt = (b, by, dmg, p, dir) => {
  if (b.hp > 0) return;
  b.on = 'limp'; b.downT = now; b.turn = b.team === 'Hider' && G.phase !== 'final' && G.phase !== 'free'; b.col.setEnabled(false); b.pull = 0; if (b.held) { b.held.removeFromParent(); b.held = null; }
  place(b, 1);
- const y = p.y - b.p1.y; b.limp = goLimp(b.rig, b.v, dir, y > 4.5 ? 'head' : y > 2.8 ? 'chest' : 'legR', by?.gun?.k === 'revolver' ? 0.8 : 1);
+ const y = p.y - b.p1.y; dizzy(b.rig); b.limp = goLimp(b.rig, b.v, dir, y > 4.5 ? 'head' : y > 2.8 ? 'chest' : 'legR', by?.gun?.k === 'revolver' ? 0.8 : 1);
  G.stats.downs = (G.stats.downs || 0) + 1; if (by) by.score = (by.score || 0) + 1;
  G.say(by?.me ? `You got ${b.name}!` : b.me ? (b.team === 'Hider' && G.phase !== 'final' ? 'Hit! You change sides...' : 'You are out!') : `${b.name} is ${b.team === 'Hider' && G.phase !== 'final' ? 'a turncoat now' : 'out'}`);
 };
@@ -228,7 +228,7 @@ export const drawAll = (k, view, xray, first) => {
   const mine = a === view; a.rig.root.visible = !(mine && first);
   if (a.team === 'Hunter') setLook(a.rig, 'robot');
   else if (a.limp || xray || now < a.green) setLook(a.rig, 'green');
-  else if (mine || !view || view.team === 'Hider' || G.phase === 'over') setLook(a.rig, 'glass', 1);
+  else if (mine || !view || view.team === 'Hider' || G.phase === 'over') setLook(a.rig, 'glass', 1, true);
   else { const d = eyeAt.distanceTo(a.p1); setLook(a.rig, 'glass', a.vis * (now < a.bump || now - a.shotT < 0.7 ? 1 : Math.max(0, 1 - d / CFG.ShimmerRange))); }
  }
 };

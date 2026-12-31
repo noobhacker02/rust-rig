@@ -154,7 +154,7 @@ export const build = async sc => {
   levers.push({...l, on: false, t: 0, arm, bulb, gl, at: V(...l.p), n, stand: V(l.p[0] + n.x * 2.3, l.p[1] - 4.6, l.p[2] + n.z * 2.3), used: true});
  }
  // light
- scene.add(new T.HemisphereLight(0x8a86a0, 0x6a3826, 1.5));
+ scene.add(new T.HemisphereLight(0x8a86a0, 0x6a3826, 1.3));
  for (const l of LIGHTS) {
   const s = new T.SpotLight(l.c, l.i, l.far, l.a, 0.5, 2);
   s.position.set(...l.p); s.target.position.set(...l.aim); s.castShadow = true; s.shadow.mapSize.set(1024, 1024); s.shadow.camera.near = 0.6; s.shadow.bias = -0.002; s.shadow.normalBias = 0.05; s.shadow.autoUpdate = false; s.shadow.needsUpdate = true;

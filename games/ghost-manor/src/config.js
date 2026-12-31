@@ -46,7 +46,7 @@ export const PANEL = {
 export const MODES = {
  test: {name: 'Physics room', players: 4, hunters: 0, levers: 5, time: 0, recharge: 0, back: 6, finale: 60},
  quick: {name: 'Quick round', players: 4, hunters: 1, levers: 3, time: 120, recharge: 22, back: 6, finale: 60},
- full: {name: 'Full round', players: 8, hunters: 2, levers: 3, time: 240, recharge: 18, back: 18, finale: 45}
+ full: {name: 'Full round', players: 8, hunters: 2, levers: 3, time: 240, recharge: 18, back: 24, finale: 35}
 };
 export const GUNS = {
  shotgun: {name: 'Shotgun', mag: 4, pellets: 8, spread: 0.05, damage: 18, wait: 0.95, reload: 0.62, each: true, kick: 1, range: 160, noise: 200},
@@ -61,3 +61,5 @@ export const luau = () =>
  '\n\t},\n\tModes = {\n' +
  Object.entries(MODES).map(([k, g]) => `\t\t${k} = { ${Object.entries(g).map(([a, b]) => `${a} = ${typeof b === 'string' ? `"${b}"` : b}`).join(', ')} },`).join('\n') +
  '\n\t},\n}\n\nreturn GameConfig\n';
+/** the colours of the robots. The last one: a hider who changed sides */
+export const PAINTS = [0xf0a818, 0x1fa3a8, 0xd8452e, 0xece2cc, 0x39b54a];

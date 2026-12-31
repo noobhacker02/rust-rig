@@ -1,28 +1,51 @@
 // What the guns look like, shots, tracers, holes, sparks, empty shells and confetti.
-import {T, scene, now, cast, Q, shapeGeo, smash} from './world.js';
+import {T, scene, now, cast, Q, smash} from './world.js';
 import {glowTex} from './textures.js';
-import {GUNS, CFG} from './config.js';
+import {form, coat, PAINT, RUBBER, WOODY, METAL} from './forms.js';
+import {GUNS, CFG, PAINTS} from './config.js';
 import {push as pushLimp} from './limp.js';
 import {play} from './sound.js';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), S = Math.PI / 2;
-const BLUE = 0x27303f, WOOD = 0x5a2a14, BR = 0xb98532, Y = 0xd79a12, K = 0x17181a, GY = 0x4a4c50;
-/** origin: the right hand. -z: where it shoots */
+const STEEL = 0x55606e, DARK = 0x2a2e35, NUT = 0x6b3416, RED = 0x7d2f1c, BR = 0xd9a24a, HOLE = 0x050505, W = Math.PI;
+/** a line from behind to the front: rods, rings and holes of a barrel at height y */
+const bar = (x, y, z0, z1, r, c = STEEL, n = 18, r2 = r) => ['rod', METAL, c, [x, y, (z0 + z1) / 2], [-S, 0, 0], z0 - z1, r, r2, n];
+const mouth = (x, y, z, r, c = STEEL) => [['ring', METAL, c, [x, y, z], [0, 0, 0], r, r * 0.3], ['rod', RUBBER, HOLE, [x, y, z - 0.012], [S, 0, 0], 0.03, r * 0.8]];
+const screw = (y, z, w, r = 0.035) => [-1, 1].map(s => ['dome', METAL, BR, [s * w, y, z], [0, 0, -s * S], r * 2, r * 0.7]);
+const guard = (y, z, r) => [['ring', METAL, BR, [0, y, z], [0, S, 0], r, 0.026], ['side', METAL, DARK, [0, 0, 0], [0, 0, 0], [[-z - 0.02, y + r * 0.9], [-z + 0.05, y + r * 0.9], [-z + 0.09, y - r * 0.3], [-z + 0.05, y - r * 0.45], [-z + 0.03, y]], 0.05, 0.012]];
+/** origin: the right hand. -z: where it shoots. Outlines are [forward, up] */
 export const LOOKS = {
- shotgun: {muzzle: V(0, 0.3, -3.5), grip: V(0, -0.1, 0.1), fore: V(0, 0.05, -1.5), parts: [['cyl', -0.075, 0.3, -2.1, 0.13, 2.9, 0.13, BLUE, S], ['cyl', 0.075, 0.3, -2.1, 0.13, 2.9, 0.13, BLUE, S], ['box', 0, 0.38, -2.1, 0.05, 0.05, 2.8, BLUE], ['box', 0, 0.2, -0.45, 0.24, 0.34, 0.8, GY], ['box', 0, 0.12, -1.5, 0.26, 0.2, 1.2, WOOD], ['box', 0, 0, 0.25, 0.17, 0.3, 0.75, WOOD, 0.35], ['box', 0, -0.12, 0.95, 0.2, 0.5, 0.9, WOOD, 0.12], ['box', 0, -0.13, -0.25, 0.05, 0.05, 0.5, BR], ['ball', 0, 0.43, -3.5, 0.06, 0.06, 0.06, BR]]},
- revolver: {muzzle: V(0, 0.34, -1.5), grip: V(0, -0.1, 0.05), fore: V(-0.05, -0.14, 0.1), parts: [['cyl', 0, 0.34, -0.95, 0.12, 1.15, 0.12, 0x5f7c86, S], ['cyl', 0, 0.22, -0.85, 0.07, 0.9, 0.07, 0x5f7c86, S], ['cyl', 0, 0.26, -0.22, 0.34, 0.42, 0.34, 0x40535b, S], ['box', 0, 0.28, -0.1, 0.13, 0.36, 0.72, 0x40535b], ['box', 0, -0.14, 0.18, 0.15, 0.6, 0.26, WOOD, -0.3], ['box', 0, 0.5, 0.2, 0.05, 0.16, 0.1, GY], ['box', 0, 0.44, -1.46, 0.03, 0.1, 0.08, BR]]},
- rifle: {muzzle: V(0, 0.3, -3.9), grip: V(0, -0.1, 0.1), fore: V(0, 0.05, -1.6), parts: [['cyl', 0, 0.33, -2.3, 0.1, 3.2, 0.1, K, S], ['cyl', 0, 0.2, -1.9, 0.09, 2.2, 0.09, K, S], ['box', 0, 0.18, -0.4, 0.2, 0.36, 0.95, BR], ['box', 0, 0.14, -1.5, 0.22, 0.24, 1.3, WOOD], ['box', 0, 0, 0.25, 0.15, 0.28, 0.75, WOOD, 0.35], ['box', 0, -0.12, 0.95, 0.18, 0.48, 0.9, WOOD, 0.12], ['cyl', 0, 0.62, -0.5, 0.18, 1, 0.18, K, S]]}
+ shotgun: {muzzle: V(0, 0.32, -3.4), grip: V(0, -0.08, 0.12), fore: V(0, 0.05, -1.5), parts: [
+  ...[-0.095, 0.095].flatMap(x => [bar(x, 0.32, -0.5, -3.36, 0.105, STEEL, 20, 0.088), bar(x, 0.32, -0.5, -0.86, 0.118, DARK), bar(x, 0.32, -3.22, -3.37, 0.104), ...mouth(x, 0.32, -3.37, 0.082), ['side', METAL, DARK, [x * 0.95, 0, 0], [0, 0, 0], [[-0.16, 0.38], [-0.02, 0.4], [-0.09, 0.62], [-0.22, 0.66], [-0.27, 0.6], [-0.18, 0.56]], 0.07, 0.016]]),
+  ['box', METAL, DARK, [0, 0.415, -2], [0, 0, 0], 0.05, 0.03, 2.7, 0.01], ['ball', METAL, BR, [0, 0.46, -3.28], [0, 0, 0], 0.075],
+  ['side', METAL, STEEL, [0, 0, 0], [0, 0, 0], [[0.98, 0.44], [0.98, 0.14], [0.7, 0.07], [0.2, 0.05], [-0.1, 0.1], [-0.22, 0.26], [-0.16, 0.39], [0.1, 0.45]], 0.33, 0.04], ...screw(0.2, -0.75, 0.165), ...screw(0.26, -0.15, 0.165, 0.045), ['rod', METAL, BR, [0, 0.16, -0.5], [0, 0, S], 0.35, 0.05],
+  ['side', WOODY, NUT, [0, 0, 0], [0, 0, 0], [[0.98, 0.22], [2.15, 0.24], [2.28, 0.18], [2.1, 0.08], [1.5, 0.02], [0.98, 0.05]], 0.36, 0.09], ['box', METAL, BR, [0, 0.2, -2.2], [0, 0, 0], 0.3, 0.12, 0.07, 0.02],
+  ['side', WOODY, NUT, [0, 0, 0], [0, 0, 0], [[0.02, 0.34], [-0.25, 0.27], [-0.62, 0.12], [-1.55, 0.02], [-1.6, -0.3], [-1.55, -0.62], [-1.1, -0.44], [-0.55, -0.2], [-0.3, -0.22], [-0.12, -0.1], [0.05, 0.06]], 0.26, 0.1, true], ['side', RUBBER, 0x5a2018, [0, 0, 0], [0, 0, 0], [[-1.52, 0.03], [-1.66, 0], [-1.68, -0.3], [-1.64, -0.64], [-1.5, -0.6], [-1.54, -0.3]], 0.27, 0.05],
+  ...guard(-0.06, -0.3, 0.15), ['ring', METAL, BR, [0, -0.42, 1.05], [0, S, 0], 0.07, 0.02]]},
+ revolver: {muzzle: V(0, 0.36, -1.5), grip: V(0, -0.12, 0.08), fore: V(-0.05, -0.16, 0.1), parts: [
+  bar(0, 0.37, -0.42, -1.5, 0.1, STEEL, 8), bar(0, 0.23, -0.5, -1.3, 0.055, DARK), ['box', METAL, STEEL, [0, 0.29, -0.98], [0, 0, 0], 0.07, 0.1, 1, 0.02], ...mouth(0, 0.37, -1.5, 0.066), ['side', METAL, BR, [0, 0, 0], [0, 0, 0], [[1.32, 0.45], [1.46, 0.45], [1.44, 0.56], [1.36, 0.53]], 0.04, 0.01],
+  bar(0, 0.27, 0, -0.42, 0.225, STEEL, 24), bar(0, 0.27, -0.4, -0.45, 0.2, DARK, 24), ...[0, 1, 2, 3, 4, 5].flatMap(i => { const a = i * W / 3 + W / 6, x = Math.cos(a), y = Math.sin(a); return [['pill', METAL, HOLE, [x * 0.225, 0.27 + y * 0.225, -0.27], [S, 0, 0], 0.18, 0.045], ['rod', METAL, BR, [x * 0.13, 0.27 + y * 0.13, -0.455], [S, 0, 0], 0.02, 0.05]]; }),
+  ['side', METAL, DARK, [0, 0, 0], [0, 0, 0], [[0.5, 0.56], [0.5, 0.47], [0.02, 0.5], [-0.02, 0.06], [0.5, 0.05], [0.52, -0.04], [0.02, -0.06], [-0.2, 0.02], [-0.26, 0.24], [-0.2, 0.46], [-0.06, 0.57]], 0.15, 0.03],
+  ['side', METAL, STEEL, [0, 0, 0], [0, 0, 0], [[-0.08, 0.44], [-0.02, 0.6], [-0.12, 0.7], [-0.3, 0.72], [-0.32, 0.66], [-0.2, 0.6], [-0.22, 0.44]], 0.09, 0.02], ['side', WOODY, RED, [0, 0, 0], [0, 0, 0], [[0.02, 0.05], [-0.2, 0.14], [-0.3, 0.02], [-0.33, -0.22], [-0.46, -0.52], [-0.4, -0.66], [-0.18, -0.64], [-0.1, -0.4], [-0.04, -0.14]], 0.26, 0.09, true], ...screw(-0.2, 0.2, 0.13, 0.05), ...guard(-0.13, -0.16, 0.14)]},
+ rifle: {muzzle: V(0, 0.34, -3.9), grip: V(0, -0.1, 0.12), fore: V(0, 0.05, -1.55), parts: [
+  bar(0, 0.36, -0.7, -3.88, 0.092, DARK, 8, 0.082), bar(0, 0.2, -0.7, -3.3, 0.068, STEEL), bar(0, 0.2, -3.28, -3.36, 0.08, BR), ...mouth(0, 0.36, -3.88, 0.055, DARK), ['box', METAL, BR, [0, 0.28, -3.1], [0, 0, 0], 0.22, 0.3, 0.09, 0.03], ['side', METAL, BR, [0, 0, 0], [0, 0, 0], [[3.6, 0.44], [3.8, 0.44], [3.76, 0.56], [3.66, 0.53]], 0.035, 0.01], ['side', METAL, STEEL, [0, 0, 0], [0, 0, 0], [[1.05, 0.44], [1.35, 0.44], [1.1, 0.54], [1.04, 0.54]], 0.12, 0.015],
+  ['side', METAL, BR, [0, 0, 0], [0, 0, 0], [[0.95, 0.46], [0.95, 0.09], [0.3, 0.03], [-0.05, 0.06], [-0.15, 0.2], [-0.12, 0.4], [0.1, 0.47]], 0.28, 0.045], ['box', METAL, DARK, [0.135, 0.3, -0.5], [0, 0, 0], 0.03, 0.12, 0.34, 0.012], ...screw(0.13, -0.3, 0.14), ...screw(0.15, -0.78, 0.14), ['side', METAL, STEEL, [0, 0, 0], [0, 0, 0], [[-0.02, 0.42], [-0.04, 0.58], [-0.2, 0.63], [-0.22, 0.57], [-0.13, 0.52], [-0.14, 0.4]], 0.08, 0.018],
+  ['side', WOODY, RED, [0, 0, 0], [0, 0, 0], [[0.95, 0.28], [2.1, 0.27], [2.16, 0.2], [2.1, 0.1], [1.5, 0.05], [0.95, 0.07]], 0.31, 0.08], ['box', METAL, BR, [0, 0.19, -2.12], [0, 0, 0], 0.28, 0.2, 0.08, 0.03],
+  ['side', WOODY, RED, [0, 0, 0], [0, 0, 0], [[0.02, 0.36], [-0.25, 0.27], [-0.6, 0.1], [-1.5, 0.04], [-1.58, -0.28], [-1.5, -0.58], [-1.05, -0.4], [-0.5, -0.17], [-0.2, -0.08], [0.02, 0.05]], 0.24, 0.09, true], ['side', METAL, BR, [0, 0, 0], [0, 0, 0], [[-1.46, 0.05], [-1.6, 0.03], [-1.62, -0.28], [-1.58, -0.6], [-1.44, -0.56], [-1.5, -0.28]], 0.25, 0.04],
+  ...guard(-0.05, -0.36, 0.13), ['ring', METAL, DARK, [0, -0.15, 0.08], [0, S, 0], 0.2, 0.034]]}
 };
-/** the robot's own arms in front of its eyes, for each gun: the right one and the left one */
-const arm = (x0, y0, z0, x1, y1, z1) => {
- const a = V(x0, y0, z0), b = V(x1, y1, z1), d = b.clone().sub(a), l = d.length(), q = new T.Quaternion().setFromUnitVectors(V(0, 0, -1), d.clone().normalize()), g = shapeGeo([
-  ['cyl', 0, 0, l * 0.52, 0.5, 0.42, 0.5, Y, 0, 1], ['cyl', 0, 0, l * 0.52, 0.28, 0.5, 0.28, K, 0, 1], ['cyl', -0.09, 0, 0, 0.1, l, 0.1, K, S], ['cyl', 0.09, 0, 0, 0.1, l, 0.1, K, S], ['box', 0, 0, -l * 0.12, 0.3, 0.26, l * 0.42, Y], ['cyl', 0, 0, -l * 0.4, 0.3, 0.16, 0.3, K, S], ['box', 0, -0.02, -l * 0.5, 0.24, 0.2, 0.3, 0x3a2218],
-  ...[-0.09, 0, 0.09].map(o => ['box', 0.04, 0.12, -l * 0.5 + o - 0.05, 0.26, 0.06, 0.07, 0x54301f])]);
- return g.applyQuaternion(q).translate(...a.add(b).multiplyScalar(0.5).toArray());
+/** the robot's own arms in front of its eyes, for each gun: the right one and the left one. White is painted in its own colour */
+const arm = (from, to, right) => {
+ const a = V(...from), d = to.clone().sub(a), l = d.length(), q = new T.Quaternion().setFromUnitVectors(V(0, 0, -1), d.clone().normalize()), s = right ? 1 : -1;
+ const g = form([['lathe', PAINT, 0xffffff, [0, 0, -0.3], [S, 0, 0], [[0, l * 0.5], [0.24, l * 0.5], [0.25, 0.1], [0.215, 0.06], [0.215, 0], [0.24, -0.04], [0.2, -l * 0.24], [0.17, -l * 0.3], [0, -l * 0.3]].map(p => [p[0], p[1]]).reverse()], ['ring', METAL, BR, [0, 0, -l + 0.52], [0, 0, 0], 0.185, 0.045], ['rod', RUBBER, 0xe8e2d4, [0, 0, -l + 0.4], [S, 0, 0], 0.14, 0.2, 0.2], ['rod', RUBBER, 0x1c1d20, [0, 0, -l + 0.25], [S, 0, 0], 0.3, 0.1],
+  ['box', RUBBER, 0x26282c, [s * 0.07, 0, -l + 0.06], [0, 0, 0], 0.2, 0.3, 0.34, 0.09], ...[0, 1, 2].flatMap(i => [['pill', METAL, 0x8d949c, [s * 0.1 - s * 0.02 * i, 0.13 - i * 0.1, -l - 0.08], [S, 0, s * 0.35], 0.16, 0.052], ['pill', RUBBER, 0x26282c, [-s * 0.06, 0.13 - i * 0.1, -l - 0.17], [0, 0, S], 0.16, 0.048]]), ['pill', RUBBER, 0x26282c, [-s * 0.08, 0.2, -l + 0.02], [S, s * 0.4, 0], 0.14, 0.055]].map(p => (p[0] === 'lathe' ? ['lathe', p[1], p[2], [0, 0, -l * 0.42], [-S, 0, 0], p[5]] : p)));
+ return g.applyQuaternion(q).translate(a.x, a.y, a.z);
 };
-const std = new T.MeshStandardMaterial({vertexColors: true, roughness: 0.35, metalness: 0.35});
+const std = coat(0xffffff, 0.8);
+const own = coat(PAINTS[0], 0.45);
+export const wear = i => own.userData.u.value.set(PAINTS[i]).multiplyScalar(0.75);
 const geo = {};
-export const gunMesh = k => { const m = new T.Mesh((geo[k] ||= shapeGeo(LOOKS[k].parts)), std); m.castShadow = true; return m; };
-export const viewModel = k => { const g = new T.Group(), L = LOOKS[k]; g.add(new T.Mesh((geo[k] ||= shapeGeo(L.parts)), std), new T.Mesh((geo[k + 'R'] ||= arm(0.75, -0.95, 1.7, L.grip.x + 0.02, L.grip.y - 0.02, L.grip.z + 0.05)), std), new T.Mesh((geo[k + 'L'] ||= arm(-1.15, -0.85, 1.15, L.fore.x - 0.06, L.fore.y - 0.1, L.fore.z)), std)); return g; };
+export const gunMesh = k => { const m = new T.Mesh((geo[k] ||= form(LOOKS[k].parts)), std); m.castShadow = true; return m; };
+export const viewModel = k => { const g = new T.Group(), L = LOOKS[k]; g.add(new T.Mesh((geo[k] ||= form(L.parts)), std), new T.Mesh((geo[k + 'R'] ||= arm([0.8, -0.95, 1.7], L.grip.clone().add(V(0.05, 0, 0.1)), true)), own), new T.Mesh((geo[k + 'L'] ||= arm([k === 'revolver' ? -1.1 : -1.25, -1.2, k === 'revolver' ? 1.5 : 0.5], L.fore.clone().add(V(-0.06, -0.12, 0.12)), false)), own)); return g; };
 // ---- small things that fly: sparks, dust, shells, confetti. One mesh for all
 const MAX = 700, bits = [], d = new T.Object3D(), col = new T.Color();
 let bitM, holeM, holeI = 0, tracers = [], flash;

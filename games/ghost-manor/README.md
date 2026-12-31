@@ -74,7 +74,15 @@ The whole list: `games/rust-rig/LESSONS.md` in `main` (the owner sent it on 30 D
 
 **The owner, 30 Dec, 19:12 UTC (their words, typing errors put right by us):** "fix it and shadows properly, and more stuff in the mansion which can be dropped, in depth and nicely, and make sure we are ready to post to Roblox later".
 
-**Next:**
+**The owner, 31 Dec, 9 am on their clock (their words, typing errors put right by us):** "Make sure you improve the guns, the looks of people, hiders and bots as well, and then the looks and feel of the physics and how it should be, as that's important. Then we can quickly randomly generate maps, test and post."
+
+**Next, in this order:**
+1. Looks: guns, hiders, robots.
+2. Physics: how it looks and feels.
+3. Maps made by chance, each one tested by itself before anybody plays it.
+4. Ready to post on Roblox (`roblox/README.md`). Posting itself needs the owner's account and their word.
+
+Older list, after that:
 1. Full rounds fairer.
 2. Recorded walks (CC0). More funny sounds, after the owner has listened to these.
 3. The four tests in `roblox/README.md`, together with the owner in Studio.
