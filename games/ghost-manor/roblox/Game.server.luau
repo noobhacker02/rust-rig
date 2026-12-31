@@ -306,6 +306,10 @@ local function loosen(char: Model): () -> ()
 			table.insert(new, a)
 			table.insert(new, b)
 			table.insert(new, s)
+			-- they overlap at the joint: without this they push each other apart and shake
+			local no = Instance.new("NoCollisionConstraint")
+			no.Part0, no.Part1, no.Parent = j.Part0, j.Part1, j.Part0
+			table.insert(new, no)
 			part = j.Part1
 		elseif j:IsA("AnimationConstraint") and j.Enabled and j.Attachment0 and j.Attachment1 and j.Attachment0.Parent and j.Attachment0.Parent.Name ~= "HumanoidRootPart" then
 			part = j.Attachment1.Parent -- the new bodies have ball joints under the ones that move them
@@ -319,7 +323,16 @@ local function loosen(char: Model): () -> ()
 			end
 		end
 	end
+	-- the root sits inside the chest
+	local main = char.PrimaryPart
+	local was = main and main.CanCollide
+	if main then
+		main.CanCollide = false
+	end
 	return function()
+		if main then
+			main.CanCollide = was :: boolean
+		end
 		for _, j in off do
 			j.Enabled = true
 		end
@@ -464,6 +477,7 @@ end
 -- a body that fell out of the world or died by itself counts as caught
 local function lost(p: Player, m: Man)
 	m.down, m.fall, m.fix = true, nil, nil
+	p:SetAttribute("Fall", nil)
 	p:SetAttribute("Down", true)
 	m.turn = m.team == "Hider" and phase ~= "final"
 	m.back = os.clock() + math.max(3, C.Modes[state:GetAttribute("Mode")].back)
@@ -1100,13 +1114,15 @@ local function bodies()
 			getUp(p, m)
 		elseif not m.fall and not m.down and now > m.up then
 			local main = p.Character and p.Character.PrimaryPart
+			-- not FloorMaterial: only the own computer knows that one
 			local hum = main and (p.Character :: Model):FindFirstChildOfClass("Humanoid")
-			if main and hum and hum.FloorMaterial ~= Enum.Material.Air then
+			if main and hum and math.abs(main.AssemblyLinearVelocity.Y) < 1 then
 				safe[p] = main.Position - Vector3.new(0, if hum.RigType == Enum.HumanoidRigType.R6 then 3 else hum.HipHeight + main.Size.Y / 2, 0)
 			end
 		end
 		if EARLY[phase] and phase ~= "wait" and root and not m.down and not loading[p] and now > m.back and not whole(p) then
 			m.back, m.fall, m.fix = now + 2, nil, nil
+			p:SetAttribute("Fall", nil) -- or the new body could not walk
 			task.spawn(function()
 				if body(p, m) then
 					put(p, mid, m.held)

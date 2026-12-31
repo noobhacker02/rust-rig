@@ -322,9 +322,20 @@ end)
 -- the server lets go of a body that gets up. Its own computer has to know that it may stand
 me:GetAttributeChangedSignal("Fall"):Connect(function()
 	local hum = me.Character and me.Character:FindFirstChildOfClass("Humanoid")
-	if hum and not me:GetAttribute("Fall") and not me:GetAttribute("Down") then
-		hum:ChangeState(Enum.HumanoidStateType.GettingUp)
+	if not hum or me:GetAttribute("Down") then
+		return
 	end
+	if me:GetAttribute("Fall") then
+		hum:ChangeState(Enum.HumanoidStateType.Physics)
+		return
+	end
+	hum:ChangeState(Enum.HumanoidStateType.GettingUp)
+	-- perhaps the body was not ours again yet: once more
+	task.delay(0.3, function()
+		if hum.Parent and not me:GetAttribute("Fall") and not me:GetAttribute("Down") and hum:GetState() == Enum.HumanoidStateType.Physics then
+			hum:ChangeState(Enum.HumanoidStateType.GettingUp)
+		end
+	end)
 end)
 
 -- ---- every picture

@@ -1,7 +1,7 @@
 -- Made-up players play whole rounds on the real scripts. ROUNDS = {how many players, ...}
 local S = game:GetService("Players")
 local function join(i) local p = make("Player", "P" .. i); D(p).p.DisplayName, D(p).p.UserId = "Player " .. i, i; make("PlayerGui").Parent = p; p.Parent = S; PLAYERS[#PLAYERS + 1] = p; return p end
-local LEFT = 0
+local LEFT, BORN = 0, -9 -- BORN: when a body was taken away in the middle of the lobby
 local function leave(who) LEFT = NOW; local p = table.remove(PLAYERS, who and table.find(PLAYERS, who)); S.PlayerRemoving:fire(p); if p.Character then p.Character:Destroy() end p:Destroy() end
 local state, out, run = nil, {}, game:GetService("RunService")
 D(S).p.LocalPlayer = join(1)
@@ -33,7 +33,7 @@ local function watch()
 		for _, p in PLAYERS do local c = has(p) and p.Character; if c then
 			local green, clear = true, 0; for _, b in skin(c) do green = green and b.Color == GREEN; clear = math.max(clear, b.Transparency) end
 			ok(green and p:GetAttribute("Side") == "Hider", "lobby: everybody is green"); ok(clear == 0, "lobby: everybody can be seen"); ok(not c.PrimaryPart.Anchored, "lobby: everybody may walk")
-			if t > 1.6 then ok(not c:FindFirstChildOfClass("Accessory") and not c:FindFirstChildOfClass("Shirt"), "lobby: no clothes") end local eyes = 0; for _, b in c:GetChildren() do local w = b:FindFirstChildOfClass("Weld"); if w and w.Part0 == c.Head then eyes += 1 end end ok(c.Head:FindFirstChildOfClass("Decal") or eyes == 2, "lobby: a face")
+			if t > 1.6 and NOW - BORN > 1 then ok(not c:FindFirstChildOfClass("Accessory") and not c:FindFirstChildOfClass("Shirt"), "lobby: no clothes") end local eyes = 0; for _, b in c:GetChildren() do local w = b:FindFirstChildOfClass("Weld"); if w and w.Part0 == c.Head then eyes += 1 end end ok(c.Head:FindFirstChildOfClass("Decal") or eyes == 2, "lobby: a face")
 		end end
 		ok(cam.CameraSubject == me.Character:FindFirstChildOfClass("Humanoid"), "lobby: own camera"); ok(game:GetService("GuiService").TouchControlsEnabled ~= false, "lobby: buttons for phones are there")
 		ok(me.CameraMode == Enum.CameraMode.Classic, "lobby: seen from behind"); ok(hunters() == 0, "lobby: nobody is a hunter yet")
@@ -153,7 +153,13 @@ local function side(team) local l = {}; for _, p in PLAYERS do if p:GetAttribute
 local function root(p) return p.Character.PrimaryPart end
 local function set(p, at, v) p.Character:PivotTo(CFrame.new(at)); for _, b in p.Character:GetChildren() do if b:IsA("BasePart") and not b.Anchored then b.AssemblyLinearVelocity = v or Vector3.zero end end end
 local function loose(p) local off, balls = 0, 0; for _, j in p.Character:GetDescendants() do if (j.ClassName == "Motor6D" or j.ClassName == "AnimationConstraint") and j.Enabled == false then off += 1 elseif j.ClassName == "BallSocketConstraint" then balls += 1 end end return off, balls end
-many(4); to("over", 3000); to("lobby", 3000); to("hunt", 600); for _ = 1, 20 do clock() end
+many(4); to("over", 3000); to("lobby", 3000); for _ = 1, 20 do clock() end
+do -- a body lost while it lies: the new one can walk
+	local a, b = PLAYERS[1], PLAYERS[2]; for _, p in PLAYERS do if has(p) then set(p, state:GetAttribute("Stage") + Vector3.new(p.UserId % 7 * 8, 3, 0)) end end
+	set(b, root(a).Position + Vector3.new(0, 0, 3)); net.Push.OnServerEvent:fire(a, Z); ok(b:GetAttribute("Fall") == true, "lobby: a push works"); b.Character:Destroy(); BORN = NOW; for _ = 1, 60 do clock() end
+	ok(has(b) and not b:GetAttribute("Fall"), "lobby: the new body does not lie")
+end
+to("hunt", 600); for _ = 1, 20 do clock() end
 do
 	local h, r = side("Hider"), side("Hunter")[1]; local a, b, c = h[1], h[2], h[3]
 	local mid, up = state:GetAttribute("Stage"), Vector3.new(0, 3, 0)

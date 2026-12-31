@@ -79,7 +79,7 @@ The whole list: `games/rust-rig/LESSONS.md` in `main` (the owner sent it on 30 D
 | Splash screen that shows who is who: "you are a hider" or "you are a robot", both teams on it (our reading of the message right after) | done in the browser |
 | "Copy from other repos online and see how they do stuff, often you don't need to create stuff" (only free licences, each in `CREDITS.md`) | begun: run, sprint, dance, cheer and getting up are now recorded movements by Quaternius and KayKit |
 
-**Open (31 Dec):** nobody but the builder has reviewed pushing and falling in Roblox yet (its checks are proven with six planted mistakes). The Roblox version does not have the new light. Players there run with Roblox's own movements, so our recorded runs are not needed. Nothing has been tried in Studio.
+**Open (31 Dec):** nothing has been tried in Studio. Look there first: does the thin outline show on a body of 0.985 transparency (if not, `THIN` to 0.95), do limp bodies lie still, does everybody get up. A hider who lies cannot be shot (in both versions), so two hiders could push each other to be safe for a second: decide after playing. The Roblox version does not have the new light. Players there run with Roblox's own movements, so our recorded runs are not needed. The owner has been asked: may robots see hiders faintly, and shall Ghost Manor go into `main`?
 
 ## Where we are and what is next
 31 Dec 2026, about 11 am on the owner's clock.
