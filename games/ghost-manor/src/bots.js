@@ -56,7 +56,7 @@ const glimpse = (h, a, d) => { const b = h.brain; if (b.of === a && now - b.glT 
 const sees = (h, a) => {
  const e = eye(h), p = V(a.p1.x, a.p1.y + a.h * 0.6, a.p1.z), d = e.distanceTo(p); let s = 0;
  const armed = a.gun && G.phase === 'final';
- if (a.team === 'Hunter' || now < a.green || a.pull > 0 || now - a.shotT < 0.7) s = 1; else if (armed) s = d < 55 ? 0.6 : 0.2; else { s = Math.max(a.vis * Math.max(0, 1 - d / Math.max(0.01, CFG.ShimmerRange)), d < 13 ? CFG.HiderSeen * 0.5 * (1 - d / 40) : 0); if (now < a.bump) s = 1; }
+ if (a.team === 'Hunter' || now < a.green || (a.pull > 0 && d < 60) || now - a.shotT < 0.7) s = 1; else if (armed) s = d < 55 ? 0.6 : 0.2; else { s = Math.max(a.vis * Math.max(0, 1 - d / Math.max(0.01, CFG.ShimmerRange)), d < 13 ? CFG.HiderSeen * 0.5 * (1 - d / 40) : 0); if (now < a.bump) s = 1; }
  const dir = Math.atan2(-(p.x - e.x), -(p.z - e.z)) - h.look, off = Math.abs(Math.atan2(Math.sin(dir), Math.cos(dir))); if (off > 1) return 0;
  if (s < 0.3 && a.fast > 3 && d < 34 && off < 0.7 && now > (h.brain.lit || 0)) { h.brain.lit = now + 0.5; if (Math.random() < (lit(a.p1) ? 0.12 : 0.06) && !rayWall(e, p, Q.see)) glimpse(h, a, d); }
  // the rings on the floor
@@ -113,8 +113,10 @@ const hider = a => {
  if (close && cd < 4.2 && now > (b.brave || 0)) { b.brave = now + 1.2; if (now > (close.steady || 0) && -Math.sin(close.look) * (close.p1.x - a.p1.x) - Math.cos(close.look) * (close.p1.z - a.p1.z) > 0.5 * cd && Math.random() < CFG.BotShove * 5) { a.look = a.yaw = Math.atan2(a.p1.x - close.p1.x, a.p1.z - close.p1.z); shove(a); a.green = Math.max(a.green, now + 0.4); } }
  if (now < a.green && b.plan !== 'flee') { b.plan = 'flee'; let best = null, m = -1; for (let i = 0; i < 6; i++) { const p = mid(pick(spots)), d = close ? p.distanceTo(close.p1) : 0; if (d > m) { m = d; best = p; } } go(a, best); }
  if (b.plan === 'flee') { if (walk(a, 'run') || now > a.green + 3) { b.plan = 'rest'; b.wait = rnd(2, 4); } return; }
- const danger = close && cd < 22 && !rayWall(eye(a), eye(close));
- if (b.plan === 'pull') { if (b.lever.on || !b.lever.used) { b.plan = 'rest'; b.wait = rnd(1, 4); return; } if (danger && !a.pull && b.mood < 0.7) return; if (now < G.charge - 0.5) { a.inp.creep = true; return; } const d = Math.hypot(b.lever.stand.x - a.p1.x, b.lever.stand.z - a.p1.z); if (d > 3) { b.plan = 'rest'; b.wait = 0.2; return; } a.inp.use = true; return; }
+ const danger = close && cd < (a.pull ? 32 : 22) && !rayWall(eye(a), eye(close));
+ if (b.plan === 'pull') { if (b.lever.on || !b.lever.used) { b.plan = 'rest'; b.wait = rnd(1, 4); return; } if (danger && !a.pull && b.mood < 0.7) return; if (now < G.charge - 0.5) { a.inp.creep = true; return; } const d = Math.hypot(b.lever.stand.x - a.p1.x, b.lever.stand.z - a.p1.z); if (d > 3) { b.plan = 'rest'; b.wait = 0.2; return; } // a robot comes into sight: leave it, what is done stays
+  if (danger && a.pull && a.pull < 0.75 && cd > 5) { let best = null, m = -1; for (let i = 0; i < 6; i++) { const p = mid(pick(spots)), q = p.distanceTo(close.p1) - p.distanceTo(a.p1) * 0.5; if (q > m) { m = q; best = p; } } b.plan = 'flee'; a.pull = 0; go(a, best || mid(pick(spots))); return; }
+  a.inp.use = true; return; }
  if (b.plan === 'go') { if (danger && cd < 11 && b.mood > 0.3 && (b.hush = (b.hush || 0) + 1 / 60) < 3) { a.inp.creep = true; return; } if (walk(a, danger || b.mood > 0.75 ? 'creep' : G.t < 45 && G.phase === 'hunt' ? 'run' : b.mood < 0.12 ? 'run' : 'walk')) { b.hush = 0; b.plan = b.lever ? 'pull' : 'rest'; b.wait = rnd(1, 4); } return; }
  b.wait -= 1 / 60; if (b.wait > 0 && a.still < 11) return;
  const l = levers.filter(l => l.used && !l.on && !(l.job === 'fuse' && fuse.by && fuse.by !== a)); b.lever = l.length && (G.phase === 'hunt' || G.phase === 'free') && Math.random() < (G.mode === 'test' ? 0.4 : 0.8) ? pick(l) : null; b.plan = 'go'; b.mood = rnd(0, 1); if (fuse.by === a) b.lever = levers.find(l => l.job === 'fuse');

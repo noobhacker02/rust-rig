@@ -170,7 +170,7 @@ export const shoot = (a, dir = aimDir(a)) => {
 };
 export const hurt = (b, by, dmg, p, dir) => {
  if (b.on !== 'alive' || b.team === by?.team || now < b.shield || /^(lobby|pick|change|over)$/.test(G.phase)) return;
- // three hits for a hider, never one, and whoever is hit runs faster for a moment: being seen is not the end
+ // four hits for a hider, never one, and whoever is hit runs faster for a moment: being seen is not the end
  b.hp -= b.team === 'Hider' ? Math.min(GUNS[by?.gun?.k]?.cap || CFG.HitCap, dmg) : dmg; b.shield = now + CFG.HitShield; b.green = now + CFG.HitGlow; if (b.team === 'Hider') { b.rush = now + CFG.HitRush; b.stam = 1; b.tired = false; } b.still = 0;
  G.stats.hits = (G.stats.hits || 0) + 1;
  gun.sparks(p, dir.clone().negate(), b.team === 'Hider' ? 0x3cff55 : 0xffc23b, 12, 16);
