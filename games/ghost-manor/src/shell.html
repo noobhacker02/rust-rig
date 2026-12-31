@@ -50,6 +50,17 @@ h1{font:700 clamp(38px,6.4vw,76px)/.95 "Palatino Linotype",Palatino,Georgia,seri
 .boot #role,.boot #say,.boot #ammo,.boot #cross,.boot #stam{visibility:hidden}
 #roles>span,#house>span{align-self:center;width:58px;opacity:.75}
 @media(max-height:760px){#menu{padding-top:16px;padding-bottom:12px;gap:9px}#menu h1{font-size:40px}#menu p{margin:0}.modes{grid-template-columns:repeat(3,minmax(0,1fr))!important;max-width:820px}.modes button{display:block!important;padding:9px 14px!important}.modes i{text-align:left!important;opacity:.88}.keys{font-size:14px;gap:2px 18px!important}}
+ #count{position:absolute;left:0;right:0;top:26%;text-align:center;font:700 clamp(90px,19vw,230px)/1 "Palatino Linotype",Palatino,Georgia,serif;color:var(--gold);text-shadow:0 6px 30px #000,0 0 60px #ff7a1a66}#count.word{font-size:clamp(54px,11vw,150px)}#count.go{animation:beat .75s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes beat{from{transform:scale(2.4);opacity:0}}
+#who{position:absolute;inset:auto 0 9%;height:44%;display:flex;align-items:stretch}
+#who>div{flex:1;padding:14px 5vw;display:flex;flex-direction:column;justify-content:center;opacity:.82;position:relative}
+#who .Hider{background:linear-gradient(90deg,#0c3d16f2,#14702ae0);clip-path:polygon(0 0,100% 0,calc(100% - 7vh) 100%,0 100%);margin-right:-3.5vh;animation:inL .35s cubic-bezier(.2,1.2,.4,1) both}
+#who .Hunter{background:linear-gradient(90deg,#8a1a12e0,#3d0a08f2);clip-path:polygon(7vh 0,100% 0,100% 100%,0 100%);margin-left:-3.5vh;text-align:right;align-items:flex-end;animation:inR .35s cubic-bezier(.2,1.2,.4,1) both}
+#who .mine{flex:1.7;opacity:1}#who svg{height:34%;min-height:44px;width:auto}
+#who b{font:700 clamp(20px,3vw,40px)/1.1 "Palatino Linotype",Palatino,Georgia,serif}#who .mine b{font-size:clamp(28px,5vw,68px)}
+#who i{font-style:normal;opacity:.9;font-size:clamp(12px,1.3vw,18px)}#who p{margin:6px 0 0;font-weight:700;font-size:clamp(12px,1.3vw,18px)}#who span{margin:0 6px;white-space:nowrap}#who .me{color:var(--gold)}
+#who em{align-self:center;z-index:2;font:italic 700 clamp(26px,4vw,54px)/1 "Palatino Linotype",Palatino,Georgia,serif;color:#fff;text-shadow:0 3px 14px #000;margin:0 -.7em}
+@keyframes inL{from{transform:translateX(-100%)}}@keyframes inR{from{transform:translateX(100%)}}
 @keyframes pop{from{transform:scale(.3) rotate(-6deg);opacity:0}}
 #boot{position:absolute;inset:0;background:repeating-linear-gradient(#120303b8 0 3px,#1d0504b8 3px 6px);display:grid;place-content:center;justify-items:center;gap:14px;font-size:19px;color:#ff8a5c}#boot b{font-size:clamp(26px,4vw,44px)}#boot div{width:min(420px,70vw);height:12px;border:2px solid #ff8a5c;border-radius:3px}#boot i{display:block;height:100%;background:#ff8a5c}
 .film #say{top:auto;bottom:9%}
@@ -70,7 +81,7 @@ h1{font:700 clamp(38px,6.4vw,76px)/.95 "Palatino Linotype",Palatino,Georgia,seri
 <div id="hint" hidden><span></span><div><i></i></div></div>
 <div id="stam">Breath<div><i></i></div></div><div id="ammo"></div>
 <div id="where"></div>
-<div id="tags"></div><div id="boot" hidden></div>
+<div id="tags"></div><div id="count"></div><div id="who" hidden></div><div id="boot" hidden></div>
 <div id="over" hidden></div>
 </div>
 <div id="menu" hidden>

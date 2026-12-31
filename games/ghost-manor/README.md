@@ -76,6 +76,8 @@ The whole list: `games/rust-rig/LESSONS.md` in `main` (the owner sent it on 30 D
 | Hiders see of each other only a thin outline | open |
 | Bump hard: both stumble or fall. Push key | open |
 | Better light, learn from Rust Rig | open |
+| Splash screen that shows who is who: "you are a hider" or "you are a robot", both teams on it (our reading of the message right after) | open |
+| "Copy from other repos online and see how they do stuff, often you don't need to create stuff" (only free licences, each in `CREDITS.md`) | open |
 
 ## Where we are and what is next
 31 Dec 2026, about 11 am on the owner's clock.

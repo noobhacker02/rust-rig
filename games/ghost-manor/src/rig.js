@@ -120,6 +120,8 @@ const HATS = [
 let ghostG, robotG, bits, faceG, dizzyG, gaspG; const hatG = [], paintM = [], faceM = coat(0xffffff, 0.3);
 const shadowM = new T.MeshBasicMaterial({colorWrite: false, depthWrite: false});
 export const glassM = () => new T.MeshPhysicalMaterial({color: 0xffffff, transmission: 1, ior: 1.3, thickness: 1.5, roughness: 0.02, metalness: 0, iridescence: 1, iridescenceIOR: 1.9, iridescenceThicknessRange: [180, 520], specularIntensity: 1, envMapIntensity: 0, attenuationColor: 0xc8e8ff, attenuationDistance: 9});
+/** only the edge of the body glows, the middle is clear */
+const rimM = () => { const m = new T.MeshLambertMaterial({color: 0x000000, transparent: true, opacity: 0, blending: T.AdditiveBlending, fog: false}); m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'float e_=1.-abs(dot(normalize(normal),normalize(vViewPosition)));e_=e_*e_*e_;gl_FragColor=vec4(vec3(.32,1.,.45)*(e_*1.15+.018),diffuseColor.a);'); }; m.customProgramCacheKey = () => 'rim'; return m; };
 const greenM = new T.MeshPhysicalMaterial({color: 0x2fd24a, emissive: 0x0b6a1a, emissiveIntensity: 0.55, roughness: 0.55, clearcoat: 0.25, clearcoatRoughness: 0.4, sheen: 0.6, sheenColor: 0xd8ffd0});
 /** paint: which robot colour, hat: which hat */
 export const makeRig = (paint = 0, hat = 0) => {
@@ -131,6 +133,7 @@ export const makeRig = (paint = 0, hat = 0) => {
  r.ghost = mesh(ghostG, r.glass); r.shade = mesh(ghostG, shadowM); r.shade.castShadow = true; r.shade.renderOrder = -1; r.robot = mesh(robotG, paintM[paint] ||= coat(PAINTS[paint], 0.55)); r.robot.castShadow = r.robot.receiveShadow = true;
  // the see-through green over the glass
  r.skin = mesh(ghostG, new T.MeshStandardMaterial({color: 0x46e060, emissive: 0x0f7a24, emissiveIntensity: 0.5, roughness: 0.4, transparent: true, opacity: 0})); r.skin.visible = false; r.skin.renderOrder = 2;
+ r.rim = mesh(ghostG, rimM()); r.rim.visible = false; r.rim.renderOrder = 3;
  for (const s of ['R', 'L']) bones['arm' + s].rotation.z = bones['leg' + s].rotation.z = 0;
  const on = (g, m) => { const o = new T.Mesh(g, m); bones.head.add(o); return o; };
  r.face = on(faceG, faceM); r.hat = on(hatG[hat], faceM); r.face.position.set(0, 0.03, -0.05); r.hat.position.y = 0.05; r.hat.scale.setScalar(1.08);
@@ -138,6 +141,10 @@ export const makeRig = (paint = 0, hat = 0) => {
  scene.add(root);
  return r;
 };
+/** the body as it lies now, seen from where it will stand: what it gets up from */
+export const lying = (r, x, y, z, yaw) => { r.root.updateMatrixWorld(true); const M = new T.Matrix4().makeRotationY(yaw).setPosition(x, y, z).invert().multiply(r.bones.hips.matrixWorld), o = {}; for (const n of NAMES) { const b = r.bones[n], p = V(), q = new T.Quaternion(); if (n === 'hips') M.decompose(p, q, V()); else { p.copy(b.position); q.copy(b.quaternion); } o[n] = {p, q}; } return o; };
+/** e from 0, lying, to 1, the pose it has now */
+export const rise = (r, o, e) => { for (const n of NAMES) { const b = r.bones[n], [, x, y, z] = BONES[n], q = b.quaternion.clone(); if (n === 'hips') b.position.lerpVectors(o[n].p, b.position.clone(), e); else b.position.set(x, y, z).lerp(o[n].p, 1 - e); b.quaternion.slerpQuaternions(o[n].q, q, e); } };
 /** the hat leaves the head: gives it back as a thing of its own */
 export const loseHat = r => { if (r.bald) return null; r.bald = true; r.hat.updateWorldMatrix(true, false); const m = new T.Mesh(r.hat.geometry, faceM), p = V(), q = new T.Quaternion(), up = V(0, 0.7, 0), s = V(); r.hat.matrixWorld.decompose(p, q, s); m.castShadow = m.receiveShadow = true; const g = r.hat.geometry.userData.low ||= r.hat.geometry.clone().translate(0, -0.7, 0); m.geometry = g; r.hat.visible = r.hatShade.visible = false; return {m, p: p.add(up.applyQuaternion(q)), q}; };
 /** an open mouth, or the normal smile again */
@@ -145,7 +152,8 @@ export const gasp = (r, on) => { r.face.geometry = on ? (gaspG ||= gasping()) : 
 /** the eyes of somebody who was caught */
 export const dizzy = r => { r.face.geometry = dizzyG; };
 /** what one sees of it: 'robot', 'green', 'glass' with how clear (0 to 1), or 'none': only the shadow is left */
-export const setLook = (r, look, clear = 1, face = look === 'green', tint = 0) => {
+export const setLook = (r, look, clear = 1, face = look === 'green', tint = 0, rim = 0) => {
+ r.rim.visible = look === 'glass' && rim > 0.004; r.rim.material.opacity = rim;
  r.skin.visible = look === 'glass' && tint > 0.004; r.skin.material.opacity = tint;
  r.robot.visible = look === 'robot'; r.hatShade.visible = look !== 'robot'; r.face.visible = r.hat.visible = !!face && look !== 'robot'; r.shade.visible = look !== 'robot'; r.ghost.visible = look === 'green' || (look === 'glass' && clear > 0.02);
  r.ghost.material = look === 'green' ? greenM : r.glass; r.ghost.castShadow = false; r.ghost.receiveShadow = look === 'green';
@@ -188,7 +196,7 @@ export const ACTS = {
  },
  sad: (b, t, a) => { const s = sin(t * 1.6 + a.i); b.spine.rotation.x -= 0.28; b.neck.rotation.x = -0.3; b.head.rotation.set(-0.45, s * 0.25, 0); b.armR.rotation.set(0.35 + s * 0.05, 0, 0.08); b.armL.rotation.set(0.35 - s * 0.05, 0, -0.08); b.foreR.rotation.x = b.foreL.rotation.x = 0.1; }
 };
-export const dispose = r => { dropParts(r); r.skin.material.dispose(); scene.remove(r.root); r.glass.dispose(); r.ghost.skeleton.dispose(); };
+export const dispose = r => { dropParts(r); r.skin.material.dispose(); r.rim.material.dispose(); scene.remove(r.root); r.glass.dispose(); r.ghost.skeleton.dispose(); };
 const {sin, cos, acos, atan2, asin, hypot, max, min} = Math, mix = (a, b, k) => a + (b - a) * k;
 const two = (a, b, l) => { l = min(l, a + b - 0.002); l = max(l, 0.5); return [acos((a * a + l * l - b * b) / (2 * a * l)), acos((b * b + l * l - a * a) / (2 * b * l)), l]; };
 /** a leg that puts its foot at x,y,z, seen from the hip joint */
