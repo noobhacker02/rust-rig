@@ -7,7 +7,7 @@ import {roomAt} from './mapdata.js';
 export const LEVELS = {High: {px: 3.7, aa: 4, n: 10, ray: 26, lamps: 4, air: 12}, Medium: {px: 2.1, aa: 2, n: 6, ray: 14, lamps: 2, air: 8}, Low: {px: 1.5}};
 const NAMES = Object.keys(LEVELS), NL = 4;
 /** what one can turn: how strong each of them is */
-export const LOOK = {shade: 1.15, back: 0.5, mirror: 1.5, air: 0.00026, dust: 0.6, halo: 0.12, eye: [0.4, -0.45, 0.4], sat: 0.92, edge: 0.42, grain: 0.012};
+export const LOOK = {shade: 1.15, back: 0.5, mirror: 1.5, air: 0.00034, dust: 0.6, halo: 0.12, eye: [0.4, -0.45, 0.4], sat: 0.92, edge: 0.42, grain: 0.012};
 // ---- how lamps light things, for every level
 {
  const C = T.ShaderChunk, swap = (k, a, b) => { const c = C[k]; if ((C[k] = c.split(a).join(b)) === c) throw Error('three has changed: ' + k); };
@@ -76,7 +76,7 @@ void main() {
  float shine = 1. - clamp(dull, 0., 1.), flatness = 1. - clamp(-dot(n, v), 0., 1.); flatness *= flatness; float F = shine * k.z * (.09 + .9 * flatness * sqrt(flatness)); if (F < .008) return;
  vec3 P = (cw * vec4(p, 1.)).xyz, N = mat3(cw) * n; vec2 wob = texture(nz, (abs(N.y) > .6 ? P.xz : vec2(P.x + P.z, P.y)) * .11).rg - .5; vec3 r = n + transpose(mat3(cw)) * vec3(wob.x, 0., wob.y) * .035;
  // the duller, the more the rays of neighbours go apart
- float g = fract(j * 7.31 + .17) - .5; r = normalize(reflect(v, normalize(r))); r.y += g * dull * .09; r.x += (fract(j * 3.7 + .4) - .5) * dull * .05; if (dot(r, n) < .01) return;
+ float g = fract(j * 7.31 + .17) - .5; r = normalize(reflect(v, normalize(r))); r.y += g * dull * .14; r.x += (fract(j * 3.7 + .4) - .5) * dull * .05; if (dot(r, n) < .01) return;
  float far = 70.; if (r.z > 0.) far = min(far, (z - .2) / r.z); if (far < .1) return;
  vec3 s0 = p + n * (.02 + z * .0025), s1 = s0 + r * far; vec4 c0 = pm * vec4(s0, 1.), c1 = pm * vec4(s1, 1.); float i0 = 1. / max(c0.w, .05), i1 = 1. / max(c1.w, .05); vec2 u0 = c0.xy * i0 * .5 + .5, du = c1.xy * i1 * .5 + .5 - u0;
  vec2 lim = vec2(du.x > 0. ? (1. - u0.x) / max(du.x, 1e-5) : u0.x / max(-du.x, 1e-5), du.y > 0. ? (1. - u0.y) / max(du.y, 1e-5) : u0.y / max(-du.y, 1e-5)); float end = clamp(min(lim.x, lim.y), 0., 1.), last = 0., hit = -1., was = z;
@@ -111,10 +111,10 @@ ${Array.from({length: lamps}, (_, i) => ` if (n > ${i}) {
    if (t1 > t0) { float h = sqrt(hh + 6.), a0 = atan((t0 - b) / h), a1 = atan((t1 - b) / h), s = 0.;
     for (int g = 0; g < STEPS; g++) {
      float t = b + h * tan(mix(a0, a1, (float(g) + j) / float(STEPS))); vec3 w3 = C + D * t, o = w3 - p[${i}].xyz; float l = max(length(o), .01), ca = dot(o, a[${i}].xyz) / l; if (ca < a[${i}].w) continue;
-     vec4 q4 = m[${i}] * vec4(w3, 1.); if (q4.w <= 0.) continue; q4.xyz /= q4.w; float lit = q4.x > 0. && q4.y > 0. && q4.x < 1. && q4.y < 1. ? step(q4.z - .0015, unpackRGBAToDepth(textureLod(sh${i}, q4.xy, 0.))) : 0.;
+     vec4 q4 = m[${i}] * vec4(w3, 1.); if (q4.w <= 0.) continue; q4.xyz /= q4.w; float lit = q4.x > 0. && q4.y > 0. && q4.x < 1. && q4.y < 1. ? step(q4.z - .0015, unpackRGBAToDepth(textureLod(sh${i}, q4.xy, 0.))) * 1.5 - .5 : 0.; // what is in the shadow takes a little away, so shafts stay clear
      float f = 1. - l * l / RR, ph = .5 - .5 * dot(o / l, D); vec2 wind = vec2(time * .021, time * -.013); float mote = texture(nz, w3.xz * .043 + wind + w3.y * .017).r * texture(nz, w3.zy * .071 - wind.yx).g * 4.;
      s += lit * f * smoothstep(a[${i}].w, mix(a[${i}].w, 1., .45), ca) * (.16 + 1.7 * ph * ph * ph) * mix(1., mote, dust) * smoothstep(.0, 5., t);
-    } sum += c[${i}].rgb * s * (a1 - a0) / (h * float(STEPS)); } } }`).join('\n')}
+    } sum += c[${i}].rgb * max(0., s) * (a1 - a0) / (h * float(STEPS)); } } }`).join('\n')}
  gl_FragColor = vec4(min(sum, vec3(4.)), away(dz)); if (!all(lessThan(abs(sum), vec3(9e3)))) gl_FragColor.rgb = vec3(0.);
 }`;
 const mAir = mat({...U, ...AU}, airText(NL), {defines: {STEPS: 12}});
@@ -178,7 +178,7 @@ const lamps = (cam, dt) => {
  for (const l of want) if (slots.length < max && !slots.some(s => s.l === l)) slots.push({l, k: cut ? 1 : 0});
  let n = 0; for (const s of slots) {
   if (want.includes(s.l)) s.k = Math.min(1, s.k + dt * 2); const o = s.l.light, tx = o.shadow.map?.texture; if (!tx) continue;
-  fp.setFromMatrixPosition(o.matrixWorld); fv.setFromMatrixPosition(o.target.matrixWorld).sub(fp).normalize(); const k = o.intensity * LOOK.air * s.k * (s.l.flick ? 0.5 : 1);
+  fp.setFromMatrixPosition(o.matrixWorld); fv.setFromMatrixPosition(o.target.matrixWorld).sub(fp).normalize(); const k = o.intensity * LOOK.air * s.k * (s.l.flick ? 0.36 : 1);
   AU.p.value[n].set(fp.x, fp.y, fp.z, o.distance || 60); AU.a.value[n].set(fv.x, fv.y, fv.z, Math.cos(o.angle)); AU.c.value[n].set(o.color.r * k, o.color.g * k, o.color.b * k, 0); AU.m.value[n].copy(o.shadow.matrix); AU['sh' + n].value = tx; n++;
  }
  AU.n.value = n; for (let i = n; i < NL; i++) AU['sh' + i].value = null;

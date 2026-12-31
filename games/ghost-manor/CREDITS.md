@@ -16,3 +16,4 @@ The sounds come from OpenGameArt, taken from the copy at github.com/zuujis-cc0 (
 
 Everything else (house, furniture, bodies, pictures on surfaces, the other sounds) is made by our own code.
 Programs inside the page: three.js (MIT), Rapier (Apache-2.0).
+The light (`src/picture.js`): how the direction of a surface is found in the depth picture is taken from the idea in N8AO by N8python (CC0 1.0, licence file read 31 Dec 2026).
