@@ -54,7 +54,7 @@ const glimpse = (h, a, d) => { const b = h.brain; if (b.of === a && now - b.glT 
 const sees = (h, a) => {
  const e = eye(h), p = V(a.p1.x, a.p1.y + a.h * 0.6, a.p1.z), d = e.distanceTo(p); let s = 0;
  const armed = a.gun && G.phase === 'final';
- if (a.team === 'Hunter' || now < a.green || now - a.shotT < 0.7) s = 1; else if (armed) s = d < 55 ? 0.6 : 0.2; else { s = a.vis * Math.max(0, 1 - d / CFG.ShimmerRange); if (now < a.bump) s = 1; }
+ if (a.team === 'Hunter' || now < a.green || now - a.shotT < 0.7) s = 1; else if (armed) s = d < 55 ? 0.6 : 0.2; else { s = Math.max(a.vis * Math.max(0, 1 - d / CFG.ShimmerRange), CFG.HiderSeen * Math.max(0, 1 - d / CFG.HiderSeenFar)); if (now < a.bump) s = 1; }
  const dir = Math.atan2(-(p.x - e.x), -(p.z - e.z)) - h.look, off = Math.abs(Math.atan2(Math.sin(dir), Math.cos(dir))); if (off > 1) return 0;
  if (s < 0.3 && a.fast > 3 && d < 34 && off < 0.7 && now > (h.brain.lit || 0)) { h.brain.lit = now + 0.5; if (Math.random() < 0.06 && lit(a.p1) && !rayWall(e, p, Q.see)) glimpse(h, a, d); }
  if (now < (h.brain.sure || 0) && a === h.brain.of && a.fast > 3) s = Math.max(s, 0.5);

@@ -50,6 +50,7 @@ export const start = () => {
  B.whirr = make(0.5, (t, s) => (Math.sin(TAU * 90 * t + 2 * Math.sin(TAU * 31 * t)) * 0.25 + ring(t, 640, 9) * 0.2) * Math.sin(Math.PI * t * 2));
  const song = (notes, w) => make(notes.length * w + 1.2, t => notes.reduce((a, f, i) => (t > i * w && f ? a + (ring(t - i * w, f, 3) + ring(t - i * w, f * 2, 5) * 0.4) * 0.28 : a), 0));
  B.win = song([392, 494, 587, 784], 0.13); B.lose = song([392, 370, 311, 233], 0.2); B.bell = song([146, 0, 146], 0.55); B.finale = song([220, 220, 262, 330, 440, 523], 0.11);
+ { const h = [523, 659, 784, 659, 880, 784, 659, 523, 587, 698, 880, 698, 988, 880, 698, 587]; B.dance = song([...h, ...h, 1047, 784, 1047, 0, 1047], 0.135); const r = [147, 147, 294, 0, 147, 175, 147, 0, 131, 131, 262, 0, 147, 220, 147, 0]; B.robo = make(9, (t, s) => { const i = Math.floor(t / 0.19), f = [...r, ...r][i] || 0, k = (t % 0.19) / 0.19; s.b += f / ac.sampleRate; return f ? (s.b % 1 < 0.5 ? 0.16 : -0.16) * Math.exp(-k * 2.5) + (i % 2 ? 0 : N() * 0.12 * Math.exp(-k * 14)) : 0; }); }
  B.fire = make(3, (t, s) => low(s, 0.02) * 1.3 + (Math.random() < 0.0009 ? (s.b = 1) : (s.b *= 0.985)) * N() * 0.7);
  B.clock = make(2, (t, s) => { const k = t % 1; return low(s, 0.6) * Math.exp(-k * 160) * 0.7 + ring(k, t > 1 ? 1150 : 1500, 70) * 0.5; });
  B.wind = make(6, (t, s) => { low(s, 0.02); s.b += (s.a - s.b) * 0.03; return s.b * 5 * (0.35 + 0.3 * Math.sin((TAU * t) / 6) ** 2); });

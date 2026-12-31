@@ -1,0 +1,95 @@
+// The show round a round: the green lobby, the light that picks a hunter, the change into a robot, the victory stage.
+// Everything happens in the hall, on the places of SPAWN.Hunter: they are free in every house.
+import {T, scene, now, cast, Q, toss, resetProps} from './world.js';
+import {SPAWN} from './mapdata.js';
+import {G, become, put, noise} from './game.js';
+import {parts, dropParts, loseHat, ACTS} from './rig.js';
+import {endLimp} from './limp.js';
+import * as gun from './guns.js';
+import {play} from './sound.js';
+const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), sm = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }, ON = 3.3, DOWN = 3.8;
+/** seconds of each part */
+export const LONG = {lobby: 6, pick: 4.4, change: 5.6, end: 14};
+export const st = {c: V(), f: 1, cones: [], cuts: 0};
+/** the middle of the stage and the side with more room: there stands the camera */
+const stage = () => { const l = SPAWN.Hunter; st.c.set(0, 0, 0); for (const p of l) st.c.add(V(...p)); st.c.multiplyScalar(1 / l.length); const far = s => cast(st.c.clone().setY(5), V(0, 0, s), 40, Q.solid)?.timeOfImpact ?? 40; st.f = far(1) > far(-1) ? 1 : -1; };
+const face = a => { a.yaw = st.f < 0 ? 0 : Math.PI; a.v.set(0, 0, 0); a.p0.copy(a.p1); a.duck = 0; };
+/** n people in a row, dz in front of the middle */
+const row = (l, dz, w) => l.forEach((a, i) => { put(a, st.c.x + (i - (l.length - 1) / 2) * w, st.c.y + 0.05, st.c.z + st.f * dz); face(a); });
+const cones = n => {
+ while (st.cones.length < n) {
+  const g = new T.Group(), m = o => new T.MeshBasicMaterial({color: 0xfff0b0, transparent: true, opacity: o, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false});
+  const c = new T.Mesh(new T.CylinderGeometry(0.5, 2.3, 9.5, 28, 1, true), m(0.16)), d = new T.Mesh(new T.CircleGeometry(2.3, 32).rotateX(-Math.PI / 2), m(0.5)); c.position.y = 4.75; d.position.y = 0.06; g.add(c, d); g.visible = false; scene.add(g); st.cones.push(g);
+ }
+ return st.cones;
+};
+export const start = () => {
+ stage(); G.stage = false; for (const c of st.cones) c.visible = false;
+ const l = G.all, from = SPAWN.Hunter.slice(0, 8).sort((p, q) => (q[2] - p[2]) * st.f || Math.abs(p[0] - st.c.x) - Math.abs(q[0] - st.c.x)); // whoever plays stands in front: there the camera has room
+ [...l].sort((a, b) => !!b.me - !!a.me).forEach((a, i) => { const p = from[i % from.length]; put(a, p[0], p[1] + 0.05, p[2]); a.act = null; face(a); a.look = a.yaw; });
+ if (G.fast) { for (const a of l) if (a.will === 'Hunter') robot(a); return begin(); }
+ G.phase = 'lobby'; G.t = LONG.lobby;
+};
+const chosen = () => G.all.filter(a => a.will === 'Hunter');
+/** becomes a hunter on the spot */
+const robot = a => { const p = a.p1.clone(), y = a.yaw, k = a.look; dropParts(a.rig); become(a, 'Hunter', G.all.filter(b => b.team === 'Hunter').length); put(a, p.x, p.y, p.z); a.yaw = y; a.look = k; };
+const begin = () => { for (const a of G.all) { a.act = null; a.up = 0; if (a.held) a.held.visible = true; if (a.team === 'Hunter') a.look = a.yaw; } G.phase = 'hide'; G.t = G.hideT; play('bell', null, 0.7); if (G.me) G.say(G.me.team === 'Hider' ? `Nobody sees you now. Run and hide! Then pull any ${G.need} levers` : 'You are the robot. Wait until you have started up', 5); };
+/** one step of 1/60 s */
+export const step = () => {
+ const t = LONG[G.phase] - G.t, was = t - 1 / 60, at = x => was < x && t >= x;
+ if (G.phase === 'lobby') {
+  for (const a of G.all) if (a.brain) { // bots walk about and hop
+   if (now > (a.idle || 0)) { a.idle = now + 0.6 + Math.random() * 1.6; const p = SPAWN.Hunter[(Math.random() * SPAWN.Hunter.length) | 0]; a.to = Math.random() < 0.6 ? p : null; a.hop = Math.random() < 0.35; }
+   a.inp = {jump: a.hop}; a.hop = false; if (a.to) { const x = a.to[0] - a.p1.x, z = a.to[2] - a.p1.z, d = Math.hypot(x, z); if (d > 1.5) { a.inp.x = x / d * 0.7; a.inp.z = z / d * 0.7; } }
+  }
+  if (G.t <= 0) {
+   G.phase = 'pick'; G.t = LONG.pick; row(G.all, 0, G.all.length > 5 ? 2.75 : 3.6); cones(chosen().length);
+   st.hops = chosen().map((w, k) => { const n = 13 + k * 2, l = []; let last = -1; for (let i = 0; i < n; i++) { let j; do j = (Math.random() * G.all.length) | 0; while (j === last); last = j; l.push([3.3 * ((i + 1) / n) ** 1.8, i === n - 1 ? G.all.indexOf(w) : j]); } if (l[n - 2][1] === l[n - 1][1]) l[n - 2][1] = (l[n - 1][1] + 1) % G.all.length; return l; });
+   for (const a of G.all) a.act = 'wait'; G.say('Who is the robot?', 3);
+  }
+ } else if (G.phase === 'pick') {
+  st.hops.forEach((l, k) => { for (const [i, [w, j]] of l.entries()) if (at(w)) { const c = st.cones[k], a = G.all[j]; c.visible = true; c.position.copy(a.p1); if (i < l.length - 1) { play('tick', null, 0.7, 80, 0.9 + (i % 3) * 0.12); a.sqv += 1.6; } else { a.act = 'gulp'; a.sqv -= 3; play('lever', null, 0.7); if (!k) G.say(chosen().map(b => (b.me ? 'You' : b.name)).join(' and ') + (chosen().length > 1 || chosen()[0].me ? ' are' : ' is') + ' the robot!', 3); } } });
+  if (G.t <= 0) {
+   G.phase = 'change'; G.t = LONG.change; const l = chosen(); for (const c of st.cones) c.visible = false; row(G.all.filter(a => !l.includes(a)), -2.6, 2.9); row(l, 3.2, 4.6); for (const a of G.all) a.act = l.includes(a) ? 'change' : 'scared'; for (const a of l) a.bits = parts(a.rig, l.indexOf(a) % 4);
+  }
+ } else if (G.phase === 'change') {
+  st.fade = sm((t - 4.1) / 1.1); if (at(4.1)) { play('giggle', null, 0.6); for (const a of G.all) if (a.act === 'scared') a.act = 'fade'; }
+  for (const [n, a] of chosen().entries()) {
+   a.actT = t; const o = n * 0.05;
+   a.up = t < ON + 0.2 ? sm((t - 0.2) / 0.9) * 2.6 + Math.sin(t * 5) * 0.12 * sm(t - 0.4) : 2.6 * Math.max(0, 1 - ((t - ON - 0.2) / (DOWN - ON - 0.2)) ** 2); a.spin = Math.PI * 6 * sm((t - 0.8) / 2.6);
+   if (at(0.2)) play('whirr', null, 0.5, 80, 0.7); if (at(0.9)) play('finale', null, 0.5);
+   for (const [i, b] of (a.bits || []).entries()) {
+    const s = 0.8 + i * 0.125 + o, k = Math.max(0, Math.min(1, (t - s) / 0.45)), e = 1 - k * k; b.m.visible = t > s; b.m.scale.set(1.5, 1.06, 1.5); // over the soft body, which is thicker
+    b.m.position.copy(b.from).multiplyScalar(e); b.m.rotation.set(b.turn.x * e, b.turn.y * e, b.turn.z * e);
+    if (at(s + 0.45)) { b.m.getWorldPosition(b.p); gun.sparks(b.p, V(0, 0.3, st.f), 0xffc23b, 5, 11); play('metal', null, 0.3 + i * 0.012, 80, 0.8 + i * 0.045); a.sqv += i % 2 ? 1.1 : -1.1; }
+   }
+   if (at(2.75)) { const h = loseHat(a.rig); if (h) { toss(h.m, h.p, h.q, {x: 6 - n * 12, y: 46, z: st.f * 9}, {x: 7, y: 9, z: 5}, 0.5, 0.2); play('boing', null, 0.6); } }
+   if (at(ON)) { robot(a); a.bits = null; a.act = 'change'; a.actT = t; a.held.visible = false; const p = a.p1.clone(); p.y += 5; p.z += st.f * 1.5; gun.muzzle(p); gun.sparks(p, V(0, 0.4, st.f), 0xff5a2a, 22, 20); play('pan', null, 0.8, 80, 0.6); play('boing', null, 0.3, 80, 0.6); st.shake = 1; }
+   if (at(DOWN)) { a.sqv -= 5.5; gun.puff(a.p1.clone().setY(a.p1.y + 0.3), 14, 12, 2.2, 0.2); play('crash', null, 0.5, 80, 0.5); play('soft', null, 1, 80, 0.6); st.shake = 1.6; }
+   if (at(4.5)) { a.held.visible = true; play('pump', null, 0.8); }
+  }
+  if (G.t <= 0) { st.fade = 1; begin(); }
+ } else if (G.phase === 'over' && G.me) {
+  const e = now - G.endT; if (!G.stage && e > 1.5) victory();
+  if (G.stage) { const l = G.all.filter(a => a.team === G.result.who); if (now > (st.next || 0)) { st.next = now + (G.result.who === 'Hider' ? 0.75 : 1.5); const a = l[(Math.random() * l.length) | 0], p = a.p1.clone().add(V(Math.random() * 4 - 2, 7, 0)); gun.confetti(p, G.result.who === 'Hider' ? 60 : 30); } }
+ }
+};
+/** the winners dance in front, the others hang their heads behind them */
+const victory = () => {
+ stage(); G.stage = true; resetProps(); st.next = 0; const who = G.result.who;
+ for (const a of G.all) { const p = a.paint; if (a.limp) { endLimp(a.limp); a.limp = null; } become(a, a.team, a.team === 'Hunter' && p < 4 ? p : a.i, a.team === 'Hunter' && p === 4); if (a.held) { a.held.removeFromParent(); a.held = null; } a.guns = {}; a.gun = null; a.inp = {}; a.act = a.team === who ? (who === 'Hider' ? 'party' : 'robo') : 'sad'; }
+ row(G.all.filter(a => a.team === who), 2.2, 2.95); row(G.all.filter(a => a.team !== who), -2.8, 3.1); play(who === 'Hider' ? 'dance' : 'robo', null, 0.6);
+};
+/** camera of the show: true while it is running */
+export const film = (cam, dt) => {
+ const p = G.phase; if (!(p === 'pick' || p === 'change' || G.stage)) return false;
+ const c = st.c, t = LONG[p] - G.t, to = V(), from = V(), l = chosen(), wide = Math.max(1, G.all.length / 6); let a = 0, d = 12, h = 5;
+ if (p === 'pick') { a = Math.sin(t * 0.5) * 0.25; d = (11.5 - t * 0.7) * wide; to.set(c.x, c.y + 3.1, c.z); h = 5.2; }
+ else if (p === 'change') { const m = l[0].p1.clone().add(l[l.length - 1].p1).multiplyScalar(0.5), up = l[0].up || 0, back = sm((t - 4) / 0.8); a = 0.75 - t * 0.28 + back * 0.35; d = 8.2 + l.length * 1.4 - sm(t / 3) * 1.6 + back * 3.2; h = 2 + sm(t / 3.2) * 2.4 + back * 1; to.set(m.x, m.y + 3 + up * 0.75, m.z - st.f * back * 2); }
+ else { const e = now - G.endT - 1.5, n = G.all.filter(q => q.team === G.result.who).length; a = Math.sin(e * 0.4) * 0.32; d = 8 + n * 0.3 + sm(e / 1.8) * (1.5 + n * 0.45); h = 2.4 + sm(e / 1.8) * 1.6; to.set(c.x, c.y + 3.7, c.z + st.f * 2.2); }
+ from.set(to.x + Math.sin(a) * d, c.y + h, to.z + st.f * Math.cos(a) * d); const w = from.clone().sub(to), L = w.length(); w.normalize(); const hit = cast(to, w, L + 0.6, Q.solid); if (hit) from.copy(to).addScaledVector(w, Math.max(2.5, hit.timeOfImpact - 0.6));
+ st.shake = (st.shake || 0) * Math.exp(-dt * 6); from.x += Math.sin(now * 71) * st.shake * 0.16; from.y += Math.sin(now * 93) * st.shake * 0.16; cam.position.copy(from); cam.lookAt(to); if (Math.abs(cam.fov - 58) > 0.01) { cam.fov = 58; cam.updateProjectionMatrix(); } return true;
+};
+/** how dark the house gets while the light picks */
+export const dim = () => (G.phase === 'pick' ? 0.5 : G.phase === 'change' ? 0.8 : 1);
+export {ACTS};

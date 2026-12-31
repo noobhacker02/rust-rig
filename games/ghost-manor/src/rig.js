@@ -116,7 +116,7 @@ const HATS = [
  [['dome', RUBBER, 0xe23b2e, [0, 0.68, 0.02], [0, 0, 0], 0.86, 0.36], ['side', RUBBER, 0x2d6fd6, [0, 0.7, -0.45], [0, 0, 0], [[-0.05, 0.03], [0.28, 0], [0.28, -0.04], [-0.05, -0.02]], 0.5, 0.015], ['rod', METAL, 0xd9a24a, [0, 1.1, 0.02], [0, 0, 0], 0.18, 0.02], ['box', RUBBER, 0xffd23b, [0, 1.19, 0.02], [0.3, 0.5, 0], 0.72, 0.03, 0.13, 0.014]],
  [['lathe', RUBBER, 0x4b2d86, [0, 0.72, 0.02], [0.12, 0, 0], [[0.7, 0], [0.7, 0.03], [0.36, 0.09], [0.3, 0.3], [0.17, 0.7], [0, 0.98]].reverse()], ['ring', METAL, 0xd9a24a, [0, 0.86, 0.04], [S + 0.12, 0, 0], 0.345, 0.05]]
 ];
-let ghostG, robotG, faceG, dizzyG; const hatG = [], paintM = [], faceM = coat(0xffffff, 0.3);
+let ghostG, robotG, bits, faceG, dizzyG; const hatG = [], paintM = [], faceM = coat(0xffffff, 0.3);
 const shadowM = new T.MeshBasicMaterial({colorWrite: false, depthWrite: false});
 export const glassM = () => new T.MeshPhysicalMaterial({color: 0xffffff, transmission: 1, ior: 1.3, thickness: 1.5, roughness: 0.02, metalness: 0, iridescence: 1, iridescenceIOR: 1.9, iridescenceThicknessRange: [180, 520], specularIntensity: 1, envMapIntensity: 0, attenuationColor: 0xc8e8ff, attenuationDistance: 9});
 const greenM = new T.MeshPhysicalMaterial({color: 0x2fd24a, emissive: 0x0b6a1a, emissiveIntensity: 0.55, roughness: 0.55, clearcoat: 0.25, clearcoatRoughness: 0.4, sheen: 0.6, sheenColor: 0xd8ffd0});
@@ -128,6 +128,8 @@ export const makeRig = (paint = 0, hat = 0) => {
  const sk = new T.Skeleton(list), r = {root, bones, glass: glassM(), look: ''};
  const mesh = (g, m) => { const o = new T.SkinnedMesh(g, m); root.add(o); o.bind(sk, new T.Matrix4()); o.frustumCulled = false; return o; };
  r.ghost = mesh(ghostG, r.glass); r.shade = mesh(ghostG, shadowM); r.shade.castShadow = true; r.shade.renderOrder = -1; r.robot = mesh(robotG, paintM[paint] ||= coat(PAINTS[paint], 0.55)); r.robot.castShadow = r.robot.receiveShadow = true;
+ // the see-through green over the glass
+ r.skin = mesh(ghostG, new T.MeshStandardMaterial({color: 0x46e060, emissive: 0x0f7a24, emissiveIntensity: 0.5, roughness: 0.4, transparent: true, opacity: 0})); r.skin.visible = false; r.skin.renderOrder = 2;
  for (const s of ['R', 'L']) bones['arm' + s].rotation.z = bones['leg' + s].rotation.z = 0;
  const on = (g, m) => { const o = new T.Mesh(g, m); bones.head.add(o); return o; };
  r.face = on(faceG, faceM); r.hat = on(hatG[hat], faceM); r.face.position.set(0, 0.03, -0.05); r.hat.position.y = 0.05; r.hat.scale.setScalar(1.08);
@@ -140,13 +142,50 @@ export const loseHat = r => { if (r.bald) return null; r.bald = true; r.hat.upda
 /** the eyes of somebody who was caught */
 export const dizzy = r => { r.face.geometry = dizzyG; };
 /** what one sees of it: 'robot', 'green', 'glass' with how clear (0 to 1), or 'none': only the shadow is left */
-export const setLook = (r, look, clear = 1, face = look === 'green') => {
+export const setLook = (r, look, clear = 1, face = look === 'green', tint = 0) => {
+ r.skin.visible = look === 'glass' && tint > 0.004; r.skin.material.opacity = tint;
  r.robot.visible = look === 'robot'; r.hatShade.visible = look !== 'robot'; r.face.visible = r.hat.visible = !!face && look !== 'robot'; r.shade.visible = look !== 'robot'; r.ghost.visible = look === 'green' || (look === 'glass' && clear > 0.02);
  r.ghost.material = look === 'green' ? greenM : r.glass; r.ghost.castShadow = false; r.ghost.receiveShadow = look === 'green';
  if (r.bald) r.hat.visible = r.hatShade.visible = false;
  if (look === 'glass') { r.glass.ior = 1 + 0.3 * clear; r.glass.iridescence = clear; r.glass.specularIntensity = clear; r.glass.thickness = 1.5 * clear; r.glass.attenuationDistance = 9 / Math.max(0.05, clear); }
 };
-export const dispose = r => { scene.remove(r.root); r.glass.dispose(); r.ghost.skeleton.dispose(); };
+/** the robot in 17 pieces, one for each bone: they fly in while somebody changes. from and turn: where a piece comes from */
+const ORDER = ['footR', 'footL', 'shinR', 'shinL', 'legR', 'legL', 'hips', 'spine', 'chest', 'armR', 'armL', 'foreR', 'foreL', 'handR', 'handL', 'neck', 'head'];
+export const parts = (r, paint) => {
+ if (!bits) { bits = {}; const g = robotG.index ? robotG.toNonIndexed() : robotG, b = makeBones(), A = ['position', 'normal', 'color'].filter(k => g.attributes[k]), si = g.attributes.skinIndex; bind(b);
+  for (const n of NAMES) { const q = new T.BufferGeometry(), ix = []; for (let i = 0; i < si.count; i++) if (si.getX(i) === IX[n]) ix.push(i); for (const k of A) { const s = g.attributes[k], z = s.itemSize, o = new Float32Array(ix.length * z); ix.forEach((i, j) => { for (let c = 0; c < z; c++) o[j * z + c] = s.array[i * z + c]; }); q.setAttribute(k, new T.BufferAttribute(o, z)); } q.applyMatrix4(b[n].matrixWorld.clone().invert()); bits[n] = q; } }
+ const R = k => (Math.random() - 0.5) * k; r.bits = ORDER.map(n => { const m = new T.Mesh(bits[n], paintM[paint] ||= coat(PAINTS[paint], 0.55)), w = Math.random() * 6.3; m.castShadow = true; m.visible = false; m.frustumCulled = false; r.bones[n].add(m); return {m, p: V(), from: V(cos(w) * 7, 2 + R(6), sin(w) * 7), turn: V(R(14), R(14), R(14))}; }); return r.bits;
+};
+export const dropParts = r => { for (const b of r.bits || []) b.m.removeFromParent(); r.bits = null; };
+/** what the body does in the show, on top of the normal pose. t: seconds of the whole game, a: who */
+export const ACTS = {
+ wait: (b, t, a) => { b.head.rotation.y = sin(t * 3 + a.i * 2) * 0.6; b.armR.rotation.z += 0.1; },
+ gulp: (b, t) => { const s = sin(t * 40) * 0.03; b.armR.rotation.set(2.5, 0, -0.25 + s); b.foreR.rotation.x = 1.5; b.armL.rotation.set(2.5, 0, 0.25 + s); b.foreL.rotation.x = 1.5; b.head.rotation.set(-0.1, s * 3, 0); },
+ scared: (b, t, a) => { const s = sin(t * 34 + a.i) * 0.035; b.armR.rotation.set(1.9, 0, -0.35 + s); b.foreR.rotation.x = 1.9; b.armL.rotation.set(1.9, 0, 0.35 + s); b.foreL.rotation.x = 1.9; b.chest.rotation.x += 0.14; b.head.rotation.set(0.1, s * 2, 0); },
+ fade: (b, t, a) => { const w = sin(t * 3 + a.i) * 0.2; b.armR.rotation.set(1.35, 0, 0.1); b.foreR.rotation.set(0.7, 0, 0); b.handR.rotation.y = w * 4; b.armL.rotation.set(1.35, 0, -0.1); b.foreL.rotation.set(0.7, 0, 0); b.handL.rotation.y = -w * 4; b.head.rotation.set(-0.35, w * 1.6, 0); },
+ change: (b, t, a) => {
+  const T0 = a.actT || 0, fly = min(1, max(0, T0 / 0.7)) * (1 - min(1, max(0, (T0 - 3.5) / 0.25))), j = sin(t * 47) * 0.07 * fly * min(1, T0 / 2);
+  b.armR.rotation.set(mix(b.armR.rotation.x, 0, fly), 0, mix(b.armR.rotation.z, 1.35 + j, fly)); b.armL.rotation.set(mix(b.armL.rotation.x, 0, fly), 0, mix(b.armL.rotation.z, -1.35 + j, fly)); b.foreR.rotation.x = mix(b.foreR.rotation.x, 0.25 + j, fly); b.foreL.rotation.x = mix(b.foreL.rotation.x, 0.25 - j, fly);
+  b.legR.rotation.x = mix(b.legR.rotation.x, 0.25 + j, fly); b.legL.rotation.x = mix(b.legL.rotation.x, -0.2 - j, fly); b.shinR.rotation.x = mix(b.shinR.rotation.x, -0.6, fly); b.shinL.rotation.x = mix(b.shinL.rotation.x, -0.35, fly); b.head.rotation.x = mix(b.head.rotation.x, 0.45, fly); b.chest.rotation.x = mix(b.chest.rotation.x, 0.22, fly);
+  // down on one knee with a fist on the floor, then up and a look left and right, like a machine
+  const k = T0 > 3.75 ? 1 - min(1, max(0, (T0 - 4.25) / 0.35)) : 0; if (k) { b.hips.position.y -= 1.05 * k; b.legR.rotation.x += 1.45 * k; b.shinR.rotation.x -= 1.5 * k; b.legL.rotation.x += 0.15 * k; b.shinL.rotation.x -= 1.45 * k; b.spine.rotation.x -= 0.45 * k; b.armR.rotation.x = mix(b.armR.rotation.x, 0.7, k); b.foreR.rotation.x = mix(b.foreR.rotation.x, 0.1, k); b.armL.rotation.set(mix(b.armL.rotation.x, -0.7, k), 0, mix(b.armL.rotation.z, -0.5, k)); b.head.rotation.x += 0.35 * k; }
+  if (T0 > 4.7) b.head.rotation.y = T0 < 5.0 ? 0.6 : T0 < 5.3 ? -0.6 : 0;
+ },
+ party: (b, t, a, r) => {
+  const q = t * 7.4 + a.i * 0.9, w = sin(q), hop = Math.abs(w), kind = a.i % 3; r.root.position.y += hop * (kind === 1 ? 0.35 : 0.9); b.hips.rotation.z = w * 0.16; b.chest.rotation.z = -w * 0.14; b.head.rotation.set(0.1, 0, w * 0.22);
+  if (kind === 0) { b.armR.rotation.set(0, 0, 2.7 + w * 0.3); b.armL.rotation.set(0, 0, -2.7 + w * 0.3); b.foreR.rotation.x = b.foreL.rotation.x = 0.2; }
+  else if (kind === 1) { const u = sin(q * 0.5); b.armR.rotation.set(1.3 + u, 0, 0.5); b.armL.rotation.set(1.3 - u, 0, -0.5); b.foreR.rotation.x = b.foreL.rotation.x = 1.5; b.hips.rotation.y = u * 0.7; }
+  else { b.armR.rotation.set(2.8, 0, 0.2 + w * 0.4); b.foreR.rotation.x = 0.3; b.armL.rotation.set(0.3, 0, -0.9); b.foreL.rotation.x = 1.9; r.root.rotation.y += sin(q * 0.25) * 1.2; }
+  b.legR.rotation.x += hop * 0.5; b.shinR.rotation.x -= hop * 0.9; b.legL.rotation.z = -hop * 0.22; b.legR.rotation.z = hop * 0.22;
+ },
+ robo: (b, t, a) => {
+  const beat = t * 2.6 + a.i * 0.5, n = Math.floor(beat), f = min(1, (beat - n) * 4), s = k => { const v = i => [1, -1, 0.3, -0.6][(((i + k) % 4) + 4) % 4]; return mix(v(n - 1), v(n), f); };
+  b.armR.rotation.set(1.5 * max(0, s(0)), 0, 0.35); b.foreR.rotation.x = 1.57 + 0.5 * s(2); b.armL.rotation.set(1.5 * max(0, -s(0)), 0, -0.35); b.foreL.rotation.x = 1.57 - 0.5 * s(2); b.chest.rotation.set(0, s(1) * 0.45, 0); b.hips.rotation.z = s(3) * 0.08; b.head.rotation.set(0.05, -s(1) * 0.9, 0); b.hips.position.y -= 0.12 * Math.abs(sin(beat * PI)); b.legR.rotation.z = 0.1; b.legL.rotation.z = -0.1;
+  if (n % 8 > 5) { b.spine.rotation.x = -0.75; b.armR.rotation.set(0.9, 0, -0.35); b.foreR.rotation.x = 1.7; b.armL.rotation.set(-0.5, 0, -0.3); b.head.rotation.set(-0.2, 0, 0); } // a bow, as a butler should
+ },
+ sad: (b, t, a) => { const s = sin(t * 1.6 + a.i); b.spine.rotation.x -= 0.28; b.neck.rotation.x = -0.3; b.head.rotation.set(-0.45, s * 0.25, 0); b.armR.rotation.set(0.35 + s * 0.05, 0, 0.08); b.armL.rotation.set(0.35 - s * 0.05, 0, -0.08); b.foreR.rotation.x = b.foreL.rotation.x = 0.1; }
+};
+export const dispose = r => { dropParts(r); r.skin.material.dispose(); scene.remove(r.root); r.glass.dispose(); r.ghost.skeleton.dispose(); };
 const {sin, cos, acos, atan2, asin, hypot, max, min} = Math, mix = (a, b, k) => a + (b - a) * k;
 const two = (a, b, l) => { l = min(l, a + b - 0.002); l = max(l, 0.5); return [acos((a * a + l * l - b * b) / (2 * a * l)), acos((b * b + l * l - a * a) / (2 * b * l)), l]; };
 /** a leg that puts its foot at x,y,z, seen from the hip joint */

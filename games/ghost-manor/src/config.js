@@ -18,7 +18,9 @@ export const CFG = {
  JerkForce: 1, // how wild a body flies when it is hit for the last time
  ShimmerSpeed: 11, // faster than this a hider shimmers a little for hunters who are near
  ShimmerRange: 26,
- HideTime: 10,
+ HiderSeen: 0.1, // how well hunters see a hider who is near, 0 is not at all, 1 is like everybody else
+ HiderSeenFar: 40, // from here on it is nothing
+ HideTime: 14,
  LeverHold: 2.2,
  GiggleAfter: 15, // a hider who stays in one spot this long has to giggle
  TurncoatHealth: 50, // one rifle hit. The first hunters have 100 and take two
@@ -39,6 +41,7 @@ export const PANEL = {
  PropNoiseSpeed: ['Bump needed for noise', 3, 30, 1, 'Things'],
  WalkNoise: ['Walk heard from', 5, 80, 1, 'Giveaways'],
  SprintNoise: ['Sprint heard from', 10, 120, 1, 'Giveaways'],
+ HiderSeen: ['Hiders seen by hunters', 0, 0.6, 0.02, 'Giveaways'],
  ShimmerSpeed: ['Shimmer above speed', 4, 30, 1, 'Giveaways'],
  ShimmerRange: ['Shimmer seen from', 0, 60, 1, 'Giveaways']
 };

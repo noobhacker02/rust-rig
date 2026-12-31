@@ -28,7 +28,7 @@ const T = {
  // levers, finale, turncoats, giggle, clock
  rules: () => {
   const o = {}, G = GM.G, run = n => { for (let i = 0; i < n; i++) GM.tick(); }, still = () => G.all.forEach(a => a.brain && Object.assign(a, {on: a.team === 'Hunter' ? 'alive' : a.on}) && (a.brain = Object.assign(a.brain, {wait: 9999})));
-  GM.begin('quick', 'Hider'); o.start = [G.phase, G.all.length, G.all.filter(a => a.team === 'Hunter').length]; run(600); run(5); o.hunt = G.phase; const hunter = G.all.find(a => a.team === 'Hunter');
+  GM.CFG.HideTime = 10; GM.begin('quick', 'Hider'); o.start = [G.phase, G.all.length, G.all.filter(a => a.team === 'Hunter').length]; run(600); run(5); o.hunt = G.phase; const hunter = G.all.find(a => a.team === 'Hunter');
   const freeze = () => G.all.forEach(a => { if (a.brain) { a.brain = Object.assign(a.brain, {plan: 'rest', wait: 9999, way: [], fresh: null}); } });
   GM.put(hunter, 0, 0.05, 36); let n = 0; for (const l of GM.W.levers.slice(0, 3)) { freeze(); GM.put(hunter, 10, 0.05, 38); hunter.gun.wait = 9; GM.put(G.me, l.stand.x, l.stand.y + 0.05, l.stand.z); G.me.hp = 100; GM.keys.KeyE = true; for (let i = 0; i < 200 && !l.on; i++) { if (!i) G.charge = 0; GM.tick(); n++; hunter.gun.wait = 9; } GM.keys.KeyE = false; run(2); } o.pulled = G.pulled; o.leverSteps = n / 3; o.final = G.phase; o.rifle = G.me.gun?.k; o.pressed = GM.W.levers.filter(l => l.on).length;
   hunter.on === 'alive' && (GM.hurt(hunter, G.me, 100, hunter.p1.clone().setY(3), GM.V(0, 0, 1))); run(200); o.end = [G.phase, G.result?.who];
