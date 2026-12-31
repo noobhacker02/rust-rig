@@ -38,7 +38,8 @@ local function watch()
 		ok(cam.CameraSubject == me.Character:FindFirstChildOfClass("Humanoid"), "lobby: own camera"); ok(game:GetService("GuiService").TouchControlsEnabled ~= false, "lobby: buttons for phones are there")
 		ok(me.CameraMode == Enum.CameraMode.Classic, "lobby: seen from behind"); ok(hunters() == 0, "lobby: nobody is a hunter yet")
 	elseif phase == "pick" then
-		for _, p in PLAYERS do if has(p) and (t < 2 or t > 2.3) and NOW - LEFT > 0.4 then ok(p.Character.PrimaryPart.Anchored == (t > 2.2 and p:GetAttribute("Pick") == true), "pick: all walk, only the chosen one stands still " .. string.format("%.2f %.2f ", t, NOW - LEFT) .. p.Name .. tostring(p:GetAttribute("Pick")) .. tostring(p.Character.PrimaryPart.Anchored)) end end
+		-- who is a robot already (the second one left late, another is chosen) waits standing still as well
+		for _, p in PLAYERS do if has(p) and (t < 2 or t > 2.3) and NOW - LEFT > 0.4 then ok(p.Character.PrimaryPart.Anchored == (p:GetAttribute("Side") == "Hunter" or (t > 2.2 and p:GetAttribute("Pick") == true)), "pick: all walk, only the chosen one stands still") end end
 		local n = 0; for _, d in workspace.ShowThings:GetDescendants() do if d.ClassName == "Beam" then n += 1 end end
 		if t > 0.6 then ok(n >= 1, "pick: the light is on") end
 		if t > 2.4 then local want = 0; for _, p in PLAYERS do if p:GetAttribute("Pick") then want += 1; ok(words():find(if p == me then "You" else p.DisplayName, 1, true), "pick: the name is told"); local near = false; for _, d in workspace.ShowThings:GetChildren() do if d.Name == "Part" and d.Shape == Enum.PartType.Cylinder and (d.Position - p.Character.PrimaryPart.Position).Magnitude < 3.2 then near = true end end ok(near, "pick: the light stops on the chosen one") end end ok(want == n, "pick: one light for each") end
@@ -167,6 +168,7 @@ do
 		set(a, at); set(kind, at + Vector3.new(0, 0, 3)); net.Push.OnServerEvent:fire(a, Vector3.new(0 / 0, 0, 0)); net.Push.OnServerEvent:fire(a, 5); net.Push.OnServerEvent:fire(a, Z * 900); ok(not kind:GetAttribute("Fall"), "push: nonsense does nothing")
 		net.Push.OnServerEvent:fire(a, Z)
 		ok(kind:GetAttribute("Fall") == true and loose(kind) >= 5 and root(kind).AssemblyLinearVelocity:Dot(Z) > 8, "push: falls and is loose, " .. name); ok(OWNER[root(kind)] == "server", "push: the server moves whoever falls"); ok(tostring(SAID[kind]):find(a.DisplayName .. " pushed you", 1, true), "push: is told who it was")
+		if kind ~= r then set(c, at + Vector3.new(0, 0, 3)); net.Push.OnServerEvent:fire(a, Z); ok(not c:GetAttribute("Fall"), "push: not twice within a second"); set(c, at + Vector3.new(30, 0, 0)) end
 		for _, d in kind.Character:GetChildren() do if d:IsA("BasePart") then d.CFrame = CFrame.new(d.Position) * axis(1, HALF) end end -- lies on the back
 		local t0 = NOW; while kind:GetAttribute("Fall") and NOW - t0 < 5 do clock() end
 		local head = kind.Character.Head; ok(head.Position.Y - mid.Y < 3.4 and head.Position.Z - root(kind).Position.Z > 0.5 and head.CFrame.LookVector.Y > 0.5, "push: gets up from where it lay")
