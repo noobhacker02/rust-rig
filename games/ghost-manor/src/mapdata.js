@@ -152,12 +152,12 @@ clock(-20.4, 6, 1);
 LIGHTS.push(
  {n: 'fire', p: [56.6, 2.6, 20], aim: [22, 5.5, 16], c: 0xff6a24, i: 3000, a: 1.22, far: 60, flick: 0.16},
  {n: 'hall', p: [0, 13.2, 14], aim: [0, 0, 13.4], c: 0xffc27a, i: 1000, a: 1.32, far: 48, on: 'hall'},
- {n: 'landing', p: [16.5, LAND + 6.2, -40.4], aim: [-6, 0, -12], c: 0xffb869, i: 1000, a: 1.2, far: 62},
+ {n: 'landing', p: [16.5, LAND + 6.2, -40.4], aim: [-6, 0, -12], c: 0xffb869, i: 1400, a: 1.2, far: 62},
  {n: 'library', p: [-57.6, 7.2, -21.5], aim: [-24, 2.6, -21], c: 0xffb35c, i: 1700, a: 1.24, far: 52},
  {n: 'dining', p: [-41, 11.4, 22], aim: [-41, 0, 22.4], c: 0xffc27a, i: 480, a: 1.34, far: 44, on: 'dining'},
  {n: 'study', p: [49, 5.6, -26.6], aim: [30, 3.4, -13], c: 0xffd08a, i: 1000, a: 1.26, far: 50},
  // a second lamp on a wall in each room, across from the first: whoever stands where one does not reach is caught by the other
- {n: 'hall2', p: [19.4, 8.4, 34], aim: [-14, 4.5, 14], c: 0xffb45e, i: 1000, a: 1.3, far: 52},
+ {n: 'hall2', p: [19.4, 8.4, 34], aim: [-14, 4.5, 14], c: 0xffb45e, i: 1400, a: 1.3, far: 52},
  {n: 'library2', p: [-24, 8.4, -4], aim: [-46, 4.5, -30], c: 0xffb45e, i: 1700, a: 1.3, far: 46},
  {n: 'dining2', p: [-58.4, 8.4, 38], aim: [-34, 4.5, 12], c: 0xffb45e, i: 1300, a: 1.3, far: 48},
  {n: 'study2', p: [57.6, 8.4, -7], aim: [34, 4.5, -34], c: 0xffc27a, i: 2000, a: 1.3, far: 48},

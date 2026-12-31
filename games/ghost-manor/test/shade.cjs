@@ -1,5 +1,5 @@
 // How well does one see the shadow of a hider who cannot be seen? 8 spots in each room, 4 views of each, picture with the shadow against picture without.
-// "clear": at least 0.4 % of the picture gets at least 18 % darker. Prints for each room how many spots are clear, how dark, how large.
+// "clear": at least 0.4 % of the picture gets at least 18 % darker. ROOM=hall: only that one. Prints for each room how many spots are clear, how dark, how large.
 const {open, ok} = require('./lib.cjs'), only = process.env.ROOM;
 (async () => {
  const {p, end} = await open(240, 135);
@@ -13,7 +13,7 @@ const {open, ok} = require('./lib.cjs'), only = process.env.ROOM;
   const clear = (x, z) => [[0, 0], [1.3, 0], [-1.3, 0], [0, 1.3], [0, -1.3]].every(([i, j]) => { const c = W.cast(V(x + i, 6, z + j), V(0, -1, 0), 8); return c && 6 - c.timeOfImpact < 0.3; });
   const free = (x, z) => { for (let r = 0; r < 12; r += 0.75) for (let q = 0; q < 8; q++) { const X = x + Math.sin(q * 0.785) * r, Z = z + Math.cos(q * 0.785) * r; if (clear(X, Z)) return [X, Z]; } return [x, z]; };
   const all = () => W.lights.forEach(l => (l.light.shadow.needsUpdate = true));
-  for (const [n, [x0, z0, x1, z1]] of Object.entries(ROOMS)) {
+  for (const [n, [x0, z0, x1, z1]] of Object.entries(ROOMS)) { if (env[3] && env[3] !== n) continue;
    const spots = []; for (let i = 0; i < 8; i++) { const x = x0 + (x1 - x0) * (0.12 + 0.76 * ((i * 0.618) % 1)), z = z0 + (z1 - z0) * (0.08 + 0.84 * (i / 7)); spots.push(free(x, z)); }
    const res = spots.map(([x, z]) => {
     GM.put(a, x, 0.05, z); a.yaw = x + z; for (let i = 0; i < 2; i++) { a.inp = {}; a.brain && (a.brain.wait = 99); GM.tick(); }
@@ -30,7 +30,7 @@ const {open, ok} = require('./lib.cjs'), only = process.env.ROOM;
    out[n] = {clear: res.filter(q => q.good >= q.of / 2).length + '/8', big: +(res.reduce((s, q) => s + q.big, 0) / 8).toFixed(2), dark: Math.round(100 * res.reduce((s, q) => s + q.dark, 0) / 8), bad: res.filter(q => q.good < q.of / 2).map(q => q.at.join()).join(' ')};
   }
   return out;
- }, (process.env.TRY || '1,1,1').split(',').map(Number)); // TRY=0.3,0.5,1.2: fill, sky, lamps times this, to try out light
+ }, (process.env.TRY || '1,1,1').split(',').map(Number).concat(only || '')); // TRY=0.3,0.5,1.2: fill, sky, lamps times this, to try out light
  for (const [n, q] of Object.entries(r)) { console.log(n.padEnd(8), JSON.stringify(q)); ok(parseInt(q.clear) >= 6, n + ': a shadow is clear in at least 6 of 8 places, the rest are dark corners to hide in'); }
  await end();
 })();

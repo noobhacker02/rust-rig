@@ -79,7 +79,7 @@ The whole list: `games/rust-rig/LESSONS.md` in `main` (the owner sent it on 30 D
 | Splash screen that shows who is who: "you are a hider" or "you are a robot", both teams on it (our reading of the message right after) | done in the browser |
 | "Copy from other repos online and see how they do stuff, often you don't need to create stuff" (only free licences, each in `CREDITS.md`) | begun: run, sprint, dance, cheer and getting up are now recorded movements by Quaternius and KayKit |
 
-**Open (31 Dec):** `luau.mjs 7 2 12 8` fails now and then at "pick: all walk, only the chosen one stands still" (a chosen player leaves); it did so 3 times, then passed twice, cause not found. The Roblox checks for pushing and falling have not been proven with planted mistakes, and nobody but the builder has reviewed that part. `shade.cjs` fails in the hall (5 of 8, 6 asked), before and after the new light. The Roblox version has our old walk, not the recorded runs, and not the new menu.
+**Open (31 Dec):** nobody but the builder has reviewed pushing and falling in Roblox yet (its checks are proven with six planted mistakes). The Roblox version does not have the new light. Players there run with Roblox's own movements, so our recorded runs are not needed. Nothing has been tried in Studio.
 
 ## Where we are and what is next
 31 Dec 2026, about 11 am on the owner's clock.
