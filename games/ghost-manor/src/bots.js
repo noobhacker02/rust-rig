@@ -50,11 +50,11 @@ const turn = (a, x, z, y, f = 0.12) => { const w = Math.atan2(-(x - a.p1.x), -(z
 const lit = p => lights.some(l => { const q = l.light.position, d = q.distanceTo(p); return d < 30 && V(p.x, p.y + 3, p.z).sub(q).angleTo(l.light.target.position.clone().sub(q)) < l.light.angle && !rayWall(q, V(p.x, p.y + 3, p.z)); });
 /** a shadow on the wall: the first time the bot goes to look, a second one soon after makes it sure */
 const glimpse = (h, a, d) => { const b = h.brain; if (b.of === a && now - b.glT < 5) b.sure = now + 0.9; else { const r = d * 0.12 + 1; b.fresh = {p: V(a.p1.x + rnd(-r, r), a.p1.y, a.p1.z + rnd(-r, r)), t: now, d, kind: 'shadow'}; } b.of = a; b.glT = now; };
-/** how clearly a hunter sees a hider now, from 0 to 1 */
+/** how clearly a hunter sees a hider now, from 0 to 1. The faint see-through body is only noticed from near */
 const sees = (h, a) => {
  const e = eye(h), p = V(a.p1.x, a.p1.y + a.h * 0.6, a.p1.z), d = e.distanceTo(p); let s = 0;
  const armed = a.gun && G.phase === 'final';
- if (a.team === 'Hunter' || now < a.green || now - a.shotT < 0.7) s = 1; else if (armed) s = d < 55 ? 0.6 : 0.2; else { s = Math.max(a.vis * Math.max(0, 1 - d / CFG.ShimmerRange), CFG.HiderSeen * Math.max(0, 1 - d / CFG.HiderSeenFar)); if (now < a.bump) s = 1; }
+ if (a.team === 'Hunter' || now < a.green || now - a.shotT < 0.7) s = 1; else if (armed) s = d < 55 ? 0.6 : 0.2; else { s = Math.max(a.vis * Math.max(0, 1 - d / CFG.ShimmerRange), d < 13 ? CFG.HiderSeen * (1 - d / CFG.HiderSeenFar) : 0); if (now < a.bump) s = 1; }
  const dir = Math.atan2(-(p.x - e.x), -(p.z - e.z)) - h.look, off = Math.abs(Math.atan2(Math.sin(dir), Math.cos(dir))); if (off > 1) return 0;
  if (s < 0.3 && a.fast > 3 && d < 34 && off < 0.7 && now > (h.brain.lit || 0)) { h.brain.lit = now + 0.5; if (Math.random() < 0.06 && lit(a.p1) && !rayWall(e, p, Q.see)) glimpse(h, a, d); }
  if (now < (h.brain.sure || 0) && a === h.brain.of && a.fast > 3) s = Math.max(s, 0.5);

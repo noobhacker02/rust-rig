@@ -67,6 +67,20 @@ The whole list: `games/rust-rig/LESSONS.md` in `main` (the owner sent it on 30 D
 | 5 End | a victory screen for hiders and one for hunters |
 
 ## Where we are and what is next
+31 Dec 2026, about 11 am on the owner's clock.
+
+| Step the owner asked for | Where it stands |
+|---|---|
+| 1 Looks | done: new guns, robot butlers, chubby hiders with faces and hats |
+| 2 Physics feel | done: bodies squash and lean, springs in the guns, dust, dropped hats. The owner has to feel it |
+| 3 Maps by chance | done: `src/random.js`, one number is one house. `node test/maps.cjs 1000 400`: 400 of 400 good. A house that fails is skipped by the game itself |
+| Lobby, change, victory | done in the browser: `src/show.js`, film strips with `node test/show.cjs` |
+| 4 Roblox | the whole game is written as scripts and played by made-up players (`test/luau.mjs`). Nobody has opened it in Studio |
+
+- **See-through, not gone:** hunters now see a hider faintly when near (`HiderSeen`, slider in the panel; 0 is invisible as before). The owner said "translucent"; whether hunters should see it too was our reading, so ask.
+- **"Spawn multiple agents, review with Opus, quickly"** (the owner, 31 Dec): builders and reviewers work at the same time.
+
+### Before that: 31 Dec, about 3 am
 31 Dec 2026, about 3 am on the owner's clock (30 Dec, 23:00 UTC).
 - **Shadows:** a second lamp on a wall in each room. Clear in 30 of 40 places, before 17 (`node test/shade.cjs`). The others are dark corners to hide in. Hall is the weakest: 5 of 8, the test asks for 6. Costs about 25 to 30 % more time for each picture, measured without a graphics card.
 - **147 things** to knock over, before 82: knights with loose helmets, books, bottles, pans, pots, teapots, cups, photos, tall candlesticks, gramophones, balls. Metal is louder.
