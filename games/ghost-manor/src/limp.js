@@ -10,7 +10,7 @@ const PARTS = {
 };
 const G = (GR.limp << 16) | (GR.wall | GR.prop | GR.door);
 /** rig: the body as it stands. v: its speed. dir: where the shot goes, part: bone that was hit */
-export const goLimp = (rig, v, dir, part, power = 1) => {
+export const goLimp = (rig, v, dir, part, power = 1, soft) => {
  rig.root.updateMatrixWorld(true);
  const B = {}, m = new T.Matrix4(), p = V(), q = new T.Quaternion(), s = V();
  for (const [n, [up, a, b, r, lim]] of Object.entries(PARTS)) {
@@ -26,7 +26,7 @@ export const goLimp = (rig, v, dir, part, power = 1) => {
   world.createImpulseJoint(j, B[up].body, body, true).setContactsEnabled(false);
  }
  const J = CFG.JerkForce * power, d = V(dir.x, 0, dir.z).normalize(), hit = B[part] || B.chest;
- const l = {rig, B, vy: 0, thud: 0, t: 0, jerks: 3, J, d};
+ const l = {rig, B, vy: 0, thud: 0, t: 0, jerks: soft ? 0 : 3, J, d};
  for (const o of Object.values(B)) { const k = o.body.mass(); o.body.applyImpulse({x: d.x * 17 * J * k, y: 19 * J * k, z: d.z * 17 * J * k}, true); }
  const k = hit.body.mass(); hit.body.applyImpulse({x: d.x * 34 * J * k, y: 12 * J * k, z: d.z * 34 * J * k}, true);
  return l;

@@ -3,7 +3,7 @@
 import {T, R, world, Q, levers, lights, rayWall, now} from './world.js';
 import {CFG, GUNS} from './config.js';
 import {W, D, SPAWN, ROOMS} from './mapdata.js';
-import {G, eye, shoot, reload, hold, hiders, hunters} from './game.js';
+import {G, shove, eye, shoot, reload, hold, hiders, hunters} from './game.js';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), C = 2, NX = W, NZ = D, N = NX * NZ, rnd = (a, b) => a + Math.random() * (b - a), pick = l => l[(Math.random() * l.length) | 0];
 let floor, spots;
 /** where one can stand: a net of 2 by 2 studs with the height of the floor */
@@ -105,6 +105,8 @@ const hider = a => {
   if (t && a.gun.ammo) { b.plan = 'fire'; aimAt(a, V(t.p1.x, t.p1.y + 3.2, t.p1.z), 0.035, 0.55); if (now > (b.dodge || 0)) { b.dodge = now + rnd(0.5, 1.2); b.sign = -b.sign || 1; } { const x = t.p1.x - a.p1.x, z = t.p1.z - a.p1.z, l = Math.hypot(x, z) || 1; a.inp.x = -z / l * b.sign; a.inp.z = x / l * b.sign; } if (b.aim > 0.3 && a.gun.wait > 0.2) b.aim = 0.1; return; }
   if (walk(a, 'walk')) go(a, foes.length && Math.random() < 0.6 ? pick(foes).p1 : mid(pick(spots))); return;
  }
+ // a robot right in front: push it over and run
+ if (close && cd < 4.2 && now > (b.brave || 0)) { b.brave = now + 1.2; if (now > (close.steady || 0) && Math.random() < 0.35) { a.look = a.yaw = Math.atan2(a.p1.x - close.p1.x, a.p1.z - close.p1.z); shove(a); a.green = Math.max(a.green, now + 0.4); } }
  if (now < a.green && b.plan !== 'flee') { b.plan = 'flee'; let best = null, m = -1; for (let i = 0; i < 6; i++) { const p = mid(pick(spots)), d = close ? p.distanceTo(close.p1) : 0; if (d > m) { m = d; best = p; } } go(a, best); }
  if (b.plan === 'flee') { if (walk(a, 'run') || now > a.green + 3) { b.plan = 'rest'; b.wait = rnd(2, 4); } return; }
  const danger = close && cd < 22 && !rayWall(eye(a), eye(close));
