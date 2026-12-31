@@ -2,6 +2,7 @@
 import {T, scene} from './world.js';
 import {piece, form, coat, PAINT, RUBBER, METAL, GLOW} from './forms.js';
 import {PAINTS} from './config.js';
+import {CLIPS, prepare, turn, hipsAt, foot} from './clips.js';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 export const TH = 1.42, SH = 1.38, HIP = 2.98;
@@ -11,6 +12,7 @@ export const BONES = {
  armR: ['chest', 0.62, 0.62, 0], foreR: ['armR', 0, -1.12, 0], handR: ['foreR', 0, -1.02, 0], armL: ['chest', -0.62, 0.62, 0], foreL: ['armL', 0, -1.12, 0], handL: ['foreL', 0, -1.02, 0],
  legR: ['hips', 0.32, -0.12, 0], shinR: ['legR', 0, -TH, 0], footR: ['shinR', 0, -SH, 0], legL: ['hips', -0.32, -0.12, 0], shinL: ['legL', 0, -TH, 0], footL: ['shinL', 0, -SH, 0]
 };
+prepare(BONES);
 const {PI} = Math;
 const NAMES = Object.keys(BONES), IX = Object.fromEntries(NAMES.map((n, i) => [n, i]));
 const makeBones = () => {
@@ -120,6 +122,8 @@ const HATS = [
 let ghostG, robotG, bits, faceG, dizzyG, gaspG; const hatG = [], paintM = [], faceM = coat(0xffffff, 0.3);
 const shadowM = new T.MeshBasicMaterial({colorWrite: false, depthWrite: false});
 export const glassM = () => new T.MeshPhysicalMaterial({color: 0xffffff, transmission: 1, ior: 1.3, thickness: 1.5, roughness: 0.02, metalness: 0, iridescence: 1, iridescenceIOR: 1.9, iridescenceThicknessRange: [180, 520], specularIntensity: 1, envMapIntensity: 0, attenuationColor: 0xc8e8ff, attenuationDistance: 9});
+/** only the edge of the body glows, the middle is clear */
+const rimM = () => { const m = new T.MeshLambertMaterial({color: 0x000000, transparent: true, opacity: 0, blending: T.AdditiveBlending, fog: false}); m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'float e_=1.-abs(dot(normalize(normal),normalize(vViewPosition)));e_=e_*e_*e_;gl_FragColor=vec4(vec3(.32,1.,.45)*(e_*1.15+.018),diffuseColor.a);'); }; m.customProgramCacheKey = () => 'rim'; return m; };
 const greenM = new T.MeshPhysicalMaterial({color: 0x2fd24a, emissive: 0x0b6a1a, emissiveIntensity: 0.55, roughness: 0.55, clearcoat: 0.25, clearcoatRoughness: 0.4, sheen: 0.6, sheenColor: 0xd8ffd0});
 /** paint: which robot colour, hat: which hat */
 export const makeRig = (paint = 0, hat = 0) => {
@@ -131,6 +135,7 @@ export const makeRig = (paint = 0, hat = 0) => {
  r.ghost = mesh(ghostG, r.glass); r.shade = mesh(ghostG, shadowM); r.shade.castShadow = true; r.shade.renderOrder = -1; r.robot = mesh(robotG, paintM[paint] ||= coat(PAINTS[paint], 0.55)); r.robot.castShadow = r.robot.receiveShadow = true;
  // the see-through green over the glass
  r.skin = mesh(ghostG, new T.MeshStandardMaterial({color: 0x46e060, emissive: 0x0f7a24, emissiveIntensity: 0.5, roughness: 0.4, transparent: true, opacity: 0})); r.skin.visible = false; r.skin.renderOrder = 2;
+ r.rim = mesh(ghostG, rimM()); r.rim.visible = false; r.rim.renderOrder = 3;
  for (const s of ['R', 'L']) bones['arm' + s].rotation.z = bones['leg' + s].rotation.z = 0;
  const on = (g, m) => { const o = new T.Mesh(g, m); bones.head.add(o); return o; };
  r.face = on(faceG, faceM); r.hat = on(hatG[hat], faceM); r.face.position.set(0, 0.03, -0.05); r.hat.position.y = 0.05; r.hat.scale.setScalar(1.08);
@@ -138,6 +143,12 @@ export const makeRig = (paint = 0, hat = 0) => {
  scene.add(root);
  return r;
 };
+/** the body as it lies now, seen from where it will stand: what it gets up from */
+export const lying = (r, x, y, z, yaw) => { r.root.updateMatrixWorld(true); const M = new T.Matrix4().makeRotationY(yaw).setPosition(x, y, z).invert().multiply(r.bones.hips.matrixWorld), o = {}; for (const n of NAMES) { const b = r.bones[n], p = V(), q = new T.Quaternion(); if (n === 'hips') M.decompose(p, q, V()); else { p.copy(b.position); q.copy(b.quaternion); } o[n] = {p, q}; } return o; };
+/** e from 0, lying, to 1, the pose it has now */
+export const rise = (r, o, t) => {
+ whole(r.bones, CLIPS.stand, 0.3 + t * 0.7, false, 1 - max(0, (t - 0.75) * 4)); const e = min(1, t / 0.35);
+ for (const n of NAMES) { const b = r.bones[n], [, x, y, z] = BONES[n], q = b.quaternion.clone(); if (n === 'hips') b.position.lerpVectors(o[n].p, b.position.clone(), e); else b.position.set(x, y, z).lerp(o[n].p, 1 - e); b.quaternion.slerpQuaternions(o[n].q, q, e * e * (3 - 2 * e)); } };
 /** the hat leaves the head: gives it back as a thing of its own */
 export const loseHat = r => { if (r.bald) return null; r.bald = true; r.hat.updateWorldMatrix(true, false); const m = new T.Mesh(r.hat.geometry, faceM), p = V(), q = new T.Quaternion(), up = V(0, 0.7, 0), s = V(); r.hat.matrixWorld.decompose(p, q, s); m.castShadow = m.receiveShadow = true; const g = r.hat.geometry.userData.low ||= r.hat.geometry.clone().translate(0, -0.7, 0); m.geometry = g; r.hat.visible = r.hatShade.visible = false; return {m, p: p.add(up.applyQuaternion(q)), q}; };
 /** an open mouth, or the normal smile again */
@@ -145,7 +156,8 @@ export const gasp = (r, on) => { r.face.geometry = on ? (gaspG ||= gasping()) : 
 /** the eyes of somebody who was caught */
 export const dizzy = r => { r.face.geometry = dizzyG; };
 /** what one sees of it: 'robot', 'green', 'glass' with how clear (0 to 1), or 'none': only the shadow is left */
-export const setLook = (r, look, clear = 1, face = look === 'green', tint = 0) => {
+export const setLook = (r, look, clear = 1, face = look === 'green', tint = 0, rim = 0) => {
+ r.rim.visible = look === 'glass' && rim > 0.004; r.rim.material.opacity = rim;
  r.skin.visible = look === 'glass' && tint > 0.004; r.skin.material.opacity = tint;
  r.robot.visible = look === 'robot'; r.hatShade.visible = look !== 'robot'; r.face.visible = r.hat.visible = !!face && look !== 'robot'; r.shade.visible = look !== 'robot'; r.ghost.visible = look === 'green' || (look === 'glass' && clear > 0.02);
  r.ghost.material = look === 'green' ? greenM : r.glass; r.ghost.castShadow = false; r.ghost.receiveShadow = look === 'green';
@@ -176,6 +188,7 @@ export const ACTS = {
  },
  party: (b, t, a, r) => {
   const q = t * 7.4 + a.i * 0.9, w = sin(q), hop = Math.abs(w), kind = a.i % 3; r.root.position.y += hop * (kind === 1 ? 0.35 : 0.9); b.hips.rotation.z = w * 0.16; b.chest.rotation.z = -w * 0.14; b.head.rotation.set(0.1, 0, w * 0.22);
+  if (kind !== 1) { r.root.position.y -= hop * 0.9; whole(b, kind ? CLIPS.dance : CLIPS.cheer, kind ? t * 1.17 + a.i * 0.37 : t * 0.75 + a.i * 0.29, true); if (kind) r.root.rotation.y += sin(q * 0.25) * 0.9; return; }
   if (kind === 0) { b.armR.rotation.set(0, 0, 2.7 + w * 0.3); b.armL.rotation.set(0, 0, -2.7 + w * 0.3); b.foreR.rotation.x = b.foreL.rotation.x = 0.2; }
   else if (kind === 1) { const u = sin(q * 0.5); b.armR.rotation.set(1.3 + u, 0, 0.5); b.armL.rotation.set(1.3 - u, 0, -0.5); b.foreR.rotation.x = b.foreL.rotation.x = 1.5; b.hips.rotation.y = u * 0.7; }
   else { b.armR.rotation.set(2.8, 0, 0.2 + w * 0.4); b.foreR.rotation.x = 0.3; b.armL.rotation.set(0.3, 0, -0.9); b.foreL.rotation.x = 1.9; r.root.rotation.y += sin(q * 0.25) * 1.2; }
@@ -188,11 +201,13 @@ export const ACTS = {
  },
  sad: (b, t, a) => { const s = sin(t * 1.6 + a.i); b.spine.rotation.x -= 0.28; b.neck.rotation.x = -0.3; b.head.rotation.set(-0.45, s * 0.25, 0); b.armR.rotation.set(0.35 + s * 0.05, 0, 0.08); b.armL.rotation.set(0.35 - s * 0.05, 0, -0.08); b.foreR.rotation.x = b.foreL.rotation.x = 0.1; }
 };
-export const dispose = r => { dropParts(r); r.skin.material.dispose(); scene.remove(r.root); r.glass.dispose(); r.ghost.skeleton.dispose(); };
+export const dispose = r => { dropParts(r); r.skin.material.dispose(); r.rim.material.dispose(); scene.remove(r.root); r.glass.dispose(); r.ghost.skeleton.dispose(); };
 const {sin, cos, acos, atan2, asin, hypot, max, min} = Math, mix = (a, b, k) => a + (b - a) * k;
 const two = (a, b, l) => { l = min(l, a + b - 0.002); l = max(l, 0.5); return [acos((a * a + l * l - b * b) / (2 * a * l)), acos((b * b + l * l - a * a) / (2 * b * l)), l]; };
 /** a leg that puts its foot at x,y,z, seen from the hip joint */
-const tv = V(), iq = new T.Quaternion();
+const tv = V(), iq = new T.Quaternion(), cq = new T.Quaternion(), cp = V(), ft = [0, 0, 0, 0], UPPER = ['spine', 'chest', 'neck', 'head'], ARMS = ['armR', 'foreR', 'handR', 'armL', 'foreL', 'handL'];
+/** a whole body from a recorded movement */
+const whole = (b, c, u, loop, w = 1) => { for (const n of NAMES) b[n].quaternion.slerp(turn(c, n, u, loop, cq), w); b.hips.position.lerp(hipsAt(c, u, loop, cp), w); };
 const leg = (b, s, X, Y, Z, toe) => {
  // the hips turn and tip, the foot must not: the place is meant in the frame of the whole body
  const L0 = b['leg' + s].position; iq.copy(b.hips.quaternion).invert(); tv.set(X + L0.x, Y + L0.y, Z).applyQuaternion(iq).sub(L0); const {x, y, z} = tv;
@@ -208,12 +223,19 @@ export const pose = (r, s, t) => {
  const stride = strideOf(sp), hold = min(0.6, 2.4 / stride), S = stride * hold;
  const bob = go * (0.05 + 0.09 * run) * sin(s.phase * 4 * PI - 0.6), hipY = HIP - 0.1 - go * 0.14 - run * 0.24 - duck * 1.18 + bob + 0.012 * sin(t * 1.7) * (1 - go);
  b.hips.position.set(0, hipY, duck * 0.25); b.hips.rotation.set(-0.06 * run - duck * 0.25, cos(s.phase * 2 * PI) * 0.16 * go, 0, 'YXZ');
+ // running forward: the recorded run, as far as nothing else is going on
+ const rec = min(1, max(0, (sp - 9) / 4)) * max(0, min(1, (-s.fz - 0.5) * 2.5)) * (1 - duck) * (1 - s.air), fast = CLIPS[sp > 18.5 ? 'sprint' : 'jog'], u0 = s.phase + fast.off;
+ if (rec) { hipsAt(fast, u0, true, cp); cp.y += fast.down; b.hips.position.lerp(cp, rec); b.hips.quaternion.slerp(turn(fast, 'hips', u0, true, cq), rec); }
+ const hy = b.hips.position.y;
  for (const [k, side] of [[0, 'R'], [0.5, 'L']]) {
   const q = (((s.phase + k) % 1) + 1) % 1; let u, lift = 0, toe = 0;
   if (q < hold) { u = 0.5 - q / hold; toe = u < -0.2 ? (-0.2 - u) * -1.6 : 0; }
   else { const w = (q - hold) / (1 - hold), e = w * w * (3 - 2 * w); u = -0.5 + e; lift = sin(w * PI) * (0.35 + 0.85 * run) * (1 - duck * 0.4); toe = -0.5 * (1 - w) * run + 0.25 * w; }
-  const sx = side === 'R' ? 1 : -1, along = u * S * go, x = sx * (0.04 + duck * 0.2) + along * s.fx, z = along * s.fz * 1 - duck * 0.25 + (1 - go) * sx * 0.12 + s.air * (sx > 0 ? -0.7 : 0.5), y = -(hipY - 0.12 - 0.17) + lift * go + s.air * (sx > 0 ? 0.9 : 0.35);
-  leg(b, side, x, y, z, toe * go - s.air * 0.4);
+  const sx = side === 'R' ? 1 : -1, along = u * S * go; let x = sx * (0.04 + duck * 0.2) + along * s.fx, z = along * s.fz * 1 - duck * 0.25 + (1 - go) * sx * 0.12 + s.air * (sx > 0 ? -0.7 : 0.5), y = -(hy - 0.12 - 0.17) + lift * go + s.air * (sx > 0 ? 0.9 : 0.35);
+  toe = toe * go - s.air * 0.4;
+  // seen from the hip joint, stretched to the way it really makes
+  if (rec) { foot(fast, side, s.phase, ft); const f = stride / fast.way, L = BONES['leg' + side], h = b.hips.position; x = mix(x, ft[0] - h.x - L[1], rec); y = mix(y, ft[1] - h.y - L[2], rec); z = mix(z, ft[2] * f - h.z, rec); toe = mix(toe, ft[3], rec); }
+  leg(b, side, x, y, z, toe);
  }
  const sway = cos(s.phase * 2 * PI);
  b.spine.rotation.set(-0.08 - run * 0.2 - duck * 0.5, -sway * 0.12 * go, 0); b.chest.rotation.set(-0.04 - run * 0.08 - duck * 0.28 + s.kick * 0.2, -sway * 0.2 * go, 0);
@@ -225,9 +247,10 @@ export const pose = (r, s, t) => {
   if (s.gun) { const p = s.pitch + back + 0.02 - s.kick * 0.25; ax = mix(ax, side === 'R' ? 0.62 + p : 1.12 + p, s.gun); az = mix(az, side === 'R' ? 0.2 : 0.42, s.gun); fx = mix(fx, side === 'R' ? 1.32 : 0.55, s.gun); }
   A.rotation.set(ax, ay, az); F.rotation.set(fx, 0, 0); b['hand' + side].rotation.set(0.1, 0, 0);
  }
+ if (rec) { for (const n of UPPER) b[n].quaternion.slerp(turn(fast, n, u0, true, cq), rec * (1 - s.gun * 0.75)); if (s.gun < 1) for (const n of ARMS) b[n].quaternion.slerp(turn(fast, n, u0, true, cq), rec * (1 - s.gun) * (n.endsWith('R') ? 1 - min(1, s.pull * 6) : 1)); }
 };
 /** studs for two steps at this speed */
-export const strideOf = v => 2.6 + v * 0.36;
+export const strideOf = v => 2.6 + v * 0.36 + 5.6 * min(1, max(0, (v - 9) / 5));
 const at = V();
 /** the hands go to the gun: gun is a group in r.root, grip and fore are places on it */
 export const handsOn = (r, gun, grip, fore) => {

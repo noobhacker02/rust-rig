@@ -123,7 +123,7 @@ let root, fixed;
 /** another house: 0 is the old mansion, every other number one made by chance */
 export const rebuild = seed => {
  props.forEach(drop); props.length = 0; shards.splice(0).forEach(drop);
- for (const l of [doors, hangers]) { for (const o of l) world.removeRigidBody(o.body); l.length = 0; }
+ for (const l of [doors, hangers]) { for (const o of l) { world.removeRigidBody(o.body); if (l === hangers) o.mesh.geometry.dispose(); } l.length = 0; }
  world.removeRigidBody(fixed); levers.length = glows.length = 0;
  for (const l of lights) { l.light.shadow.map?.dispose(); l.light.dispose(); } lights.length = 0;
  root.traverse(o => { if (o.isMesh && !o.userData.keep) o.geometry.dispose(); }); scene.remove(root);

@@ -2,7 +2,7 @@
 // npm i luau-web@1.5.1 @rbxts/types in some folder, then: node test/luau.mjs <that folder> [players in each round ...]
 import fs from 'fs'; import path from 'path'; import {fileURLToPath, pathToFileURL} from 'url';
 const here = path.dirname(fileURLToPath(import.meta.url)), box = path.resolve(process.argv[2]), rounds = process.argv.slice(3).map(Number), rd = f => fs.readFileSync(path.join(here, f), 'utf8');
-// Technology is in every place file, but scripts may not see it
+// Technology and PlayerCharacterDestroyBehavior are in place files, but scripts may not see them
 if (!rounds.length) rounds.push(2, 4, 8, 5, 3, 8, 4, 12);
 const {LuauState} = await import(pathToFileURL(path.join(box, 'node_modules/luau-web/src/index.js'))), types = f => fs.readFileSync(path.join(box, 'node_modules/@rbxts/types/include/generated', f), 'utf8');
 // names of everything Roblox has
@@ -15,7 +15,7 @@ const xml = fs.readFileSync(process.env.PLACE || path.join(here, '../roblox/Ghos
 const has = (c, k) => { for (; c; c = classes[c][0]) if (classes[c][1][k]) return true; return false; };
 for (const m of xml.matchAll(/<Item class="(\w+)"[^>]*><Properties>([\s\S]*?)<\/Properties>|<\/Item>/g)) {
  if (m[0] === '</Item>') { depth--; continue; } depth++; const [, c, p] = m, g = r => (p.match(r) || [])[1], n = un(g(/name="Name">([^<]*)/) || c), v3 = t => { const q = g(new RegExp(`name="${t}">([\\s\\S]*?)</(?:Vector3|CoordinateFrame)>`)); return q ? ['X', 'Y', 'Z'].map(k => q.match(`<${k}>([^<]*)`)[1]).join(' ') : ''; };
- if (!classes[c]) wrong.add('class ' + c); for (const q of p.matchAll(/ name="(\w+)">/g)) { const k = FILE[q[1]] || q[1]; if (k !== 'x' && !['Name', 'Source'].includes(k) && k !== "Technology" && !has(c, k)) wrong.add(c + '.' + k); }
+ if (!classes[c]) wrong.add('class ' + c); for (const q of p.matchAll(/ name="(\w+)">/g)) { const k = FILE[q[1]] || q[1]; if (k !== 'x' && !['Name', 'Source'].includes(k) && !["Technology", "PlayerCharacterDestroyBehavior"].includes(k) && !has(c, k)) wrong.add(c + '.' + k); }
  const s = p.match(/name="Source">([\s\S]*?)<\/ProtectedString>/); if (s) src[n] = un(s[1]);
  lines.push([depth, c, n, v3('CFrame'), v3('size'), g(/name="Anchored">(\w+)/) || '', un(g(/name="Value">([^<]*)/) || '')].join('|'));
 }

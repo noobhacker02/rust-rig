@@ -1,5 +1,6 @@
 --!strict
--- The show on one player's screen: the light that picks, the change into a robot, the stage at the end, the camera for all of it.
+-- The show on one player's screen: 3-2-1, the light that picks, the change into a robot, who is who, the stage at the end.
+-- Everybody stays in their own body and walks about. Only who changes sees it from the front, and the stage at the end has a camera of its own.
 -- The server has decided everything already (State and the attributes of the players), here it is only drawn.
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
@@ -10,6 +11,12 @@ local Show = require(RS:WaitForChild("Show")) :: any
 local state = RS:WaitForChild("State")
 local me = Players.LocalPlayer
 local Stage = { on = false }
+local shake = 0
+function Stage.shake(k: number)
+	shake = math.max(shake, k)
+end
+-- sounds that every Roblox brings along, until ours are uploaded
+local PING, POP, THUD = "rbxasset://sounds/volume_slider.ogg", "rbxasset://sounds/impact_water.mp3", "rbxasset://sounds/impact_explosion_03.mp3"
 local FIRE = { Color3.fromRGB(255, 194, 59), Color3.fromRGB(255, 120, 42) }
 local PARTY = { Color3.fromRGB(255, 59, 107), Color3.fromRGB(34, 199, 255), Color3.fromRGB(255, 210, 59), Color3.fromRGB(123, 255, 74), Color3.fromRGB(180, 91, 255) }
 
@@ -47,40 +54,41 @@ end
 
 -- ---- poses. The Animate script that comes with every body plays its own: it writes the joints first, PreSimulation comes after it, so ours counts.
 -- Transform is not sent to others and not kept, so nothing is left over when we stop. (C0 would have to be put back, and new bodies have none.)
-local lit: { [Player]: number } = {}
 local posed: { [Player]: { char: Model, kind: string } } = setmetatable({}, { __mode = "k" }) :: any
-local function act(p: Player, char: Model): string?
+local function act(p: Player, char: Model): (string?, number)
 	local phase, t = Stage.clock()
-	local side = p:GetAttribute("Side")
-	if p:GetAttribute("Down") then
-		return nil
-	elseif phase == "pick" then
-		return if side == "Hunter" then "robo" elseif p:GetAttribute("Pick") and t >= 3.3 then "gulp" else "wait"
-	elseif phase == "change" then
-		return if p:GetAttribute("Pick") then "change" elseif side == "Hunter" then "robo" elseif t < 4.1 then "scared" else "fade"
+	local now, side = workspace:GetServerTimeNow(), p:GetAttribute("Side")
+	if p:GetAttribute("Down") or p:GetAttribute("Fall") then
+		return nil, 0
+	elseif p:GetAttribute("Pick") and phase == "pick" and t >= Show.TOLD then
+		return "gulp", t
+	elseif p:GetAttribute("Pick") and phase == "change" then
+		return "change", t
 	elseif done() then
-		return if side ~= state:GetAttribute("Winner") then "sad" elseif side == "Hider" then "party" else "robo"
+		return if side ~= state:GetAttribute("Winner") then "sad" elseif side == "Hider" then "party" else "robo", t
 	end
-	return if char:FindFirstChild("Gun") then "gun" else nil
+	local rise = (now - ((p:GetAttribute("Rise") :: number?) or 0)) / Show.RISE
+	local shove = (now - ((p:GetAttribute("Shove") :: number?) or 0)) / Show.SHOVE
+	if rise < 1 then
+		return if p:GetAttribute("Back") then "back" else "belly", rise
+	elseif shove < 1 then
+		return "shove", shove
+	end
+	return if char:FindFirstChild("Gun") then "gun" else nil, 0
 end
 Run.PreSimulation:Connect(function()
-	local now, _, t = workspace:GetServerTimeNow(), Stage.clock()
+	local now = workspace:GetServerTimeNow()
 	for _, p in Players:GetPlayers() do
 		local c = p.Character
 		if c and c.Parent and c.PrimaryPart then
-			local a = act(p, c)
-			local kind, last = if a == "gun" then "arms" elseif a then "all" else "none", posed[p]
+			local a, t = act(p, c)
+			local kind, last = if a == "gun" or a == "shove" then "arms" elseif a then "all" else "none", posed[p]
 			if last and last.char == c and last.kind ~= kind then
 				Show.apply(c, nil)
 			end
 			posed[p] = { char = c, kind = kind }
 			if a then
-				local pose = Show.pose(a, now % 3600, p.UserId % 12, t, c:FindFirstChild("Torso") ~= nil)
-				local s = now - (lit[p] or 0) -- a small start when the light comes
-				if kind == "all" and s < 0.2 then
-					pose.hips = CFrame.new(0, math.sin(s / 0.2 * math.pi) * 0.3, 0) * pose.hips
-				end
-				Show.apply(c, pose)
+				Show.apply(c, Show.pose(a, now % 3600, p.UserId % 12, t, c:FindFirstChild("Torso") ~= nil))
 			end
 		end
 	end
@@ -175,11 +183,74 @@ local rail = frame(Color3.fromRGB(70, 30, 20), 0, UDim2.fromScale(0.4, 0.025), U
 local bar = frame(WARM, 0, UDim2.fromScale(0, 1), UDim2.fromScale(0, 0), rail)
 local bootSmall = text(UDim2.fromScale(0.8, 0.05), UDim2.fromScale(0.5, 0.56), 20, boot)
 bootText.TextColor3, bootSmall.TextColor3, boot.Visible = WARM, WARM, false
+local count = text(UDim2.fromScale(0.8, 0.3), UDim2.fromScale(0.5, 0.24), 220, gui)
+count.TextColor3 = Color3.fromRGB(255, 196, 70)
+-- who is who, right after the change: both sides with their names, the own side is the big one. Nothing here takes a click or a finger
+type Side = { card: Frame, head: TextLabel, note: TextLabel, names: TextLabel }
+local who = frame(BLACK, 0.55, UDim2.fromScale(1, 0.56), UDim2.fromScale(0, 0.2), gui)
+local function card(color: Color3, robot: boolean): Side
+	local c = frame(color, 0.25, UDim2.fromScale(0.4, 0.8), UDim2.fromScale(0, 0), who)
+	c.AnchorPoint = Vector2.new(0.5, 0.5)
+	Instance.new("UICorner").Parent = c
+	-- a small face: two white eyes or one red one
+	local face = frame(if robot then Color3.fromRGB(217, 134, 47) else Color3.fromRGB(70, 192, 76), 0, UDim2.fromScale(0.3, 0.3), UDim2.fromScale(0.5, 0.06), c)
+	face.AnchorPoint = Vector2.new(0.5, 0)
+	local square = Instance.new("UIAspectRatioConstraint")
+	square.Parent = face
+	Instance.new("UICorner").Parent = face
+	for _, x in if robot then { 0.5 } else { 0.3, 0.7 } do
+		local eye = frame(if robot then Color3.fromRGB(255, 58, 32) else WHITE, 0, UDim2.fromScale(if robot then 0.4 else 0.26, if robot then 0.4 else 0.26), UDim2.fromScale(x, 0.42), face)
+		eye.AnchorPoint = Vector2.new(0.5, 0.5)
+		local round = Instance.new("UICorner")
+		round.CornerRadius, round.Parent = UDim.new(1, 0), eye
+	end
+	return { card = c, head = text(UDim2.fromScale(0.9, 0.17), UDim2.fromScale(0.5, 0.38), 44, c), note = text(UDim2.fromScale(0.9, 0.11), UDim2.fromScale(0.5, 0.56), 20, c), names = text(UDim2.fromScale(0.9, 0.26), UDim2.fromScale(0.5, 0.69), 24, c) }
+end
+local green, metal = card(Color3.fromRGB(10, 58, 28), false), card(Color3.fromRGB(74, 22, 12), true)
+text(UDim2.fromScale(0.08, 0.2), UDim2.fromScale(0.5, 0.4), 50, who).Text = "VS"
+who.Visible = false
+local function whoIsWho()
+	for team, q in { Hider = green, Hunter = metal } do
+		local l, mine = {}, me:GetAttribute("Side") == team
+		for _, p in Players:GetPlayers() do
+			if p:GetAttribute("Side") == team then
+				table.insert(l, if p == me then "You" else p.DisplayName)
+			end
+		end
+		q.card.Size, q.card.Position = if mine then UDim2.fromScale(0.44, 0.94) else UDim2.fromScale(0.34, 0.74), UDim2.fromScale(if team == "Hider" then 0.25 else 0.75, 0.5)
+		q.head.Text = if mine then (if team == "Hider" then "You are a hider" elseif #l > 1 then "You are a robot" else "You are the robot") elseif team == "Hider" then "Hiders" else "Robots"
+		q.note.Text = if team == "Hider" then `Run and hide! Then pull {state:GetAttribute("Need")} levers` else "Find every hider in time"
+		q.names.Text = table.concat(l, ", ")
+	end
+end
+-- names over the heads: in the lobby, so that one knows who is who, and YOU on the stage
+local tags: { [Player]: BillboardGui } = {}
+local function tag(p: Player, show: boolean)
+	local head = p.Character and p.Character:FindFirstChild("Head")
+	local b = tags[p]
+	if not show or not head or not head:IsA("BasePart") then
+		if b then
+			b:Destroy()
+			tags[p] = nil
+		end
+		return
+	end
+	if not b then
+		local n = Instance.new("BillboardGui")
+		n.Name, n.Size, n.StudsOffset, n.AlwaysOnTop, n.MaxDistance, n.ResetOnSpawn = "Tag", UDim2.fromOffset(140, 24), Vector3.new(0, 1.9, 0), false, 60, false
+		local t = text(UDim2.fromScale(1, 1), UDim2.fromScale(0.5, 0), 18, n)
+		t.Text = if p == me then "YOU" else p.DisplayName
+		n.Parent = gui.Parent
+		tags[p], b = n, n
+	end
+	(b :: BillboardGui).Adornee = head
+end
 local over = frame(BLACK, 1, UDim2.fromScale(1, 1), UDim2.fromScale(0, 0), gui)
-local title, why = text(UDim2.fromScale(0.9, 0.17), UDim2.fromScale(0.5, 0.05), 110, over), text(UDim2.fromScale(0.86, 0.06), UDim2.fromScale(0.5, 0.22), 26, over)
+local title, why = text(UDim2.fromScale(0.9, 0.17), UDim2.fromScale(0.5, 0.09), 110, over), text(UDim2.fromScale(0.86, 0.06), UDim2.fromScale(0.5, 0.26), 26, over)
+local mood = text(UDim2.fromScale(0.6, 0.06), UDim2.fromScale(0.5, 0.03), 34, over)
 local best: { TextLabel } = {}
-for i = 1, 3 do
-	local b = text(UDim2.fromScale(0.27, 0.12), UDim2.fromScale(0.21 + (i - 1) * 0.29, 0.82), 22, over)
+for i = 1, 4 do
+	local b = text(UDim2.fromScale(0.22, 0.12), UDim2.fromScale(0.14 + (i - 1) * 0.24, 0.84), 22, over)
 	b.BackgroundColor3, b.BackgroundTransparency = BLACK, 0.4
 	Instance.new("UICorner").Parent = b
 	best[i] = b
@@ -193,38 +264,30 @@ local OIL = { "Oiling the knees", "Tying the bow tie", "Combing the moustache", 
 local function look(phase: string, t: number, now: number): (Vector3?, Vector3?)
 	local c, f = state:GetAttribute("Stage") :: Vector3?, (state:GetAttribute("Front") :: number?) or 1
 	local waits = me:GetAttribute("Side") == nil -- came in the middle: looks at the hall until the next round
-	if not c or not (phase == "pick" or phase == "change" or done() or waits) then
+	local mine = if phase == "change" and me:GetAttribute("Pick") then trunk(me) else nil -- whoever changes sees it from the front
+	if not c or not (mine or done() or waits) then
 		return nil, nil
 	end
-	local wide = math.max(1, #Players:GetPlayers() / 6)
 	local a, d, h, to = 0, 12, 5, c + Vector3.new(0, 3.1, 0)
-	if phase == "pick" then
-		a, d, h = math.sin(t * 0.5) * 0.25, (11.5 - t * 0.7) * wide, 5.2
-	elseif phase == "change" then
-		local mid, n = Vector3.zero, 0
-		for _, p in Players:GetPlayers() do
-			local r = trunk(p)
-			if r and p:GetAttribute("Pick") then
-				mid += r.Position
-				n += 1
-			end
-		end
-		mid = if n > 0 then mid / n else c
-		local back = Show.soft((t - 4) / 0.8)
-		a, d, h = 0.75 - t * 0.28 + back * 0.35, 8.2 + n * 1.4 - Show.soft(t / 3) * 1.6 + back * 3.2, 2 + Show.soft(t / 3.2) * 2.4 + back
-		to = Vector3.new(mid.X, c.Y + 3 + Show.rise(t) * 0.75, mid.Z - f * back * 2)
+	local out = Vector3.new(0, 0, f) -- which way the camera stands from there
+	if mine then
+		local eye = mine.CFrame.LookVector * Vector3.new(1, 0, 1)
+		out = if eye.Magnitude > 0.1 then eye.Unit else out
+		a, d, h, to = 0.5 - t * 0.12, 8.6 - Show.soft(t / 3) * 1.4, 3 + Show.soft(t / 3.2) * 1.4, Vector3.new(mine.Position.X, mine.Position.Y + 0.2 + Show.rise(t) * 0.75, mine.Position.Z)
+		c = Vector3.new(to.X, mine.Position.Y - 3, to.Z)
 	elseif done() then
 		local n, e = 0, t - Show.STAGE
 		for _, p in Players:GetPlayers() do
 			n += if p:GetAttribute("Side") == state:GetAttribute("Winner") then 1 else 0
 		end
-		a, d, h, to = math.sin(e * 0.4) * 0.32, 8 + n * 0.3 + Show.soft(e / 1.8) * (1.5 + n * 0.45), 2.4 + Show.soft(e / 1.8) * 1.6, c + Vector3.new(0, 3.7, f * 2.2)
+		a, d, h, to = math.sin(e * 0.4) * 0.32, 9 + n * 0.3 + Show.soft(e / 1.8) * (2.5 + n * 0.5), 2.4 + Show.soft(e / 1.8) * 1.6, c + Vector3.new(0, 3.7, f * 2.2)
 	else
 		a, d, h = math.sin(now * 0.2) * 0.5, 13, 7
 	end
 	local cam = workspace.CurrentCamera
 	d *= math.max(1, 1.5 * cam.ViewportSize.Y / math.max(1, cam.ViewportSize.X)) -- a narrow screen needs more room
-	local from = Vector3.new(to.X + math.sin(a) * d, c.Y + h, to.Z + f * math.cos(a) * d)
+	local way2 = CFrame.Angles(0, a, 0) * out * d
+	local from = Vector3.new(to.X + way2.X, (c :: Vector3).Y + h, to.Z + way2.Z)
 	-- not through a wall
 	local house = workspace:FindFirstChild("House")
 	if house then
@@ -280,7 +343,7 @@ end
 -- bit and sound come from the player's script
 function Stage.open(bit: (Vector3, Color3, Vector3, number, number) -> (), sound: (string, Vector3?, number, number, number?) -> ())
 	gui.Parent = me:WaitForChild("PlayerGui")
-	local run, was, shake, light, party = -1, 0, 0, 1, 0
+	local run, was, light, party, turned, quiet = -1, 0, 1, 0, nil :: Vector3?, false
 	local function sparks(at: Vector3, n: number, v: number)
 		for i = 1, n do
 			bit(at, FIRE[i % 2 + 1], Vector3.new(math.random(-v, v), math.random(2, v), math.random(-v, v)), 0.14, 0.5)
@@ -299,12 +362,26 @@ function Stage.open(bit: (Vector3, Color3, Vector3, number, number) -> (), sound
 		local function at(x: number): boolean
 			return was < x and t >= x
 		end
-		local dimTo = if phase == "pick" then 0.35 elseif phase == "change" then 0.8 else 1
+		local dimTo = if phase == "pick" then 0.6 elseif phase == "change" then 0.85 else 1
 		if dimTo ~= light then
 			light = dimTo
 			dim(light)
 		end
-		call.Text = ""
+		call.Text, count.Text = "", ""
+		if phase == "lobby" then
+			local left = math.ceil(ends - now)
+			if left >= 1 and left <= 3 then
+				count.Text = tostring(left)
+				if at(Show.LONG.lobby - left) then
+					sound(PING, nil, 0.8, 80, 0.7 + (3 - left) * 0.12)
+				end
+			end
+		elseif phase == "pick" and t < 0.8 then
+			count.Text = "START!"
+			if at(0) then
+				sound(PING, nil, 1, 80, 1.4)
+			end
+		end
 		if phase == "pick" then
 			local all, last = hops(), {}
 			for k, l in all do
@@ -316,8 +393,7 @@ function Stage.open(bit: (Vector3, Color3, Vector3, number, number) -> (), sound
 					end
 					local p = at(w) and byId(id)
 					if p then
-						lit[p] = now
-						sound("rbxasset://sounds/electronicpingshort.wav", nil, if i < #l then 0.35 else 0.8, 80, if i < #l then 1.2 + (i % 3) * 0.12 else 0.6)
+						sound(PING, nil, if i < #l then 0.35 else 0.8, 80, if i < #l then 1.2 + (i % 3) * 0.12 else 0.6)
 					end
 				end
 				if here then
@@ -330,7 +406,7 @@ function Stage.open(bit: (Vector3, Color3, Vector3, number, number) -> (), sound
 					table.insert(last, p)
 				end
 			end
-			call.Text = if #last > 0 and #last == #all then names(last) else "Who is the robot?"
+			call.Text = if #last > 0 and #last == #all then names(last) elseif t < 0.8 then "" elseif #all > 1 then "Who are the robots?" else "Who is the robot?"
 		elseif phase == "change" then
 			for _, p in Players:GetPlayers() do
 				local char, r = p.Character, trunk(p)
@@ -350,13 +426,13 @@ function Stage.open(bit: (Vector3, Color3, Vector3, number, number) -> (), sound
 							q.it.Transparency = if t > q.s then 0 else 1
 							if at(q.s + 0.45) then
 								sparks(q.on.Position, 4, 11)
-								sound("rbxasset://sounds/electronicpingshort.wav", nil, 0.35, 80, 0.8 + i * 0.045)
+								sound(PING, nil, 0.35, 80, 0.8 + i * 0.045)
 							end
 						end
 					end
 					if at(Show.ON) then
 						sparks(r.Position + Vector3.new(0, Show.rise(t), 0), 16, 20)
-						sound("rbxasset://sounds/snap.mp3", nil, 1, 80, 0.6)
+						sound(POP, nil, 1, 80, 0.6)
 						flash.BackgroundTransparency, shake = 0.35, 1
 						local l = Instance.new("PointLight")
 						l.Color, l.Brightness, l.Range, l.Parent = FIRE[1], 8, 40, r
@@ -365,7 +441,7 @@ function Stage.open(bit: (Vector3, Color3, Vector3, number, number) -> (), sound
 					if at(Show.DOWN) then
 						dust.CFrame = CFrame.new(r.Position - Vector3.new(0, 2.6, 0))
 						puff:Emit(26)
-						sound("rbxasset://sounds/collide.wav", nil, 1, 80, 0.6)
+						sound(THUD, nil, 1, 80, 0.6)
 						shake = 1.6
 					end
 				end
@@ -383,7 +459,7 @@ function Stage.open(bit: (Vector3, Color3, Vector3, number, number) -> (), sound
 				for i = 1, if state:GetAttribute("Winner") == "Hider" then 30 else 16 do
 					bit(at2, PARTY[i % 5 + 1], Vector3.new(math.random(-14, 14), math.random(8, 26), math.random(-14, 14)), 0.3, 1.8)
 				end
-				sound("rbxasset://sounds/snap.mp3", nil, 0.5, 80)
+				sound(POP, nil, 0.5, 80)
 			end
 		end
 		if phase ~= "over" then
@@ -391,6 +467,8 @@ function Stage.open(bit: (Vector3, Color3, Vector3, number, number) -> (), sound
 		end
 		was = t
 
+		shake *= math.exp(-dt * 6)
+		local s = Vector3.new(math.sin(now % 60 * 71), math.sin(now % 60 * 93), 0) * shake * 0.16
 		local from, to = look(phase, t, now)
 		if from and to then
 			if not Stage.on then
@@ -398,10 +476,9 @@ function Stage.open(bit: (Vector3, Color3, Vector3, number, number) -> (), sound
 				buttons(false)
 				Input.MouseBehavior = Enum.MouseBehavior.Default
 			end
-			shake *= math.exp(-dt * 6)
-			local s = Vector3.new(math.sin(now % 60 * 71), math.sin(now % 60 * 93), 0) * shake * 0.16
 			cam.CameraType, cam.FieldOfView = Enum.CameraType.Scriptable, 58
 			cam.CFrame, cam.Focus = CFrame.lookAt(from + s, to), CFrame.new(to)
+			turned = nil
 			-- who looks through the own eyes has a hidden body: show it
 			for _, d in if me.Character then me.Character:GetDescendants() else {} do
 				if d:IsA("BasePart") then
@@ -416,11 +493,52 @@ function Stage.open(bit: (Vector3, Color3, Vector3, number, number) -> (), sound
 			if hum and cam.CameraSubject ~= hum then
 				cam.CameraSubject = hum
 			end
+			-- the light has stopped: the head turns to whoever it is, once and softly. A move of the mouse or the finger stops it
+			local star: BasePart?
+			if phase == "pick" and t > Show.TOLD and not me:GetAttribute("Pick") then
+				for _, p in Players:GetPlayers() do
+					star = star or (if p:GetAttribute("Pick") then trunk(p) else nil)
+				end
+			end
+			local own, eye = trunk(me), cam.CFrame.LookVector
+			if not star or not own then
+				turned = nil
+				quiet = false
+			elseif not quiet then
+				if turned and (turned - eye).Magnitude > 0.004 then
+					quiet = true
+				else
+					local w = star.Position - own.Position
+					-- a little past them, else the own head hides them
+					local d = math.atan2(-w.X, -w.Z) - math.atan2(-eye.X, -eye.Z) + math.min(0.6, 4 / math.max(5, w.Magnitude))
+					d = math.atan2(math.sin(d), math.cos(d))
+					local f = cam.Focus.Position
+					cam.CFrame = CFrame.new(f) * CFrame.Angles(0, d * (1 - math.exp(-dt * 4.3)), 0) * CFrame.new(-f) * cam.CFrame
+					turned, quiet = cam.CFrame.LookVector, math.abs(d) < 0.05
+				end
+			end
+			if shake > 0.01 then
+				cam.CFrame *= CFrame.new(s)
+			end
 		end
 		dark.BackgroundTransparency = math.min(1, dark.BackgroundTransparency + dt * 2.5)
 		flash.BackgroundTransparency = math.min(1, flash.BackgroundTransparency + dt * 2.5)
 
-		boot.Visible = phase == "hide" and me:GetAttribute("Side") == "Hunter"
+		local early, stage = phase == "lobby" or phase == "pick" or phase == "change", done()
+		for _, p in Players:GetPlayers() do
+			tag(p, if p == me then stage else early)
+		end
+		for p in tags do
+			if not p.Parent then
+				tag(p, false)
+			end
+		end
+		local both = phase == "hide" and t < Show.WHO and me:GetAttribute("Side") ~= nil
+		if both then
+			whoIsWho()
+		end
+		who.Visible = both
+		boot.Visible = phase == "hide" and not both and me:GetAttribute("Side") == "Hunter"
 		if boot.Visible then
 			local k = math.clamp(1 - (ends - now) / math.max(1, (state:GetAttribute("HideTime") :: number?) or 14), 0, 1)
 			bootText.Text, bar.Size, bootSmall.Text = "Robot is starting", UDim2.fromScale(k, 1), OIL[math.min(5, math.floor(k * 5) + 1)]
@@ -429,7 +547,8 @@ function Stage.open(bit: (Vector3, Color3, Vector3, number, number) -> (), sound
 		if over.Visible then
 			local hiders = state:GetAttribute("Winner") == "Hider"
 			title.Text, title.TextColor3 = if hiders then "Hiders win!" else "Robots win!", if hiders then Color3.fromRGB(125, 255, 138) else Color3.fromRGB(255, 170, 50)
-			why.Text = tostring(state:GetAttribute("Why")) .. ". " .. (if me:GetAttribute("Side") == state:GetAttribute("Winner") then "You are on the winning side" else "Next time!")
+			mood.Text = if me:GetAttribute("Side") == nil then "" elseif me:GetAttribute("Side") == state:GetAttribute("Winner") then "VICTORY" else "DEFEAT"
+			why.Text = tostring(state:GetAttribute("Why"))
 			for i, b in best do
 				b.Text = (state:GetAttribute("Best" .. i) :: string?) or ""
 				b.Visible = b.Text ~= ""

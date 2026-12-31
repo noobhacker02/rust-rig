@@ -99,7 +99,7 @@ export const fire = (k, from, dir, tip, not) => {
   const n = V(h.normal.x, h.normal.y, h.normal.z), body = h.collider.parent(), o = body?.userData, f = CFG.ShotPush * (g.push || 1);
   if (o?.actor) { const e = hits.get(o.actor) || {n: 0, p}; e.n++; hits.set(o.actor, e); continue; }
   if (o?.prop) {
-   body.applyImpulseAtPoint({x: w.x * f, y: w.y * f + f * 0.25, z: w.z * f}, p, true); o.prop.by = not?.parent()?.userData?.actor || null; o.prop.byT = now;
+   body.applyImpulseAtPoint({x: w.x * f, y: w.y * f + f * 0.25, z: w.z * f}, p, true); { const v = body.linvel(), sp = Math.hypot(v.x, v.y, v.z); if (sp > 85) body.setLinvel({x: v.x * 85 / sp, y: v.y * 85 / sp, z: v.z * 85 / sp}, true); } o.prop.by = not?.parent()?.userData?.actor || null; o.prop.byT = now;
    sparks(p, n, o.prop.kind.brk || 0x7c5227, 4, 12); (o.prop.shot = (o.prop.shot || 0) + 1);
    if (o.prop.kind.brk && !o.prop.gone) { o.prop.gone = true; play('crash', p, 0.9, 110); puff(p, 6, 7, 1.6, 0.14, 0x9a8c7c); smash(o.prop, w); } else if (!o.prop.gone) play(o.prop.kind.snd, p, 0.4, 70);
    continue;

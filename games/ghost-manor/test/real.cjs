@@ -1,7 +1,7 @@
 // Like somebody who sits in front of it: clicks the menu, uses keys and mouse, pauses, goes on. The clock runs by itself.
 const {open, ok} = require('./lib.cjs');
 (async () => {
- const {p, end} = await open(640, 360); await p.evaluate(() => (GM.S.manual = false)); const s = f => p.evaluate(f), wait = ms => p.waitForTimeout(ms);
+ const {p, end} = await open(320, 180); await p.evaluate(() => (GM.S.manual = false)); const s = f => p.evaluate(f), wait = ms => p.waitForTimeout(ms);
  await p.click('[data-r=Hunter]'); await p.click('[data-m=test]'); await p.click('#play'); await wait(500); ok(await s(() => GM.S.open === 'play' && GM.G.me.team === 'Hunter'), 'the menu starts the physics room');
  const rec = await p.waitForFunction(() => Object.keys(GM.recorded).length === 33 && GM.recorded, null, {timeout: 15000}).then(h => h.jsonValue(), () => null); ok(rec, 'all 33 recorded sounds unpack: ' + JSON.stringify(rec, (k, v) => (typeof v === 'number' ? +v.toFixed(2) : v)));
  const z = await s(() => GM.G.me.p1.z); await p.keyboard.down('w'); await wait(1500); await p.keyboard.up('w'); ok((await s(() => GM.G.me.p1.z)) < z - 2, 'W walks');

@@ -6,8 +6,9 @@ local Show = {}
 local sin, abs, min, max, A = math.sin, math.abs, math.min, math.max, CFrame.Angles
 
 -- seconds of each part
-Show.LONG = { lobby = C.LobbyTime or 6, pick = 4.4, change = 5.6, over = 14 } :: { [string]: number }
+Show.LONG = { lobby = 6.5, pick = 3, change = 5.6, hide = C.HideTime, over = 14 } :: { [string]: number }
 Show.ON, Show.DOWN, Show.GUN, Show.STAGE = 3.3, 3.8, 4.5, 1.5 -- robot look on, back on the floor, gets the gun. STAGE: from the end of the round to the stage
+Show.TOLD, Show.WHO, Show.SHOVE, Show.RISE = 2.1, 2.4, 0.42, 0.6 -- the light stops. WHO: how long the picture of both sides stays. A push, getting up
 
 function Show.soft(x: number): number
 	x = math.clamp(x, 0, 1)
@@ -15,7 +16,7 @@ function Show.soft(x: number): number
 end
 -- when the light reaches the i-th of n places: quick first, then slower
 function Show.hop(i: number, n: number): number
-	return 3.3 * (i / n) ^ 1.8
+	return Show.TOLD * (i / n) ^ 1.7
 end
 -- how high whoever changes floats, and how far around they are
 function Show.rise(t: number): number
@@ -39,19 +40,23 @@ function Show.pose(act: string, t: number, i: number, T: number, r6: boolean): P
 	if act == "gun" then -- only the arms, the legs go on walking
 		return { armR = A(1.4, 0, -0.1), foreR = A(0.12, 0, 0), armL = A(1.25, 0, 0.45), foreL = A(0.4, 0, 0) }
 	end
+	if act == "shove" then -- both hands forward and back again. T: how far, 0 to 1
+		local f = sin(math.clamp(T, 0, 1) * math.pi)
+		return { armR = A(1.55 * f, 0, 0.12), armL = A(1.55 * f, 0, -0.12), foreR = A(0.2 * (1 - f), 0, 0), foreL = A(0.2 * (1 - f), 0, 0) }
+	end
 	local up, hips, chest, head = 0, CFrame.identity, CFrame.identity, CFrame.identity
 	local armR, armL, foreR, foreL = A(0.05, 0, 0.12), A(0.05, 0, -0.12), 0.2, 0.2
 	local legR, legL, shinR, shinL = CFrame.identity, CFrame.identity, 0, 0
-	if act == "wait" then
-		head = A(0, sin(t * 3 + i * 2) * 0.6, 0)
-	elseif act == "gulp" or act == "scared" then
+	if act == "back" or act == "belly" then -- gets up: from lying on the back or on the belly to standing. T: 0 to 1
+		local k = 1 - Show.soft(T)
+		up = (if r6 then -2.4 else -2) * k
+		hips = A((if act == "back" then 1 else -1) * 1.5 * k, 0, 0)
+		local bend = sin(math.clamp(T, 0, 1) * math.pi)
+		armR, armL, chest = A(0.9 * bend, 0, 0.12 + 0.4 * k), A(0.9 * bend, 0, -0.12 - 0.4 * k), A(-0.3 * bend, 0, 0)
+		legR, legL, shinR, shinL = A(0.9 * bend, 0, 0), A(0.5 * bend, 0, 0), -1.1 * bend, -0.8 * bend
+	elseif act == "gulp" then
 		local s = sin(t * 36 + i) * 0.035
-		local a = if act == "gulp" then 2.5 else 1.9
-		armR, armL, foreR, foreL = A(a, 0, -0.3 + s), A(a, 0, 0.3 + s), if act == "gulp" then 1.5 else 1.9, if act == "gulp" then 1.5 else 1.9
-		head, chest = A(0, s * 3, 0), A(if act == "scared" then 0.14 else 0, 0, 0)
-	elseif act == "fade" then -- looks at the own hands
-		local w = sin(t * 3 + i) * 0.2
-		armR, armL, foreR, foreL, head = A(1.35, w, 0.1), A(1.35, -w, -0.1), 0.7, 0.7, A(-0.35, w * 1.6, 0)
+		armR, armL, foreR, foreL, head = A(2.5, 0, -0.3 + s), A(2.5, 0, 0.3 + s), 1.5, 1.5, A(0, s * 3, 0)
 	elseif act == "change" then
 		local fly = math.clamp(T / 0.7, 0, 1) * (1 - math.clamp((T - 3.5) / 0.25, 0, 1))
 		local j = sin(t * 47) * 0.07 * fly * min(1, T / 2)

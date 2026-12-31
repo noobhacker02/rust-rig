@@ -72,10 +72,12 @@ The whole list: `games/rust-rig/LESSONS.md` in `main` (the owner sent it on 30 D
 | Wish | State |
 |---|---|
 | New menu | done: `src/menu.js`, pictures at five sizes with `node test/menu.cjs` |
-| 3-2-1 and the change live in the hall, seen with one's own eyes, no film camera | open |
-| Hiders see of each other only a thin outline | open |
-| Bump hard: both stumble or fall. Push key | open |
+| 3-2-1 and the change live in the hall, seen with one's own eyes, no film camera | done in the browser |
+| Hiders see of each other only a thin outline | done in the browser |
+| Bump hard: both stumble or fall. Push key | done in the browser: F pushes, `FallSpeed` in the sliders |
 | Better light, learn from Rust Rig | open |
+| Splash screen that shows who is who: "you are a hider" or "you are a robot", both teams on it (our reading of the message right after) | done in the browser |
+| "Copy from other repos online and see how they do stuff, often you don't need to create stuff" (only free licences, each in `CREDITS.md`) | begun: run, sprint, dance, cheer and getting up are now recorded movements by Quaternius and KayKit |
 
 ## Where we are and what is next
 31 Dec 2026, about 11 am on the owner's clock.
