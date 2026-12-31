@@ -219,7 +219,7 @@ local function whoIsWho()
 		end
 		q.card.Size, q.card.Position = if mine then UDim2.fromScale(0.44, 0.94) else UDim2.fromScale(0.34, 0.74), UDim2.fromScale(if team == "Hider" then 0.25 else 0.75, 0.5)
 		q.head.Text = if mine then (if team == "Hider" then "You are a hider" elseif #l > 1 then "You are a robot" else "You are the robot") elseif team == "Hider" then "Hiders" else "Robots"
-		q.note.Text = if team == "Hider" then `Run and hide! Then pull {state:GetAttribute("Need")} levers` else "Find every hider in time"
+		q.note.Text = if team == "Hider" then `Run and hide! Then do {state:GetAttribute("Need")} jobs` else "Find every hider in time"
 		q.names.Text = table.concat(l, ", ")
 	end
 end

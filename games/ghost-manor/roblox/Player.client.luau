@@ -8,6 +8,7 @@ local Input = game:GetService("UserInputService")
 local Action = game:GetService("ContextActionService")
 local C = require(RS:WaitForChild("Configs"):WaitForChild("GameConfig")) :: any
 local Show, Stage = require(RS:WaitForChild("Show")) :: any, require(script.Parent:WaitForChild("Stage")) :: any
+local Extras = require(script.Parent:WaitForChild("Extras")) :: any
 local net, state, guns = RS:WaitForChild("Net") :: any, RS:WaitForChild("State"), RS:WaitForChild("Guns")
 local Shoot, Reload, Push, Say, Fx = net:WaitForChild("Shoot"), net:WaitForChild("Reload"), net:WaitForChild("Push"), net:WaitForChild("Say"), net:WaitForChild("Fx")
 local me = Players.LocalPlayer
@@ -150,6 +151,11 @@ on("Push", true, function(b)
 		push()
 	end
 end, Enum.KeyCode.F, Enum.KeyCode.ButtonR1)
+on("Map", false, function(b)
+	if b then
+		Extras.map()
+	end
+end, Enum.KeyCode.M)
 on("Reload", true, function(b)
 	if b and gun ~= "" then
 		Reload:FireServer(gun)
@@ -158,10 +164,10 @@ end, Enum.KeyCode.R, Enum.KeyCode.ButtonX)
 on("Gun", true, function(b)
 	local l = list()
 	if b and #l > 1 then
-		take(if gun == l[1] then l[2] else l[1])
+		take(l[(table.find(l, gun) or 0) % #l + 1])
 	end
 end, Enum.KeyCode.Q, Enum.KeyCode.ButtonY)
-for i, k in { Enum.KeyCode.One, Enum.KeyCode.Two } do
+for i, k in { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three, Enum.KeyCode.Four } do
 	on("Gun" .. i, false, function(b)
 		if b and list()[i] then
 			take(list()[i])
@@ -195,7 +201,7 @@ local function clearness(p: Player, char: Model): (number, number)
 	end
 	local phase, t = Stage.clock()
 	local now = workspace:GetServerTimeNow()
-	if p:GetAttribute("Down") or now - ((p:GetAttribute("Hit") :: number?) or 0) < 1.4 or phase == "wait" or phase == "lobby" or phase == "pick" or phase == "over" then
+	if p:GetAttribute("Down") or now - ((p:GetAttribute("Hit") :: number?) or 0) < C.HitGlow or p:GetAttribute("Work") or phase == "wait" or phase == "lobby" or phase == "pick" or phase == "over" then
 		return 0, 1
 	end
 	-- everybody sees the others fade. Whoever becomes the robot stays as they are
@@ -314,7 +320,7 @@ local function steps(p: Player, char: Model, main: BasePart, speed: number, dt: 
 	end
 	w.way, w.foot = 0, -w.foot
 	local hum = char:FindFirstChildOfClass("Humanoid")
-	local high = if hum and hum.RigType ~= Enum.HumanoidRigType.R6 then hum.HipHeight + main.Size.Y / 2 else 3
+	local high = if hum and hum.RigType ~= Enum.HumanoidRigType.R6 then hum.HipHeight + main.Size.Y / 2 else 3 * C.Big
 	local v = main.AssemblyLinearVelocity
 	local side2 = Vector3.new(-v.Z, 0, v.X) / speed * 0.33 * w.foot
 	local fast = speed > (C.WalkSpeed + C.SprintSpeed) / 2
@@ -397,9 +403,16 @@ Run.RenderStepped:Connect(function(dt: number)
 		local going = hum.MoveDirection.Magnitude > 0.1
 		local run = down.Run and not down.Creep and going and not tired
 		stamina = math.clamp(stamina + (if run then -dt / C.StaminaSeconds else dt / (C.StaminaSeconds * 1.4)), 0, 1)
+		local rush = team == "Hider" and workspace:GetServerTimeNow() - ((me:GetAttribute("Hit") :: number?) or 0) < C.HitRush -- being seen is not the end: run!
+		if rush then
+			stamina = 1
+		end
 		tired = if stamina <= 0 then true elseif stamina > 0.35 then false else tired
 		local hunter = team == "Hunter"
 		hum.WalkSpeed = if lies() then 0 elseif down.Creep then C.CreepSpeed elseif run then (if hunter then C.HunterSprint else C.SprintSpeed) elseif hunter then C.HunterSpeed else C.WalkSpeed
+		if rush then
+			hum.WalkSpeed *= C.HitRushSpeed
+		end
 	end
 	for _, p in Players:GetPlayers() do
 		local c = p.Character
@@ -432,7 +445,8 @@ Run.RenderStepped:Connect(function(dt: number)
 		for _, l in levers:GetChildren() do
 			local ask = l:FindFirstChild("Pull", true)
 			if ask and ask:IsA("ProximityPrompt") then
-				ask.MaxActivationDistance = if open then 6 else 0
+				local f = h and h:FindFirstChild("Fuse")
+				ask.MaxActivationDistance = if open and (l:GetAttribute("Job") ~= "fuse" or (f and f:GetAttribute("By") == me.UserId)) then 6 else 0
 			end
 		end
 	end
@@ -444,6 +458,11 @@ Run.RenderStepped:Connect(function(dt: number)
 		end
 	end
 	growRings(dt)
+	Extras.step(dt, Stage.on)
+	-- the tommy gun goes on as long as the button is held
+	if down.Shoot and gun ~= "" and C.Guns[gun].wait < 0.2 then
+		fire()
+	end
 	kick *= math.exp(-dt * 11)
 	if view and not Stage.on then
 		local go = if hum and hum.MoveDirection.Magnitude > 0.1 then math.sin(os.clock() * 9) * 0.04 else 0
@@ -464,7 +483,7 @@ Run.RenderStepped:Connect(function(dt: number)
 		top.Text = (if team == "Hunter" then "The hiders hide. " else "Hide! ") .. clock
 	elseif phase == "hunt" then
 		local charge = math.ceil(((state:GetAttribute("Charge") :: number?) or 0) - now)
-		top.Text = `{clock}   Levers {state:GetAttribute("Pulled")} of {state:GetAttribute("Need")}` .. (if charge > 0 and team == "Hider" then `   next one in {charge}` else "")
+		top.Text = `{clock}   Jobs {state:GetAttribute("Pulled")} of {state:GetAttribute("Need")}` .. (if charge > 0 and team == "Hider" then `   next one in {charge}` else "")
 	elseif phase == "final" then
 		top.Text = "FINALE " .. clock
 	else
@@ -472,6 +491,10 @@ Run.RenderStepped:Connect(function(dt: number)
 	end
 	if os.clock() > sayEnds or Stage.on then
 		say.Text = ""
+	end
+	local work = Extras.work()
+	if work ~= "" then
+		say.Text, sayEnds = work, os.clock() + 0.2
 	end
 	ammo.Text = if gun ~= "" and not me:GetAttribute("Down") then `{left()}  {C.Guns[gun].name}` else ""
 	dot.Text = if gun ~= "" then "+" else ""

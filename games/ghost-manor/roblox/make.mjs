@@ -42,8 +42,9 @@ const lamps = folder('Lamps', M.LIGHTS.map(l => {
  return invisible(l.n, p, q, item('SpotLight', 'Light', bool('Shadows', true) + '<token name="Face">5</token>' + num('Angle', Math.min(180, (l.a * 360) / Math.PI)) + num('Range', Math.min(60, l.far)) + num('Brightness', Math.min(8, Math.sqrt(l.i) / 9)) + `<Color3 name="Color"><R>${n((l.c >> 16) / 255)}</R><G>${n(((l.c >> 8) & 255) / 255)}</G><B>${n((l.c & 255) / 255)}</B></Color3>`));
 }).join('') + M.HANGING.map(h => thing('Chandelier', HANGER.parts, V(h.p[0], h.y, h.p[2]), one)).join(''));
 const levers = folder('Levers', M.LEVERS.map(l => item('Model', l.n, '', part('Plate', 'box', V(...l.p), yaw(l.r), [2.6, 2.6, 0.3], 0x1d2024, 'metal') + part('Handle', 'cyl', V(0, 1, 0.7).applyQuaternion(yaw(l.r)).add(V(...l.p)), yaw(l.r).multiply(new T.Quaternion().setFromAxisAngle(V(0, 0, 1), Math.PI / 2)), [0.4, 2.1, 0.4], 0xc9882a, 'metal', {ghost: true}))).join(''));
+const rooms = folder('Rooms', Object.entries(M.ROOMS).map(([k, r]) => item('StringValue', k.replace(/\d+$/, '').replace(/^./, c => c.toUpperCase()), `<string name="Value">${r.slice(0, 4).map(v => n(v)).join(',')}</string>`)).join(''));
 const spawns = folder('Spawns', Object.entries(M.SPAWN).map(([k, l]) => folder(k, l.map((p, i) => invisible(k + (i + 1), V(p[0], p[1] + 3, p[2]), one)).join(''))).join(''));
- return item('Folder', name, '', house + props + doors + lamps + levers + spawns + item('StringValue', 'Title', `<string name="Value">${esc(M.HOUSE.name)}</string>`));
+ return item('Folder', name, '', house + props + doors + lamps + levers + rooms + spawns + item('StringValue', 'Title', `<string name="Value">${esc(M.HOUSE.name)}</string>`));
 };
 const seeds = process.argv.slice(2).map(Number); if (!seeds.length) seeds.push(1, 4, 27);
 M.mansion(); const first = world('GhostManor'), more = seeds.map(n => { chance(n); return world('House' + n); }).join('');
@@ -51,12 +52,12 @@ const guns = folder('Guns', Object.entries(GUN_PARTS).map(([k, l]) => { const q 
 const src = f => fs.readFileSync(path.join(here, f), 'utf8'), code = (cls, name, s) => item(cls, name, `<ProtectedString name="Source">${esc(s)}</ProtectedString>`);
 const doc = '<roblox version="4">\n' +
  item('Workspace', 'Workspace', num('Gravity', 196.2) + bool('StreamingEnabled', false) + '<token name="PlayerCharacterDestroyBehavior">2</token>', first + /* Duration 0: no sparkling shield */ item('SpawnLocation', 'Start', bool('Anchored', true) + cf(V(0, 0.2, 30), one) + vec('size', 8, 0.2, 8) + '<int name="Duration">0</int>' + num('Transparency', 1) + bool('CanCollide', false))) +
- item('Lighting', 'Lighting', num('Brightness', 0) + num('ClockTime', 0) + '<token name="Technology">4</token>' + '<Color3 name="Ambient"><R>0.2</R><G>0.15</G><B>0.15</B></Color3><Color3 name="OutdoorAmbient"><R>0.05</R><G>0.05</G><B>0.1</B></Color3>' + bool('GlobalShadows', true)) +
- item('ReplicatedStorage', 'ReplicatedStorage', '', folder('Configs', code('ModuleScript', 'GameConfig', luau())) + code('ModuleScript', 'Show', src('Show.luau')) + guns) +
+ item('Lighting', 'Lighting', num('Brightness', 0) + num('ClockTime', 0) + '<token name="Technology">4</token>' + '<Color3 name="Ambient"><R>0.36</R><G>0.3</G><B>0.3</B></Color3><Color3 name="OutdoorAmbient"><R>0.05</R><G>0.05</G><B>0.1</B></Color3>' + bool('GlobalShadows', true)) +
+ item('ReplicatedStorage', 'ReplicatedStorage', '', folder('Configs', code('ModuleScript', 'GameConfig', luau())) + code('ModuleScript', 'Show', src('Show.luau')) + code('ModuleScript', 'Shop', src('Shop.luau')) + guns) +
  item('ServerScriptService', 'ServerScriptService', '', code('ModuleScript', 'House', src('House.luau')) + code('Script', 'Game', src('Game.server.luau'))) +
  item('ServerStorage', 'ServerStorage', '', folder('Houses', more)) +
  item('StarterPlayer', 'StarterPlayer', bool('EnableMouseLockOption', false), // Shift is for running
-  item('StarterPlayerScripts', 'StarterPlayerScripts', '', code('ModuleScript', 'Stage', src('Stage.luau')) + code('LocalScript', 'Player', src('Player.client.luau')))) +
+  item('StarterPlayerScripts', 'StarterPlayerScripts', '', code('ModuleScript', 'Stage', src('Stage.luau')) + code('ModuleScript', 'Extras', src('Extras.luau')) + code('LocalScript', 'Player', src('Player.client.luau')))) +
  '</roblox>\n';
 fs.writeFileSync(path.join(here, 'GhostManor.rbxlx'), doc);
 // the shadow test: one dark room, one lamp, three figures. Small, opens at once

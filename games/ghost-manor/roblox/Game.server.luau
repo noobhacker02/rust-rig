@@ -7,6 +7,8 @@ local Storage = game:GetService("ServerStorage")
 local C = require(RS.Configs.GameConfig) :: any
 local House = require(script.Parent.House) :: any
 local Show = require(RS.Show) :: any
+local Shop = require(RS.Shop) :: any
+local BIG = C.Big
 local STUDIO = game:GetService("RunService"):IsStudio()
 
 local net = Instance.new("Folder")
@@ -17,6 +19,7 @@ local function remote(name: string): RemoteEvent
 	return r
 end
 local Shoot, Reload, Push, Say, Fx = remote("Shoot"), remote("Reload"), remote("Push"), remote("Say"), remote("Fx")
+local Wear = remote("Wear")
 net.Parent = RS
 do -- a bubble over the head would show where an invisible hider stands
 	local b = game:GetService("TextChatService"):FindFirstChildOfClass("BubbleChatConfiguration")
@@ -106,6 +109,27 @@ local function dressGreen(char: Model)
 	end
 end
 
+-- what somebody wears from the shop: an item, or nothing
+local function worn(p: Player, slot: string): any
+	local i = Shop.find(p:GetAttribute("Wear_" .. slot))
+	return if i and i.slot == slot and p:GetAttribute("Own_" .. i.key) then i else nil
+end
+local function dressShop(p: Player, char: Model, team: string)
+	local hat, skin, head = worn(p, "Hat"), worn(p, "Skin"), char:FindFirstChild("Head")
+	if skin and team == "Hider" then
+		for _, d in char:GetDescendants() do
+			if d:IsA("BasePart") and d.Name ~= "HumanoidRootPart" and d.Color == GREEN then
+				d.Color = skin.color
+			end
+		end
+	end
+	if hat and head and head:IsA("BasePart") then
+		for _, h in Shop.Hats[hat.key] do
+			stick(char, head, h[1], h[2] + Vector3.new(0, head.Size.Y / 2 - 0.55, 0), h[3], Enum.Material.SmoothPlastic, h[4])
+		end
+	end
+end
+
 local function dressRobot(char: Model, color: Color3)
 	for _, d in char:GetDescendants() do
 		if clothes(d) or d:IsA("Decal") then
@@ -135,6 +159,8 @@ local function dressRobot(char: Model, color: Color3)
 end
 
 local function holdGun(char: Model, gun: string)
+	local owner = Players:GetPlayerFromCharacter(char)
+	local paint = owner and worn(owner, "Gun")
 	local old = char:FindFirstChild("Gun")
 	if old then
 		old:Destroy()
@@ -152,6 +178,9 @@ local function holdGun(char: Model, gun: string)
 	local mid = g:GetPivot():Inverse()
 	for _, p in g:GetDescendants() do
 		if p:IsA("BasePart") then
+			if paint and p.Material == Enum.Material.Metal then
+				p.Color = paint.color
+			end
 			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.Massless = false, false, false, false, true
 			local w = Instance.new("Weld")
 			w.Part0, w.Part1, w.C0, w.Parent = hand, p, at * mid * p.CFrame, p
@@ -184,7 +213,7 @@ local function put(p: Player, at: Vector3, hold: boolean, look: Vector3?)
 	local char = p.Character
 	local hum, main = char and char:FindFirstChildOfClass("Humanoid"), char and char.PrimaryPart
 	if char and hum and main then
-		local up = if hum.RigType == Enum.HumanoidRigType.R6 then 3 else hum.HipHeight + main.Size.Y / 2
+		local up = if hum.RigType == Enum.HumanoidRigType.R6 then 3 * BIG else hum.HipHeight + main.Size.Y / 2
 		char:PivotTo(CFrame.lookAt(at + Vector3.new(0, up, 0), at + Vector3.new(0, up, 0) + (look or Vector3.new(0, 0, front))))
 		if not main.Anchored then
 			main.AssemblyLinearVelocity, main.AssemblyAngularVelocity = Vector3.zero, Vector3.zero
@@ -216,7 +245,7 @@ local function become(p: Player, team: string, turncoat: boolean): Man
 		team = team, hp = if turncoat then C.TurncoatHealth else 100, ammo = {}, wait = 0, load = 0, hit = 0,
 		shield = os.clock() + (if turncoat then 2 else 0), down = false, turn = false, back = 0, color = if turncoat then PAINT[5] else GREEN,
 		swap = 0, push = 0, held = false, up = 0, steady = os.clock() + 1, bump = 0, look = Vector3.zero,
-		guns = if team == "Hunter" then (if turncoat then { "revolver" } else { "shotgun", "revolver" }) else {},
+		guns = if team == "Hunter" then (if turncoat then { "revolver", "tommy" } else { "shotgun", "revolver", "tommy", "blunder" }) else {},
 	}
 	for name, g in C.Guns do
 		m.ammo[name] = g.mag
@@ -225,6 +254,7 @@ local function become(p: Player, team: string, turncoat: boolean): Man
 	p:SetAttribute("Side", team)
 	p:SetAttribute("Down", false)
 	p:SetAttribute("Hit", 0)
+	p:SetAttribute("Work", nil)
 	p:SetAttribute("Fall", nil)
 	for name, n in m.ammo do
 		p:SetAttribute("Ammo_" .. name, n)
@@ -263,8 +293,11 @@ local function body(p: Player, m: Man): boolean
 	end
 	dressGreen(char)
 	if m.team == "Hunter" then
-		dressRobot(char, m.color)
+		local paint = worn(p, "Robot")
+		dressRobot(char, if paint then paint.color else m.color)
 	end
+	dressShop(p, char, m.team)
+	char:ScaleTo(BIG)
 	return true
 end
 -- a hider who was caught comes back as a robot, where nobody stands near
@@ -394,7 +427,7 @@ local function floorAt(at: Vector3): Vector3?
 	for _, q in NEAR do
 		local from = at + Vector3.new(q[1], 1, q[2])
 		local r = workspace:Raycast(from, Vector3.new(0, -10, 0), walls)
-		if r and #workspace:GetPartBoundsInBox(CFrame.new(r.Position + Vector3.new(0, 2.8, 0)), Vector3.new(1.8, 4.6, 1.4), room) == 0 then
+		if r and #workspace:GetPartBoundsInBox(CFrame.new(r.Position + Vector3.new(0, 3.1, 0)), Vector3.new(2, 5.2, 1.6), room) == 0 then
 			return r.Position
 		end
 	end
@@ -437,12 +470,12 @@ local function hold(p: Player, m: Man, on: boolean)
 	end
 end
 
-local function hurt(p: Player, by: Player?, damage: number, dir: Vector3)
+local function hurt(p: Player, by: Player?, damage: number, dir: Vector3, cap: number?)
 	local m = men[p]
 	if not m or m.down or m.fall or os.clock() < m.shield or phase == "over" or (by and men[by] and men[by].team == m.team) then
 		return
 	end
-	m.hp -= if m.team == "Hider" then math.min(60, damage) else damage -- never one hit for a hider
+	m.hp -= if m.team == "Hider" then math.min(cap or C.HitCap, damage) else damage -- four hits for a hider, never one
 	m.shield, m.hit = os.clock() + C.HitShield, os.clock()
 	p:SetAttribute("Hit", workspace:GetServerTimeNow())
 	if by then
@@ -456,6 +489,7 @@ local function hurt(p: Player, by: Player?, damage: number, dir: Vector3)
 		score[by].caught += 1
 	end
 	p:SetAttribute("Down", true)
+	p:SetAttribute("Work", nil)
 	local hum = p.Character:FindFirstChildOfClass("Humanoid")
 	if hum then
 		hum.RequiresNeck = false -- else Roblox plays its own sound of dying
@@ -493,6 +527,9 @@ local function whole(p: Player): boolean
 end
 
 -- ---- shots
+local function flat(v: Vector3): Vector3
+	return v * Vector3.new(1, 0, 1)
+end
 local function has(m: Man, gun: string): boolean
 	return table.find(m.guns, gun) ~= nil
 end
@@ -520,12 +557,31 @@ Shoot.OnServerEvent:Connect(function(p: Player, gun: any, from: any, dir: any)
 	local params = RaycastParams.new()
 	params.FilterDescendantsInstances = { char }
 	local ends, hits = {}, {} :: { [Player]: number }
+	local solid = RaycastParams.new()
+	solid.FilterType, solid.FilterDescendantsInstances = Enum.RaycastFilterType.Include, { (root :: any).House, (root :: any).Doors }
 	for i = 1, g.pellets do
 		local a, s = rng:NextNumber(0, math.pi * 2), math.sqrt(rng:NextNumber()) * g.spread
 		local d = (look * CFrame.Angles(math.sin(a) * s, math.cos(a) * s, 0)).LookVector
 		local r = workspace:Raycast(from, d * g.range, params)
 		ends[i] = if r then r.Position else from + d * g.range
-		if r then
+		-- near is hit too: a body is a pillar, a little thicker than it looks
+		local near, first = nil :: Player?, (ends[i] - from).Magnitude
+		for q, o in men do
+			local b = q ~= p and o.team ~= m.team and not o.down and not o.fall and q.Character and q.Character.PrimaryPart
+			if b then
+				local s = math.clamp(flat(b.Position - from):Dot(flat(d)) / math.max(1e-4, flat(d).Magnitude ^ 2), 0, first)
+				local y = math.clamp(from.Y + d.Y * s, b.Position.Y - 2.4 * BIG, b.Position.Y + 1.9 * BIG)
+				local heart = Vector3.new(b.Position.X, y, b.Position.Z)
+				s = math.clamp((heart - from):Dot(d), 0, first)
+				if s < first and (from + d * s - heart).Magnitude < 0.95 * BIG + C.HitBigger and not workspace:Raycast(from + d * s, heart - from - d * s, solid) then
+					near, first = q, s
+				end
+			end
+		end
+		if near then
+			ends[i] = from + d * first
+			hits[near] = (hits[near] or 0) + 1
+		elseif r then
 			local model = r.Instance:FindFirstAncestorOfClass("Model")
 			local who = model and Players:GetPlayerFromCharacter(model)
 			if who then
@@ -541,7 +597,7 @@ Shoot.OnServerEvent:Connect(function(p: Player, gun: any, from: any, dir: any)
 	end
 	Fx:FireAllClients("shot", p, gun, ends)
 	for who, n in hits do
-		hurt(who, p, n * g.damage, dir.Unit)
+		hurt(who, p, n * g.damage, dir.Unit, g.cap)
 	end
 end)
 
@@ -585,9 +641,6 @@ end)
 
 -- ---- pushing: both hands forward. Whoever stands there falls over, robots too, and furniture flies
 local EARLY = { wait = true, lobby = true, pick = true, change = true }
-local function flat(v: Vector3): Vector3
-	return v * Vector3.new(1, 0, 1)
-end
 Push.OnServerEvent:Connect(function(p: Player, dir: any)
 	local m, now = men[p], os.clock()
 	local main = p.Character and p.Character.PrimaryPart
@@ -615,7 +668,14 @@ Push.OnServerEvent:Connect(function(p: Player, dir: any)
 			if o.team == "Hider" then
 				q:SetAttribute("Bump", workspace:GetServerTimeNow())
 			end
-			if stumble(q, o, d, 1.5) then
+			-- a robot falls only when it is pushed from behind, and then it lies for a while
+			local back = o.team ~= "Hunter" or flat(body.CFrame.LookVector).Unit:Dot(d) > 0.35
+			if not back then
+				Say:FireClient(p, "Robots only fall from behind")
+			elseif stumble(q, o, d, 1.5) then
+				if o.team == "Hunter" then
+					o.fall = now + C.RobotDown
+				end
 				if score[p] then
 					score[p].shoves += 1
 				end
@@ -690,8 +750,8 @@ local function finale()
 	set("final", C.Modes[state:GetAttribute("Mode")].finale)
 	for p, m in men do
 		if m.team == "Hider" and not m.down then
-			m.hp, m.guns = 100, { "rifle" }
-			p:SetAttribute("Guns", "rifle")
+			m.hp, m.guns = 100, { "rifle", "revolver" }
+			p:SetAttribute("Guns", "rifle,revolver")
 			if p.Character then
 				holdGun(p.Character, "rifle")
 			end
@@ -700,27 +760,129 @@ local function finale()
 	Say:FireAllClients("The hiders have rifles! Hunt the robots!")
 end
 
-local function wire(lever: Instance)
+-- the fuse: lies somewhere, whoever walks into it carries it, who falls or is caught drops it
+local fuse: { part: Part, by: Player?, wait: number }? = nil
+local function dropFuse()
+	local f = fuse
+	if f and f.by then
+		f.by, f.wait = nil, os.clock() + 1
+		f.part:SetAttribute("By", nil)
+		local w = f.part:FindFirstChildOfClass("Weld")
+		if w then
+			w:Destroy()
+		end
+		f.part.Anchored = true
+		local down = floorAt(f.part.Position)
+		f.part.CFrame = CFrame.new((down or f.part.Position - Vector3.new(0, 1, 0)) + Vector3.new(0, 1.3, 0))
+	end
+end
+local function layFuse(box: Vector3)
+	local best, far = nil :: Vector3?, -1
+	local l = (root :: any).Spawns.Hider:GetChildren()
+	for _, s in (root :: any).Props:GetChildren() do -- beside furniture there is always a bit of floor
+		if s:IsA("Model") and s.PrimaryPart and rng:NextNumber() < 0.15 then
+			table.insert(l, s.PrimaryPart)
+		end
+	end
+	for _, s in l do
+		local d = (s.Position - box).Magnitude * rng:NextNumber(0.6, 1)
+		local at = if d > far and d < 80 then floorAt(s.Position) else nil
+		if at then
+			best, far = at, d
+		end
+	end
+	local p = Instance.new("Part")
+	p.Name, p.Shape, p.Size, p.Color, p.Material = "Fuse", Enum.PartType.Cylinder, Vector3.new(1.1, 0.5, 0.5), Color3.fromRGB(255, 200, 60), Enum.Material.Neon
+	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.Massless = true, false, false, false, true
+	p.CFrame, p.Parent = CFrame.new((best or box) + Vector3.new(0, 1.3, 0)), root
+	fuse = { part = p, by = nil, wait = 0 }
+end
+local function carry()
+	local f = fuse
+	if not f or not f.part.Parent then
+		return
+	end
+	if f.by then
+		local m, main = men[f.by], f.by.Character and f.by.Character.PrimaryPart
+		if not m or m.down or m.fall or m.team ~= "Hider" or not main then
+			dropFuse()
+		end
+	elseif (phase == "hunt" or phase == "hide") and os.clock() > f.wait then
+		for p, m in men do
+			local main = p.Character and p.Character.PrimaryPart
+			if main and m.team == "Hider" and not m.down and not m.fall and (main.Position - f.part.Position).Magnitude < 4 then
+				f.by, f.part.Anchored = p, false
+				f.part:SetAttribute("By", p.UserId)
+				local w = Instance.new("Weld")
+				w.Part0, w.Part1, w.C0, w.Parent = main, f.part, CFrame.new(0, 0, -1.3), f.part
+				Say:FireClient(p, "You have the fuse! Bring it to the fuse box (map: M)")
+				break
+			end
+		end
+	end
+end
+
+-- ---- jobs: a lever, a clock to wind up, the fuse box. What is done stays, so somebody can go on later
+local JOBS = {
+	lever = { text = "Pull", name = "Lever", time = C.LeverHold, color = Color3.fromRGB(255, 32, 16) },
+	clock = { text = "Wind up", name = "Clock", time = C.ClockHold, color = Color3.fromRGB(58, 128, 255) },
+	fuse = { text = "Fix the fuse", name = "Fuse box", time = C.FuseHold, color = Color3.fromRGB(255, 190, 0) },
+} :: { [string]: { text: string, name: string, time: number, color: Color3 } }
+local function wire(lever: Instance, kind: string)
 	local plate = lever:FindFirstChild("Plate")
 	if not plate or not plate:IsA("BasePart") then
 		return
 	end
 	local bulb = Instance.new("Part")
 	bulb.Name, bulb.Shape, bulb.Size, bulb.Anchored, bulb.CanCollide = "Bulb", Enum.PartType.Ball, Vector3.new(0.5, 0.5, 0.5), true, false
-	bulb.Color, bulb.Material, bulb.CFrame, bulb.Parent = Color3.fromRGB(255, 32, 16), Enum.Material.Neon, plate.CFrame * CFrame.new(1, 1, 0.35), lever
+	local job = JOBS[kind]
+	lever:SetAttribute("Job", kind)
+	bulb.Color, bulb.Material, bulb.CFrame, bulb.Parent = job.color, Enum.Material.Neon, plate.CFrame * CFrame.new(1, 1, 0.35), lever
+	-- it glows, so that it can be found
+	local shine = Instance.new("PointLight")
+	shine.Color, shine.Range, shine.Brightness, shine.Parent = job.color, 14, 1.6, bulb
 	local ask = Instance.new("ProximityPrompt")
-	ask.Name, ask.ActionText, ask.ObjectText = "Pull", "Pull", lever.Name .. " lever"
-	ask.HoldDuration, ask.MaxActivationDistance, ask.RequiresLineOfSight, ask.Parent = C.LeverHold, 6, false, plate
-	ask.Triggered:Connect(function(p: Player)
-		local m = men[p]
-		if phase ~= "hunt" or not m or m.team ~= "Hider" or m.down or m.fall or os.clock() < charge then
+	ask.Name, ask.ActionText, ask.ObjectText = "Pull", job.text, job.name .. ": " .. lever.Name
+	ask.HoldDuration, ask.MaxActivationDistance, ask.RequiresLineOfSight, ask.Parent = job.time, 6, false, plate
+	local done, since, worker = 0, 0, nil :: Player?
+	local function may(p: Player): boolean
+		local m, main = men[p], p.Character and p.Character.PrimaryPart
+		return phase == "hunt" and m ~= nil and m.team == "Hider" and not m.down and not m.fall and os.clock() >= charge and main ~= nil and (main.Position - plate.Position).Magnitude <= 12 and (kind ~= "fuse" or (fuse ~= nil and fuse.by == p))
+	end
+	-- whoever works can be seen by everybody
+	ask.PromptButtonHoldBegan:Connect(function(p: Player)
+		if worker or not may(p) then
 			return
 		end
-		local main = p.Character and p.Character.PrimaryPart
-		if not main or (main.Position - plate.Position).Magnitude > 12 then -- a changed computer can press from anywhere
+		worker, since = p, os.clock()
+		p:SetAttribute("WorkFrom", done)
+		p:SetAttribute("WorkLen", job.time)
+		p:SetAttribute("WorkT", workspace:GetServerTimeNow())
+		p:SetAttribute("Work", kind)
+		if kind == "clock" then
+			House.noise(plate.Position, "metal", 0.4)
+		end
+	end)
+	ask.PromptButtonHoldEnded:Connect(function(p: Player)
+		if worker == p then
+			worker = nil
+			done = math.min(0.95, done + (os.clock() - since) / job.time)
+			ask.HoldDuration = job.time * (1 - done)
+			p:SetAttribute("Work", nil)
+		end
+	end)
+	ask.Triggered:Connect(function(p: Player)
+		if not may(p) then -- a changed computer can press from anywhere
 			return
 		end
 		ask.Enabled = false
+		lever:SetAttribute("Done", true)
+		p:SetAttribute("Work", nil)
+		if kind == "fuse" and fuse then
+			fuse.part:Destroy()
+			fuse = nil
+		end
+		shine.Color = Color3.fromRGB(48, 255, 96)
 		bulb.Color = Color3.fromRGB(48, 255, 96)
 		local handle = lever:FindFirstChild("Handle")
 		if handle and handle:IsA("BasePart") then
@@ -735,7 +897,7 @@ local function wire(lever: Instance)
 		charge = os.clock() + mode.recharge
 		state:SetAttribute("Charge", workspace:GetServerTimeNow() + mode.recharge)
 		House.noise(plate.Position, "metal", 1.5)
-		Say:FireAllClients(lever.Name .. " lever is on")
+		Say:FireAllClients(job.name .. " done: " .. lever.Name)
 		if pulled >= mode.levers then
 			finale()
 		end
@@ -764,8 +926,14 @@ local function build()
 	h.Parent = workspace
 	root, shut = h, House.open(h)
 	state:SetAttribute("House", (h :: any).Title.Value)
-	for _, l2 in (h :: any).Levers:GetChildren() do
-		wire(l2)
+	local jobs = { "lever", "clock", "fuse", "lever", "clock" }
+	fuse = nil
+	for i, l2 in (h :: any).Levers:GetChildren() do
+		local kind = table.remove(jobs, rng:NextInteger(1, #jobs)) or "lever"
+		wire(l2, kind)
+		if kind == "fuse" then
+			layFuse(l2.Plate.Position)
+		end
 	end
 end
 
@@ -794,7 +962,7 @@ local function finish(who: string, why: string)
 				most, name = n, p.DisplayName
 			end
 		end
-		local what = if k == "caught" then `caught or beat {most}` elseif k == "pulls" then `pulled {most} ` .. (if most == 1 then "lever" else "levers") elseif k == "bumps" then "bumped into things " .. (if most == 1 then "once" else most .. " times") else `pushed over {most}`
+		local what = if k == "caught" then `caught or beat {most}` elseif k == "pulls" then `did {most} ` .. (if most == 1 then "job" else "jobs") elseif k == "bumps" then "bumped into things " .. (if most == 1 then "once" else most .. " times") else `pushed over {most}`
 		state:SetAttribute("Best" .. i, if most > 0 then name .. "\n" .. what else "")
 	end
 end
@@ -1058,7 +1226,7 @@ local function round()
 			if alive("Hider") == 0 then
 				finish("Hunter", "Every hider was found")
 			elseif now > ends then
-				finish("Hunter", "Time ran out before the levers were pulled")
+				finish("Hunter", "Time ran out before the jobs were done")
 			end
 		end
 		if phase == "final" then
@@ -1102,7 +1270,69 @@ local function round()
 	end
 end
 
+-- ---- the shop: Roblox says who owns what, the server puts it on. What somebody wears is kept for the next visit
+local Market = game:GetService("MarketplaceService")
+local looks: DataStore? = nil
+pcall(function() -- in Studio without access there is none
+	looks = game:GetService("DataStoreService"):GetDataStore("Looks")
+end)
+local function owns(p: Player)
+	for _, i in Shop.Items do
+		if i.id == 0 then
+			if STUDIO then
+				p:SetAttribute("Own_" .. i.key, true) -- to try it on
+			end
+		else
+			local fine, yes = pcall(Market.UserOwnsGamePassAsync, Market, p.UserId, i.id)
+			if fine and yes then
+				p:SetAttribute("Own_" .. i.key, true)
+			end
+		end
+	end
+	local store = looks
+	if store then
+		local fine, was = pcall(store.GetAsync, store, tostring(p.UserId))
+		if fine and type(was) == "table" then
+			for _, slot in Shop.Slots do
+				if Shop.find(was[slot]) and p:GetAttribute("Wear_" .. slot) == nil then
+					p:SetAttribute("Wear_" .. slot, was[slot])
+				end
+			end
+		end
+	end
+end
+Players.PlayerAdded:Connect(owns)
+for _, p in Players:GetPlayers() do
+	task.spawn(owns, p)
+end
+Market.PromptGamePassPurchaseFinished:Connect(function(p: Player, id: number, bought: boolean)
+	for _, i in Shop.Items do
+		if bought and i.id == id and id ~= 0 then
+			p:SetAttribute("Own_" .. i.key, true)
+			p:SetAttribute("Wear_" .. i.slot, i.key)
+			Say:FireClient(p, i.name .. ": you wear it from the next round on")
+		end
+	end
+end)
+Wear.OnServerEvent:Connect(function(p: Player, key: any)
+	local i = Shop.find(key)
+	if i and p:GetAttribute("Own_" .. i.key) then
+		p:SetAttribute("Wear_" .. i.slot, if p:GetAttribute("Wear_" .. i.slot) == i.key then "" else i.key)
+		Say:FireClient(p, "Changed from the next round on")
+	end
+end)
+local function keep(p: Player)
+	local store, now = looks, {} :: { [string]: any }
+	for _, slot in Shop.Slots do
+		now[slot] = p:GetAttribute("Wear_" .. slot)
+	end
+	if store and next(now) then
+		pcall(store.SetAsync, store, tostring(p.UserId), now)
+	end
+end
+
 Players.PlayerRemoving:Connect(function(p)
+	task.spawn(keep, p)
 	men[p], score[p], loading[p], safe[p] = nil, nil, nil, nil
 end)
 
@@ -1117,7 +1347,7 @@ local function bodies()
 			-- not FloorMaterial: only the own computer knows that one
 			local hum = main and (p.Character :: Model):FindFirstChildOfClass("Humanoid")
 			if main and hum and math.abs(main.AssemblyLinearVelocity.Y) < 1 then
-				safe[p] = main.Position - Vector3.new(0, if hum.RigType == Enum.HumanoidRigType.R6 then 3 else hum.HipHeight + main.Size.Y / 2, 0)
+				safe[p] = main.Position - Vector3.new(0, if hum.RigType == Enum.HumanoidRigType.R6 then 3 * BIG else hum.HipHeight + main.Size.Y / 2, 0)
 			end
 		end
 		if EARLY[phase] and phase ~= "wait" and root and not m.down and not loading[p] and now > m.back and not whole(p) then
@@ -1130,6 +1360,7 @@ local function bodies()
 			end)
 		end
 	end
+	carry()
 	if phase ~= "over" then
 		meet()
 	end

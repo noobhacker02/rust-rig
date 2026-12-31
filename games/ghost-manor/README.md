@@ -113,6 +113,11 @@ How we read it: walk faster; being seen must not be the end at once; bigger bodi
 
 - Whoever works on a job is green for everybody, robots too. What is done stays. Text with the job and per cent, an arm movement of its own for each job.
 
+## What the owner said on 31 Dec, ninth message (typing errors put right by us)
+"When there are no lights, why do you show shadows? Then no shadows, of course. And you can turn the light off and on as well, so light switches will be there too. Only light shows shadows, otherwise no. Get that in mind and code."
+
+- The shadow at the feet is only there where a lamp shines on somebody. Every room with a lamp has a switch, for hiders and robots. The fire in the fireplace cannot be switched off.
+
 ## Where we are and what is next
 31 Dec 2026, about 11 am on the owner's clock.
 

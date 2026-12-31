@@ -108,12 +108,20 @@ function M.IsA(o, n) return isa(o.ClassName, n) end
 function M.Destroy(o) local d = D(o); if d.gone then return end for _, c in table.clone(d.kids) do M.Destroy(c) end o.Parent = nil; d.gone = true end
 function M.Clone(o) local map, joins = {}, {}; local function f(q) local d = D(q); local n = make(d.class); for k, v in d.p do D(n).p[k] = v end for k, v in d.a do D(n).a[k] = v end map[q] = n; for _, c in d.kids do f(c).Parent = n end return n end local r = f(o); for _, n in map do for k, v in D(n).p do if map[v] then D(n).p[k] = map[v] end end end return r end
 function M.GetAttribute(o, k) return D(o).a[k] end
-function M.SetAttribute(o, k, v) assert(v == nil or type(v) ~= "table" or getmetatable(v) == V3 or getmetatable(v) == C3, "attribute " .. k); local d = D(o); if d.a[k] == v then return end d.a[k] = v; if d.as[k] then d.as[k]:fire() end end
+function M.SetAttribute(o, k, v) assert(v == nil or type(v) ~= "table" or getmetatable(v) == V3 or getmetatable(v) == C3, "attribute " .. k); local d = D(o); if d.a[k] == v then return end d.a[k] = v; if d.as[k] then d.as[k]:fire() end if d.s.AttributeChanged then d.s.AttributeChanged:fire(k) end end
 function M.GetAttributeChangedSignal(o, k) local d = D(o); d.as[k] = d.as[k] or signal(); return d.as[k] end
 function M.GetPropertyChangedSignal(o, k) assert(member(D(o).class, k) == "prop"); return M.GetAttributeChangedSignal(o, "property " .. k) end
 function M.GetPivot(o) return if o:IsA("BasePart") then o.CFrame else (o.PrimaryPart or o:FindFirstChildWhichIsA("BasePart")).CFrame end
 function M.FindFirstChildWhichIsA(o, n) for _, c in D(o).kids do if c:IsA(n) then return c end end return nil end
 function M.PivotTo(o, to) local from = M.GetPivot(o):Inverse(); for _, p in M.GetDescendants(o) do if p:IsA("BasePart") then p.CFrame = to * (from * p.CFrame) end end end
+function M.ScaleTo(o, k) local at = M.GetPivot(o); D(o).scale = k
+	for _, p in M.GetDescendants(o) do
+		if p:IsA("BasePart") then local q = at:Inverse() * p.CFrame; p.Size *= k; p.CFrame = at * (CFrame.new(q.Position * k) * (q - q.Position))
+		elseif p:IsA("Motor6D") or p:IsA("Weld") then for _, c in { "C0", "C1" } do local q = p[c]; if q then p[c] = CFrame.new(q.Position * k) * (q - q.Position) end end
+		elseif p:IsA("Attachment") and p.CFrame then local q = p.CFrame; p.CFrame = CFrame.new(q.Position * k) * (q - q.Position)
+		elseif p:IsA("Humanoid") then p.HipHeight *= k end
+	end end
+function M.ClearAllChildren(o) for _, c in table.clone(D(o).kids) do M.Destroy(c) end end
 function M.Play(o) assert(o.SoundId ~= nil and o.SoundId ~= ""); PLAYED[o.SoundId] = (PLAYED[o.SoundId] or 0) + 1 end
 function M.ApplyImpulse(o, v) assert(isv(v) and not o.Anchored); o.AssemblyLinearVelocity += v / o.AssemblyMass end
 M.ChangeState, M.ApplyImpulseAtPosition = function() end, function(_, a, b) assert(isv(a) and isv(b)) end
