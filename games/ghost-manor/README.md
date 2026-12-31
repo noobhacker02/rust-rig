@@ -55,6 +55,17 @@ Bots alone showed that hiders won 17 of 20 quick rounds in 43 s. So a lever take
 ## Lessons taken over from Rust Rig
 The whole list: `games/rust-rig/LESSONS.md` in `main` (the owner sent it on 30 Dec). For us that means now: this one house until it is right, before a second one. The owner plays it for five minutes and says what bugs them most, from a list. `O` shows the speed on the owner's computer. The owner is the ears: nobody who builds this can hear it, and all sounds are calculated so far. Recorded walks and recorded sounds (CC0 only, licence read) come before new mechanics.
 
+## The owner's wish of 31 Dec, second message
+"Make the hider translucent once the game starts. In the lobby all are green and randomly someone becomes hunter, and then all green who are runners become translucent, and the hunter goes into an animation into like a robot, like a proper animation. And have a victory screen for both."
+
+| Step | What happens |
+|---|---|
+| 1 Lobby | everybody is a green runner, fully visible, can walk about |
+| 2 Pick | a light jumps from one to the next and stops on somebody, by chance |
+| 3 Change | that one lifts off, spins, metal parts snap on, the red eye lights up |
+| 4 Fade | all others become see-through |
+| 5 End | a victory screen for hiders and one for hunters |
+
 ## Where we are and what is next
 31 Dec 2026, about 3 am on the owner's clock (30 Dec, 23:00 UTC).
 - **Shadows:** a second lamp on a wall in each room. Clear in 30 of 40 places, before 17 (`node test/shade.cjs`). The others are dark corners to hide in. Hall is the weakest: 5 of 8, the test asks for 6. Costs about 25 to 30 % more time for each picture, measured without a graphics card.

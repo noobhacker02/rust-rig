@@ -1,7 +1,8 @@
-// Writes the house for Roblox Studio: node roblox/make.mjs -> roblox/GhostManor.rbxlx (a place file, plain text)
+// Writes the game for Roblox Studio: node roblox/make.mjs [house numbers] -> roblox/GhostManor.rbxlx (a place file, plain text)
+// The old mansion stands in the world, the houses made by chance wait in ServerStorage. Only give numbers that test/maps.cjs called good
 // Same lists as the game in the browser: src/mapdata.js, src/props.js, src/config.js. No plugin, no download, nothing runs but the short scripts in roblox/*.luau.
 import fs from 'fs'; import path from 'path'; import {fileURLToPath} from 'url'; import * as T from 'three';
-import * as M from '../src/mapdata.js'; import {KINDS, DOOR, HANGER} from '../src/props.js'; import {luau} from '../src/config.js';
+import * as M from '../src/mapdata.js'; import {KINDS, DOOR, HANGER} from '../src/props.js'; import {luau} from '../src/config.js'; import {chance} from '../src/random.js'; import {GUN_PARTS} from './guns.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url)), V = (x, y, z) => new T.Vector3(x, y, z), esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 let id = 0; const n = x => +x.toFixed(4);
 const item = (cls, name, props = '', kids = '') => `<Item class="${cls}" referent="R${++id}"><Properties><string name="Name">${esc(name)}</string>${props}</Properties>${kids}</Item>\n`;
@@ -30,6 +31,8 @@ const thing = (name, parts, p, q, attrs = {}) => {
 };
 const invisible = (name, p, q, kids = '') => part(name, 'box', p, q, [1, 1, 1], 0xffffff, 'smooth', {ghost: true, clear: 1, noShadow: true, kids});
 const folder = (name, kids) => item('Folder', name, '', kids);
+/** the house that stands in the lists now, as a folder */
+const world = name => {
 const house = folder('House', M.BLOCKS.map(block).join(''));
 const props = folder('Props', M.PROPS.map(([k, x, y, z, r = 0]) => thing(k, KINDS[k].parts, V(x, y + 0.02, z), yaw(r), {Sound: KINDS[k].snd, Loud: KINDS[k].loud || 1, Heavy: KINDS[k].heavy || 1, Breaks: KINDS[k].brk ? 1 : 0})).join(''));
 const doors = folder('Doors', M.DOORS.map(d => thing('Door', DOOR.parts, V(...d.p), yaw(d.ax === 'x' ? 0 : -Math.PI / 2))).join(''));
@@ -40,12 +43,25 @@ const lamps = folder('Lamps', M.LIGHTS.map(l => {
 }).join('') + M.HANGING.map(h => thing('Chandelier', HANGER.parts, V(h.p[0], h.y, h.p[2]), one)).join(''));
 const levers = folder('Levers', M.LEVERS.map(l => item('Model', l.n, '', part('Plate', 'box', V(...l.p), yaw(l.r), [2.6, 2.6, 0.3], 0x1d2024, 'metal') + part('Handle', 'cyl', V(0, 1, 0.7).applyQuaternion(yaw(l.r)).add(V(...l.p)), yaw(l.r).multiply(new T.Quaternion().setFromAxisAngle(V(0, 0, 1), Math.PI / 2)), [0.4, 2.1, 0.4], 0xc9882a, 'metal', {ghost: true}))).join(''));
 const spawns = folder('Spawns', Object.entries(M.SPAWN).map(([k, l]) => folder(k, l.map((p, i) => invisible(k + (i + 1), V(p[0], p[1] + 3, p[2]), one)).join(''))).join(''));
+ return item('Folder', name, '', house + props + doors + lamps + levers + spawns + item('StringValue', 'Title', `<string name="Value">${esc(M.HOUSE.name)}</string>`));
+};
+const seeds = process.argv.slice(2).map(Number); if (!seeds.length) seeds.push(1, 4, 27);
+M.mansion(); const first = world('GhostManor'), more = seeds.map(n => { chance(n); return world('House' + n); }).join('');
+const guns = folder('Guns', Object.entries(GUN_PARTS).map(([k, l]) => { const q = one; return item('Model', k, '', part('Hand', 'box', V(0, 0, 0), q, [0.1, 0.1, 0.1], 0, 'smooth', {ghost: true, clear: 1}) + l.map(([f, x, y, z, w, h, d, c, t = 0], i) => part('P' + i, f, V(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(t, 0, 0)), [w, h, d], c, c === 0x5a2a14 ? 'wood' : 'metal', {ghost: true})).join('')); }).join(''));
 const src = f => fs.readFileSync(path.join(here, f), 'utf8'), code = (cls, name, s) => item(cls, name, `<ProtectedString name="Source">${esc(s)}</ProtectedString>`);
 const doc = '<roblox version="4">\n' +
- item('Workspace', 'Workspace', num('Gravity', 196.2) + bool('StreamingEnabled', false), folder('GhostManor', house + props + doors + lamps + levers + spawns) + item('SpawnLocation', 'Start', bool('Anchored', true) + cf(V(0, 0.2, 30), one) + vec('size', 8, 0.2, 8) + num('Transparency', 1) + bool('CanCollide', false))) +
+ item('Workspace', 'Workspace', num('Gravity', 196.2) + bool('StreamingEnabled', false), first + item('SpawnLocation', 'Start', bool('Anchored', true) + cf(V(0, 0.2, 30), one) + vec('size', 8, 0.2, 8) + num('Transparency', 1) + bool('CanCollide', false))) +
  item('Lighting', 'Lighting', num('Brightness', 0) + num('ClockTime', 0) + '<token name="Technology">4</token>' + '<Color3 name="Ambient"><R>0.2</R><G>0.15</G><B>0.15</B></Color3><Color3 name="OutdoorAmbient"><R>0.05</R><G>0.05</G><B>0.1</B></Color3>' + bool('GlobalShadows', true)) +
- item('ReplicatedStorage', 'ReplicatedStorage', '', folder('Configs', code('ModuleScript', 'GameConfig', luau()))) +
- item('ServerScriptService', 'ServerScriptService', '', code('Script', 'Setup', src('Setup.server.luau')) + code('Script', 'ShadowTest', src('ShadowTest.server.luau'))) +
+ item('ReplicatedStorage', 'ReplicatedStorage', '', folder('Configs', code('ModuleScript', 'GameConfig', luau())) + guns) +
+ item('ServerScriptService', 'ServerScriptService', '', code('ModuleScript', 'House', src('House.luau')) + code('Script', 'Game', src('Game.server.luau'))) +
+ item('ServerStorage', 'ServerStorage', '', folder('Houses', more)) +
+ item('StarterPlayer', 'StarterPlayer', '', item('StarterPlayerScripts', 'StarterPlayerScripts', '', code('LocalScript', 'Player', src('Player.client.luau')))) +
  '</roblox>\n';
 fs.writeFileSync(path.join(here, 'GhostManor.rbxlx'), doc);
-console.log(`${(doc.match(/class="Part"/g) || []).length} parts, ${M.PROPS.length} things, ${M.LIGHTS.length} lamps, ${(doc.length / 1048576).toFixed(1)} MB`);
+// the shadow test: one dark room, one lamp, three figures. Small, opens at once
+id = 0; const room = [[0, -0.5, 0, 60, 1, 60], [0, 9, -30, 60, 20, 1], [0, 9, 30, 60, 20, 1], [-30, 9, 0, 1, 20, 60], [30, 9, 0, 1, 20, 60], [0, 19, 0, 60, 1, 60]].map((b, i) => part('Wall' + i, 'box', V(b[0], b[1], b[2]), one, b.slice(3), 0xb58a6a, 'smooth')).join('');
+const lampAt = new T.Quaternion(), test = '<roblox version="4">\n' + item('Workspace', 'Workspace', '', folder('Room', room + invisible('Lamp', V(0, 4, 22), lampAt, item('SpotLight', 'Light', bool('Shadows', true) + '<token name="Face">5</token>' + num('Angle', 120) + num('Range', 60) + num('Brightness', 5)))) + item('SpawnLocation', 'Start', bool('Anchored', true) + cf(V(16, 0.2, 12), one) + vec('size', 6, 0.2, 6) + num('Transparency', 1) + bool('CanCollide', false))) +
+ item('Lighting', 'Lighting', num('Brightness', 0) + num('ClockTime', 0) + '<token name="Technology">4</token>' + bool('GlobalShadows', true)) + item('ServerScriptService', 'ServerScriptService', '', code('Script', 'ShadowTest', src('ShadowTest.server.luau'))) + '</roblox>\n';
+fs.writeFileSync(path.join(here, 'ShadowTest.rbxlx'), test);
+console.log('houses: the old mansion and ' + seeds.join(', '));
+console.log(`${(doc.match(/class="Part"/g) || []).length} parts, ${(doc.length / 1048576).toFixed(1)} MB`);
