@@ -79,7 +79,16 @@ The whole list: `games/rust-rig/LESSONS.md` in `main` (the owner sent it on 30 D
 | Splash screen that shows who is who: "you are a hider" or "you are a robot", both teams on it (our reading of the message right after) | done in the browser |
 | "Copy from other repos online and see how they do stuff, often you don't need to create stuff" (only free licences, each in `CREDITS.md`) | begun: run, sprint, dance, cheer and getting up are now recorded movements by Quaternius and KayKit |
 
-**Open (31 Dec):** nothing has been tried in Studio. Look there first: does the thin outline show on a body of 0.985 transparency (if not, `THIN` to 0.95), do limp bodies lie still, does everybody get up. A hider who lies cannot be shot (in both versions), so two hiders could push each other to be safe for a second: decide after playing. The Roblox version does not have the new light. Players there run with Roblox's own movements, so our recorded runs are not needed. The owner has been asked: may robots see hiders faintly, and shall Ghost Manor go into `main`?
+**Open (31 Dec):** nothing has been tried in Studio. Look there first: does the thin outline show on a body of 0.985 transparency (if not, `THIN` to 0.95), do limp bodies lie still, does everybody get up. A hider who lies cannot be shot (in both versions), so two hiders could push each other to be safe for a second: decide after playing. The Roblox version does not have the new light. Players there run with Roblox's own movements, so our recorded runs are not needed.
+
+## What the owner decided on 31 Dec, fourth message (typing errors put right by us)
+"1: no, only shadows, and then footsteps like taps of water on the ground when they move. 2: no, make a new branch."
+
+| Decision | What we made of it |
+|---|---|
+| Robots never see a hider, only shadows and steps | `HiderSeen` and `ShimmerRange` are 0, no showing when touched. A hider who is **hit** still turns green for 1.4 s so that the robot sees the shot counted: our choice, tell the owner |
+| Steps like taps of water | Rings and drops where the foot lands, a tap to hear (`splash` in `guns.js`, `drip` in `sound.js`, `steps` in `Player.client.luau`). Creeping: one small ring, no sound |
+| New branch | `ghost-manor`, since 31 Dec. Not into `main` |
 
 ## Where we are and what is next
 31 Dec 2026, about 11 am on the owner's clock.
@@ -92,7 +101,7 @@ The whole list: `games/rust-rig/LESSONS.md` in `main` (the owner sent it on 30 D
 | Lobby, change, victory | done in the browser: `src/show.js`, film strips with `node test/show.cjs` |
 | 4 Roblox | the whole game is written as scripts and played by made-up players (`test/luau.mjs`). Nobody has opened it in Studio |
 
-- **See-through, not gone:** hunters now see a hider faintly when near (`HiderSeen`, slider in the panel; 0 is invisible as before). The owner said "translucent"; whether hunters should see it too was our reading, so ask.
+- **Robots see nothing of a hider** (owner, 31 Dec): only the shadow and the rings where they step.
 - **"Spawn multiple agents, review with Opus, quickly"** (the owner, 31 Dec): builders and reviewers work at the same time.
 
 ### Before that: 31 Dec, about 3 am

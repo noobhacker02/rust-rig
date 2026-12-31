@@ -63,7 +63,7 @@ local function watch()
 		for _, p in PLAYERS do if has(p) then ok(p.Character.PrimaryPart.Anchored == (p:GetAttribute("Side") == "Hunter"), "hide: hiders run, robots wait")
 			local v = skin(p.Character)[1].Transparency
 			if p:GetAttribute("Side") == "Hider" then
-				local h, bump = p.Character:FindFirstChild("Glow"), NOW - (p:GetAttribute("Bump") or 0) < 0.9
+				local h, bump = p.Character:FindFirstChild("Glow"), false
 				if p == me then ok(math.abs(v - 0.86) < 0.01 and h and h.FillTransparency == 1 and h.OutlineTransparency < 0.4, "hide: I see myself faintly")
 				elseif mine == "Hider" then ok(v > 0.97 and h and h.FillTransparency == 1 and h.OutlineTransparency > 0.5 and h.OutlineTransparency < 0.95, "hide: other hiders are only an outline")
 				elseif bump then
@@ -186,6 +186,9 @@ do
 	-- things fly too
 	for _ = 1, 40 do clock() end; spread(); local t; for _, m in workspace.House.Props:GetChildren() do if m.PrimaryPart then t = m end end
 	set(a, t.PrimaryPart.Position + Vector3.new(0, 0, -2.5)); local was = t.PrimaryPart.AssemblyLinearVelocity; net.Push.OnServerEvent:fire(a, Z); ok((t.PrimaryPart.AssemblyLinearVelocity - was).Magnitude > 10, "push: furniture flies")
+	-- steps as on water: rings for a hider, none for a robot, small and silent when creeping
+	local function ringsOf(p, v) for _ = 1, 100 do clock() end; spread(); set(p, at, X * v); for _, d in workspace.Terrain:GetChildren() do if d.Name == "Ring" then d.Name = "Old" end end local n = 0; for _ = 1, 8 do set(p, at, X * v); clock(); for _, d in workspace.Terrain:GetChildren() do if d.Name == "Ring" then n += 1 end end end return n end
+	ok(ringsOf(b, 15) > 0, "steps: a hider who walks leaves rings"); ok(ringsOf(b, 0) == 0, "steps: a hider who stands leaves none"); ok(ringsOf(r, 15) == 0, "steps: a robot leaves none")
 	-- running into each other
 	for _ = 1, 80 do clock() end; spread(); set(b, at, X * 15); set(c, at + Vector3.new(2.5, 0, 0), X * -15); tick(0.06); ok(b:GetAttribute("Fall") and c:GetAttribute("Fall"), "bump: two fast hiders both fall")
 	for _ = 1, 45 do clock() end; spread(); set(b, at, X * 8); set(c, at + Vector3.new(2.5, 0, 0), X * -8); tick(0.06); ok(not b:GetAttribute("Fall") and not c:GetAttribute("Fall"), "bump: slow ones do not fall")

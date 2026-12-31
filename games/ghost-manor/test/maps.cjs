@@ -8,7 +8,8 @@ const {open, ok, fail, OUT} = require('./lib.cjs'), a = process.argv.slice(2);
  }
  const from = +a[0] || 1, count = +a[1] || 40, rounds = +a[2] || 0, {p, end} = await open(160, 90), t = Date.now();
  const res = await p.evaluate(({from, count, rounds}) => { const o = []; for (let s = from; s < from + count; s++) {
-  GM.G.all.forEach(a => GM.put(a, 0, 90, 0)); GM.S.bad = []; const t0 = performance.now(), got = GM.house(s), ms = performance.now() - t0, e = {s, got, ms, bad: GM.S.bad[0] || '', name: GM.HOUSE.name, things: GM.W.props.length}; if (got !== s) { o.push(e); continue; }
+  GM.startRound('test', 'Hider', true); GM.G.all.forEach(a => GM.put(a, 0, 90, 0)); GM.S.bad = []; // nobody of the last round may lie about
+  const t0 = performance.now(), got = GM.house(s), ms = performance.now() - t0, e = {s, got, ms, bad: GM.S.bad[0] || '', name: GM.HOUSE.name, things: GM.W.props.length}; if (got !== s) { o.push(e); continue; }
   // everything lies still, also after it was woken
   const P = GM.W.props, p0 = P.map(q => q.p1.clone()), names = P.map(q => q.name); P.forEach(q => q.body.wakeUp()); let noise = 0; for (let i = 0; i < 150; i++) GM.W.step(q => { if (q.kind.parts && q.name !== 'door') noise++; });
   e.moved = P.map((q, i) => [q.name, q.p1.distanceTo(p0[i])]).filter(q => q[1] > 0.6 && q[0] !== 'ball').map(q => q[0]); e.noise = noise; e.broke = names.length - P.length;

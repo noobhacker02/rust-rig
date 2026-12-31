@@ -29,6 +29,8 @@ export const start = () => {
  for (let i = 0; i < 4; i++) {
   const f = 88 + i * 13;
   B['stepWood' + i] = make(0.2, (t, s) => (low(s, 0.12) * 1.8 * Math.exp(-t * 60) + ring(t, f, 34) * 0.7 + ring(t, f * 3.3, 60) * 0.25 + (t > 0.045 ? ring(t - 0.045, f * 1.7, 50) * 0.3 : 0)) * 0.9);
+  // a tap on water: a small slap, then a drop that rises
+  { const q = 430 + i * 70; B['drip' + i] = make(0.3, (t, s) => low(s, 0.35) * 1.1 * Math.exp(-t * 75) + Math.sin(6.283 * (q * t + 2100 * t * t)) * 0.55 * Math.exp(-t * 24) * Math.min(1, t * 150) + (t > 0.075 ? Math.sin(6.283 * (q * 1.7 * (t - 0.075) + 3800 * (t - 0.075) ** 2)) * 0.32 * Math.exp(-(t - 0.075) * 34) : 0)); }
   B['stepRug' + i] = make(0.18, (t, s) => low(s, 0.05) * 3 * Math.exp(-t * 34) * Math.min(1, t * 200));
   B['wood' + i] = make(0.4, (t, s) => low(s, 0.25) * Math.exp(-t * 50) + ring(t, 150 + i * 32, 22) * 0.6 + ring(t, 390 + i * 60, 34) * 0.35 + (t > 0.09 ? ring(t - 0.09, 210 + i * 30, 40) * 0.35 : 0));
   B['glass' + i] = make(0.35, t => ring(t, 1400 + i * 260, 16) * 0.35 + ring(t, 2650 + i * 330, 24) * 0.25 + ring(t, 4100, 40) * 0.15);
@@ -60,7 +62,7 @@ export const start = () => {
 };
 const pan = (p, range) => { const n = ac.createPanner(); n.panningModel = 'HRTF'; n.distanceModel = 'linear'; n.refDistance = 2; n.maxDistance = range; n.rolloffFactor = 1; n.positionX.value = p.x; n.positionY.value = p.y; n.positionZ.value = p.z; return n; };
 const loop = (k, p, v, range) => { const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = B[k]; s.loop = true; g.gain.value = v; s.connect(g); if (p) { const n = pan(p, range); g.connect(n); n.connect(out); } else g.connect(out); s.start(); loops.push(s); };
-const MANY = /^(stepWood|stepRug|wood|glass|metal|pan|crash|soft|giggle)$/;
+const MANY = /^(drip|stepWood|stepRug|wood|glass|metal|pan|crash|soft|giggle)$/;
 /** p: where, or nothing for a sound in your own head. range: so far away it is silent */
 export const play = (k, p, vol = 1, range = 80, rate = 1) => {
  if (!ac || ac.state !== 'running') return;

@@ -82,6 +82,24 @@ const PARTY = [0xff3b6b, 0x22c7ff, 0xffd23b, 0x7bff4a, 0xb45bff, 0xff8b2b];
 export const confetti = (p, n = 90) => { for (let i = 0; i < n; i++) bit(p, V(R(20), 8 + Math.random() * 26, R(20)), PARTY[i % 6], 0.24, 1.6 + Math.random() * 1.6, {flat: 1, drag: 2.6, g: 0.16}); play('pop', p, 0.8, 90); };
 const hole = (p, n) => { const i = holeI++ % 200; d.position.copy(p).addScaledVector(n, 0.02); d.lookAt(d.position.x + n.x, d.position.y + n.y, d.position.z + n.z); d.rotateZ(Math.random() * 6); d.scale.setScalar(0.6 + Math.random() * 0.5); d.updateMatrix(); holeM.setMatrixAt(i, d.matrix); holeM.count = Math.min(200, holeI); holeM.instanceMatrix.needsUpdate = true; };
 const tracer = (a, b) => { const t = tracers.reduce((x, y) => (y.t > x.t ? y : x)); t.t = 0; t.a = a.clone(); t.b = b.clone(); t.l = a.distanceTo(b); t.m.lookAt(0, 0, 1); t.m.position.copy(a); t.m.lookAt(b); t.m.visible = true; };
+// where a hider steps the floor answers like water: rings that grow and fade, a few drops
+const RINGS = 72, rings = []; let ringM = null;
+const makeRings = () => {
+ const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, 128, 128);
+ for (const [r, w, a] of [[56, 5, 1], [40, 3, 0.45], [25, 2, 0.25]]) { g.strokeStyle = `rgba(255,255,255,${a})`; g.lineWidth = w; g.shadowColor = '#fff'; g.shadowBlur = 5; g.beginPath(); g.arc(64, 64, r, 0, 7); g.stroke(); }
+ ringM = new T.InstancedMesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({map: new T.CanvasTexture(c), blending: T.AdditiveBlending, transparent: true, depthWrite: false, fog: false}), RINGS); ringM.frustumCulled = false; ringM.count = 0; scene.add(ringM);
+};
+/** k: how hard the foot comes down, 0 to 1 */
+export const splash = (p, k) => {
+ for (let i = 0; i < (k > 0.3 ? 2 : 1); i++) { if (rings.length >= RINGS) rings.shift(); rings.push({p: p.clone(), t: -i * 0.13, l: 0.8 + k * 0.7, s: 1.6 + k * 3.4, a: (0.3 + k * 1.5) * (i ? 0.6 : 1)}); }
+ for (let i = 0; i < k * 7; i++) bit(p, V(R(4 + k * 5), 7 + k * 9 + R(3), R(4 + k * 5)), 0x9fd0ff, 0.07 + k * 0.05, 0.5);
+};
+const drawRings = dt => {
+ if (!ringM) makeRings(); for (let i = rings.length; i--; ) if ((rings[i].t += dt) > rings[i].l) rings.splice(i, 1);
+ let n = 0; for (const q of rings) { if (q.t < 0) continue; const f = q.t / q.l, s = q.s * (0.15 + 0.85 * (1 - (1 - f) ** 2)), a = q.a * (1 - f) ** 1.4; d.position.copy(q.p); d.rotation.set(0, 0, 0); d.scale.set(s, 1, s); d.updateMatrix(); ringM.setMatrixAt(n, d.matrix); ringM.setColorAt(n++, rc.setRGB(0.5 * a, 0.8 * a, a)); }
+ ringM.count = n; ringM.instanceMatrix.needsUpdate = true; if (ringM.instanceColor) ringM.instanceColor.needsUpdate = true;
+};
+const rc = new T.Color();
 /** the front of a shot: light and star */
 export const muzzle = p => { flash.t = 0; flash.l.position.copy(p); flash.s.position.copy(p); flash.s.scale.setScalar(2.2 + Math.random()); flash.s.material.rotation = Math.random() * 6; puff(p, 4, 2, 1.1, 0.12, 0x8a7a6c, 1.2); };
 export const shell = (p, right, c = 0xb01c14) => bit(p, V(right.x * 9 + R(2), 12 + R(3), right.z * 9 + R(2)), c, 0.16, 5, {shell: 1});
@@ -118,7 +136,7 @@ export const step = dt => {
 };
 export const draw = dt => {
  bits.forEach((b, i) => { d.position.copy(b.p); d.rotation.set(b.r.x, b.r.y, 0); const s = b.s * Math.min(1, b.t * 4); b.shell ? d.scale.set(s * 0.8, s * 0.8, s * 2) : b.flat ? d.scale.set(s, s * 0.08, s * 0.7) : d.scale.setScalar(s); d.updateMatrix(); bitM.setMatrixAt(i, d.matrix); bitM.setColorAt(i, col.set(b.c)); });
- drawPuffs(dt); bitM.count = bits.length; bitM.instanceMatrix.needsUpdate = true; if (bitM.instanceColor) bitM.instanceColor.needsUpdate = true;
+ drawRings(dt); drawPuffs(dt); bitM.count = bits.length; bitM.instanceMatrix.needsUpdate = true; if (bitM.instanceColor) bitM.instanceColor.needsUpdate = true;
  for (const t of tracers) if (t.m.visible) { t.t += dt; const k = Math.min(1, t.t / 0.07), L = Math.min(t.l, 9); t.m.position.lerpVectors(t.a, t.b, Math.min(1, k + L / 2 / Math.max(t.l, 0.1))); t.m.scale.z = L; t.m.material.opacity = 0.8 * (1 - k * 0.7); if (k >= 1) t.m.visible = false; }
  flash.t += dt; const f = Math.max(0, 1 - flash.t / 0.07); flash.l.intensity = 380 * f; flash.s.visible = f > 0; flash.s.material.opacity = f;
 };

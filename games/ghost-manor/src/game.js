@@ -124,7 +124,10 @@ const move = a => {
  a.phase0 = a.phase;
  if (a.ground && a.fast > 0.8) {
   const p = a.phase + (a.fast * dt) / strideOf(a.fast); a.phase = p % 1;
-  if (p >= 1 || (a.phase0 < 0.5 && p >= 0.5)) if (!low && a.fast > 4) { const loud = (a.fast > (CFG.WalkSpeed + CFG.SprintSpeed) / 2 - 0.5 ? CFG.SprintNoise : CFG.WalkNoise) * (rug ? CFG.RugQuiet : 1); noise(a.p1.clone(), loud, 'step', a, rug ? 'stepRug' : 'stepWood', 0.35 + (loud / 60) * 0.65); if (loud > 40) gun.puff(a.p1.clone().setY(a.p1.y + 0.2), 2, 3, 1, 0.09); if (hunter) play('whirr', a.me ? null : a.p1, 0.12, 30); }
+  if (p >= 1 || (a.phase0 < 0.5 && p >= 0.5)) {
+   // a hider steps as on water: seen by everybody, heard as well unless they creep
+   if (!hunter && !/^(lobby|pick)$/.test(G.phase)) { const n = p >= 1 ? 1 : -1, q = 0.33 * n / (Math.hypot(a.v.x, a.v.z) || 1); gun.splash(V(a.p1.x - a.v.z * q, a.p1.y + 0.07, a.p1.z + a.v.x * q), low || a.fast < 9 ? 0.12 : (a.fast > 18 ? 1 : 0.55) * (rug ? 0.6 : 1)); }
+   if (!low && a.fast > 4) { const loud = (a.fast > (CFG.WalkSpeed + CFG.SprintSpeed) / 2 - 0.5 ? CFG.SprintNoise : CFG.WalkNoise) * (rug ? CFG.RugQuiet : 1); noise(a.p1.clone(), loud, 'step', a, hunter ? (rug ? 'stepRug' : 'stepWood') : 'drip', 0.35 + (loud / 60) * 0.65); if (loud > 40) gun.puff(a.p1.clone().setY(a.p1.y + 0.2), 2, 3, 1, 0.09); if (hunter) play('whirr', a.me ? null : a.p1, 0.12, 30); } }
  } else a.phase += ((Math.round(a.phase * 2) / 2) - a.phase) * 0.1;
  // the body is a little soft: it leans into its way and swings back, and it is squashed when it lands
  { const c = Math.cos(a.yaw), s = Math.sin(a.yaw), ax = (a.v.x - a.vx0) / dt, az = (a.v.z - a.vz0) / dt, tx = Math.max(-0.3, Math.min(0.3, (ax * s + az * c) * 0.0021)), tz = Math.max(-0.26, Math.min(0.26, -(ax * c - az * s) * 0.0019)); a.vx0 = a.v.x; a.vz0 = a.v.z;
@@ -272,6 +275,6 @@ export const drawAll = (k, view, xray, first) => {
   else if (a.on === 'limp' || xray || now < a.green) setLook(a.rig, 'green');
   else if (mine) setLook(a.rig, 'glass', 0, true, 0.14, 0.9);
   else if (!view || view.team === 'Hider' || G.phase === 'over') { const d = eyeAt.distanceTo(a.p1); setLook(a.rig, 'glass', 0, false, 0.012, (a.limp ? 0.75 : 0.42) * Math.max(0.25, 1 - d / 60)); } // friends: only an edge, so watch out
-  else { const d = eyeAt.distanceTo(a.p1), seen = CFG.HiderSeen * Math.max(0, 1 - d / CFG.HiderSeenFar); setLook(a.rig, 'glass', a.vis * (now < a.bump || now - a.shotT < 0.7 ? 1 : Math.max(0, 1 - d / CFG.ShimmerRange)), false, seen * 0.08, seen * 1.6); }
+  else { const d = eyeAt.distanceTo(a.p1), seen = CFG.HiderSeen * Math.max(0, 1 - d / CFG.HiderSeenFar); setLook(a.rig, 'glass', a.vis * (now - a.shotT < 0.7 ? 1 : Math.max(0, 1 - d / Math.max(0.01, CFG.ShimmerRange))), false, seen * 0.08, seen * 1.6); }
  }
 };

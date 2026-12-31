@@ -2998,10 +2998,11 @@ local GameConfig = {
 	ShotPush = 16,
 	JerkForce = 1,
 	ShimmerSpeed = 11,
-	ShimmerRange = 26,
+	ShimmerRange = 0,
+	BotRings = 0.7,
 	BotShove = 0.08,
 	FallSpeed = 20,
-	HiderSeen = 0.2,
+	HiderSeen = 0,
 	HiderSeenFar = 60,
 	HideTime = 10,
 	LeverHold = 2.2,
@@ -13210,14 +13211,11 @@ local function clearness(p: Player, char: Model): (number, number)
 	if p ~= me and side() ~= "Hunter" then
 		body, line = THIN, 1 - (if p:GetAttribute("Fall") then 0.75 else 0.42) * math.max(0.25, 1 - d / 60)
 	elseif p ~= me then
-		-- near: a little of them can be seen, far away nothing. Fast and near: a shimmer. Touched: plain for a moment
+		-- robots see nothing of a hider: only the shadow and the rings where they step. The two numbers in the config are 0
 		local v = if main then (main.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude else 0
 		local seen = C.HiderSeen * math.clamp(1 - d / C.HiderSeenFar, 0, 1)
 		local s = math.clamp((v - C.ShimmerSpeed) / 12, 0, 1) * math.clamp(1 - d / C.ShimmerRange, 0, 1)
 		body, line = HIDDEN - math.max(seen * 0.25, s * 0.3), 1 - math.max(seen * 0.8, s * 0.4)
-		if now - ((p:GetAttribute("Bump") :: number?) or 0) &lt; 0.7 then
-			body, line = 0.5, 0.3
-		end
 	end
 	return body * on, 1 - (1 - line) * on
 end
@@ -13276,6 +13274,58 @@ local function sound(id: string, at: Vector3?, volume: number, far: number, spee
 			spot:Destroy()
 		end
 	end)
+end
+-- where a hider steps the floor answers like water: rings that grow and fade, a few drops, a tap. Every computer makes them for itself
+local rings: { { a: CylinderHandleAdornment, t: number, k: number } } = {}
+local function splash(at: Vector3, k: number, far: number)
+	for i = 0, if k &gt; 0.3 then 1 else 0 do
+		local a = Instance.new("CylinderHandleAdornment")
+		a.Name, a.Adornee, a.CFrame, a.Color3, a.Height, a.Radius, a.InnerRadius, a.Transparency = "Ring", workspace.Terrain, CFrame.new(at) * CFrame.Angles(math.pi / 2, 0, 0), Color3.fromRGB(150, 210, 255), 0.03, 0.1, 0.05, 1
+		a.Parent = workspace.Terrain
+		table.insert(rings, { a = a, t = -i * 0.13, k = k * (1 - i * 0.4) })
+	end
+	for _ = 1, math.floor(k * 5) do
+		bit(at + Vector3.new(0, 0.2, 0), Color3.fromRGB(159, 208, 255), Vector3.new(math.random(-6, 6), math.random(9, 18), math.random(-6, 6)), 0.1, 0.5)
+	end
+	if far &gt; 0 then
+		sound("rbxasset://sounds/impact_water.mp3", at, 0.15 + k * 0.35, far, 1.9 + math.random() * 0.5)
+	end
+end
+local function growRings(dt: number)
+	for i = #rings, 1, -1 do
+		local q = rings[i]
+		q.t += dt
+		local f = q.t / (0.8 + q.k * 0.7)
+		if f &gt;= 1 then
+			q.a:Destroy()
+			table.remove(rings, i)
+		elseif f &gt; 0 then
+			local r = (0.8 + q.k * 1.7) * (0.15 + 0.85 * (1 - (1 - f) ^ 2))
+			q.a.Radius, q.a.InnerRadius = r, math.max(0, r - 0.05 - 0.12 * (1 - f))
+			q.a.Transparency = 1 - math.min(0.8, 0.25 + q.k) * (1 - f)
+		end
+	end
+end
+local walked: { [Model]: { way: number, foot: number } } = setmetatable({}, { __mode = "k" }) :: any
+local function steps(p: Player, char: Model, main: BasePart, speed: number, dt: number)
+	local phase = state:GetAttribute("Phase")
+	if p:GetAttribute("Down") or p:GetAttribute("Fall") or speed &lt; 1 or math.abs(main.AssemblyLinearVelocity.Y) &gt; 4 or not (phase == "change" or phase == "hide" or phase == "hunt" or phase == "final") then
+		return
+	end
+	local w = walked[char] or { way = 0, foot = 1 }
+	walked[char] = w
+	w.way += speed * dt
+	if w.way &lt; (2.6 + speed * 0.36 + 5.6 * math.clamp((speed - 9) / 5, 0, 1)) / 2 then
+		return
+	end
+	w.way, w.foot = 0, -w.foot
+	local hum = char:FindFirstChildOfClass("Humanoid")
+	local high = if hum and hum.RigType ~= Enum.HumanoidRigType.R6 then hum.HipHeight + main.Size.Y / 2 else 3
+	local v = main.AssemblyLinearVelocity
+	local side2 = Vector3.new(-v.Z, 0, v.X) / speed * 0.33 * w.foot
+	local fast = speed &gt; (C.WalkSpeed + C.SprintSpeed) / 2
+	local creep = speed &lt; C.CreepSpeed + 2
+	splash(main.Position - Vector3.new(0, high - 0.08, 0) + side2, if creep then 0.12 elseif fast then 1 else 0.55, if creep then 0 elseif fast then C.SprintNoise else C.WalkNoise)
 end
 Fx.OnClientEvent:Connect(function(what: string, a: any, b: any, c: any)
 	if what == "shot" then
@@ -13371,7 +13421,11 @@ Run.RenderStepped:Connect(function(dt: number)
 			local s = main and main:FindFirstChild("Running")
 			if main and s and s:IsA("Sound") then
 				local f = (main.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude
-				s.Volume = if f &lt; C.CreepSpeed + 2 then 0 elseif f &gt; (C.WalkSpeed + C.SprintSpeed) / 2 then 1 else 0.45
+				if team2 == "Hider" then
+					steps(p, c, main, f, dt)
+				end
+				-- Roblox's own steps are for the robots, hiders tap as on water
+				s.Volume = if f &lt; C.CreepSpeed + 2 or (team2 == "Hider" and state:GetAttribute("Phase") ~= "lobby") then 0 elseif f &gt; (C.WalkSpeed + C.SprintSpeed) / 2 then 1 else 0.45
 				s.RollOffMode, s.RollOffMaxDistance = Enum.RollOffMode.InverseTapered, if f &gt; (C.WalkSpeed + C.SprintSpeed) / 2 then C.SprintNoise else C.WalkNoise
 			end
 		end
@@ -13395,6 +13449,7 @@ Run.RenderStepped:Connect(function(dt: number)
 			hum.CameraOffset = Vector3.new(1.8, 0.6, 0)
 		end
 	end
+	growRings(dt)
 	kick *= math.exp(-dt * 11)
 	if view and not Stage.on then
 		local go = if hum and hum.MoveDirection.Magnitude &gt; 0.1 then math.sin(os.clock() * 9) * 0.04 else 0

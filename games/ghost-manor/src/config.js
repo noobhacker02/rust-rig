@@ -17,10 +17,11 @@ export const CFG = {
  ShotPush: 16, // what one pellet gives to a thing
  JerkForce: 1, // how wild a body flies when it is hit for the last time
  ShimmerSpeed: 11, // faster than this a hider shimmers a little for hunters who are near
- ShimmerRange: 26,
+ ShimmerRange: 0, // 0: never. The owner wants only shadows and steps to give a hider away
+ BotRings: 0.7, // how surely a robot bot notices the rings on the floor, twice a second
  BotShove: 0.08, // how often a bot that is cornered pushes the robot over
  FallSpeed: 20, // two who meet faster than this both fall over
- HiderSeen: 0.2, // how well hunters see a hider who is near, 0 is not at all, 1 is like everybody else
+ HiderSeen: 0, // how well hunters see a hider who is near, 0 is not at all, 1 is like everybody else
  HiderSeenFar: 60, // from here on it is nothing
  HideTime: 10,
  LeverHold: 2.2,
