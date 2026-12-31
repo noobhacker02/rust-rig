@@ -19,7 +19,7 @@ const SHOTS = {
  revolver: () => { GM.begin('test', 'Hunter'); const m = GM.G.me; GM.put(m, -30, 0.05, 34); m.look = 0.6; GM.hold(m, 'revolver'); for (let i = 0; i < 40; i++) GM.tick(); GM.frame(0.3, 1); GM.frame(0.3, 1); return 'hud'; },
  aim: () => { GM.begin('test', 'Hunter'); const m = GM.G.me; GM.put(m, -30, 0.05, 34); m.look = 0.6; GM.keys.zoom = true; for (let i = 0; i < 40; i++) GM.tick(); GM.frame(0.3, 1); GM.frame(0.3, 1); GM.keys.zoom = false; return 'hud'; },
  lever: () => { GM.begin('test', 'Hider'); const m = GM.G.me, l = GM.W.levers[2]; GM.put(m, l.stand.x, 0.05, l.stand.z); m.look = Math.atan2(l.n.x, l.n.z) + 0.5; GM.keys.KeyE = true; for (let i = 0; i < 70; i++) GM.tick(); GM.keys.KeyE = false; GM.frame(0.3, 1); GM.frame(0.3, 1); return 'hud'; },
- menu: () => { document.getElementById('menu').hidden = false; return 'menu'; },
+ menu: () => { document.getElementById('menu').hidden = false; GM.frame(0.6, 1); GM.frame(0.6, 1); return 'menu'; },
  limp: () => { GM.begin('test', 'Hunter'); const G = GM.G, a = G.all[1]; G.all.slice(1).forEach(b => (b.brain.wait = 99)); GM.put(a, 0, 0.05, 14); GM.put(G.me, 0, 0.05, 27); for (let i = 0; i < 40; i++) GM.tick(); a.hp = 10; GM.hurt(a, G.me, 60, GM.V(0, 3.5, 14), GM.V(0, 0, -1)); for (let i = 0; i < 16; i++) GM.tick(); GM.frame(0.3, 1); GM.frame(0.3, 1); return 'hud'; }
 };
 (async () => {

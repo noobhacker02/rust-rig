@@ -7,11 +7,12 @@ import {film, dim, LONG, st} from './show.js';
 import {G, startRound, step, drawAll, shoot, reload, hold, eye, aimDir, propNoise, leverNear, become, hurt, put, noise, place} from './game.js';
 import {makeNet, path, wrong} from './bots.js';
 import {start as soundOn, listen, play, ear, has, recorded} from './sound.js';
+import {makeMenu, logoTo} from './menu.js';
 import {middle, push as pushLimp} from './limp.js';
 import {roomAt, HOUSE, ROOMS, BLOCKS} from './mapdata.js';
 const T = W.T, $ = i => document.getElementById(i), V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), keys = {}, FIX = {...CFG};
 const S = {open: 'load', xray: false, slow: false, zoom: 0, role: '', mode: 'test', sayT: 0, sens: 1, ears: true, drag: false, fps: 60, res: 1};
-let ren, scene, cam, vscene, vcam, vm = {}, acc = 0, last = 0, fire = false, camAt = V(), bobT = 0, sway = {x: 0, y: 0}, menuA = 0, watch = null, shake = 0, drop = 0;
+let ren, scene, cam, vscene, vcam, vm = {}, acc = 0, last = 0, fire = false, camAt = V(), bobT = 0, sway = {x: 0, y: 0}, watch = null, shake = 0, drop = 0;
 const init = async () => {
  ren = new T.WebGLRenderer({canvas: $('c'), antialias: true, powerPreference: 'high-performance'});
  ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFShadowMap; ren.toneMapping = T.ACESFilmicToneMapping; ren.toneMappingExposure = 1.35; ren.autoClear = false; ren.transmissionResolutionScale = 0.7;
@@ -21,32 +22,24 @@ const init = async () => {
  await W.build(scene); gun.init(); makeNet();
  makeEnv(ren); for (const k in GUNS) { vm[k] = gun.viewModel(k); vm[k].visible = false; vscene.add(vm[k]); }
  size(); addEventListener('resize', size);
- menu(); startRound('test', 'Hunter', true); S.open = 'menu'; $('load').hidden = true; $('menu').hidden = false;
+ startRound('test', 'Hunter', true); S.open = 'menu'; $('load').hidden = true; $('menu').hidden = false; menu.show();
  // everything is drawn once with each surface, so that nothing stutters later
- drawAll(1, null, false); ren.compile(scene, cam);
+ drawAll(1, null, false); menu.scene.camera(cam, 0); ren.compile(scene, cam); empty();
  last = performance.now(); requestAnimationFrame(loop);
 };
 const size = () => { const w = innerWidth, h = innerHeight; ren.setPixelRatio(Math.min(devicePixelRatio, 1.5) * S.res); ren.setSize(w, h, false); cam.aspect = vcam.aspect = w / h; cam.updateProjectionMatrix(); vcam.updateProjectionMatrix(); };
 // ---- the menu
-const KEYS = [['W A S D', 'walk'], ['Mouse', 'look'], ['Shift', 'sprint, loud'], ['C', 'creep, silent'], ['Space', 'jump'], ['E, hold', 'pull a lever'], ['Click', 'shoot'], ['Right click', 'aim closer'], ['R', 'reload'], ['1, 2', 'change gun'], ['P', 'physics sliders'], ['V', 'show the invisible'], ['O', 'show speed']];
-const menu = () => {
- $('roles').innerHTML = '<span>Side</span>' + [['', 'Surprise me'], ['Hider', 'Hider'], ['Hunter', 'Hunter']].map(([k, n]) => `<button data-r="${k}" aria-pressed="${S.role === k}">${n}</button>`).join('');
- const pausing = S.open === 'pause';
- $('modes').innerHTML = (pausing ? '<button data-m="back"><b>Go on</b><span>Back into the house</span></button>' : '') + Object.entries(MODES).sort(([a], [b]) => (a === 'test') - (b === 'test')).map(([k, m]) => `<button data-m="${k}"><b>${m.name}</b><span>${{test: 'Try the guns, steps and furniture. No clock. T changes sides', quick: `Pull any ${m.levers} of 5 levers`, full: `Pull any ${m.levers} of 5 levers`}[k]}</span><i>${k === 'test' ? 'No end' : `${m.players} players, ${m.hunters} hunter${m.hunters > 1 ? 's' : ''}<br>${m.time / 60} minutes`}</i></button>`).join('');
- $('house').innerHTML = '<span>House</span>' + [['old', 'Old mansion'], ['new', 'New every round'], ['nr', 'By number']].map(([k, n]) => `<button data-h="${k}" aria-pressed="${(S.house || 'old') === k}">${n}</button>`).join('') + (S.house === 'nr' ? `<input id="nr" type="number" min="1" max="999999" value="${S.nr || HOUSE.seed || 1}" aria-label="House number">` : '');
- $('keys').innerHTML = KEYS.map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join('');
-};
-$('roles').onclick = e => { const b = e.target.closest('button'); if (b) { S.role = b.dataset.r; menu(); } };
-$('modes').onclick = e => { const b = e.target.closest('button'); if (!b) return; soundOn(); b.dataset.m === 'back' ? resume() : begin(b.dataset.m); };
+/** out of the round, back to the menu. Behind it stands the group of menu.js, nobody else */
+const leave = () => { S.open = 'menu'; S.slow = S.xray = false; S.sayT = 0; document.exitPointerLock?.(); $('hud').hidden = $('tune').hidden = true; for (const c of st.cones) c.visible = false; startRound('test', 'Hunter', true); empty(); for (const k in vm) vm[k].visible = false; $('menu').hidden = false; menu.show(); };
+const empty = () => { for (const a of G.all) a.on = 'out'; };
 /** builds a house and looks whether everybody can get everywhere. If not, the next number is tried. Gives the number that stands now */
 const house = seed => { for (let i = 0; i < 20; i++, seed++) { W.rebuild(seed); makeNet(); const w = wrong(); if (!w.length) return seed; S.bad = (S.bad || []).concat(seed + ': ' + w); } W.rebuild(0); makeNet(); return 0; };
-$('house').onclick = e => { const b = e.target.closest('button'); if (b) { S.house = b.dataset.h; menu(); if (S.house === 'nr') { $('nr').focus(); } } };
-$('house').oninput = e => { S.nr = Math.max(1, Math.min(999999, e.target.value | 0)); };
 const begin = (m, role = S.role) => {
- const h = S.house === 'new' ? 1 + ((Math.random() * 999998) | 0) : S.house === 'nr' ? S.nr || 1 : 0; if (S.house === 'new' || h !== HOUSE.seed) house(h);
+ menu.scene.hide(cam); const h = S.house === 'new' ? 1 + ((Math.random() * 999998) | 0) : S.house === 'nr' ? S.nr || 1 : 0; if (S.house === 'new' || h !== HOUSE.seed) house(h);
  S.mode = m; S.slow = S.xray = false; startRound(m, role || undefined); S.sayT = 0; const me = G.me; S.lookY = me.look; if (m === 'test') G.say(role === 'Hider' ? 'You are the hider. Nobody can see you, but they can hear you' : 'Three hiders are in here. Shoot, listen, bump into things. V shows them', 6); else if (!G.fast) G.say(MODES[m].hunters > 1 ? 'Everybody is green. Soon two of you turn into robots' : 'Everybody is green. Soon one of you turns into a robot', 5); S.say2 = HOUSE.name + (HOUSE.seed ? ', house ' + HOUSE.seed : ''); $('where').textContent = S.say2; resume(); };
 const resume = () => { S.open = 'play'; $('menu').hidden = true; $('hud').hidden = false; $('tune').hidden = true; lock(); last = performance.now(); };
-const pause = () => { if (S.open !== 'play' && S.open !== 'tune') return; S.open = 'pause'; fire = false; for (const k in keys) keys[k] = false; $('menu').hidden = false; $('tune').hidden = true; menu(); };
+const pause = () => { if (S.open !== 'play' && S.open !== 'tune') return; S.open = 'pause'; fire = false; for (const k in keys) keys[k] = false; $('menu').hidden = false; $('tune').hidden = true; menu.show(); };
+const menu = makeMenu(S, {go: m => begin(m), back: () => resume(), leave}); logoTo($('load').firstElementChild);
 const lock = () => { try { const p = $('c').requestPointerLock(); p?.catch?.(() => (S.drag = true)); } catch { S.drag = true; } };
 document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) S.drag = false; else if (S.open === 'play' && !S.drag) pause(); });
 document.addEventListener('pointerlockerror', () => (S.drag = true));
@@ -115,7 +108,7 @@ const tick = () => {
 };
 const camera = (k, dt) => {
  const me = G.me; let first = false;
- if (!me) { menuA += dt * 0.05; const x = Math.sin(menuA) * 5; cam.position.set(x, 6.4, 34 - Math.cos(menuA) * 4); cam.lookAt(-9 + x * 0.6, 5, -20); return first; }
+ if (!me) { menu.scene.camera(cam, dt); return first; }
  if (film(cam, dt)) { camAt.copy(cam.position); return false; }
  const at = me.p0.clone().lerp(me.p1, k), d = aimDir(me);
  S.zoom += ((keys.zoom && me.gun ? 1 : 0) - S.zoom) * Math.min(1, dt * 14); shake *= Math.exp(-dt * 11);

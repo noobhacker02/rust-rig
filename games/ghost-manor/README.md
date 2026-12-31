@@ -41,7 +41,7 @@ Wanted later, not in the first test: paint grenade, switches that turn lights of
 Bots alone showed that hiders won 17 of 20 quick rounds in 43 s. So a lever takes 2.2 s, and the next one has power only 12 s later.
 
 ## Where things are
-`src/config.js` every number. `mapdata.js` the house as lists of blocks. `props.js` furniture as lists of shapes. `world.js` builds both as pictures and bodies. `rig.js` the two bodies and how they walk. `limp.js` the last hit. `guns.js` guns, shots, sparks. `sound.js` every sound, calculated. `game.js` moving and rules. `bots.js` bots. `main.js` keys, cameras, screen. `shell.html` the page.
+`src/config.js` every number. `mapdata.js` the house as lists of blocks. `props.js` furniture as lists of shapes. `world.js` builds both as pictures and bodies. `rig.js` the two bodies and how they walk. `limp.js` the last hit. `guns.js` guns, shots, sparks. `sound.js` every sound, calculated. `game.js` moving and rules. `bots.js` bots. `main.js` keys, cameras, screen. `menu.js` the menu, the logo, the group behind it. `shell.html` the page.
 
 `npm install`, `node build.mjs` makes `index.html`, which needs no internet. `node test/play.cjs feel`, `rules`, `quick 40`, `full 20`. `node test/look.cjs` makes pictures in `test/out/`. Never more than three browsers at once.
 
@@ -71,7 +71,7 @@ The whole list: `games/rust-rig/LESSONS.md` in `main` (the owner sent it on 30 D
 
 | Wish | State |
 |---|---|
-| New menu | open |
+| New menu | done: `src/menu.js`, pictures at five sizes with `node test/menu.cjs` |
 | 3-2-1 and the change live in the hall, seen with one's own eyes, no film camera | open |
 | Hiders see of each other only a thin outline | open |
 | Bump hard: both stumble or fall. Push key | open |
