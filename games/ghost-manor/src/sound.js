@@ -40,7 +40,7 @@ export const start = () => {
   B['giggle' + i] = make(0.95, (t, s) => { const k = (t * (6 + i * 0.5)) % 1, f = 620 + i * 60 - t * 160; s.b += (f * (1 + 0.25 * Math.sin(k * Math.PI))) / ac.sampleRate; return Math.sin(TAU * s.b + Math.sin(TAU * s.b * 2) * 0.6) * Math.max(0, Math.sin(k * Math.PI)) ** 1.5 * 0.4 * (1 - t); });
  }
  const bang = (len, k, f, d) => make(len, (t, s) => { const n = low(s, Math.max(0.03, k * Math.exp(-t * 9))); return Math.tanh((n * 7 * Math.exp(-t * d) + tone(t, f, f * 0.35, len) * 1.6 * Math.exp(-t * 14) + (t < 0.004 ? N() * 2 : 0)) * 1.3) * 0.95; });
- B.shotgun = bang(1.1, 0.7, 120, 6.5); B.revolver = bang(0.8, 0.95, 190, 10); B.rifle = bang(1.2, 0.85, 150, 7);
+ B.shotgun = bang(1.1, 0.7, 120, 6.5); B.revolver = bang(0.8, 0.95, 190, 10); B.rifle = bang(1.2, 0.85, 150, 7); B.tommy = bang(0.35, 0.95, 230, 17); B.blunder = bang(1.4, 0.6, 85, 5);
  B.lever = make(0.9, (t, s) => low(s, 0.4) * 1.4 * Math.exp(-t * 40) + ring(t, 96, 12) * 0.8 + ring(t, 410, 9) * 0.3 + (t > 0.22 ? low(s, 0.3, 'b') * Math.exp(-(t - 0.22) * 30) + ring(t - 0.22, 62, 7) * 0.9 : 0) + Math.sin(TAU * 60 * t) * 0.12 * Math.exp(-t * 3) * (N() * 0.5 + 0.7));
  B.tick = make(0.08, (t, s) => low(s, 0.6) * Math.exp(-t * 90) + ring(t, 900, 70) * 0.4);
  B.click = make(0.06, (t, s) => N() * Math.exp(-t * 160) * 0.5 + ring(t, 2100, 90) * 0.3);

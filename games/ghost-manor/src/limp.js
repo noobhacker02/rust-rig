@@ -13,14 +13,15 @@ const G = (GR.limp << 16) | (GR.wall | GR.prop | GR.door);
 export const goLimp = (rig, v, dir, part, power = 1, soft) => {
  rig.root.updateMatrixWorld(true);
  const B = {}, m = new T.Matrix4(), p = V(), q = new T.Quaternion(), s = V();
- for (const [n, [up, a, b, r, lim]] of Object.entries(PARTS)) {
+ for (const [n, [up, a0, b0, r0, lim]] of Object.entries(PARTS)) {
+  const a = a0.clone().multiplyScalar(CFG.Big), b = b0.clone().multiplyScalar(CFG.Big), r = r0 * CFG.Big;
   rig.bones[n].matrixWorld.decompose(p, q, s);
   const body = world.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(p.x, p.y, p.z).setRotation(q).setLinvel(v.x, v.y, v.z).setAngularDamping(2.2).setLinearDamping(0.15).setCcdEnabled(true)),
    mid = a.clone().add(b).multiplyScalar(0.5), h = a.distanceTo(b) / 2;
   world.createCollider(R.ColliderDesc.capsule(h, r).setTranslation(mid.x, mid.y, mid.z).setDensity(1).setFriction(0.8).setRestitution(0.4).setCollisionGroups(G), body);
   B[n] = {body, p0: p.clone(), p1: p.clone(), q0: q.clone(), q1: q.clone()};
   if (!up) continue;
-  const at = V().setFromMatrixPosition(rig.bones[n].matrixWorld).applyMatrix4(m.copy(rig.bones[up].matrixWorld).invert());
+  const at = V().setFromMatrixPosition(rig.bones[n].matrixWorld).applyMatrix4(m.copy(rig.bones[up].matrixWorld).invert()).multiplyScalar(CFG.Big); // the body is bigger than the drawing, its parts are not stretched
   const o = {x: 0, y: 0, z: 0}, j = lim ? R.JointData.revolute(at, o, {x: 1, y: 0, z: 0}) : R.JointData.spherical(at, o);
   if (lim) { j.limitsEnabled = true; j.limits = lim; }
   world.createImpulseJoint(j, B[up].body, body, true).setContactsEnabled(false);

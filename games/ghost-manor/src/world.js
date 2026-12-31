@@ -119,7 +119,7 @@ export const build = async sc => {
  world = new R.World({x: 0, y: -CFG.Gravity, z: 0});
  world.timestep = 1 / 60; world.lengthUnit = 3.5; world.numSolverIterations = 6;
  mats = makeMaterials();
- propMat = new T.MeshStandardMaterial({vertexColors: true, roughness: 0.5}); scene.add(new T.HemisphereLight(0x7f86b0, 0x8a4a2c, 1.15));
+ propMat = new T.MeshStandardMaterial({vertexColors: true, roughness: 0.5}); scene.add(new T.HemisphereLight(0x8c86a6, 0x9a5a38, 3.3));
  raise();
 };
 let root, fixed;

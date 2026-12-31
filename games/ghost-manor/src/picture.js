@@ -145,8 +145,8 @@ const drop = () => { rt?.depthTexture.dispose(); for (const o of [rt, tr, tr2, a
 const make = (w, h, o) => new T.WebGLRenderTarget(Math.max(1, Math.ceil(w)), Math.max(1, Math.ceil(h)), {type: HALF, depthBuffer: false, ...o});
 const sized = () => {
  const s = ren.getDrawingBufferSize(V2()), q = LEVELS[lv]; if (lv === 'Low') { if (rt) drop(); return; } if (rt && s.x === W && s.y === H) return;
- drop(); W = s.x; H = s.y; const z = new T.DepthTexture(W, H, T.UnsignedIntType);
- rt = make(W, H, {depthBuffer: true, depthTexture: z, samples: q.aa}); tr = make(W / 2, H / 2, {minFilter: T.NearestFilter, magFilter: T.NearestFilter}); tr2 = tr.clone(); air = make(W / 4, H / 4, {minFilter: T.NearestFilter, magFilter: T.NearestFilter}); air2 = air.clone();
+ drop(); W = s.x; H = s.y; const z = new T.DepthTexture(W, H, T.UnsignedInt248Type); z.format = T.DepthStencilFormat; // the shadows at the feet count on the stencil
+ rt = make(W, H, {depthBuffer: true, stencilBuffer: true, depthTexture: z, samples: q.aa}); tr = make(W / 2, H / 2, {minFilter: T.NearestFilter, magFilter: T.NearestFilter}); tr2 = tr.clone(); air = make(W / 4, H / 4, {minFilter: T.NearestFilter, magFilter: T.NearestFilter}); air2 = air.clone();
  for (let i = 1, w = W / 2, h = H / 2; i < 7 && Math.min(w, h) > 5; i++, w /= 2, h /= 2) bl.push(make(w, h)); eye = [0, 1].map(() => make(1, 1, {minFilter: T.NearestFilter, magFilter: T.NearestFilter})); cut = true;
 };
 /** how sharp the picture may be: want is what the screen and the speed ask for */

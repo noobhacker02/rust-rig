@@ -5,7 +5,7 @@ import * as gun from './guns.js';
 import {makeEnv} from './forms.js';
 import * as pic from './picture.js';
 import {film, draw as drawShow, dim, LONG, st} from './show.js';
-import {G, startRound, step, drawAll, shoot, reload, hold, eye, aimDir, propNoise, leverNear, become, shove, stumble, up, hurt, put, noise, place} from './game.js';
+import {G, startRound, step, drawAll, shoot, reload, hold, slots, eye, aimDir, propNoise, leverNear, become, shove, stumble, up, hurt, put, noise, place} from './game.js';
 import {CLIPS} from './clips.js';
 import {makeNet, path, wrong} from './bots.js';
 import {start as soundOn, listen, play, ear, has, recorded} from './sound.js';
@@ -16,7 +16,7 @@ const T = W.T, $ = i => document.getElementById(i), V = (x = 0, y = 0, z = 0) =>
 const S = {open: 'load', xray: false, slow: false, zoom: 0, role: '', mode: 'test', sayT: 0, sens: 1, ears: true, drag: false, fps: 60, res: 1};
 let ren, scene, cam, vscene, vcam, vm = {}, acc = 0, last = 0, fire = false, camAt = V(), bobT = 0, sway = {x: 0, y: 0}, watch = null, shake = 0, drop = 0;
 const init = async () => {
- ren = new T.WebGLRenderer({canvas: $('c'), antialias: true, powerPreference: 'high-performance'});
+ ren = new T.WebGLRenderer({canvas: $('c'), antialias: true, stencil: true, powerPreference: 'high-performance'});
  ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFShadowMap; ren.toneMapping = T.ACESFilmicToneMapping; ren.toneMappingExposure = 1.35; ren.autoClear = false; ren.transmissionResolutionScale = 0.7;
  scene = new T.Scene(); scene.background = new T.Color(0x080304); scene.fog = new T.Fog(0x140607, 45, 150);
  cam = new T.PerspectiveCamera(75, 1, 0.12, 220); vcam = new T.PerspectiveCamera(46, 1, 0.05, 20); vscene = new T.Scene();
@@ -63,10 +63,11 @@ addEventListener('keydown', e => {
  if (c === 'KeyV') { if (G.mode === 'test' || G.phase === 'over') { S.xray = !S.xray; G.say(S.xray ? 'You see the invisible now' : 'Invisible again'); } else G.say('Only in the physics room'); }
  if (c === 'KeyT' && G.mode === 'test') { const h = S.house, nr = S.nr; if (h === 'new' && HOUSE.seed) { S.house = 'nr'; S.nr = HOUSE.seed; } begin('test', me.team === 'Hider' ? 'Hunter' : 'Hider'); S.house = h; S.nr = nr; } if (c === 'KeyF') { shove(me); if (me.team === 'Hunter') shake = Math.max(shake, 0.6); } if (c === 'KeyG' && G.mode === 'test') { S.slow = !S.slow; G.say(S.slow ? 'Slow motion' : 'Normal speed'); }
  if (c === 'KeyO') { S.show = !S.show; $('speed').hidden = !S.show; }
- if (c === 'KeyR' && me.on === 'alive') reload(me); if (c === 'Digit1' && me.on === 'alive') hold(me, 'shotgun'); if (c === 'Digit2' && me.on === 'alive') hold(me, 'revolver');
+ if (c === 'KeyR' && me.on === 'alive') reload(me); if (/^Digit[1-5]$/.test(c) && me.on === 'alive' && slots(me)[c[5] - 1]) hold(me, slots(me)[c[5] - 1]);
  if (c === 'Enter' && G.phase === 'over') begin(G.mode);
 });
 addEventListener('keyup', e => (keys[e.code] = false)); addEventListener('blur', () => { for (const k in keys) keys[k] = false; fire = false; });
+addEventListener('wheel', e => { const me = G.me; if (S.open !== 'play' || !me?.gun || me.on !== 'alive' || Math.abs(e.deltaY) < 4 || performance.now() < (S.wheel || 0)) return; S.wheel = performance.now() + 140; const l = slots(me), i = l.indexOf(me.gun.k); hold(me, l[(i + (e.deltaY > 0 ? 1 : l.length - 1)) % l.length]); }, {passive: true});
 addEventListener('mousemove', e => { if (S.open !== 'play' || !G.me || (!document.pointerLockElement && !(S.drag && e.buttons))) return; const k = 0.0022 * S.sens * (1 - S.zoom * 0.45), mx = Math.max(-220, Math.min(220, e.movementX)), my = Math.max(-220, Math.min(220, e.movementY)); S.moved = (S.moved || 0) + Math.abs(mx) + Math.abs(my); G.me.look -= mx * k; G.me.pitch = Math.max(-1.45, Math.min(1.45, G.me.pitch - my * k)); sway.x += mx * 0.0004; sway.y += my * 0.0004; });
 $('c').addEventListener('mousedown', e => { if (S.open !== 'play') return; if (!document.pointerLockElement) { S.moved = 0; S.press = S.drag && e.button === 0; lock(); if (e.button === 2) keys.zoom = true; return; } if (e.button === 0) fire = true; if (e.button === 2) keys.zoom = true; });
 // without a caught mouse: dragging looks around, a click that does not move shoots
@@ -89,7 +90,7 @@ const hud = dt => {
  const t = Math.max(0, Math.ceil(G.t)), test = G.phase === 'free', txt = test ? '' : `${(t / 60) | 0}:${String(t % 60).padStart(2, '0')}`; if ($('clock').textContent !== txt) $('clock').textContent = txt;
  const lv = `${G.pulled}/${G.need}`; if ($('lev').dataset.v !== lv) { $('lev').dataset.v = lv; $('lev').innerHTML = Array.from({length: G.need}, (_, i) => `<i class="${i < G.pulled ? 'on' : ''}"></i>`).join(''); }
  const early = /^(lobby|pick|change)$/.test(G.phase), n = x => G.all.filter(a => a.team === x && up(a)).length, r = `${me.team === 'Hider' ? 'You are a hider' : 'You are a hunter'}<small>${test ? 'Physics room. P: sliders, T: change sides, G: slow motion' : `${{lobby: 'Green lobby', pick: 'Who is the robot?', change: '', hide: `The ${n('Hunter') > 1 ? 'robots start' : 'robot starts'} in ${Math.ceil(G.t)}`, hunt: W.now < G.charge ? `Levers recharge: ${Math.ceil(G.charge - W.now)}` : 'Levers have power', final: 'Finale: the hiders have rifles', over: ''}[G.phase]}<br>${early ? `${G.all.length} players` : `${n('Hider')} hider${n('Hider') === 1 ? '' : 's'}, ${n('Hunter')} hunter${n('Hunter') === 1 ? '' : 's'}`}`}</small>`.replace(/^You are a \w+/, m => (early ? 'You are green' : m)); if ($('role').dataset.v !== r) { $('role').dataset.v = r; $('role').innerHTML = r; }
- const g = me.on === 'alive' && !me.act && me.gun; $('cross').hidden = !g; $('cross').className = W.now - G.hitT < 0.15 ? 'hit' : ''; const a = g ? `<b>${g.load ? (GUNS[g.k].each ? g.ammo : '...') : g.ammo}</b>${GUNS[g.k].name}` : ''; if ($('ammo').dataset.v !== a) { $('ammo').dataset.v = a; $('ammo').innerHTML = a; }
+ const g = me.on === 'alive' && !me.act && me.gun; $('cross').hidden = !g; $('cross').className = W.now - G.hitT < 0.15 ? 'hit' : ''; const a = g ? `<b>${g.load ? (GUNS[g.k].each ? g.ammo : '...') : g.ammo}</b>${GUNS[g.k].name}<span>${slots(me).map((k, i) => `<i class="${k === g.k ? 'on' : ''}">${i + 1} ${GUNS[k].name}</i>`).join('')}</span>` : ''; if ($('ammo').dataset.v !== a) { $('ammo').dataset.v = a; $('ammo').innerHTML = a; }
  $('stam').hidden = me.on !== 'alive' || me.stam > 0.99; $('stam').querySelector('i').style.width = me.stam * 100 + '%';
  const l = me.on === 'alive' && me.team === 'Hider' && G.phase !== 'final' && leverNear(me); $('hint').hidden = !l; if (l) { $('hint').firstElementChild.textContent = G.phase === 'hide' ? 'Levers work after the bell' : W.now < G.charge ? `Power comes back in ${Math.ceil(G.charge - W.now)}` : me.pull ? 'Pulling...' : 'Hold E: pull the lever'; $('hint').querySelector('i').style.width = me.pull * 100 + '%'; }
  for (let i = pings.length; i--; ) { const p = pings[i]; if ((p.t -= dt * 1.1) < 0) { p.i.remove(); pings.splice(i, 1); continue; } const w = Math.atan2(-(p.p.x - me.p1.x), -(p.p.z - me.p1.z)) - me.look; p.i.style.transform = `rotate(${-w}rad)`; p.i.style.opacity = p.t * (0.25 + 0.75 * p.k); }
@@ -105,7 +106,7 @@ const hud = dt => {
 const tagL = [], tv = V();
 const tags = () => {
  const on = /^(lobby|pick|change)$/.test(G.phase) || G.stage; let n = 0;
- if (on) for (const a of G.all) { if (!a.rig.root.visible || (G.stage ? !a.me : a.me)) continue; tv.copy(a.p1); tv.y += 7.3 + (a.up || 0) - (a.act === 'robo' || a.team === 'Hunter' ? 0.3 : 0); tv.project(cam); if (tv.z > 1 || Math.abs(tv.x) > 1.05 || Math.abs(tv.y) > 1.05) continue;
+ if (on) for (const a of G.all) { if (!a.rig.root.visible || (G.stage ? !a.me : a.me)) continue; tv.copy(a.p1); tv.y += 8.3 + (a.up || 0) - (a.act === 'robo' || a.team === 'Hunter' ? 0.3 : 0); tv.project(cam); if (tv.z > 1 || Math.abs(tv.x) > 1.05 || Math.abs(tv.y) > 1.05) continue;
   const e = (tagL[n] ||= $('tags').appendChild(document.createElement('b'))); n++; const t = a.me ? 'YOU' : a.name; if (e.textContent !== t) { e.textContent = t; e.className = a.me ? 'me' : ''; } e.style.transform = `translate(-50%,-100%) translate(${((tv.x + 1) / 2) * innerWidth}px,${((1 - tv.y) / 2) * innerHeight}px)`; e.hidden = false; }
  for (; n < tagL.length; n++) tagL[n].hidden = true;
 };

@@ -2,11 +2,12 @@
 // The panel in the game turns them, "Copy for Roblox" gives the same table as Luau.
 export const CFG = {
  Gravity: 196.2,
- CreepSpeed: 8,
- WalkSpeed: 15,
- SprintSpeed: 23,
- HunterSpeed: 15,
- HunterSprint: 20,
+ Big: 1.15, // people and robots are this much bigger than the drawings
+ CreepSpeed: 10.5,
+ WalkSpeed: 19,
+ SprintSpeed: 27,
+ HunterSpeed: 18,
+ HunterSprint: 23,
  JumpSpeed: 46,
  StaminaSeconds: 4.5,
  PushForce: 1500, // how hard a body pushes furniture
@@ -20,7 +21,7 @@ export const CFG = {
  ShimmerRange: 0, // 0: never. The owner wants only shadows and steps to give a hider away
  BotRings: 0.7, // how surely a robot bot notices the rings on the floor, twice a second
  BotShove: 0.08, // how often a bot that is cornered pushes the robot over
- FallSpeed: 20, // two who meet faster than this both fall over
+ FallSpeed: 24, // two who meet faster than this both fall over
  HiderSeen: 0, // how well hunters see a hider who is near, 0 is not at all, 1 is like everybody else
  HiderSeenFar: 60, // from here on it is nothing
  HideTime: 10,
@@ -28,6 +29,11 @@ export const CFG = {
  GiggleAfter: 15, // a hider who stays in one spot this long has to giggle
  TurncoatHealth: 50, // one rifle hit. The first hunters have 100 and take two
  HealAfter: 10, // a hider nobody has hit for this long is well again
+ HitBigger: 0.55, // a shot that misses a body by less than this many studs still hits
+ HitCap: 40, // no single shot takes more from a hider than this: three hits, never one. A gun can have its own
+ HitGlow: 0.8, // so long a hider who was hit is green for everybody
+ HitRush: 2.5, // and so long they run faster, with full breath: being seen is not the end
+ HitRushSpeed: 1.25,
  HitShield: 0.35 // after a hit nothing else counts for this long
 };
 /** what each number is called in the panel: [name, least, most, step, group] */
@@ -42,6 +48,7 @@ export const PANEL = {
  ShotPush: ['Shot push', 2, 60, 1, 'Things'],
  JerkForce: ['Jerk when hit', 0.2, 2, 0.1, 'Things'],
  PropNoiseSpeed: ['Bump needed for noise', 3, 30, 1, 'Things'],
+ HitBigger: ['Shots forgive', 0, 2, 0.05, 'Things'],
  WalkNoise: ['Walk heard from', 5, 80, 1, 'Giveaways'],
  SprintNoise: ['Sprint heard from', 10, 120, 1, 'Giveaways'],
  FallSpeed: ['Fall when bumped at', 6, 50, 1, 'Moving'],
@@ -58,6 +65,8 @@ export const MODES = {
 export const GUNS = {
  shotgun: {name: 'Shotgun', mag: 4, pellets: 8, spread: 0.05, damage: 18, wait: 0.95, reload: 0.62, each: true, kick: 1, range: 160, noise: 200},
  revolver: {name: 'Revolver', mag: 6, pellets: 1, spread: 0.008, damage: 50, wait: 0.42, reload: 1.9, kick: 0.55, range: 220, noise: 160, push: 3},
+ tommy: {name: 'Tommy gun', mag: 24, pellets: 1, spread: 0.035, damage: 20, wait: 0.095, reload: 2.4, kick: 0.22, range: 140, noise: 170},
+ blunder: {name: 'Blunderbuss', mag: 1, pellets: 16, spread: 0.13, damage: 12, cap: 60, wait: 0.5, reload: 2.1, kick: 1.7, range: 70, noise: 220},
  rifle: {name: 'Rifle', mag: 4, pellets: 1, spread: 0.003, damage: 55, wait: 1.1, reload: 1.7, kick: 0.9, range: 300, noise: 200, push: 5}
 };
 export const luau = () =>
@@ -68,5 +77,7 @@ export const luau = () =>
  '\n\t},\n\tModes = {\n' +
  Object.entries(MODES).map(([k, g]) => `\t\t${k} = { ${Object.entries(g).map(([a, b]) => `${a} = ${typeof b === 'string' ? `"${b}"` : b}`).join(', ')} },`).join('\n') +
  '\n\t},\n}\n\nreturn GameConfig\n';
+/** keys 1, 2, 3...: the guns somebody has, in this order */
+export const SLOTS = ['shotgun', 'rifle', 'revolver', 'tommy', 'blunder'];
 /** the colours of the robots. The last one: a hider who changed sides */
 export const PAINTS = [0xf0a818, 0x1fa3a8, 0xd8452e, 0xece2cc, 0x39b54a];

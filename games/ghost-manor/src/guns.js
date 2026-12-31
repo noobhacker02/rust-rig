@@ -1,5 +1,5 @@
 // What the guns look like, shots, tracers, holes, sparks, empty shells and confetti.
-import {T, scene, now, cast, Q, smash} from './world.js';
+import {T, scene, now, cast, rayWall, Q, smash} from './world.js';
 import {glowTex} from './textures.js';
 import {HOUSE} from './mapdata.js';
 import {form, coat, PAINT, RUBBER, WOODY, METAL} from './forms.js';
@@ -27,6 +27,17 @@ export const LOOKS = {
   bar(0, 0.27, 0, -0.42, 0.225, STEEL, 24), bar(0, 0.27, -0.4, -0.45, 0.2, DARK, 24), ...[0, 1, 2, 3, 4, 5].flatMap(i => { const a = i * W / 3 + W / 6, x = Math.cos(a), y = Math.sin(a); return [['pill', METAL, HOLE, [x * 0.225, 0.27 + y * 0.225, -0.27], [S, 0, 0], 0.18, 0.045], ['rod', METAL, BR, [x * 0.13, 0.27 + y * 0.13, -0.455], [S, 0, 0], 0.02, 0.05]]; }),
   ['side', METAL, DARK, [0, 0, 0], [0, 0, 0], [[0.5, 0.56], [0.5, 0.47], [0.02, 0.5], [-0.02, 0.06], [0.5, 0.05], [0.52, -0.04], [0.02, -0.06], [-0.2, 0.02], [-0.26, 0.24], [-0.2, 0.46], [-0.06, 0.57]], 0.15, 0.03],
   ['side', METAL, STEEL, [0, 0, 0], [0, 0, 0], [[-0.08, 0.44], [-0.02, 0.6], [-0.12, 0.7], [-0.3, 0.72], [-0.32, 0.66], [-0.2, 0.6], [-0.22, 0.44]], 0.09, 0.02], ['side', WOODY, RED, [0, 0, 0], [0, 0, 0], [[0.02, 0.05], [-0.2, 0.14], [-0.3, 0.02], [-0.33, -0.22], [-0.46, -0.52], [-0.4, -0.66], [-0.18, -0.64], [-0.1, -0.4], [-0.04, -0.14]], 0.26, 0.09, true], ...screw(-0.2, 0.2, 0.13, 0.05), ...guard(-0.13, -0.16, 0.14)]},
+ tommy: {muzzle: V(0, 0.3, -2.75), grip: V(0, -0.1, 0.1), fore: V(0, 0, -1.55), parts: [
+  bar(0, 0.3, -0.9, -2.4, 0.075, DARK, 14), ...[0, 1, 2, 3, 4, 5].map(i => ['ring', METAL, STEEL, [0, 0.3, -1.1 - i * 0.16], [0, 0, 0], 0.1, 0.022]), bar(0, 0.3, -2.35, -2.75, 0.11, STEEL, 14), ...mouth(0, 0.3, -2.75, 0.07),
+  ['box', METAL, STEEL, [0, 0.27, -0.42], [0, 0, 0], 0.27, 0.34, 1.15, 0.05], ['box', METAL, DARK, [0, 0.47, -0.4], [0, 0, 0], 0.08, 0.07, 0.6, 0.02], ['ball', METAL, BR, [0, 0.55, -0.5], [0, 0, 0], 0.07], ['box', METAL, DARK, [0.14, 0.33, -0.4], [0, 0, 0], 0.02, 0.1, 0.4, 0.01],
+  ['rod', METAL, DARK, [0, -0.17, -0.66], [S, 0, 0], 0.27, 0.4, 0.4, 28], ['rod', METAL, BR, [0, -0.17, -0.66], [S, 0, 0], 0.3, 0.12, 0.12, 18], ['ring', METAL, STEEL, [0, -0.17, -0.8], [0, 0, 0], 0.33, 0.035], ['ring', METAL, STEEL, [0, -0.17, -0.52], [0, 0, 0], 0.33, 0.035],
+  ['side', WOODY, RED, [0, 0, 0], [0, 0, 0], [[1.3, 0.2], [1.95, 0.2], [2, 0.1], [1.72, -0.02], [1.66, -0.3], [1.5, -0.32], [1.48, -0.02], [1.3, 0.05]], 0.2, 0.06], ['side', WOODY, RED, [0, 0, 0], [0, 0, 0], [[0.02, 0.12], [-0.2, 0.14], [-0.3, -0.1], [-0.38, -0.5], [-0.16, -0.54], [-0.06, -0.2]], 0.2, 0.07, true],
+  ['side', WOODY, RED, [0, 0, 0], [0, 0, 0], [[-0.12, 0.38], [-0.5, 0.3], [-1.35, 0.14], [-1.4, -0.16], [-1.36, -0.5], [-0.9, -0.22], [-0.4, 0.06], [-0.12, 0.12]], 0.2, 0.08, true], ...guard(-0.02, -0.2, 0.12), ...screw(0.2, -0.1, 0.135), ...screw(0.2, -0.8, 0.135)]},
+ blunder: {muzzle: V(0, 0.34, -2.75), grip: V(0, -0.08, 0.12), fore: V(0, 0.05, -1.35), parts: [
+  ['lathe', METAL, BR, [0, 0.34, -0.5], [-S, 0, 0], [[0.02, 0], [0.2, 0], [0.2, 0.18], [0.16, 0.24], [0.14, 1.3], [0.17, 1.65], [0.28, 2], [0.42, 2.24], [0.46, 2.26], [0.43, 2.3], [0.36, 2.22], [0.2, 1.8], [0.02, 1.7]].reverse()], ['rod', RUBBER, HOLE, [0, 0.34, -2.35], [S, 0, 0], 0.03, 0.2],
+  ...[-1.05, -1.75].map(z => ['ring', METAL, DARK, [0, 0.34, z], [0, 0, 0], 0.155, 0.035]), ['side', METAL, STEEL, [0, 0, 0], [0, 0, 0], [[0.6, 0.42], [0.6, 0.1], [0.1, 0.05], [-0.14, 0.12], [-0.12, 0.36], [0.05, 0.44]], 0.31, 0.04], ['side', METAL, DARK, [0.17, 0, 0], [0, 0, 0], [[0.02, 0.3], [0.1, 0.55], [0.02, 0.72], [-0.12, 0.66], [-0.02, 0.56], [-0.08, 0.32]], 0.06, 0.015],
+  ['side', WOODY, NUT, [0, 0, 0], [0, 0, 0], [[0.55, 0.22], [1.9, 0.24], [2, 0.18], [1.85, 0.08], [1.2, 0.02], [0.55, 0.05]], 0.34, 0.09], ['side', WOODY, NUT, [0, 0, 0], [0, 0, 0], [[0.02, 0.34], [-0.25, 0.27], [-0.62, 0.12], [-1.4, 0.04], [-1.46, -0.3], [-1.4, -0.66], [-1, -0.46], [-0.5, -0.2], [-0.2, -0.12], [0.05, 0.05]], 0.28, 0.1, true],
+  ['side', METAL, BR, [0, 0, 0], [0, 0, 0], [[-1.36, 0.05], [-1.5, 0.02], [-1.52, -0.32], [-1.48, -0.68], [-1.34, -0.62], [-1.4, -0.3]], 0.29, 0.04], ...guard(-0.06, -0.26, 0.14), ...screw(0.24, -0.3, 0.155, 0.045)]},
  rifle: {muzzle: V(0, 0.34, -3.9), grip: V(0, -0.1, 0.12), fore: V(0, 0.05, -1.55), parts: [
   bar(0, 0.36, -0.7, -3.88, 0.092, DARK, 8, 0.082), bar(0, 0.2, -0.7, -3.3, 0.068, STEEL), bar(0, 0.2, -3.28, -3.36, 0.08, BR), ...mouth(0, 0.36, -3.88, 0.055, DARK), ['box', METAL, BR, [0, 0.28, -3.1], [0, 0, 0], 0.22, 0.3, 0.09, 0.03], ['side', METAL, BR, [0, 0, 0], [0, 0, 0], [[3.6, 0.44], [3.8, 0.44], [3.76, 0.56], [3.66, 0.53]], 0.035, 0.01], ['side', METAL, STEEL, [0, 0, 0], [0, 0, 0], [[1.05, 0.44], [1.35, 0.44], [1.1, 0.54], [1.04, 0.54]], 0.12, 0.015],
   ['side', METAL, BR, [0, 0, 0], [0, 0, 0], [[0.95, 0.46], [0.95, 0.09], [0.3, 0.03], [-0.05, 0.06], [-0.15, 0.2], [-0.12, 0.4], [0.1, 0.47]], 0.28, 0.045], ['box', METAL, DARK, [0.135, 0.3, -0.5], [0, 0, 0], 0.03, 0.12, 0.34, 0.012], ...screw(0.13, -0.3, 0.14), ...screw(0.15, -0.78, 0.14), ['side', METAL, STEEL, [0, 0, 0], [0, 0, 0], [[-0.02, 0.42], [-0.04, 0.58], [-0.2, 0.63], [-0.22, 0.57], [-0.13, 0.52], [-0.14, 0.4]], 0.08, 0.018],
@@ -107,11 +118,16 @@ export const shell = (p, right, c = 0xb01c14) => bit(p, V(right.x * 9 + R(2), 12
  * One shot. from: eye, dir: where, tip: front of the gun, not: the collider of whoever shoots.
  * Gives back who was hit: Map(actor -> {n: pellets, p: place, part})
  */
-export const fire = (k, from, dir, tip, not) => {
+export const fire = (k, from, dir, tip, not, crowd = []) => {
  const g = GUNS[k], hits = new Map(), up = Math.abs(dir.y) > 0.95 ? V(1, 0, 0) : V(0, 1, 0), r = V().crossVectors(dir, up).normalize(), u = V().crossVectors(r, dir);
  let nWood = 0;
  for (let i = 0; i < g.pellets; i++) {
   const a = Math.random() * Math.PI * 2, s = Math.sqrt(Math.random()) * g.spread, w = dir.clone().addScaledVector(r, Math.cos(a) * s).addScaledVector(u, Math.sin(a) * s).normalize(), h = cast(from, w, g.range, Q.shot, not), t = h ? h.timeOfImpact : g.range, p = from.clone().addScaledVector(w, t);
+  // near is hit too: the body is a pillar, a little thicker than it looks
+  { let near = null, nt = t; for (const c of crowd) {
+   const x = c.p1.x - from.x, z = c.p1.z - from.z, f = w.x * w.x + w.z * w.z; let s = f > 1e-4 ? (x * w.x + z * w.z) / f : 0; s = Math.max(0, Math.min(t, s)); const y = Math.max(c.p1.y + c.rad, Math.min(c.p1.y + c.h - c.rad, from.y + w.y * s));
+   s = Math.max(0, Math.min(t, x * w.x + (y - from.y) * w.y + z * w.z)); const q = from.clone().addScaledVector(w, s), m = V(c.p1.x, y, c.p1.z); if (s < nt && q.distanceTo(m) < c.rad + CFG.HitBigger && !rayWall(q, m)) { nt = s; near = c; }
+  } if (near) { const q = from.clone().addScaledVector(w, nt), e = hits.get(near) || {n: 0, p: q}; tracer(tip, q); e.n++; hits.set(near, e); continue; } }
   tracer(tip, p);
   if (!h) continue;
   const n = V(h.normal.x, h.normal.y, h.normal.z), body = h.collider.parent(), o = body?.userData, f = CFG.ShotPush * (g.push || 1);
