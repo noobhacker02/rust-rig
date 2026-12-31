@@ -109,6 +109,7 @@ const robotOf = () => {
 // ---- the funny side of a hider: eyes, mouth and a hat. All of it sits on the head
 const awake = () => form([...[-1, 1].flatMap(s => [['ball', RUBBER, 0xffffff, [s * 0.15, 0.5, -0.37], [0, 0, 0], 0.27, 0.32, 0.2], ['ball', RUBBER, 0x0b0b10, [s * 0.13, 0.48, -0.455], [0, 0, 0], 0.13, 0.17, 0.07], ['ball', RUBBER, 0xffffff, [s * 0.13 + 0.03, 0.53, -0.49], [0, 0, 0], 0.045]]), ['ring', RUBBER, 0x0b0b10, [0, 0.29, -0.385], [0.25, 0, PI], 0.12, 0.024, PI]]),
  asleep = () => form([...[-1, 1].flatMap(s => [['ball', RUBBER, 0xffffff, [s * 0.15, 0.5, -0.37], [0, 0, 0], 0.27, 0.32, 0.2], ...[-1, 1].map(k => ['box', RUBBER, 0x0b0b10, [s * 0.15, 0.5, -0.47], [0, 0, k * PI / 4], 0.045, 0.24, 0.03, 0.01])]), ['ball', RUBBER, 0x0b0b10, [0, 0.23, -0.37], [0, 0, 0], 0.15, 0.17, 0.08], ['ball', RUBBER, 0xff6b7d, [0.03, 0.17, -0.42], [0.3, 0, 0], 0.1, 0.13, 0.07]]);
+const gasping = () => form([...[-1, 1].flatMap(s => [['ball', RUBBER, 0xffffff, [s * 0.15, 0.52, -0.37], [0, 0, 0], 0.29, 0.38, 0.2], ['ball', RUBBER, 0x0b0b10, [s * 0.14, 0.52, -0.46], [0, 0, 0], 0.09, 0.12, 0.07]]), ['ball', RUBBER, 0x0b0b10, [0, 0.21, -0.37], [0, 0, 0], 0.17, 0.22, 0.1], ['ball', RUBBER, 0xff6b7d, [0, 0.14, -0.4], [0, 0, 0], 0.1, 0.08, 0.07]]);
 const HATS = [
  [['lathe', RUBBER, 0x2a2230, [0, 0.76, 0.02], [0, 0, -0.1], [[0.56, 0], [0.57, 0.04], [0.33, 0.07], [0.3, 0.5], [0.33, 0.72], [0, 0.73]].reverse()], ['rod', RUBBER, 0xc01c34, [0.012, 0.88, 0.02], [0, 0, -0.1], 0.12, 0.325, 0.32]],
  [['rod', RUBBER, 0xff5fa8, [0, 1.12, 0.02], [0, 0, 0.12], 0.75, 0.34, 0.01], ['ring', RUBBER, 0xffe14d, [0.02, 0.98, 0.02], [S, 0.12, 0], 0.235, 0.04], ['ring', RUBBER, 0x4dd8ff, [0, 1.2, 0.02], [S, 0.12, 0], 0.13, 0.035], ['ball', RUBBER, 0xffe14d, [-0.045, 1.5, 0.02], [0, 0, 0], 0.17]],
@@ -116,7 +117,7 @@ const HATS = [
  [['dome', RUBBER, 0xe23b2e, [0, 0.68, 0.02], [0, 0, 0], 0.86, 0.36], ['side', RUBBER, 0x2d6fd6, [0, 0.7, -0.45], [0, 0, 0], [[-0.05, 0.03], [0.28, 0], [0.28, -0.04], [-0.05, -0.02]], 0.5, 0.015], ['rod', METAL, 0xd9a24a, [0, 1.1, 0.02], [0, 0, 0], 0.18, 0.02], ['box', RUBBER, 0xffd23b, [0, 1.19, 0.02], [0.3, 0.5, 0], 0.72, 0.03, 0.13, 0.014]],
  [['lathe', RUBBER, 0x4b2d86, [0, 0.72, 0.02], [0.12, 0, 0], [[0.7, 0], [0.7, 0.03], [0.36, 0.09], [0.3, 0.3], [0.17, 0.7], [0, 0.98]].reverse()], ['ring', METAL, 0xd9a24a, [0, 0.86, 0.04], [S + 0.12, 0, 0], 0.345, 0.05]]
 ];
-let ghostG, robotG, bits, faceG, dizzyG; const hatG = [], paintM = [], faceM = coat(0xffffff, 0.3);
+let ghostG, robotG, bits, faceG, dizzyG, gaspG; const hatG = [], paintM = [], faceM = coat(0xffffff, 0.3);
 const shadowM = new T.MeshBasicMaterial({colorWrite: false, depthWrite: false});
 export const glassM = () => new T.MeshPhysicalMaterial({color: 0xffffff, transmission: 1, ior: 1.3, thickness: 1.5, roughness: 0.02, metalness: 0, iridescence: 1, iridescenceIOR: 1.9, iridescenceThicknessRange: [180, 520], specularIntensity: 1, envMapIntensity: 0, attenuationColor: 0xc8e8ff, attenuationDistance: 9});
 const greenM = new T.MeshPhysicalMaterial({color: 0x2fd24a, emissive: 0x0b6a1a, emissiveIntensity: 0.55, roughness: 0.55, clearcoat: 0.25, clearcoatRoughness: 0.4, sheen: 0.6, sheenColor: 0xd8ffd0});
@@ -139,6 +140,8 @@ export const makeRig = (paint = 0, hat = 0) => {
 };
 /** the hat leaves the head: gives it back as a thing of its own */
 export const loseHat = r => { if (r.bald) return null; r.bald = true; r.hat.updateWorldMatrix(true, false); const m = new T.Mesh(r.hat.geometry, faceM), p = V(), q = new T.Quaternion(), up = V(0, 0.7, 0), s = V(); r.hat.matrixWorld.decompose(p, q, s); m.castShadow = m.receiveShadow = true; const g = r.hat.geometry.userData.low ||= r.hat.geometry.clone().translate(0, -0.7, 0); m.geometry = g; r.hat.visible = r.hatShade.visible = false; return {m, p: p.add(up.applyQuaternion(q)), q}; };
+/** an open mouth, or the normal smile again */
+export const gasp = (r, on) => { r.face.geometry = on ? (gaspG ||= gasping()) : faceG; };
 /** the eyes of somebody who was caught */
 export const dizzy = r => { r.face.geometry = dizzyG; };
 /** what one sees of it: 'robot', 'green', 'glass' with how clear (0 to 1), or 'none': only the shadow is left */

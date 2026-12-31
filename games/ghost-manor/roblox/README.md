@@ -21,6 +21,14 @@
 
 If 1 is no: we draw the shadow ourselves, a dark flat shape on the wall, placed by a ray from the lamp through the hider.
 
+## The show, to look at in Studio
+`Show.luau` has the times and the poses, `Stage.luau` draws them, `Game.server.luau` decides. Test > Start with 2 or more players shows all of it.
+1. Lobby: is everybody plain green, with a face? (The face is Roblox's own, or two eyes when there is none.)
+2. The change: do the arms and legs move while the body floats? Do the robot parts sit well on the body? Is the cone of light seen in the dark?
+3. After it: does the robot look through the own eyes, do the hiders see their own see-through body from behind, does the mouse work again?
+4. After somebody was caught: does the body fall loosely, also with Roblox's new joints?
+5. End: are the texts well placed on a small phone, are the phone buttons back in the next lobby?
+
 ## Still to do before it can be posted
 - [ ] The four tests above
 - [ ] Moving, noise, guns, levers, rounds as Luau, with the server deciding hits, levers and sides

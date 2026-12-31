@@ -18,9 +18,9 @@ export const CFG = {
  JerkForce: 1, // how wild a body flies when it is hit for the last time
  ShimmerSpeed: 11, // faster than this a hider shimmers a little for hunters who are near
  ShimmerRange: 26,
- HiderSeen: 0.1, // how well hunters see a hider who is near, 0 is not at all, 1 is like everybody else
- HiderSeenFar: 40, // from here on it is nothing
- HideTime: 14,
+ HiderSeen: 0.2, // how well hunters see a hider who is near, 0 is not at all, 1 is like everybody else
+ HiderSeenFar: 60, // from here on it is nothing
+ HideTime: 12,
  LeverHold: 2.2,
  GiggleAfter: 15, // a hider who stays in one spot this long has to giggle
  TurncoatHealth: 50, // one rifle hit. The first hunters have 100 and take two

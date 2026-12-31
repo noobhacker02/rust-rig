@@ -3,7 +3,7 @@ import * as W from './world.js';
 import {CFG, PANEL, MODES, GUNS, luau} from './config.js';
 import * as gun from './guns.js';
 import {makeEnv} from './forms.js';
-import {film, dim, LONG} from './show.js';
+import {film, dim, LONG, st} from './show.js';
 import {G, startRound, step, drawAll, shoot, reload, hold, eye, aimDir, propNoise, leverNear, become, hurt, put, noise, place} from './game.js';
 import {makeNet, path, wrong} from './bots.js';
 import {start as soundOn, listen, play, ear, has, recorded} from './sound.js';
@@ -17,7 +17,7 @@ const init = async () => {
  ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFShadowMap; ren.toneMapping = T.ACESFilmicToneMapping; ren.toneMappingExposure = 1.35; ren.autoClear = false; ren.transmissionResolutionScale = 0.7;
  scene = new T.Scene(); scene.background = new T.Color(0x080304); scene.fog = new T.Fog(0x140607, 45, 150);
  cam = new T.PerspectiveCamera(75, 1, 0.12, 220); vcam = new T.PerspectiveCamera(46, 1, 0.05, 20); vscene = new T.Scene();
- vscene.add(new T.HemisphereLight(0xffc89a, 0x3a1812, 0.9)); const d = new T.DirectionalLight(0xffb878, 1.9); d.position.set(-2, 4, 1); vscene.add(d); const f = new T.PointLight(0xffc070, 0, 12, 1); f.position.set(0.4, 0.1, -4); vscene.add(f); vscene.userData.f = f;
+ vscene.add(new T.HemisphereLight(0xffc89a, 0x3a1812, 0.9)); const d = new T.DirectionalLight(0xffb878, 2.5); d.position.set(-2, 4, 1); vscene.add(d); const f = new T.PointLight(0xffc070, 0, 12, 1); f.position.set(0.4, 0.1, -4); vscene.add(f); vscene.userData.f = f;
  await W.build(scene); gun.init(); makeNet();
  makeEnv(ren); for (const k in GUNS) { vm[k] = gun.viewModel(k); vm[k].visible = false; vscene.add(vm[k]); }
  size(); addEventListener('resize', size);
@@ -30,10 +30,10 @@ const size = () => { const w = innerWidth, h = innerHeight; ren.setPixelRatio(Ma
 // ---- the menu
 const KEYS = [['W A S D', 'walk'], ['Mouse', 'look'], ['Shift', 'sprint, loud'], ['C', 'creep, silent'], ['Space', 'jump'], ['E, hold', 'pull a lever'], ['Click', 'shoot'], ['Right click', 'aim closer'], ['R', 'reload'], ['1, 2', 'change gun'], ['P', 'physics sliders'], ['V', 'show the invisible'], ['O', 'show speed']];
 const menu = () => {
- $('roles').innerHTML = [['', 'Surprise me'], ['Hider', 'Hider'], ['Hunter', 'Hunter']].map(([k, n]) => `<button data-r="${k}" aria-pressed="${S.role === k}">${n}</button>`).join('');
+ $('roles').innerHTML = '<span>Side</span>' + [['', 'Surprise me'], ['Hider', 'Hider'], ['Hunter', 'Hunter']].map(([k, n]) => `<button data-r="${k}" aria-pressed="${S.role === k}">${n}</button>`).join('');
  const pausing = S.open === 'pause';
- $('modes').innerHTML = (pausing ? '<button data-m="back"><b>Go on</b><span>Back into the house</span></button>' : '') + Object.entries(MODES).map(([k, m]) => `<button data-m="${k}"><b>${m.name}</b><span>${{test: 'Try the guns, steps and furniture. No clock. T changes sides', quick: `Pull any ${m.levers} of 5 levers`, full: `Pull any ${m.levers} of 5 levers`}[k]}</span><i>${k === 'test' ? 'No end' : `${m.players} players, ${m.hunters} hunter${m.hunters > 1 ? 's' : ''}<br>${m.time / 60} minutes`}</i></button>`).join('');
- $('house').innerHTML = [['old', 'Old mansion'], ['new', 'New house every round'], ['nr', 'House number']].map(([k, n]) => `<button data-h="${k}" aria-pressed="${(S.house || 'old') === k}">${n}</button>`).join('') + (S.house === 'nr' ? `<input id="nr" type="number" min="1" max="999999" value="${S.nr || HOUSE.seed || 1}" aria-label="House number">` : '');
+ $('modes').innerHTML = (pausing ? '<button data-m="back"><b>Go on</b><span>Back into the house</span></button>' : '') + Object.entries(MODES).sort(([a], [b]) => (a === 'test') - (b === 'test')).map(([k, m]) => `<button data-m="${k}"><b>${m.name}</b><span>${{test: 'Try the guns, steps and furniture. No clock. T changes sides', quick: `Pull any ${m.levers} of 5 levers`, full: `Pull any ${m.levers} of 5 levers`}[k]}</span><i>${k === 'test' ? 'No end' : `${m.players} players, ${m.hunters} hunter${m.hunters > 1 ? 's' : ''}<br>${m.time / 60} minutes`}</i></button>`).join('');
+ $('house').innerHTML = '<span>House</span>' + [['old', 'Old mansion'], ['new', 'New every round'], ['nr', 'By number']].map(([k, n]) => `<button data-h="${k}" aria-pressed="${(S.house || 'old') === k}">${n}</button>`).join('') + (S.house === 'nr' ? `<input id="nr" type="number" min="1" max="999999" value="${S.nr || HOUSE.seed || 1}" aria-label="House number">` : '');
  $('keys').innerHTML = KEYS.map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join('');
 };
 $('roles').onclick = e => { const b = e.target.closest('button'); if (b) { S.role = b.dataset.r; menu(); } };
@@ -44,7 +44,7 @@ $('house').onclick = e => { const b = e.target.closest('button'); if (b) { S.hou
 $('house').oninput = e => { S.nr = Math.max(1, Math.min(999999, e.target.value | 0)); };
 const begin = (m, role = S.role) => {
  const h = S.house === 'new' ? 1 + ((Math.random() * 999998) | 0) : S.house === 'nr' ? S.nr || 1 : 0; if (S.house === 'new' || h !== HOUSE.seed) house(h);
- S.mode = m; S.slow = S.xray = false; startRound(m, role || undefined); S.sayT = 0; const me = G.me; S.lookY = me.look; if (m === 'test') G.say(role === 'Hider' ? 'You are the hider. Nobody can see you, but they can hear you' : 'Three hiders are in here. Shoot, listen, bump into things. V shows them', 6); else if (!G.fast) G.say('Everybody is green. Soon one of you turns into a robot', 5); S.say2 = HOUSE.name + (HOUSE.seed ? ', house ' + HOUSE.seed : ''); $('where').textContent = S.say2; resume(); };
+ S.mode = m; S.slow = S.xray = false; startRound(m, role || undefined); S.sayT = 0; const me = G.me; S.lookY = me.look; if (m === 'test') G.say(role === 'Hider' ? 'You are the hider. Nobody can see you, but they can hear you' : 'Three hiders are in here. Shoot, listen, bump into things. V shows them', 6); else if (!G.fast) G.say(MODES[m].hunters > 1 ? 'Everybody is green. Soon two of you turn into robots' : 'Everybody is green. Soon one of you turns into a robot', 5); S.say2 = HOUSE.name + (HOUSE.seed ? ', house ' + HOUSE.seed : ''); $('where').textContent = S.say2; resume(); };
 const resume = () => { S.open = 'play'; $('menu').hidden = true; $('hud').hidden = false; $('tune').hidden = true; lock(); last = performance.now(); };
 const pause = () => { if (S.open !== 'play' && S.open !== 'tune') return; S.open = 'pause'; fire = false; for (const k in keys) keys[k] = false; $('menu').hidden = false; $('tune').hidden = true; menu(); };
 const lock = () => { try { const p = $('c').requestPointerLock(); p?.catch?.(() => (S.drag = true)); } catch { S.drag = true; } };
@@ -84,17 +84,26 @@ const hud = dt => {
  const me = G.me; if (!me) return; if ((S.sayT -= dt) < 0) $('say').style.opacity = 0;
  const t = Math.max(0, Math.ceil(G.t)), test = G.phase === 'free', txt = test ? '' : `${(t / 60) | 0}:${String(t % 60).padStart(2, '0')}`; if ($('clock').textContent !== txt) $('clock').textContent = txt;
  const lv = `${G.pulled}/${G.need}`; if ($('lev').dataset.v !== lv) { $('lev').dataset.v = lv; $('lev').innerHTML = Array.from({length: G.need}, (_, i) => `<i class="${i < G.pulled ? 'on' : ''}"></i>`).join(''); }
- const early = /^(lobby|pick|change)$/.test(G.phase), n = x => G.all.filter(a => a.team === x && a.on === 'alive').length, r = `${me.team === 'Hider' ? 'You are a hider' : 'You are a hunter'}<small>${test ? 'Physics room. P: sliders, T: change sides, F: slow motion' : `${{lobby: 'Green lobby', pick: 'Who is the robot?', change: '', hide: 'The robot starts in', hunt: W.now < G.charge ? `Levers recharge: ${Math.ceil(G.charge - W.now)}` : 'Levers have power', final: 'Finale: the hiders have rifles', over: ''}[G.phase]}<br>${early ? `${G.all.length} players` : `${n('Hider')} hiders, ${n('Hunter')} hunters`}`}</small>`.replace(/^You are a \w+/, m => (early ? 'You are green' : m)); if ($('role').dataset.v !== r) { $('role').dataset.v = r; $('role').innerHTML = r; }
+ const early = /^(lobby|pick|change)$/.test(G.phase), n = x => G.all.filter(a => a.team === x && a.on === 'alive').length, r = `${me.team === 'Hider' ? 'You are a hider' : 'You are a hunter'}<small>${test ? 'Physics room. P: sliders, T: change sides, F: slow motion' : `${{lobby: 'Green lobby', pick: 'Who is the robot?', change: '', hide: `The ${n('Hunter') > 1 ? 'robots start' : 'robot starts'} in ${Math.ceil(G.t)}`, hunt: W.now < G.charge ? `Levers recharge: ${Math.ceil(G.charge - W.now)}` : 'Levers have power', final: 'Finale: the hiders have rifles', over: ''}[G.phase]}<br>${early ? `${G.all.length} players` : `${n('Hider')} hider${n('Hider') === 1 ? '' : 's'}, ${n('Hunter')} hunter${n('Hunter') === 1 ? '' : 's'}`}`}</small>`.replace(/^You are a \w+/, m => (early ? 'You are green' : m)); if ($('role').dataset.v !== r) { $('role').dataset.v = r; $('role').innerHTML = r; }
  const g = me.on === 'alive' && me.gun; $('cross').hidden = !g; $('cross').className = W.now - G.hitT < 0.15 ? 'hit' : ''; const a = g ? `<b>${g.load ? (GUNS[g.k].each ? g.ammo : '...') : g.ammo}</b>${GUNS[g.k].name}` : ''; if ($('ammo').dataset.v !== a) { $('ammo').dataset.v = a; $('ammo').innerHTML = a; }
  $('stam').hidden = me.on !== 'alive' || me.stam > 0.99; $('stam').querySelector('i').style.width = me.stam * 100 + '%';
  const l = me.on === 'alive' && me.team === 'Hider' && G.phase !== 'final' && leverNear(me); $('hint').hidden = !l; if (l) { $('hint').firstElementChild.textContent = G.phase === 'hide' ? 'Levers work after the bell' : W.now < G.charge ? `Power comes back in ${Math.ceil(G.charge - W.now)}` : me.pull ? 'Pulling...' : 'Hold E: pull the lever'; $('hint').querySelector('i').style.width = me.pull * 100 + '%'; }
  for (let i = pings.length; i--; ) { const p = pings[i]; if ((p.t -= dt * 1.1) < 0) { p.i.remove(); pings.splice(i, 1); continue; } const w = Math.atan2(-(p.p.x - me.p1.x), -(p.p.z - me.p1.z)) - me.look; p.i.style.transform = `rotate(${-w}rad)`; p.i.style.opacity = p.t * (0.25 + 0.75 * p.k); }
  $('flash').style.opacity = Math.max(0, 0.75 - (W.now - G.hurtT) * 1.2);
  const boot = G.phase === 'hide' && me.team === 'Hunter'; $('boot').hidden = !boot; if (boot) { const p = Math.min(100, Math.round(100 * (1 - G.t / G.hideT))); if ($('boot').dataset.v !== `${p}`) { $('boot').dataset.v = p; $('boot').innerHTML = `<b>Robot is starting</b><div><i style="width:${p}%"></i></div><span>${['Oiling the knees', 'Tying the bow tie', 'Combing the moustache', 'Loading corks', 'Opening the eye'][Math.min(4, (p / 20) | 0)]}</span>`; } }
+ $('hud').classList.toggle('boot', boot); tags();
  $('hud').classList.toggle('film', G.phase === 'pick' || G.phase === 'change' || !!G.stage);
  const over = G.phase === 'over' && (G.stage || !G.me); $('over').hidden = !over; if (over && $('over').dataset.v !== `${G.endT}`) {
-  $('over').dataset.v = G.endT; const w = G.result.who, best = (k, t) => { const a = [...G.all].sort((x, y) => (y[k] || 0) - (x[k] || 0))[0]; return a?.[k] ? `<div><b>${a.name}</b><span>${t.replace('#', a[k])}</span></div>` : ''; };
-  $('over').className = w; $('over').innerHTML = `<h1>${w === 'Hider' ? 'Hiders win!' : 'Robots win!'}</h1><p>${G.result.why}. ${me.team === w ? 'You are on the winning side' : 'Next time!'}</p><div class="best">${best('score', 'caught or beat #')}${best('pulls', 'pulled # levers').replace('1 levers', '1 lever')}${best('bumps', 'bumped into things # times').replace(' 1 times', ' once')}</div><p class="next">Enter: next round &nbsp; Esc: menu</p>`; }
+  $('over').dataset.v = G.endT; const w = G.result.who, best = (k, t) => { const a = [...G.all].sort((x, y) => (y[k] || 0) - (x[k] || 0))[0]; return a?.[k] ? `<div><b>${a.name}</b><span>${(typeof t === 'string' ? t : t(a)).replace('#', a[k])}</span></div>` : ''; };
+  $('over').className = w; $('over').innerHTML = `<h2>${me.team === w ? 'Victory' : 'Defeat'}</h2><h1>${w === 'Hider' ? 'Hiders win!' : 'Robots win!'}</h1><p>${G.result.why}</p><div class="best">${best('score', a => (a.team === 'Hunter' ? 'caught #' : `beat # robot${a.score > 1 ? 's' : ''}`))}${best('pulls', 'pulled # levers').replace('1 levers', '1 lever')}${best('bumps', 'bumped into things # times').replace(' 1 times', ' once')}</div><p class="next">Enter: next round &nbsp; Esc: menu</p>`; }
+};
+/** names over the heads while the show runs */
+const tagL = [], tv = V();
+const tags = () => {
+ const on = /^(lobby|pick|change)$/.test(G.phase) || G.stage; let n = 0;
+ if (on) for (const a of G.all) { if (!a.rig.root.visible || (G.stage && !a.me)) continue; tv.copy(a.p1); tv.y += 7.3 + (a.up || 0) - (a.act === 'robo' || a.team === 'Hunter' ? 0.3 : 0); tv.project(cam); if (tv.z > 1 || Math.abs(tv.x) > 1.05 || Math.abs(tv.y) > 1.05) continue;
+  const e = (tagL[n] ||= $('tags').appendChild(document.createElement('b'))); n++; const t = a.me ? 'YOU' : a.name; if (e.textContent !== t) { e.textContent = t; e.className = a.me ? 'me' : ''; } e.style.transform = `translate(-50%,-100%) translate(${((tv.x + 1) / 2) * innerWidth}px,${((1 - tv.y) / 2) * innerHeight}px)`; e.hidden = false; }
+ for (; n < tagL.length; n++) tagL[n].hidden = true;
 };
 // ---- one picture
 const input = () => { const me = G.me; if (!me) return; const c = Math.cos(me.look), s = Math.sin(me.look), f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0), r = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0); me.inp = S.open === 'play' ? {x: r * c - f * s, z: -r * s - f * c, sprint: keys.ShiftLeft || keys.ShiftRight, creep: keys.KeyC, jump: keys.Space, use: keys.KeyE} : {}; };
@@ -138,8 +147,8 @@ const hands = (dt, first) => {
  spring(K, 'z', 'vz', 240, 17, dt); spring(K, 'r', 'vr', 170, 13, dt); spring(K, 'y', 'vy', 210, 14, dt); spring(K, 'tilt', 'vt', 150, 11, dt);
  sway.x *= Math.exp(-dt * 9); sway.y *= Math.exp(-dt * 9);
  const load = g.load ? 1 : 0; m.userData.l = (m.userData.l || 0) + (load - (m.userData.l || 0)) * Math.min(1, dt * 9); const l = m.userData.l, w = Math.min(1, g.wait / 0.35) * (me.shotT > W.now - 1.2 ? 0 : 1), since = W.now - me.shotT;
- m.position.set(0.8 - z * 0.52 + Math.sin(b) * 0.05 * go - sway.x - me.lz * 0.7, -1.02 + z * 0.12 + (g.k === 'revolver' ? 0.2 : 0) - Math.abs(Math.cos(b)) * 0.06 * go + sway.y - l * 0.3 - w * 0.7 - me.duck * 0.05 + K.y + Math.sin(W.now * 1.6) * 0.012, -2.9 + K.z + me.lx * 0.5);
- m.rotation.set(K.r - l * (s.each ? -0.32 : 0.2) - w * 0.7, 0.06 + z * 0.02 - sway.x * 0.8 + l * (s.each ? 0.5 : 0.2), l * 0.25 + Math.sin(b) * 0.018 * go + K.tilt * 0.5 - sway.x * 0.5);
+ m.position.set(0.8 - z * 0.52 + Math.sin(b) * 0.05 * go - sway.x - me.lz * 0.7, -1.02 + z * 0.12 + (g.k === 'revolver' ? 0.08 : 0) - Math.abs(Math.cos(b)) * 0.06 * go + sway.y - l * 0.3 - w * 0.7 - me.duck * 0.05 + K.y + Math.sin(W.now * 1.6) * 0.012, -2.9 + K.z + me.lx * 0.5);
+ m.rotation.set(K.r + (g.k === 'revolver' ? 0.13 * (1 - z) : 0) - l * (s.each ? -0.32 : 0.2) - w * 0.7, 0.06 + z * 0.02 + (g.k === 'revolver' ? 0.2 * (1 - z) : 0) - sway.x * 0.8 + l * (s.each ? 0.5 : 0.2), l * 0.25 + Math.sin(b) * 0.018 * go + K.tilt * 0.5 - sway.x * 0.5);
  // the pump jerk of the shotgun, the lever of the rifle, and the revolver goes round and round on the finger
  const [body, , left] = m.children; body.rotation.set(0, 0, 0); body.position.set(0, 0, 0); left.visible = true; left.position.set(0, 0, 0);
  if (g.k === 'shotgun') { const p = since > 0.3 && since < 0.62 ? Math.sin((since - 0.3) / 0.32 * Math.PI) : 0; left.position.z = p * 0.32; m.position.z += p * 0.12; m.rotation.x += p * 0.1; left.position.y = -K.put * 0.35; left.position.z += K.put * 0.5; }
@@ -148,7 +157,7 @@ const hands = (dt, first) => {
  vscene.userData.f.intensity = 30 * gun.flashNow();
 };
 const frame = (dt, k) => {
- const first = camera(k, dt), D = 1.35 * dim(); ren.toneMappingExposure += (D - ren.toneMappingExposure) * Math.min(1, dt * 6); W.draw(k, W.now, cam.position); drawAll(k, G.me, S.xray, first); gun.draw(dt); hands(dt, first); if (S.open !== 'menu') hud(dt);
+ const first = camera(k, dt), D = 1.35 * dim(); ren.toneMappingExposure += (D - ren.toneMappingExposure) * Math.min(1, dt * 6); W.draw(k, W.now, cam.position); G.cam = cam.position; drawAll(k, G.me, S.xray, first); gun.draw(dt); hands(dt, first); if (S.open !== 'menu') hud(dt);
  listen(cam.position, cam.getWorldDirection(V()));
  ren.clear(); ren.render(scene, cam); if (first) { ren.clearDepth(); ren.render(vscene, vcam); }
 };
@@ -160,5 +169,5 @@ const loop = t => {
  const sp = S.slow ? 0.2 : 1; acc = Math.min(acc + real * sp * 60, 5); while (acc >= 1) { tick(); acc--; } frame(real, acc);
 };
 // for the tests: everything within reach
-window.GM = {say: dt => hud(dt), LONG, G, W, S, CFG, MODES, T, keys, V, begin, tick, frame, step, become, hurt, put, hold, reload, noise, shoot, place, path, eye, aimDir, has, recorded, gunMesh: gun.gunMesh, house, HOUSE, ROOMS, BL: () => BLOCKS, startRound, cam: () => cam, ren: () => ren, camTo: (p, l) => { cam.position.set(...p); cam.lookAt(...l); }, pose: dt => { const f = camera(1, dt); hands(dt, f); gun.draw(dt); }, raw: () => { W.draw(1, W.now, cam.position); gun.draw(0.016); ren.clear(); ren.render(scene, cam); }, drawAll, setFire: v => (fire = v), luau, noiseOf: propNoise, sound: soundOn};
+window.GM = {st, say: dt => hud(dt), LONG, G, W, S, CFG, MODES, T, keys, V, begin, tick, frame, step, become, hurt, put, hold, reload, noise, shoot, place, path, eye, aimDir, has, recorded, gunMesh: gun.gunMesh, house, HOUSE, ROOMS, BL: () => BLOCKS, startRound, cam: () => cam, ren: () => ren, camTo: (p, l) => { cam.position.set(...p); cam.lookAt(...l); }, pose: dt => { const f = camera(1, dt); hands(dt, f); gun.draw(dt); }, raw: () => { W.draw(1, W.now, cam.position); gun.draw(0.016); ren.clear(); ren.render(scene, cam); }, drawAll, setFire: v => (fire = v), luau, noiseOf: propNoise, sound: soundOn};
 init().catch(e => { console.error(e); $('lt').textContent = 'This browser cannot start the game: ' + e.message; });

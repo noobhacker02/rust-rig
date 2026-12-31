@@ -93,7 +93,8 @@ export const chance = seed => {
  // ---- windows on the outer walls
  for (const n of names) for (let i = 0, m = int(2, 3); i < m; i++) { const p = spot(n, 11.6, 0, {out: true, tries: 25}); if (p) { const [x, z] = p.at(0); pane(x, z, p.ax, p.s, 3); } }
  // ---- people first, so that no furniture stands on them
- { const [x0, z0, x1, z1] = ROOMS.hall, x = (x0 + x1) / 2, z = (z0 + z1) / 2; for (const [a, b] of [[0, 3], [-5, 3], [5, 3], [0, -3], [-5, -3], [5, -3], [-9, 0], [9, 0]]) SPAWN.Hunter.push([x + a, 0, z + b]); floor.push([x - 10.5, z - 5, x + 10.5, z + 5, 'start']);
+ { const [x0, z0, x1, z1] = ROOMS.hall, x = (x0 + x1) / 2, z = (z0 + z1) / 2; for (const [a, b] of [[0, 3], [-5, 3], [5, 3], [0, -3], [-5, -3], [5, -3], [-9, 0], [9, 0]]) SPAWN.Hunter.push([x + a, 0, z + b]); floor.push([x - 10.5, z - 5, x + 10.5, z + 5, 'start']); // and the way to the camera of the show
+  if (z1 - z > 8) floor.push([x - 7.5, z + 5, x + 7.5, Math.min(z1 - 1, z + 17), 'start']); if (z - z0 > 8 && z - z0 > z1 - z - 0.1) floor.push([x - 7.5, Math.max(z0 + 1, z - 17), x + 7.5, z - 5, 'start']);
   rug(x, z, Math.min(30, x1 - x0 - 10), Math.min(30, z1 - z0 - 10)); }
  // ---- furniture
  const stand = (k, x, z, r = 0, y = 0) => put(k, x, y, z, r), used = [];

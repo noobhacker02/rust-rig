@@ -20,14 +20,14 @@ for (const m of xml.matchAll(/<Item class="(\w+)"[^>]*><Properties>([\s\S]*?)<\/
  lines.push([depth, c, n, v3('CFrame'), v3('size'), g(/name="Anchored">(\w+)/) || '', un(g(/name="Value">([^<]*)/) || '')].join('|'));
 }
 const T = o => '{' + Object.entries(o).map(([k, v]) => `["${k}"]=${Array.isArray(v) ? `{${v[0] ? `"${v[0]}"` : 'false'},{${Object.entries(v[1]).map(([a, b]) => `["${a}"]="${b}"`).join(',')}}}` : `"${v}"`}`).join(',') + '}';
-const used = new Set(['DataModel', 'Workspace', 'Camera', 'Terrain', 'Player', 'PlayerGui', 'Humanoid', 'Motor6D', 'MeshPart', 'Decal', 'Accessory', 'Shirt', 'Sound', ...lines.map(l => l.split('|')[1])]); for (const s of Object.values(src)) for (const m of s.matchAll(/(?:Instance\.new|GetService|IsA|OfClass)\("(\w+)"/g)) used.add(m[1]);
+const used = new Set(['DataModel', 'Workspace', 'Camera', 'Terrain', 'Player', 'PlayerGui', 'Humanoid', 'Motor6D', 'MeshPart', 'Decal', 'Accessory', 'Shirt', 'BodyColors', 'Sound', 'AnimationConstraint', 'BallSocketConstraint', 'Weld', 'Attachment', 'HumanoidDescription', ...lines.map(l => l.split('|')[1])]); for (const s of Object.values(src)) for (const m of s.matchAll(/(?:Instance\.new|GetService|IsA|OfClass)\("(\w+)"/g)) used.add(m[1]);
 for (const u of [...used]) for (let c = u; c && classes[c]; c = classes[c][0]) used.add(c);
-const en = 'ENUMS = {' + Object.entries(enums).filter(([k]) => Object.values(src).some(s => s.includes('Enum.' + k)) || k === 'UserInputState').map(([k, v]) => `${k}={${v.map(i => `["${i}"]=true`).join(',')}}`).join(',') + '}';
+const en = 'ENUMS = {' + Object.entries(enums).filter(([k]) => Object.values(src).some(s => s.includes('Enum.' + k)) || ['UserInputState', 'HumanoidRigType', 'RaycastFilterType', 'CameraType'].includes(k)).map(([k, v]) => `${k}={${v.map(i => `["${i}"]=true`).join(',')}}`).join(',') + '}';
 const body = `local REALTYPE = typeof\nlocal game, workspace, typeof, ERRORS, PLAYED, BOUND, LOAD, CLASSES, ENUMS\nERRORS, PLAYED, BOUND = {}, {}, {}\nCLASSES = ${T(Object.fromEntries([...used].filter(c => classes[c]).map(c => [c, classes[c]])))}\n${en}\nlocal ROUNDS = {${rounds}}\n${rd('luau/fake.luau')}
 LOAD([==[\n${lines.join('\n')}\n]==])
 local LOADED = {}; local function warn(m) ERRORS[#ERRORS + 1] = "warn: " .. m end local print = function() end
 local FILES = {}; local require = function(m) if not LOADED[m.Name] then LOADED[m.Name] = FILES[m.Name](m) end return LOADED[m.Name] end
-${['GameConfig', 'House'].map(n => `FILES.${n} = function(script)\n${src[n]}\nend`).join('\n')}
+${Object.keys(src).filter(n => n !== 'Game' && n !== 'Player').map(n => `FILES.${n} = function(script)\n${src[n]}\nend`).join('\n')}
 local function GAME(script)\n${src.Game}\nend\nlocal function CLIENT(script)\n${src.Player}\nend\n${rd('luau/play.luau')}`;
 if (process.env.DUMP) fs.writeFileSync(process.env.DUMP, body);
 let bad = wrong.size; if (bad) console.log('not in Roblox, but in the place file:', [...wrong].join(', '));

@@ -189,7 +189,7 @@ const end = (who, why) => { if (G.phase === 'over') return; G.phase = 'over'; G.
 const rules = () => {
  if (G.phase === 'free') return;
  G.t -= 1 / 60; show.step();
- if (G.phase === 'hide' && G.t <= 0) { G.phase = 'hunt'; G.t = MODES[G.mode].time; play('bell', null, 0.8); G.say(G.me?.team === 'Hunter' ? 'Go! Listen for steps, watch the shadows' : 'The robots are coming'); }
+ if (G.phase === 'hide' && G.t <= 0) { G.phase = 'hunt'; G.t = MODES[G.mode].time; play('bell', null, 0.8); G.say(G.me?.team === 'Hunter' ? 'Go! Listen for steps, watch the shadows' : hunters().length > 1 ? 'The robots are coming' : 'The robot is coming'); }
  else if (G.phase === 'hunt') { if (!hiders().some(a => a.on === 'alive')) end('Hunter', 'Every hider was found'); else if (G.t <= 0) end('Hunter', 'Time ran out before the levers were pulled'); }
  else if (G.phase === 'final') { if (!hunters().some(a => a.on === 'alive') && !G.all.some(a => a.turn)) end('Hider', 'All robots are down'); else if (!hiders().some(a => a.on === 'alive')) end('Hunter', 'No hider made it'); else if (G.t <= 0) end('Hider', 'They held out to the end'); }
 };
@@ -237,7 +237,7 @@ export const drawAll = (k, view, xray, first) => {
  for (const a of G.all) {
   if (a.on === 'wait' || a.on === 'out') { a.rig.root.visible = false; continue; }
   if (a.limp) drawLimp(a.limp, k); else place(a, k);
-  const mine = a === view; a.rig.root.visible = !(mine && first);
+  const mine = a === view; a.rig.root.visible = !(mine && first) && (mine || first || !G.cam || !view || G.stage || /pick|change/.test(G.phase) || Math.hypot(a.p1.x - G.cam.x, a.p1.z - G.cam.z) > 3.6); // nobody stands in the picture
   if (a.team === 'Hunter') setLook(a.rig, 'robot');
   else if (G.phase === 'change' && a.act === 'fade') setLook(a.rig, 'glass', 1, true, 1 - 0.76 * show.st.fade);
   else if (/^(lobby|pick|change)$/.test(G.phase) || G.stage) setLook(a.rig, 'green');

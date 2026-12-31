@@ -20,7 +20,7 @@ h1{font:700 clamp(38px,6.4vw,76px)/.95 "Palatino Linotype",Palatino,Georgia,seri
 .roles{display:flex;gap:8px;flex-wrap:wrap}
 .roles button{background:rgba(255,235,205,.1);padding:8px 18px;border-radius:4px}
 .roles button[aria-pressed=true]{background:var(--gold);color:#221004;font-weight:700}
-#nr{width:7em;font:inherit;padding:8px 10px;border-radius:4px;border:1px solid #fff6;background:#0006;color:inherit}
+#nr{width:5em;font:inherit;padding:8px 10px;border-radius:4px;border:1px solid #fff6;background:#0006;color:inherit}
 #where{position:absolute;right:28px;top:22px;font-size:15px;opacity:.75}
 .modes{display:grid;gap:10px}
 .modes button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;text-align:left;background:var(--red);padding:13px 18px;border-radius:4px;align-items:center}
@@ -42,11 +42,16 @@ h1{font:700 clamp(38px,6.4vw,76px)/.95 "Palatino Linotype",Palatino,Georgia,seri
 #ears{position:absolute;left:50%;top:50%;width:0;height:0}#ears i{position:absolute;left:-150px;top:-150px;width:300px;height:300px;border-radius:50%;border:7px solid transparent;border-top-color:var(--gold);clip-path:polygon(50% 50%,34% 0,66% 0)}
 #speed{position:absolute;left:18px;top:50%;max-width:260px;font-size:15px}
 #flash{position:absolute;inset:0;background:radial-gradient(transparent 40%,#2cff55 140%);opacity:0}
-#over{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;text-align:center;font-size:20px;padding:4vh 4vw}#over h1{font-size:clamp(46px,9vw,118px);animation:pop .6s cubic-bezier(.2,1.8,.4,1) both}#over p{margin:1.2vh 0;text-shadow:0 2px 8px #000;font-weight:700}
+#over{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;text-align:center;font-size:20px;padding:4vh 4vw}#over h1{font-size:clamp(46px,9vw,118px);animation:pop .6s cubic-bezier(.2,1.8,.4,1) both}#over h2{margin:0;font-size:clamp(18px,3vw,34px);letter-spacing:.35em;text-transform:uppercase;text-shadow:0 2px 8px #000}#over p{margin:1.2vh 0;text-shadow:0 2px 8px #000;font-weight:700}
 #over.Hider{background:linear-gradient(#06301add 0,#06301a00 42%,#06301a00 66%,#06301add)}#over.Hider h1{color:#7dff8a}#over.Hunter{background:linear-gradient(#3a0806e6 0,#3a080600 42%,#3a080600 66%,#3a0806e6)}#over.Hunter h1{color:#ffb43a}
 #over .best{margin-top:auto;display:flex;flex-wrap:wrap;gap:12px;justify-content:center}#over .best div{background:#0009;border-radius:6px;padding:9px 18px;font-size:17px}#over .best b{display:block;font-size:21px}#over .next{font-size:16px;opacity:.85}
+@media(max-height:600px){#over h1{font-size:52px}#over h2{font-size:18px}#over{padding:2vh 3vw}#over .best div{font-size:14px;padding:4px 12px}#over .best b{font-size:15px}#over .next{margin:.6vh 0}}
+#tags b{position:absolute;left:0;top:0;font-size:15px;text-shadow:0 1px 4px #000,0 0 2px #000;white-space:nowrap}#tags .me{color:var(--gold);font-size:19px}#tags .me:after{content:'';display:block;margin:2px auto 0;width:0;border:7px solid transparent;border-top-color:var(--gold);border-bottom:0}
+.boot #role,.boot #say,.boot #ammo,.boot #cross,.boot #stam{visibility:hidden}
+#roles>span,#house>span{align-self:center;width:58px;opacity:.75}
+@media(max-height:760px){#menu{padding-top:16px;padding-bottom:12px;gap:9px}#menu h1{font-size:40px}#menu p{margin:0}.modes{grid-template-columns:repeat(3,minmax(0,1fr))!important;max-width:820px}.modes button{display:block!important;padding:9px 14px!important}.modes i{text-align:left!important;opacity:.88}.keys{font-size:14px;gap:2px 18px!important}}
 @keyframes pop{from{transform:scale(.3) rotate(-6deg);opacity:0}}
-#boot{position:absolute;inset:0;background:repeating-linear-gradient(#120303f2 0 3px,#1d0504f2 3px 6px);display:grid;place-content:center;justify-items:center;gap:14px;font-size:19px;color:#ff8a5c}#boot b{font-size:clamp(26px,4vw,44px)}#boot div{width:min(420px,70vw);height:12px;border:2px solid #ff8a5c;border-radius:3px}#boot i{display:block;height:100%;background:#ff8a5c}
+#boot{position:absolute;inset:0;background:repeating-linear-gradient(#120303b8 0 3px,#1d0504b8 3px 6px);display:grid;place-content:center;justify-items:center;gap:14px;font-size:19px;color:#ff8a5c}#boot b{font-size:clamp(26px,4vw,44px)}#boot div{width:min(420px,70vw);height:12px;border:2px solid #ff8a5c;border-radius:3px}#boot i{display:block;height:100%;background:#ff8a5c}
 .film #say{top:auto;bottom:9%}
 .film #role,.film #top,.film #stam,.film #ammo,.film #cross,.film #where{visibility:hidden}
 #tune{position:fixed;right:0;top:0;bottom:0;width:min(350px,92vw);overflow:auto;background:rgba(22,8,7,.95);padding:16px 18px 30px}
@@ -65,12 +70,12 @@ h1{font:700 clamp(38px,6.4vw,76px)/.95 "Palatino Linotype",Palatino,Georgia,seri
 <div id="hint" hidden><span></span><div><i></i></div></div>
 <div id="stam">Breath<div><i></i></div></div><div id="ammo"></div>
 <div id="where"></div>
-<div id="boot" hidden></div>
+<div id="tags"></div><div id="boot" hidden></div>
 <div id="over" hidden></div>
 </div>
 <div id="menu" hidden>
 <h1>Ghost Manor</h1>
-<p>Hiders cannot be seen. Their steps, their shadows and the chairs they bump into can.</p>
+<p>Hiders are see-through. Steps, shadows and bumped chairs give them away.</p>
 <div class="roles" id="roles" role="group" aria-label="Which side"></div>
 <div class="roles" id="house" role="group" aria-label="Which house"></div>
 <div class="modes" id="modes"></div>

@@ -2775,7 +2775,7 @@
 <Item class="SpawnLocation" referent="R10118"><Properties><string name="Name">Start</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>0</X><Y>0.2</Y><Z>30</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>8</X><Y>0.2</Y><Z>8</Z></Vector3><float name="Transparency">1</float><bool name="CanCollide">false</bool></Properties></Item>
 </Item>
 <Item class="Lighting" referent="R10120"><Properties><string name="Name">Lighting</string><float name="Brightness">0</float><float name="ClockTime">0</float><token name="Technology">4</token><Color3 name="Ambient"><R>0.2</R><G>0.15</G><B>0.15</B></Color3><Color3 name="OutdoorAmbient"><R>0.05</R><G>0.05</G><B>0.1</B></Color3><bool name="GlobalShadows">true</bool></Properties></Item>
-<Item class="ReplicatedStorage" referent="R10123"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="R10122"><Properties><string name="Name">Configs</string></Properties><Item class="ModuleScript" referent="R10121"><Properties><string name="Name">GameConfig</string><ProtectedString name="Source">-- ReplicatedStorage/Configs/GameConfig
+<Item class="ReplicatedStorage" referent="R10124"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="R10122"><Properties><string name="Name">Configs</string></Properties><Item class="ModuleScript" referent="R10121"><Properties><string name="Name">GameConfig</string><ProtectedString name="Source">-- ReplicatedStorage/Configs/GameConfig
 local GameConfig = {
 	Gravity = 196.2,
 	CreepSpeed = 8,
@@ -2794,7 +2794,9 @@ local GameConfig = {
 	JerkForce = 1,
 	ShimmerSpeed = 11,
 	ShimmerRange = 26,
-	HideTime = 10,
+	HiderSeen = 0.1,
+	HiderSeenFar = 40,
+	HideTime = 14,
 	LeverHold = 2.2,
 	GiggleAfter = 15,
 	TurncoatHealth = 50,
@@ -2807,14 +2809,173 @@ local GameConfig = {
 	},
 	Modes = {
 		test = { name = "Physics room", players = 4, hunters = 0, levers = 5, time = 0, recharge = 0, back = 6, finale = 60 },
-		quick = { name = "Quick round", players = 4, hunters = 1, levers = 3, time = 120, recharge = 22, back = 6, finale = 60 },
-		full = { name = "Full round", players = 8, hunters = 2, levers = 3, time = 240, recharge = 18, back = 24, finale = 35 },
+		quick = { name = "Quick round", players = 4, hunters = 1, levers = 3, time = 120, recharge = 14, back = 6, finale = 60 },
+		full = { name = "Full round", players = 8, hunters = 2, levers = 3, time = 240, recharge = 8, back = 24, finale = 35 },
 	},
 }
 
 return GameConfig
 </ProtectedString></Properties></Item>
 </Item>
+<Item class="ModuleScript" referent="R10123"><Properties><string name="Name">Show</string><ProtectedString name="Source">--!strict
+-- The show in numbers: how long each part is, when what happens, how a body stands or dances. The server and every player use the same.
+-- Poses are turns of the joints. No animation has to be uploaded: Stage.luau writes them into the joints in every picture.
+local C = require(script.Parent:WaitForChild("Configs"):WaitForChild("GameConfig")) :: any
+local Show = {}
+local sin, abs, min, max, A = math.sin, math.abs, math.min, math.max, CFrame.Angles
+
+-- seconds of each part
+Show.LONG = { lobby = C.LobbyTime or 6, pick = 4.4, change = 5.6, over = 14 } :: { [string]: number }
+Show.ON, Show.DOWN, Show.GUN, Show.STAGE = 3.3, 3.8, 4.5, 1.5 -- robot look on, back on the floor, gets the gun. STAGE: from the end of the round to the stage
+
+function Show.soft(x: number): number
+	x = math.clamp(x, 0, 1)
+	return x * x * (3 - 2 * x)
+end
+-- when the light reaches the i-th of n places: quick first, then slower
+function Show.hop(i: number, n: number): number
+	return 3.3 * (i / n) ^ 1.8
+end
+-- how high whoever changes floats, and how far around they are
+function Show.rise(t: number): number
+	local on, down = Show.ON + 0.2, Show.DOWN
+	return if t &lt; on then Show.soft((t - 0.2) / 0.9) * 2.6 + sin(t * 5) * 0.12 * Show.soft(t - 0.4) else 2.6 * max(0, 1 - ((t - on) / (down - on)) ^ 2)
+end
+function Show.spin(t: number): number
+	return math.pi * 6 * Show.soft((t - 0.8) / 2.6)
+end
+-- how far the others are on the way from green to see-through
+function Show.fade(t: number): number
+	return Show.soft((t - 4.1) / 1.1)
+end
+
+export type Pose = { [string]: CFrame }
+local function mix(a: number, b: number, k: number): number
+	return a + (b - a) * k
+end
+-- one pose. t: a clock that is the same for everybody, i: a number of the player, T: seconds of this part of the show. r6: body with six parts, no knees
+function Show.pose(act: string, t: number, i: number, T: number, r6: boolean): Pose
+	if act == "gun" then -- only the arms, the legs go on walking
+		return { armR = A(1.4, 0, -0.1), foreR = A(0.12, 0, 0), armL = A(1.25, 0, 0.45), foreL = A(0.4, 0, 0) }
+	end
+	local up, hips, chest, head = 0, CFrame.identity, CFrame.identity, CFrame.identity
+	local armR, armL, foreR, foreL = A(0.05, 0, 0.12), A(0.05, 0, -0.12), 0.2, 0.2
+	local legR, legL, shinR, shinL = CFrame.identity, CFrame.identity, 0, 0
+	if act == "wait" then
+		head = A(0, sin(t * 3 + i * 2) * 0.6, 0)
+	elseif act == "gulp" or act == "scared" then
+		local s = sin(t * 36 + i) * 0.035
+		local a = if act == "gulp" then 2.5 else 1.9
+		armR, armL, foreR, foreL = A(a, 0, -0.3 + s), A(a, 0, 0.3 + s), if act == "gulp" then 1.5 else 1.9, if act == "gulp" then 1.5 else 1.9
+		head, chest = A(0, s * 3, 0), A(if act == "scared" then 0.14 else 0, 0, 0)
+	elseif act == "fade" then -- looks at the own hands
+		local w = sin(t * 3 + i) * 0.2
+		armR, armL, foreR, foreL, head = A(1.35, w, 0.1), A(1.35, -w, -0.1), 0.7, 0.7, A(-0.35, w * 1.6, 0)
+	elseif act == "change" then
+		local fly = math.clamp(T / 0.7, 0, 1) * (1 - math.clamp((T - 3.5) / 0.25, 0, 1))
+		local j = sin(t * 47) * 0.07 * fly * min(1, T / 2)
+		local k = if T &gt; 3.75 then 1 - math.clamp((T - 4.25) / 0.35, 0, 1) else 0 -- on one knee, a fist on the floor
+		up = Show.rise(T) - (if r6 then 0.92 else 0.9) * k
+		hips = A(0, Show.spin(T), 0)
+		chest = A(mix(0.22 * fly, -0.55, k), 0, 0)
+		head = A(0.45 * fly + 0.35 * k, if T &lt; 4.7 or T &gt; 5.3 then 0 elseif T &lt; 5 then 0.6 else -0.6, 0)
+		armR = A(mix(0.05, 0.7, k), 0, mix(0.12, 1.45 + j, fly))
+		armL = A(mix(0.05, -0.7, k), 0, mix(mix(-0.12, -1.45 + j, fly), -0.5, k))
+		foreR, foreL = mix(0.2, 0.1, max(k, fly)), 0.25
+		if r6 then
+			legR, legL = A(0.25 * fly + k, 0, 0), A(-0.2 * fly - k, 0, 0)
+		else
+			legR, legL, shinR, shinL = A(0.25 * fly + 1.45 * k, 0, 0), A(-0.2 * fly + 0.15 * k, 0, 0), -0.6 * fly - 1.5 * k, -0.35 * fly - 1.45 * k
+		end
+		if T &gt;= Show.GUN then
+			local g = Show.soft((T - Show.GUN) / 0.3)
+			armR, foreR = A(mix(0.7 * k, 1.4, g), 0, mix(0.12, -0.1, g)), 0.12
+			armL, foreL = A(mix(-0.7 * k, 1.25, g), 0, mix(-0.12, 0.45, g)), 0.4
+		end
+	elseif act == "party" then
+		local q, kind = t * 7.4 + i * 0.9, i % 3
+		local w = sin(q)
+		local hop, u = abs(w), sin(q * 0.5)
+		up = hop * (if kind == 1 then 0.35 else 0.9)
+		hips, chest, head = A(0, if kind == 1 then u * 0.7 elseif kind == 2 then sin(q * 0.25) * 1.2 else 0, w * 0.16), A(0, 0, -w * 0.14), A(0.1, 0, w * 0.22)
+		if kind == 0 then -- waves with both arms
+			armR, armL = A(0, 0, 2.7 + w * 0.3), A(0, 0, -2.7 + w * 0.3)
+		elseif kind == 1 then
+			armR, armL, foreR, foreL = A(1.3 + u, 0, 0.5), A(1.3 - u, 0, -0.5), 1.5, 1.5
+		else
+			armR, armL, foreR, foreL = A(2.8, 0, 0.2 + w * 0.4), A(0.3, 0, -0.9), 0.3, 1.9
+		end
+		legR, legL, shinR = A(hop * 0.5, 0, hop * 0.22), A(0, 0, -hop * 0.22), -hop * 0.9
+	elseif act == "robo" then
+		local beat = t * 2.6 + i * 0.5
+		local n = math.floor(beat)
+		local f, steps = min(1, (beat - n) * 4), { 1, -1, 0.3, -0.6 }
+		local function s(k: number): number
+			return mix(steps[(n - 1 + k) % 4 + 1], steps[(n + k) % 4 + 1], f)
+		end
+		armR, armL, foreR, foreL = A(1.5 * max(0, s(0)), 0, 0.35), A(1.5 * max(0, -s(0)), 0, -0.35), 1.57 + 0.5 * s(2), 1.57 - 0.5 * s(2)
+		hips, chest, head, legR, legL = A(0, 0, s(3) * 0.08), A(0, s(1) * 0.45, 0), A(0.05, -s(1) * 0.9, 0), A(0, 0, 0.1), A(0, 0, -0.1)
+		if n % 8 &gt; 5 then -- a bow, as a butler should
+			chest, head, armR, armL, foreR, foreL = A(-0.75, 0, 0), A(-0.2, 0, 0), A(0.9, 0, -0.35), A(-0.5, 0, -0.3), 1.7, 0.2
+		end
+	elseif act == "sad" then
+		local s = sin(t * 1.6 + i)
+		chest, head, armR, armL, foreR, foreL = A(-0.28, 0, 0), A(-0.7, s * 0.25, 0), A(0.35 + s * 0.05, 0, 0.08), A(0.35 - s * 0.05, 0, -0.08), 0.1, 0.1
+	end
+	hips = CFrame.new(0, up, 0) * hips
+	if r6 then -- the trunk is one piece: it bends as a whole and the legs turn back. Arms have no elbow: half of its bend goes to the shoulder
+		local back = chest:Inverse()
+		return { hips = hips * chest, head = head, armR = armR * A(foreR * 0.5, 0, 0), armL = armL * A(foreL * 0.5, 0, 0), legR = back * legR, legL = back * legL }
+	end
+	return {
+		hips = hips, chest = chest, head = head, armR = armR, armL = armL, foreR = A(foreR, 0, 0), foreL = A(foreL, 0, 0), legR = legR, legL = legL,
+		shinR = A(shinR, 0, 0), shinL = A(shinL, 0, 0), handR = CFrame.identity, handL = CFrame.identity, footR = CFrame.identity, footL = CFrame.identity,
+	}
+end
+
+-- ---- joints: old bodies have Motor6D, new ones AnimationConstraint. Both have Transform. We look which part a joint moves, not how it is called
+local MOVES = {
+	Torso = "hips", LowerTorso = "hips", UpperTorso = "chest", Head = "head", ["Right Arm"] = "armR", ["Left Arm"] = "armL", ["Right Leg"] = "legR", ["Left Leg"] = "legL",
+	RightUpperArm = "armR", LeftUpperArm = "armL", RightLowerArm = "foreR", LeftLowerArm = "foreL", RightHand = "handR", LeftHand = "handL",
+	RightUpperLeg = "legR", LeftUpperLeg = "legL", RightLowerLeg = "shinR", LeftLowerLeg = "shinL", RightFoot = "footR", LeftFoot = "footL",
+}
+type Joint = { it: any, turn: CFrame }
+local known: { [Model]: { t: number, l: { [string]: Joint } } } = setmetatable({}, { __mode = "k" }) :: any
+local function joints(char: Model): { [string]: Joint }
+	local c = known[char]
+	if c and os.clock() - c.t &lt; 1 then
+		return c.l
+	end
+	local l: { [string]: Joint } = {}
+	for _, d in char:GetDescendants() do
+		local moved: Instance?, from = nil, CFrame.identity
+		if d:IsA("Motor6D") then
+			moved, from = d.Part1, d.C0
+		elseif d:IsA("AnimationConstraint") and d.Attachment0 and d.Attachment1 then
+			moved, from = d.Attachment1.Parent, d.Attachment0.CFrame
+		end
+		local name = moved and MOVES[moved.Name]
+		if name then
+			l[name] = { it = d, turn = from.Rotation }
+		end
+	end
+	known[char] = { t = os.clock(), l = l }
+	return l
+end
+-- a pose is told in the directions of the body (x right, y up, -z front), a joint may lie turned. nil: let go of the joints
+function Show.apply(char: Model, pose: Pose?)
+	for name, j in joints(char) do
+		local r = pose and pose[name]
+		if r then
+			j.it.Transform = j.turn:Inverse() * r * j.turn
+		elseif not pose then
+			j.it.Transform = CFrame.identity
+		end
+	end
+end
+
+return Show
+</ProtectedString></Properties></Item>
 <Item class="Folder" referent="R10117"><Properties><string name="Name">Guns</string></Properties><Item class="Model" referent="R10098"><Properties><string name="Name">shotgun</string></Properties><Item class="Part" referent="R10088"><Properties><string name="Name">Hand</string><bool name="Anchored">true</bool><bool name="CanCollide">false</bool><bool name="CastShadow">true</bool><CoordinateFrame name="CFrame"><X>0</X><Y>0</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4278190080</Color3uint8><token name="Material">272</token><token name="shape">1</token><float name="Transparency">1</float><Vector3 name="size"><X>0.1</X><Y>0.1</Y><Z>0.1</Z></Vector3><token name="TopSurface">0</token><token name="BottomSurface">0</token></Properties></Item>
 <Item class="Part" referent="R10089"><Properties><string name="Name">P0</string><bool name="Anchored">true</bool><bool name="CanCollide">false</bool><bool name="CastShadow">true</bool><CoordinateFrame name="CFrame"><X>-0.075</X><Y>0.3</Y><Z>-2.1</Z><R00>0</R00><R01>-1</R01><R02>0</R02><R10>0</R10><R11>0</R11><R12>-1</R12><R20>1</R20><R21>0</R21><R22>0</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4280758335</Color3uint8><token name="Material">1088</token><token name="shape">2</token><float name="Transparency">0</float><Vector3 name="size"><X>2.9</X><Y>0.13</Y><Z>0.13</Z></Vector3><token name="TopSurface">0</token><token name="BottomSurface">0</token></Properties></Item>
 <Item class="Part" referent="R10090"><Properties><string name="Name">P1</string><bool name="Anchored">true</bool><bool name="CanCollide">false</bool><bool name="CastShadow">true</bool><CoordinateFrame name="CFrame"><X>0.075</X><Y>0.3</Y><Z>-2.1</Z><R00>0</R00><R01>-1</R01><R02>0</R02><R10>0</R10><R11>0</R11><R12>-1</R12><R20>1</R20><R21>0</R21><R22>0</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4280758335</Color3uint8><token name="Material">1088</token><token name="shape">2</token><float name="Transparency">0</float><Vector3 name="size"><X>2.9</X><Y>0.13</Y><Z>0.13</Z></Vector3><token name="TopSurface">0</token><token name="BottomSurface">0</token></Properties></Item>
@@ -2846,9 +3007,10 @@ return GameConfig
 </Item>
 </Item>
 </Item>
-<Item class="ServerScriptService" referent="R10126"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="ModuleScript" referent="R10124"><Properties><string name="Name">House</string><ProtectedString name="Source">--!strict
+<Item class="ServerScriptService" referent="R10127"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="ModuleScript" referent="R10125"><Properties><string name="Name">House</string><ProtectedString name="Source">--!strict
 -- One house: welds each thing together and lets it go, hangs the doors, listens for things that fall and break.
 local House = {}
+House.onBump = nil :: ((Vector3) -&gt; ())? -- the game counts who bumps into things
 -- kinds of noise and the sounds that come with every Roblox. Our own recordings have to be uploaded first (see README), then put their ids here
 local SOUND = {
 	wood = "rbxasset://sounds/collide.wav",
@@ -2957,6 +3119,9 @@ local function listen(m: Model, main: BasePart)
 			return
 		end
 		quiet = os.clock() + 0.25
+		if House.onBump then
+			House.onBump(main.Position)
+		end
 		if breaks and hit &gt; 34 then
 			House.smash(m)
 		else
@@ -3018,14 +3183,16 @@ end
 
 return House
 </ProtectedString></Properties></Item>
-<Item class="Script" referent="R10125"><Properties><string name="Name">Game</string><ProtectedString name="Source">--!strict
--- The whole game on the server: which house, who is on which side, levers, shots, the last hit, turncoats, who wins.
+<Item class="Script" referent="R10126"><Properties><string name="Name">Game</string><ProtectedString name="Source">--!strict
+-- The whole game on the server: which house, the green lobby, who becomes the robot, levers, shots, the last hit, turncoats, who wins, the stage at the end.
 -- Players' computers only ask ("I shoot there"), the server decides. Numbers come from ReplicatedStorage/Configs/GameConfig.
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local Storage = game:GetService("ServerStorage")
 local C = require(RS.Configs.GameConfig) :: any
 local House = require(script.Parent.House) :: any
+local Show = require(RS.Show) :: any
+local STUDIO = game:GetService("RunService"):IsStudio()
 
 local net = Instance.new("Folder")
 net.Name = "Net"
@@ -3042,8 +3209,9 @@ local state = Instance.new("Configuration")
 state.Name = "State"
 state.Parent = RS
 
-type Man = { team: string, hp: number, ammo: { [string]: number }, wait: number, shield: number, down: boolean, turn: boolean, back: number, guns: { string }, load: number, hit: number }
+type Man = { team: string, hp: number, ammo: { [string]: number }, wait: number, shield: number, down: boolean, turn: boolean, back: number, guns: { string }, load: number, hit: number, color: Color3 }
 local men: { [Player]: Man } = {}
+local score: { [Player]: { caught: number, pulls: number, bumps: number } } = {} -- of this round, for the end
 local phase, root, shut = "wait", nil :: Instance?, nil :: (() -&gt; ())?
 local pulled, charge = 0, 0
 local rng = Random.new()
@@ -3081,15 +3249,47 @@ local function stick(char: Model, on: BasePart, size: Vector3, at: CFrame, color
 	p.Size, p.Color, p.Material, p.Shape = size, color, mat, shape or Enum.PartType.Block
 	p.CanCollide, p.CanQuery, p.CanTouch, p.Massless = false, false, false, true
 	p.CFrame = on.CFrame * at
-	local w = Instance.new("WeldConstraint")
-	w.Part0, w.Part1, w.Parent = on, p, p
+	-- a weld that says where: the body may be in the middle of a movement
+	local w = Instance.new("Weld")
+	w.Part0, w.Part1, w.C0, w.Parent = on, p, at, p
 	p.Parent = char
+end
+
+-- in the lobby everybody is the same plain green body. Fair too: nobody is smaller than the others
+local GREEN = Color3.fromRGB(47, 210, 74)
+local plain = Instance.new("HumanoidDescription")
+plain.HeadColor, plain.TorsoColor, plain.LeftArmColor, plain.RightArmColor, plain.LeftLegColor, plain.RightLegColor = GREEN, GREEN, GREEN, GREEN, GREEN, GREEN
+local function clothes(d: Instance): boolean
+	return d:IsA("Accessory") or d:IsA("Clothing") or d:IsA("ShirtGraphic") or d:IsA("BodyColors")
+end
+local function dressGreen(char: Model)
+	for _, d in char:GetDescendants() do
+		if clothes(d) then
+			d:Destroy()
+		elseif d:IsA("BasePart") and d.Name ~= "HumanoidRootPart" then
+			d.Color, d.Material = GREEN, Enum.Material.SmoothPlastic
+		end
+	end
+	char.DescendantAdded:Connect(function(d) -- clothes can come late
+		if clothes(d) then
+			task.defer(d.Destroy, d)
+		end
+	end)
+	-- a head without a face gets two eyes
+	local head = char:FindFirstChild("Head")
+	if head and head:IsA("BasePart") and not head:FindFirstChildOfClass("Decal") and not (head:IsA("MeshPart") and head.TextureID ~= "") then
+		for _, s in { -1, 1 } do
+			stick(char, head, Vector3.new(0.14, 0.3, 0.1), CFrame.new(s * 0.2, 0.1, -head.Size.Z / 2), Color3.fromRGB(20, 20, 24), Enum.Material.SmoothPlastic)
+		end
+	end
 end
 
 local function dressRobot(char: Model, color: Color3)
 	for _, d in char:GetDescendants() do
-		if d:IsA("Accessory") or d:IsA("Clothing") or d:IsA("ShirtGraphic") or d:IsA("Decal") then
+		if clothes(d) or d:IsA("Decal") then
 			d:Destroy()
+		elseif d:IsA("MeshPart") and d.Name == "Head" then -- the green face is under the metal
+			d.TextureID, d.Color, d.Material = "", color, Enum.Material.Metal
 		elseif d:IsA("BasePart") and d.Name ~= "HumanoidRootPart" then
 			d.Color, d.Material = color, Enum.Material.Metal
 		end
@@ -3123,22 +3323,68 @@ local function holdGun(char: Model, gun: string)
 	end
 	local g = model:Clone() :: Model
 	g.Name = "Gun"
-	g:PivotTo(hand.CFrame * CFrame.new(0, -0.15, -0.1) * CFrame.Angles(math.rad(-90), 0, 0))
+	g.PrimaryPart = g:FindFirstChild("Hand") :: BasePart? -- the hand is the middle of a gun
+	-- a body with six parts has no hand: it is the end of the arm
+	local at = CFrame.new(0, if hand.Name == "Right Arm" then 0.1 - hand.Size.Y / 2 else -0.15, -0.1) * CFrame.Angles(math.rad(-90), 0, 0)
+	g:PivotTo(hand.CFrame * at)
+	local mid = g:GetPivot():Inverse()
 	for _, p in g:GetDescendants() do
 		if p:IsA("BasePart") then
 			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.Massless = false, false, false, false, true
-			local w = Instance.new("WeldConstraint")
-			w.Part0, w.Part1, w.Parent = hand, p, p
+			local w = Instance.new("Weld")
+			w.Part0, w.Part1, w.C0, w.Parent = hand, p, at * mid * p.CFrame, p
 		end
 	end
 	g.Parent = char
 end
 
+-- ---- the hall: where the show is
+local mid, front, behind = Vector3.zero, 1, 6 -- middle of the floor, the side where the camera stands (z), free room on the other side
+local function measure()
+	local l, sum = (root :: any).Spawns.Hunter:GetChildren(), Vector3.zero
+	for _, s in l do
+		sum += s.Position
+	end
+	mid = sum / #l - Vector3.new(0, 3, 0) -- the marks are 3 above the floor
+	local walls = RaycastParams.new()
+	walls.FilterType, walls.FilterDescendantsInstances = Enum.RaycastFilterType.Include, { (root :: any).House }
+	local function room(z: number): number
+		local r = workspace:Raycast(mid + Vector3.new(0, 5, 0), Vector3.new(0, 0, z * 40), walls)
+		return if r then (r.Position - mid).Z * z else 40
+	end
+	front = if room(1) &gt; room(-1) then 1 else -1
+	behind = room(-front)
+	state:SetAttribute("Stage", mid)
+	state:SetAttribute("Front", front)
+end
+-- a body on its feet at a place on the floor, looking at the camera, held or free
+local function put(p: Player, at: Vector3, hold: boolean)
+	local char = p.Character
+	local hum, main = char and char:FindFirstChildOfClass("Humanoid"), char and char.PrimaryPart
+	if char and hum and main then
+		local up = if hum.RigType == Enum.HumanoidRigType.R6 then 3 else hum.HipHeight + main.Size.Y / 2
+		char:PivotTo(CFrame.lookAt(at + Vector3.new(0, up, 0), at + Vector3.new(0, up, front)))
+		if not main.Anchored then
+			main.AssemblyLinearVelocity = Vector3.zero
+		end
+		main.Anchored = hold
+	end
+end
+-- people in rows of up to eight, dz in front of the middle, more rows go behind
+local function row(l: { Player }, dz: number, wide: number)
+	for i, p in l do
+		local r = (i - 1) // 8
+		local n = math.min(8, #l - r * 8)
+		local z = math.max(dz - r * 2.4, 1.5 - behind)
+		put(p, mid + Vector3.new(((i - 1) % 8 - (n - 1) / 2) * math.min(wide, 19.5 / math.max(1, n - 1)), 0, front * z), true)
+	end
+end
+
 -- ---- a new life in a team
-local function spawn(p: Player, team: string, turncoat: boolean)
+local function become(p: Player, team: string, turncoat: boolean): Man
 	local m: Man = {
 		team = team, hp = if turncoat then C.TurncoatHealth else 100, ammo = {}, wait = 0, load = 0, hit = 0,
-		shield = os.clock() + (if turncoat then 2 else 0), down = false, turn = false, back = 0,
+		shield = os.clock() + (if turncoat then 2 else 0), down = false, turn = false, back = 0, color = if turncoat then PAINT[5] else GREEN,
 		guns = if team == "Hunter" then (if turncoat then { "revolver" } else { "shotgun", "revolver" }) else {},
 	}
 	for name, g in C.Guns do
@@ -3147,21 +3393,57 @@ local function spawn(p: Player, team: string, turncoat: boolean)
 	men[p] = m
 	p:SetAttribute("Side", team)
 	p:SetAttribute("Down", false)
-	p:SetAttribute("Guns", table.concat(m.guns, ","))
 	p:SetAttribute("Hit", 0)
 	for name, n in m.ammo do
 		p:SetAttribute("Ammo_" .. name, n)
 	end
-	p.CameraMode = if team == "Hunter" then Enum.CameraMode.LockFirstPerson else Enum.CameraMode.Classic
-	p.CameraMinZoomDistance, p.CameraMaxZoomDistance = if team == "Hunter" then 0.5 else 8, if team == "Hunter" then 0.5 else 12
-	p:LoadCharacter()
+	return m
+end
+-- the guns on the player's screen and the way they look at the world. The show has its own camera, so this comes after it
+local function ready(p: Player, m: Man)
+	local hunter = m.team == "Hunter" and phase ~= "over"
+	p:SetAttribute("Guns", table.concat(m.guns, ","))
+	p.CameraMode = if hunter then Enum.CameraMode.LockFirstPerson else Enum.CameraMode.Classic
+	if hunter then -- the smaller one first: least may never be more than most
+		p.CameraMinZoomDistance, p.CameraMaxZoomDistance = 0.5, 0.5
+	else
+		p.CameraMaxZoomDistance, p.CameraMinZoomDistance = 12, 8
+	end
+end
+-- a new body, green or a robot. False if the player has gone or got another life while it was loading
+local loading: { [Player]: Man } = {}
+local function body(p: Player, m: Man): boolean
+	loading[p] = m
+	if not pcall(p.LoadCharacterWithHumanoidDescriptionAsync, p, plain) then
+		pcall(p.LoadCharacterAsync, p)
+	end
+	if loading[p] == m then
+		loading[p] = nil
+	end
 	local char = p.Character
-	if not char or not root then
+	if men[p] ~= m or not char or not char.Parent then
+		return false
+	end
+	local hum = char:FindFirstChildOfClass("Humanoid")
+	if hum then
+		hum.BreakJointsOnDeath, hum.DisplayDistanceType = false, Enum.HumanoidDisplayDistanceType.None -- no name over an invisible head
+		hum.HealthDisplayType, hum.WalkSpeed, hum.UseJumpPower, hum.JumpPower = Enum.HumanoidHealthDisplayType.AlwaysOff, C.WalkSpeed, true, C.JumpSpeed
+	end
+	dressGreen(char)
+	if m.team == "Hunter" then
+		dressRobot(char, m.color)
+	end
+	return true
+end
+-- a hider who was caught comes back as a robot, where nobody stands near
+local function turncoat(p: Player)
+	local m = become(p, "Hunter", true)
+	ready(p, m)
+	if not body(p, m) or phase == "over" or not root or not p.Character then
 		return
 	end
-	-- a turncoat comes back where nobody stands near
 	local best: BasePart?, far = nil, -1
-	for _, s in (root :: any).Spawns[team]:GetChildren() do
+	for _, s in (root :: any).Spawns.Hunter:GetChildren() do
 		local near = 99
 		for q in men do
 			local h = q ~= p and q.Character and q.Character.PrimaryPart
@@ -3169,23 +3451,15 @@ local function spawn(p: Player, team: string, turncoat: boolean)
 				near = math.min(near, (h.Position - s.Position).Magnitude)
 			end
 		end
-		near = (if turncoat then near else math.min(near, 5)) + rng:NextNumber()
+		near += rng:NextNumber()
 		if near &gt; far then
 			best, far = s, near
 		end
 	end
 	if best then
-		char:PivotTo(CFrame.new(best.Position + Vector3.new(0, 1, 0)))
+		put(p, best.Position - Vector3.new(0, 3, 0), false)
 	end
-	local hum = char:FindFirstChildOfClass("Humanoid")
-	if hum then
-		hum.BreakJointsOnDeath, hum.DisplayDistanceType = false, Enum.HumanoidDisplayDistanceType.None -- no name over an invisible head
-		hum.HealthDisplayType, hum.WalkSpeed, hum.UseJumpPower, hum.JumpPower = Enum.HumanoidHealthDisplayType.AlwaysOff, C.WalkSpeed, true, C.JumpSpeed
-	end
-	if team == "Hunter" then
-		dressRobot(char, if turncoat then PAINT[5] else PAINT[rng:NextInteger(1, 4)])
-		holdGun(char, m.guns[1])
-	end
+	holdGun(p.Character, m.guns[1])
 end
 
 -- ---- the last hit: joints become loose, a push, no blood
@@ -3202,6 +3476,16 @@ local function limp(char: Model, dir: Vector3)
 			s.Attachment0, s.Attachment1, s.LimitsEnabled, s.UpperAngle, s.Parent = a, b, true, 70, j.Part0
 			j.Enabled = false
 			j.Part1.CanCollide = true
+		end
+	end
+	-- the new bodies have ball joints under the ones that move them: let go of those that move
+	for _, j in char:GetDescendants() do
+		if j:IsA("AnimationConstraint") and j.Attachment0 and j.Attachment1 and j.Attachment0.Parent and j.Attachment0.Parent.Name ~= "HumanoidRootPart" then
+			j.Enabled = false
+			local p = j.Attachment1.Parent
+			if p and p:IsA("BasePart") then
+				p.CanCollide = true
+			end
 		end
 	end
 	local main = char.PrimaryPart
@@ -3227,6 +3511,9 @@ local function hurt(p: Player, by: Player?, damage: number, dir: Vector3)
 		return
 	end
 	m.down = true
+	if by and score[by] then
+		score[by].caught += 1
+	end
 	p:SetAttribute("Down", true)
 	limp(p.Character, dir)
 	m.turn = m.team == "Hider" and phase ~= "final"
@@ -3366,6 +3653,9 @@ local function wire(lever: Instance)
 			handle.CFrame = plate.CFrame * CFrame.new(0, -1, 0.7) * CFrame.Angles(0, 0, math.rad(90))
 		end
 		pulled += 1
+		if score[p] then
+			score[p].pulls += 1
+		end
 		state:SetAttribute("Pulled", pulled)
 		local mode = C.Modes[state:GetAttribute("Mode")]
 		charge = os.clock() + mode.recharge
@@ -3405,10 +3695,203 @@ local function build()
 	end
 end
 
+House.onBump = function(at: Vector3)
+	local who: Player?, near = nil, 6
+	for p, m in men do
+		local main = p.Character and p.Character.PrimaryPart
+		if main and not m.down and (main.Position - at).Magnitude &lt; near then
+			who, near = p, (main.Position - at).Magnitude
+		end
+	end
+	if who and score[who] then
+		score[who].bumps += 1
+	end
+end
+
 local function finish(who: string, why: string)
-	set("over", 9)
+	set("over", Show.LONG.over)
 	state:SetAttribute("Winner", who)
 	state:SetAttribute("Why", why)
+	for i, k in { "caught", "pulls", "bumps" } do
+		local most, name = 0, ""
+		for p, s in score do
+			local n = (s :: any)[k]
+			if n &gt; most then
+				most, name = n, p.DisplayName
+			end
+		end
+		local what = if k == "caught" then `caught or beat {most}` elseif k == "pulls" then `pulled {most} ` .. (if most == 1 then "lever" else "levers") else "bumped into things " .. (if most == 1 then "once" else most .. " times")
+		state:SetAttribute("Best" .. i, if most &gt; 0 then name .. "\n" .. what else "")
+	end
+end
+
+-- ---- before the round: green lobby, the light picks, the change
+local function count(): number
+	local n = 0
+	for _ in men do
+		n += 1
+	end
+	return n
+end
+-- too few to play. Alone is enough in Studio
+local function few(): boolean
+	return count() &lt; (if STUDIO then 1 else 2)
+end
+-- one hunter for every four players
+local function need(): number
+	return math.max(1, math.floor(count() / 4 + 0.5))
+end
+local function robots(): number
+	local n = 0
+	for _, m in men do
+		n += if m.team == "Hunter" then 1 else 0
+	end
+	return n
+end
+-- who becomes a robot now. Whoever was hunter last time is asked last, among equals it is chance
+local function ask(): { Player }
+	local l, luck = {}, {}
+	for p, m in men do
+		if m.team == "Hider" and p.Character and p.Character.PrimaryPart then
+			table.insert(l, p)
+			luck[p] = rng:NextNumber()
+		end
+	end
+	table.sort(l, function(a, b)
+		local x, y = a:GetAttribute("WasHunter") or 0, b:GetAttribute("WasHunter") or 0
+		return if x == y then luck[a] &lt; luck[b] else x &lt; y
+	end)
+	local new = {}
+	for i = 1, math.min(#l, need() - robots()) do
+		new[i] = l[i]
+	end
+	return new
+end
+-- the light and the change for those who were asked. False if one of them left or the number is not right any more: then it starts over
+local function show(new: { Player }): boolean
+	local all: { Player } = {}
+	for p in men do
+		table.insert(all, p)
+	end
+	table.sort(all, function(a, b)
+		return a.UserId &lt; b.UserId
+	end)
+	local jumps = {}
+	for k, p in new do -- the way of the light: by chance, never twice the same one after the other
+		local n, l, last = 13 + (k - 1) * 2, {}, p
+		l[n] = tostring(p.UserId)
+		for i = n - 1, 1, -1 do
+			local others = {}
+			for _, q in all do
+				if q ~= last then
+					table.insert(others, q)
+				end
+			end
+			last = if #others &gt; 0 then others[rng:NextInteger(1, #others)] else p
+			l[i] = tostring(last.UserId)
+		end
+		jumps[k] = table.concat(l, ",")
+	end
+	for _, p in all do
+		p:SetAttribute("Pick", if table.find(new, p) then true else nil)
+	end
+	row(all, 0, if #all &gt; 5 then 2.75 else 3.6)
+	state:SetAttribute("Hops", table.concat(jumps, ";"))
+	local function wrong(): boolean
+		for _, p in new do
+			if not men[p] then
+				return true
+			end
+		end
+		return few() or need() ~= robots() + #new
+	end
+	local t = os.clock()
+	set("pick", Show.LONG.pick)
+	while os.clock() - t &lt; Show.LONG.pick do
+		task.wait(0.1)
+		if wrong() then
+			return false
+		end
+	end
+	local rest = {}
+	for _, p in all do
+		if men[p] and not table.find(new, p) then
+			table.insert(rest, p)
+		end
+	end
+	for i, p in new do
+		p:SetAttribute("Paint", PAINT[(robots() + i - 1) % 4 + 1])
+	end
+	row(rest, -2.6, 2.9)
+	row(new, 3.2, 4.6)
+	t = os.clock()
+	set("change", Show.LONG.change)
+	while os.clock() - t &lt; Show.ON do
+		task.wait(0.05)
+		if wrong() then
+			return false
+		end
+	end
+	for _, p in new do
+		local m = become(p, "Hunter", false)
+		m.color = p:GetAttribute("Paint") :: Color3
+		p:SetAttribute("WasHunter", os.clock())
+		if p.Character then
+			dressRobot(p.Character, m.color)
+		end
+	end
+	task.wait(Show.GUN - Show.ON)
+	for _, p in new do
+		if men[p] and p.Character then
+			holdGun(p.Character, men[p].guns[1])
+		end
+	end
+	while os.clock() - t &lt; Show.LONG.change do
+		task.wait(0.05)
+	end
+	return true
+end
+
+-- things that were knocked over go back, so that nothing lies on the stage
+local homes: { [Model]: CFrame } = {}
+local function tidy()
+	for m, at in homes do
+		local main = m.PrimaryPart
+		if m.Parent and main and (m:GetPivot().Position - at.Position).Magnitude &gt; 1 then
+			m:PivotTo(at)
+			main.AssemblyLinearVelocity, main.AssemblyAngularVelocity = Vector3.zero, Vector3.zero
+		end
+	end
+end
+-- the winners in front, the others behind them. Whoever has no whole body gets a new one
+local function stage()
+	local winners, others = {}, {}
+	for p, m in men do
+		m.guns, m.load = {}, 0
+		ready(p, m)
+		local gun = p.Character and p.Character:FindFirstChild("Gun")
+		if gun then
+			gun:Destroy()
+		end
+		table.insert(if m.team == state:GetAttribute("Winner") then winners else others, p)
+		local hum = p.Character and p.Character:FindFirstChildOfClass("Humanoid")
+		if (m.down or not hum or hum.Health &lt;= 0) and not loading[p] then
+			task.spawn(function()
+				if body(p, m) then
+					m.down = false
+					p:SetAttribute("Down", false)
+				end
+			end)
+		end
+	end
+	local t = os.clock()
+	while next(loading) and os.clock() - t &lt; 2.5 do
+		task.wait(0.1)
+	end
+	tidy()
+	row(winners, 2.2, 2.95)
+	row(others, -2.8, 3.1)
+	state:SetAttribute("OnStage", true)
 end
 
 local function round()
@@ -3419,22 +3902,64 @@ local function round()
 	state:SetAttribute("Need", M.levers)
 	state:SetAttribute("Pulled", 0)
 	state:SetAttribute("Charge", 0)
+	state:SetAttribute("OnStage", false)
+	state:SetAttribute("Hops", "")
+	state:SetAttribute("HideTime", C.HideTime)
 	pulled, charge = 0, 0
 	table.clear(men)
+	table.clear(score)
+	table.clear(homes)
 	build()
-	-- one hunter for every four players. Whoever was hunter last time is asked last
-	table.sort(all, function(a, b)
-		local x, y = a:GetAttribute("WasHunter") or 0, b:GetAttribute("WasHunter") or 0
-		return if x == y then a.UserId &lt; b.UserId else x &lt; y
-	end)
-	local n = math.max(1, math.floor(#all / 4 + 0.5))
-	set("hide", C.HideTime)
-	for i, p in all do
-		local hunter = i &lt;= n
-		if hunter then
-			p:SetAttribute("WasHunter", os.clock())
+	measure()
+	for _, m in (root :: any).Props:GetChildren() do
+		if m:IsA("Model") and m.PrimaryPart then
+			homes[m] = m:GetPivot()
 		end
-		task.spawn(spawn, p, if hunter then "Hunter" else "Hider", false)
+	end
+
+	-- the lobby: everybody is green and walks about
+	set("lobby", Show.LONG.lobby)
+	local marks = (root :: any).Spawns.Hunter:GetChildren()
+	for i, p in all do
+		score[p] = { caught = 0, pulls = 0, bumps = 0 }
+		p:SetAttribute("Pick", nil)
+		local m = become(p, "Hider", false)
+		ready(p, m)
+		task.spawn(function()
+			if body(p, m) then
+				put(p, marks[(i - 1) % #marks + 1].Position + Vector3.new(0, -3, (i - 1) // #marks * 2.5), phase ~= "lobby")
+			end
+		end)
+	end
+	local t = os.clock()
+	while os.clock() - t &lt; Show.LONG.lobby or (next(loading) and os.clock() - t &lt; Show.LONG.lobby + 6) do
+		task.wait(0.1)
+		if few() then
+			return
+		end
+	end
+	while true do
+		local new = ask()
+		if #new &gt; 0 then
+			show(new)
+		elseif robots() &gt; 0 then
+			break
+		end
+		if few() then
+			return
+		end
+		task.wait()
+	end
+
+	-- the round
+	set("hide", C.HideTime)
+	for p, m in men do
+		p:SetAttribute("Pick", nil)
+		ready(p, m)
+		local main = p.Character and p.Character.PrimaryPart
+		if main then
+			main.Anchored = m.team == "Hunter"
+		end
 	end
 	local ends = os.clock() + C.HideTime
 	local still: { [Player]: { at: Vector3, t: number } } = {}
@@ -3447,6 +3972,8 @@ local function round()
 			Say:FireAllClients("The robots are coming")
 		elseif phase == "final" and (state:GetAttribute("Ends") :: number) &lt; workspace:GetServerTimeNow() then
 			finish("Hider", "They held out to the end")
+		elseif (phase == "hide" or phase == "hunt") and alive("Hunter") == 0 and not coming() then
+			finish("Hider", "The robot has left the house")
 		elseif phase == "hunt" then
 			if alive("Hider") == 0 then
 				finish("Hunter", "Every hider was found")
@@ -3468,7 +3995,7 @@ local function round()
 				at.Anchored = phase == "hide"
 			end
 			if m.down and m.turn and now &gt; m.back and phase ~= "over" then
-				task.spawn(spawn, p, "Hunter", true)
+				task.spawn(turncoat, p)
 			end
 			if m.team == "Hider" and not m.down and at then
 				if m.hp &lt; 100 and now - m.hit &gt; C.HealAfter then
@@ -3485,17 +4012,21 @@ local function round()
 			end
 		end
 	end
-	task.wait(9)
+	task.wait(Show.STAGE)
+	stage()
+	while (state:GetAttribute("Ends") :: number) &gt; workspace:GetServerTimeNow() do
+		task.wait(0.1)
+	end
 end
 
 Players.PlayerRemoving:Connect(function(p)
-	men[p] = nil
+	men[p], score[p], loading[p] = nil, nil, nil
 end)
 
 -- whoever comes in the middle of a round watches until the next one
 task.spawn(function()
 	while true do
-		if #Players:GetPlayers() &lt; 2 and not game:GetService("RunService"):IsStudio() then
+		if #Players:GetPlayers() &lt; 2 and not STUDIO then
 			set("wait")
 			task.wait(1)
 		elseif #Players:GetPlayers() &lt; 1 then
@@ -3511,7 +4042,7 @@ task.spawn(function()
 end)
 </ProtectedString></Properties></Item>
 </Item>
-<Item class="ServerStorage" referent="R10128"><Properties><string name="Name">ServerStorage</string></Properties><Item class="Folder" referent="R10127"><Properties><string name="Name">Houses</string></Properties><Item class="Folder" referent="R5281"><Properties><string name="Name">House1</string></Properties><Item class="Folder" referent="R3560"><Properties><string name="Name">House</string></Properties><Item class="Part" referent="R2774"><Properties><string name="Name">floor</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><bool name="CastShadow">true</bool><CoordinateFrame name="CFrame"><X>-35</X><Y>-0.5</Y><Z>-22</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4286203174</Color3uint8><token name="Material">528</token><token name="shape">1</token><float name="Transparency">0</float><Vector3 name="size"><X>50</X><Y>1</Y><Z>40</Z></Vector3><token name="TopSurface">0</token><token name="BottomSurface">0</token></Properties></Item>
+<Item class="ServerStorage" referent="R10129"><Properties><string name="Name">ServerStorage</string></Properties><Item class="Folder" referent="R10128"><Properties><string name="Name">Houses</string></Properties><Item class="Folder" referent="R5281"><Properties><string name="Name">House1</string></Properties><Item class="Folder" referent="R3560"><Properties><string name="Name">House</string></Properties><Item class="Part" referent="R2774"><Properties><string name="Name">floor</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><bool name="CastShadow">true</bool><CoordinateFrame name="CFrame"><X>-35</X><Y>-0.5</Y><Z>-22</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4286203174</Color3uint8><token name="Material">528</token><token name="shape">1</token><float name="Transparency">0</float><Vector3 name="size"><X>50</X><Y>1</Y><Z>40</Z></Vector3><token name="TopSurface">0</token><token name="BottomSurface">0</token></Properties></Item>
 <Item class="Part" referent="R2775"><Properties><string name="Name">ceiling</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><bool name="CastShadow">false</bool><CoordinateFrame name="CFrame"><X>-35</X><Y>17.5</Y><Z>-22</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4282130194</Color3uint8><token name="Material">528</token><token name="shape">1</token><float name="Transparency">0</float><Vector3 name="size"><X>50</X><Y>1</Y><Z>40</Z></Vector3><token name="TopSurface">0</token><token name="BottomSurface">0</token></Properties></Item>
 <Item class="Part" referent="R2776"><Properties><string name="Name">wood</string><bool name="Anchored">true</bool><bool name="CanCollide">false</bool><bool name="CastShadow">true</bool><CoordinateFrame name="CFrame"><X>-35</X><Y>16.55</Y><Z>-32</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4283049237</Color3uint8><token name="Material">512</token><token name="shape">1</token><float name="Transparency">0</float><Vector3 name="size"><X>50</X><Y>0.9</Y><Z>1</Z></Vector3><token name="TopSurface">0</token><token name="BottomSurface">0</token></Properties></Item>
 <Item class="Part" referent="R2777"><Properties><string name="Name">wood</string><bool name="Anchored">true</bool><bool name="CanCollide">false</bool><bool name="CastShadow">true</bool><CoordinateFrame name="CFrame"><X>-35</X><Y>16.55</Y><Z>-22</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4283049237</Color3uint8><token name="Material">512</token><token name="shape">1</token><float name="Transparency">0</float><Vector3 name="size"><X>50</X><Y>0.9</Y><Z>1</Z></Vector3><token name="TopSurface">0</token><token name="BottomSurface">0</token></Properties></Item>
@@ -10827,14 +11358,458 @@ end)
 </Item>
 </Item>
 </Item>
-<Item class="StarterPlayer" referent="R10131"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="R10130"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="R10129"><Properties><string name="Name">Player</string><ProtectedString name="Source">--!strict
+<Item class="StarterPlayer" referent="R10133"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="R10132"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="ModuleScript" referent="R10130"><Properties><string name="Name">Stage</string><ProtectedString name="Source">--!strict
+-- The show on one player's screen: the light that picks, the change into a robot, the stage at the end, the camera for all of it.
+-- The server has decided everything already (State and the attributes of the players), here it is only drawn.
+local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+local Run = game:GetService("RunService")
+local Input = game:GetService("UserInputService")
+local Gui = game:GetService("GuiService")
+local Show = require(RS:WaitForChild("Show")) :: any
+local state = RS:WaitForChild("State")
+local me = Players.LocalPlayer
+local Stage = { on = false }
+local FIRE = { Color3.fromRGB(255, 194, 59), Color3.fromRGB(255, 120, 42) }
+local PARTY = { Color3.fromRGB(255, 59, 107), Color3.fromRGB(34, 199, 255), Color3.fromRGB(255, 210, 59), Color3.fromRGB(123, 255, 74), Color3.fromRGB(180, 91, 255) }
+
+-- which part of the round, and how many seconds of it are over
+function Stage.clock(): (string, number)
+	local p = (state:GetAttribute("Phase") :: string?) or "wait"
+	return p, (Show.LONG[p] or 0) - (((state:GetAttribute("Ends") :: number?) or 0) - workspace:GetServerTimeNow())
+end
+local function done(): boolean
+	return state:GetAttribute("Phase") == "over" and state:GetAttribute("OnStage") == true
+end
+local function hops(): { { string } }
+	local l = {}
+	for _, one in string.split((state:GetAttribute("Hops") :: string?) or "", ";") do
+		if one ~= "" then
+			table.insert(l, string.split(one, ","))
+		end
+	end
+	return l
+end
+local function byId(id: string): Player?
+	return Players:GetPlayerByUserId(tonumber(id) or 0)
+end
+local function trunk(p: Player?): BasePart?
+	return p and p.Character and p.Character.PrimaryPart
+end
+local function names(l: { Player }): string
+	local n, mine = {}, false
+	for _, p in l do
+		table.insert(n, if p == me then "You" else p.DisplayName)
+		mine = mine or p == me
+	end
+	return table.concat(n, " and ") .. (if #n &gt; 1 or mine then " are" else " is") .. " the robot!"
+end
+
+-- ---- poses. The Animate script that comes with every body plays its own: it writes the joints first, PreSimulation comes after it, so ours counts.
+-- Transform is not sent to others and not kept, so nothing is left over when we stop. (C0 would have to be put back, and new bodies have none.)
+local lit: { [Player]: number } = {}
+local posed: { [Player]: { char: Model, kind: string } } = setmetatable({}, { __mode = "k" }) :: any
+local function act(p: Player, char: Model): string?
+	local phase, t = Stage.clock()
+	local side = p:GetAttribute("Side")
+	if p:GetAttribute("Down") then
+		return nil
+	elseif phase == "pick" then
+		return if side == "Hunter" then "robo" elseif p:GetAttribute("Pick") and t &gt;= 3.3 then "gulp" else "wait"
+	elseif phase == "change" then
+		return if p:GetAttribute("Pick") then "change" elseif side == "Hunter" then "robo" elseif t &lt; 4.1 then "scared" else "fade"
+	elseif done() then
+		return if side ~= state:GetAttribute("Winner") then "sad" elseif side == "Hider" then "party" else "robo"
+	end
+	return if char:FindFirstChild("Gun") then "gun" else nil
+end
+Run.PreSimulation:Connect(function()
+	local now, _, t = workspace:GetServerTimeNow(), Stage.clock()
+	for _, p in Players:GetPlayers() do
+		local c = p.Character
+		if c and c.Parent and c.PrimaryPart then
+			local a = act(p, c)
+			local kind, last = if a == "gun" then "arms" elseif a then "all" else "none", posed[p]
+			if last and last.char == c and last.kind ~= kind then
+				Show.apply(c, nil)
+			end
+			posed[p] = { char = c, kind = kind }
+			if a then
+				local pose = Show.pose(a, now % 3600, p.UserId % 12, t, c:FindFirstChild("Torso") ~= nil)
+				local s = now - (lit[p] or 0) -- a small start when the light comes
+				if kind == "all" and s &lt; 0.2 then
+					pose.hips = CFrame.new(0, math.sin(s / 0.2 * math.pi) * 0.3, 0) * pose.hips
+				end
+				Show.apply(c, pose)
+			end
+		end
+	end
+end)
+
+-- ---- things of the show
+local box = Instance.new("Folder")
+box.Name, box.Parent = "ShowThings", workspace
+local function part(size: Vector3, color: Color3, mat: Enum.Material, clear: number): Part
+	local p = Instance.new("Part")
+	p.Size, p.Color, p.Material, p.Transparency = size, color, mat, clear
+	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+	return p
+end
+type Lamp = { top: Part, disc: Part }
+local lamps: { Lamp } = {}
+local function lamp(k: number): Lamp
+	if not lamps[k] then
+		local top, disc = part(Vector3.one, PARTY[3], Enum.Material.SmoothPlastic, 1), part(Vector3.new(0.06, 4.6, 4.6), Color3.fromRGB(255, 240, 176), Enum.Material.Neon, 0.5)
+		disc.Shape = Enum.PartType.Cylinder
+		local a, b, beam, s = Instance.new("Attachment"), Instance.new("Attachment"), Instance.new("Beam"), Instance.new("SpotLight")
+		b.Position = Vector3.new(0, -10, 0)
+		beam.Attachment0, beam.Attachment1, beam.Width0, beam.Width1, beam.FaceCamera, beam.LightEmission = a, b, 0.9, 4.6, true, 1
+		beam.Color, beam.Transparency = ColorSequence.new(Color3.fromRGB(255, 240, 176)), NumberSequence.new(0.65, 0.85)
+		s.Face, s.Angle, s.Range, s.Brightness, s.Color = Enum.NormalId.Bottom, 32, 20, 8, Color3.fromRGB(255, 240, 200)
+		a.Parent, b.Parent, beam.Parent, s.Parent = top, top, top, top
+		lamps[k] = { top = top, disc = disc }
+	end
+	return lamps[k]
+end
+local function lampsOff()
+	for _, l in lamps do
+		l.top.Parent, l.disc.Parent = nil, nil
+	end
+end
+local dust = part(Vector3.one, PARTY[3], Enum.Material.SmoothPlastic, 1)
+local puff = Instance.new("ParticleEmitter")
+puff.Enabled, puff.Texture, puff.Color = false, "rbxasset://textures/particles/smoke_main.dds", ColorSequence.new(Color3.fromRGB(190, 170, 150))
+puff.Lifetime, puff.Speed, puff.SpreadAngle, puff.Drag = NumberRange.new(0.6, 1.2), NumberRange.new(8, 14), Vector2.new(85, 85), 5
+puff.Size, puff.Transparency, puff.Parent = NumberSequence.new(1, 4), NumberSequence.new(0.4, 1), dust
+dust.Parent = box
+
+-- robot parts fly in, from the feet up to the head, and stay on the body until the server has dressed it
+type Piece = { it: Part, on: BasePart, from: Vector3, turn: Vector3, s: number }
+local pieces: { [Player]: { Piece } } = {}
+local ORDER = {
+	"LeftFoot", "RightFoot", "Left Leg", "Right Leg", "LeftLowerLeg", "RightLowerLeg", "LeftUpperLeg", "RightUpperLeg", "LowerTorso", "Torso", "UpperTorso",
+	"LeftUpperArm", "RightUpperArm", "Left Arm", "Right Arm", "LeftLowerArm", "RightLowerArm", "LeftHand", "RightHand", "Head",
+}
+local function drop(p: Player)
+	for _, q in pieces[p] or {} do
+		q.it:Destroy()
+	end
+	pieces[p] = nil
+end
+local function forge(p: Player, char: Model)
+	local l: { Piece }, color = {}, (p:GetAttribute("Paint") :: Color3?) or FIRE[1]
+	for _, name in ORDER do
+		local b = char:FindFirstChild(name)
+		if b and b:IsA("BasePart") then
+			local w, it = math.random() * 6.3, part(b.Size * 1.1 + Vector3.new(0.06, 0.06, 0.06), color, Enum.Material.Metal, 1)
+			it.Parent = box
+			table.insert(l, { it = it, on = b, from = Vector3.new(math.cos(w) * 7, 2 + math.random(-3, 3), math.sin(w) * 7), turn = Vector3.new(math.random(-7, 7), math.random(-7, 7), math.random(-7, 7)), s = 0 })
+		end
+	end
+	for i, q in l do
+		q.s = 0.8 + (i - 1) * 1.8 / math.max(1, #l - 1)
+	end
+	pieces[p] = l
+end
+
+-- ---- texts of the show
+local gui = Instance.new("ScreenGui")
+gui.Name, gui.ResetOnSpawn, gui.IgnoreGuiInset, gui.DisplayOrder = "Show", false, true, 5
+local function frame(color: Color3, clear: number, size: UDim2, at: UDim2, up: Instance): Frame
+	local f = Instance.new("Frame")
+	f.BackgroundColor3, f.BackgroundTransparency, f.BorderSizePixel, f.Size, f.Position, f.Parent = color, clear, 0, size, at, up
+	return f
+end
+local function text(size: UDim2, at: UDim2, most: number, up: Instance): TextLabel
+	local t, m = Instance.new("TextLabel"), Instance.new("UITextSizeConstraint")
+	t.BackgroundTransparency, t.Size, t.Position, t.AnchorPoint, t.Font, t.TextScaled, t.Text = 1, size, at, Vector2.new(0.5, 0), Enum.Font.GothamBlack, true, ""
+	t.TextColor3, t.TextStrokeTransparency, m.MaxTextSize = Color3.fromRGB(255, 238, 214), 0.3, most
+	m.Parent, t.Parent = t, up
+	return t
+end
+local BLACK, WHITE, WARM = Color3.fromRGB(0, 0, 0), Color3.fromRGB(255, 244, 220), Color3.fromRGB(255, 138, 92)
+local call = text(UDim2.fromScale(0.8, 0.12), UDim2.fromScale(0.5, 0.08), 54, gui)
+local boot = frame(Color3.fromRGB(18, 3, 3), 0.06, UDim2.fromScale(1, 1), UDim2.fromScale(0, 0), gui)
+local bootText = text(UDim2.fromScale(0.8, 0.1), UDim2.fromScale(0.5, 0.38), 44, boot)
+local rail = frame(Color3.fromRGB(70, 30, 20), 0, UDim2.fromScale(0.4, 0.025), UDim2.fromScale(0.3, 0.51), boot)
+local bar = frame(WARM, 0, UDim2.fromScale(0, 1), UDim2.fromScale(0, 0), rail)
+local bootSmall = text(UDim2.fromScale(0.8, 0.05), UDim2.fromScale(0.5, 0.56), 20, boot)
+bootText.TextColor3, bootSmall.TextColor3, boot.Visible = WARM, WARM, false
+local over = frame(BLACK, 1, UDim2.fromScale(1, 1), UDim2.fromScale(0, 0), gui)
+local title, why = text(UDim2.fromScale(0.9, 0.17), UDim2.fromScale(0.5, 0.05), 110, over), text(UDim2.fromScale(0.86, 0.06), UDim2.fromScale(0.5, 0.22), 26, over)
+local best: { TextLabel } = {}
+for i = 1, 3 do
+	local b = text(UDim2.fromScale(0.27, 0.12), UDim2.fromScale(0.21 + (i - 1) * 0.29, 0.82), 22, over)
+	b.BackgroundColor3, b.BackgroundTransparency = BLACK, 0.4
+	Instance.new("UICorner").Parent = b
+	best[i] = b
+end
+over.Visible = false
+local flash = frame(WHITE, 1, UDim2.fromScale(1, 1), UDim2.fromScale(0, 0), gui)
+local dark = frame(BLACK, 1, UDim2.fromScale(1, 1), UDim2.fromScale(0, 0), gui)
+local OIL = { "Oiling the knees", "Tying the bow tie", "Combing the moustache", "Loading corks", "Opening the eye" }
+
+-- ---- the camera. Gives back where it stands and what it looks at, or nothing when the player has their own eyes
+local function look(phase: string, t: number, now: number): (Vector3?, Vector3?)
+	local c, f = state:GetAttribute("Stage") :: Vector3?, (state:GetAttribute("Front") :: number?) or 1
+	local waits = me:GetAttribute("Side") == nil -- came in the middle: looks at the hall until the next round
+	if not c or not (phase == "pick" or phase == "change" or done() or waits) then
+		return nil, nil
+	end
+	local wide = math.max(1, #Players:GetPlayers() / 6)
+	local a, d, h, to = 0, 12, 5, c + Vector3.new(0, 3.1, 0)
+	if phase == "pick" then
+		a, d, h = math.sin(t * 0.5) * 0.25, (11.5 - t * 0.7) * wide, 5.2
+	elseif phase == "change" then
+		local mid, n = Vector3.zero, 0
+		for _, p in Players:GetPlayers() do
+			local r = trunk(p)
+			if r and p:GetAttribute("Pick") then
+				mid += r.Position
+				n += 1
+			end
+		end
+		mid = if n &gt; 0 then mid / n else c
+		local back = Show.soft((t - 4) / 0.8)
+		a, d, h = 0.75 - t * 0.28 + back * 0.35, 8.2 + n * 1.4 - Show.soft(t / 3) * 1.6 + back * 3.2, 2 + Show.soft(t / 3.2) * 2.4 + back
+		to = Vector3.new(mid.X, c.Y + 3 + Show.rise(t) * 0.75, mid.Z - f * back * 2)
+	elseif done() then
+		local n, e = 0, t - Show.STAGE
+		for _, p in Players:GetPlayers() do
+			n += if p:GetAttribute("Side") == state:GetAttribute("Winner") then 1 else 0
+		end
+		a, d, h, to = math.sin(e * 0.4) * 0.32, 8 + n * 0.3 + Show.soft(e / 1.8) * (1.5 + n * 0.45), 2.4 + Show.soft(e / 1.8) * 1.6, c + Vector3.new(0, 3.7, f * 2.2)
+	else
+		a, d, h = math.sin(now * 0.2) * 0.5, 13, 7
+	end
+	local cam = workspace.CurrentCamera
+	d *= math.max(1, 1.5 * cam.ViewportSize.Y / math.max(1, cam.ViewportSize.X)) -- a narrow screen needs more room
+	local from = Vector3.new(to.X + math.sin(a) * d, c.Y + h, to.Z + f * math.cos(a) * d)
+	-- not through a wall
+	local house = workspace:FindFirstChild("House")
+	if house then
+		local params, way = RaycastParams.new(), from - to
+		params.FilterType, params.FilterDescendantsInstances = Enum.RaycastFilterType.Include, { house:FindFirstChild("House") :: Instance }
+		local r = workspace:Raycast(to, way + way.Unit * 0.6, params)
+		if r then
+			from = to + way.Unit * math.max(2.5, (r.Position - to).Magnitude - 0.6)
+		end
+	end
+	return from, to
+end
+-- buttons for phones are in the way of the show
+local function buttons(on: boolean)
+	Gui.TouchControlsEnabled = on
+	local pg = me:FindFirstChildOfClass("PlayerGui")
+	local b = pg and pg:FindFirstChild("ContextActionGui")
+	if b and b:IsA("ScreenGui") then
+		b.Enabled = on
+	end
+end
+local function giveBack(cam: Camera)
+	local char = me.Character
+	local hum, r = char and char:FindFirstChildOfClass("Humanoid"), trunk(me)
+	if r then -- start behind the own back, looking where the body looks
+		local eye = r.Position + Vector3.new(0, 1.5, 0)
+		cam.CFrame = CFrame.lookAt(eye - r.CFrame.LookVector * 8 + Vector3.new(0, 2, 0), eye)
+	end
+	cam.CameraType, cam.FieldOfView = Enum.CameraType.Custom, 70
+	if hum then
+		cam.CameraSubject, hum.CameraOffset = hum, Vector3.zero
+	end
+	Input.MouseBehavior = Enum.MouseBehavior.Default
+	buttons(true)
+end
+
+-- the lamps of the house go down while the light picks
+local dimmed: { [Light]: number } = {}
+local function dim(k: number)
+	local house = workspace:FindFirstChild("House")
+	local l = house and house:FindFirstChild("Lamps")
+	for _, d in if l then l:GetDescendants() else {} do
+		if d:IsA("SpotLight") then
+			dimmed[d] = dimmed[d] or d.Brightness
+			d.Brightness = dimmed[d] * k
+		end
+	end
+	if k == 1 then
+		table.clear(dimmed)
+	end
+end
+
+-- bit and sound come from the player's script
+function Stage.open(bit: (Vector3, Color3, Vector3, number, number) -&gt; (), sound: (string, Vector3?, number, number, number?) -&gt; ())
+	gui.Parent = me:WaitForChild("PlayerGui")
+	local run, was, shake, light, party = -1, 0, 0, 1, 0
+	local function sparks(at: Vector3, n: number, v: number)
+		for i = 1, n do
+			bit(at, FIRE[i % 2 + 1], Vector3.new(math.random(-v, v), math.random(2, v), math.random(-v, v)), 0.14, 0.5)
+		end
+	end
+	Run:BindToRenderStep("GhostShow", Enum.RenderPriority.Camera.Value + 1, function(dt: number)
+		local phase, t = Stage.clock()
+		local now, cam, ends = workspace:GetServerTimeNow(), workspace.CurrentCamera, (state:GetAttribute("Ends") :: number?) or 0
+		if ends ~= run then -- a new part of the round
+			run, was = ends, if t &lt; 1 then -1 else t
+			lampsOff()
+			for p in pieces do
+				drop(p)
+			end
+		end
+		local function at(x: number): boolean
+			return was &lt; x and t &gt;= x
+		end
+		local dimTo = if phase == "pick" then 0.35 elseif phase == "change" then 0.8 else 1
+		if dimTo ~= light then
+			light = dimTo
+			dim(light)
+		end
+		call.Text = ""
+		if phase == "pick" then
+			local all, last = hops(), {}
+			for k, l in all do
+				local here, n = nil :: BasePart?, 0
+				for i, id in l do
+					local w = Show.hop(i, #l)
+					if t &gt;= w then
+						here, n = trunk(byId(id)) or here, i
+					end
+					local p = at(w) and byId(id)
+					if p then
+						lit[p] = now
+						sound("rbxasset://sounds/electronicpingshort.wav", nil, if i &lt; #l then 0.35 else 0.8, 80, if i &lt; #l then 1.2 + (i % 3) * 0.12 else 0.6)
+					end
+				end
+				if here then
+					local floor, q = here.Position * Vector3.new(1, 0, 1) + Vector3.new(0, (state:GetAttribute("Stage") :: Vector3).Y, 0), lamp(k)
+					q.top.CFrame, q.disc.CFrame = CFrame.new(floor + Vector3.new(0, 10, 0)), CFrame.new(floor + Vector3.new(0, 0.05, 0)) * CFrame.Angles(0, 0, math.rad(90))
+					q.top.Parent, q.disc.Parent = box, box
+				end
+				local p = byId(l[#l])
+				if n == #l and p then
+					table.insert(last, p)
+				end
+			end
+			call.Text = if #last &gt; 0 and #last == #all then names(last) else "Who is the robot?"
+		elseif phase == "change" then
+			for _, p in Players:GetPlayers() do
+				local char, r = p.Character, trunk(p)
+				if p:GetAttribute("Pick") and char and r then
+					local robot = p:GetAttribute("Side") == "Hunter"
+					if t &lt; Show.ON and not robot and not pieces[p] then
+						forge(p, char)
+					end
+					if pieces[p] and (robot or t &gt; Show.ON + 1.5) then
+						drop(p)
+					end
+					for i, q in pieces[p] or {} do
+						local k = math.clamp((t - q.s) / 0.45, 0, 1)
+						local e = 1 - k * k
+						if q.on.Parent then
+							q.it.CFrame = q.on.CFrame * CFrame.new(q.from * e) * CFrame.Angles(q.turn.X * e, q.turn.Y * e, q.turn.Z * e)
+							q.it.Transparency = if t &gt; q.s then 0 else 1
+							if at(q.s + 0.45) then
+								sparks(q.on.Position, 4, 11)
+								sound("rbxasset://sounds/electronicpingshort.wav", nil, 0.35, 80, 0.8 + i * 0.045)
+							end
+						end
+					end
+					if at(Show.ON) then
+						sparks(r.Position + Vector3.new(0, Show.rise(t), 0), 16, 20)
+						sound("rbxasset://sounds/snap.mp3", nil, 1, 80, 0.6)
+						flash.BackgroundTransparency, shake = 0.35, 1
+						local l = Instance.new("PointLight")
+						l.Color, l.Brightness, l.Range, l.Parent = FIRE[1], 8, 40, r
+						task.delay(0.15, l.Destroy, l)
+					end
+					if at(Show.DOWN) then
+						dust.CFrame = CFrame.new(r.Position - Vector3.new(0, 2.6, 0))
+						puff:Emit(26)
+						sound("rbxasset://sounds/collide.wav", nil, 1, 80, 0.6)
+						shake = 1.6
+					end
+				end
+			end
+		elseif done() and t &gt; party then
+			party = t + (if state:GetAttribute("Winner") == "Hider" then 0.75 else 1.5)
+			local l = {}
+			for _, p in Players:GetPlayers() do
+				if p:GetAttribute("Side") == state:GetAttribute("Winner") and trunk(p) then
+					table.insert(l, trunk(p) :: BasePart)
+				end
+			end
+			if #l &gt; 0 then
+				local at2 = l[math.random(1, #l)].Position + Vector3.new(math.random(-2, 2), 4, 0)
+				for i = 1, if state:GetAttribute("Winner") == "Hider" then 30 else 16 do
+					bit(at2, PARTY[i % 5 + 1], Vector3.new(math.random(-14, 14), math.random(8, 26), math.random(-14, 14)), 0.3, 1.8)
+				end
+				sound("rbxasset://sounds/snap.mp3", nil, 0.5, 80)
+			end
+		end
+		if phase ~= "over" then
+			party = 0
+		end
+		was = t
+
+		local from, to = look(phase, t, now)
+		if from and to then
+			if not Stage.on then
+				Stage.on, dark.BackgroundTransparency = true, 0
+				buttons(false)
+				Input.MouseBehavior = Enum.MouseBehavior.Default
+			end
+			shake *= math.exp(-dt * 6)
+			local s = Vector3.new(math.sin(now % 60 * 71), math.sin(now % 60 * 93), 0) * shake * 0.16
+			cam.CameraType, cam.FieldOfView = Enum.CameraType.Scriptable, 58
+			cam.CFrame, cam.Focus = CFrame.lookAt(from + s, to), CFrame.new(to)
+			-- who looks through the own eyes has a hidden body: show it
+			for _, d in if me.Character then me.Character:GetDescendants() else {} do
+				if d:IsA("BasePart") then
+					d.LocalTransparencyModifier = 0
+				end
+			end
+		elseif Stage.on then
+			Stage.on, dark.BackgroundTransparency = false, 0
+			giveBack(cam)
+		else -- a new body: the camera goes to it
+			local hum = me.Character and me.Character:FindFirstChildOfClass("Humanoid")
+			if hum and cam.CameraSubject ~= hum then
+				cam.CameraSubject = hum
+			end
+		end
+		dark.BackgroundTransparency = math.min(1, dark.BackgroundTransparency + dt * 2.5)
+		flash.BackgroundTransparency = math.min(1, flash.BackgroundTransparency + dt * 2.5)
+
+		boot.Visible = phase == "hide" and me:GetAttribute("Side") == "Hunter"
+		if boot.Visible then
+			local k = math.clamp(1 - (ends - now) / math.max(1, (state:GetAttribute("HideTime") :: number?) or 14), 0, 1)
+			bootText.Text, bar.Size, bootSmall.Text = "Robot is starting", UDim2.fromScale(k, 1), OIL[math.min(5, math.floor(k * 5) + 1)]
+		end
+		over.Visible = done()
+		if over.Visible then
+			local hiders = state:GetAttribute("Winner") == "Hider"
+			title.Text, title.TextColor3 = if hiders then "Hiders win!" else "Robots win!", if hiders then Color3.fromRGB(125, 255, 138) else Color3.fromRGB(255, 170, 50)
+			why.Text = tostring(state:GetAttribute("Why")) .. ". " .. (if me:GetAttribute("Side") == state:GetAttribute("Winner") then "You are on the winning side" else "Next time!")
+			for i, b in best do
+				b.Text = (state:GetAttribute("Best" .. i) :: string?) or ""
+				b.Visible = b.Text ~= ""
+			end
+		end
+	end)
+end
+
+return Stage
+</ProtectedString></Properties></Item>
+<Item class="LocalScript" referent="R10131"><Properties><string name="Name">Player</string><ProtectedString name="Source">--!strict
 -- What one player sees and presses: who is invisible, the gun in front of the eyes, speed, buttons for phones, the texts.
+-- The show (light, change into a robot, stage at the end) is in Stage.luau, its times and poses in Show.luau.
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local Run = game:GetService("RunService")
 local Input = game:GetService("UserInputService")
 local Action = game:GetService("ContextActionService")
 local C = require(RS:WaitForChild("Configs"):WaitForChild("GameConfig")) :: any
+local Show, Stage = require(RS:WaitForChild("Show")) :: any, require(script.Parent:WaitForChild("Stage")) :: any
 local net, state, guns = RS:WaitForChild("Net") :: any, RS:WaitForChild("State"), RS:WaitForChild("Guns")
 local Shoot, Reload, Say, Fx = net:WaitForChild("Shoot"), net:WaitForChild("Reload"), net:WaitForChild("Say"), net:WaitForChild("Fx")
 local me = Players.LocalPlayer
@@ -10854,7 +11829,6 @@ local function label(size: UDim2, at: UDim2, px: number): TextLabel
 end
 local top = label(UDim2.fromScale(0.9, 0.06), UDim2.fromScale(0.5, 0.06), 20)
 local say = label(UDim2.fromScale(0.8, 0.1), UDim2.fromScale(0.5, 0.16), 26)
-local big = label(UDim2.fromScale(0.9, 0.2), UDim2.fromScale(0.5, 0.36), 44)
 local ammo = label(UDim2.fromScale(0.3, 0.08), UDim2.fromScale(0.84, 0.86), 30)
 local dot = label(UDim2.fromOffset(30, 30), UDim2.new(0.5, 0, 0.5, -15), 22)
 gui.Parent = me:WaitForChild("PlayerGui")
@@ -10891,6 +11865,7 @@ local function take(k: string)
 	local m = guns:FindFirstChild(k)
 	if m and side() == "Hunter" then
 		local v = m:Clone() :: Model
+		v.PrimaryPart = v:FindFirstChild("Hand") :: BasePart? -- the hand is the middle of a gun
 		for _, p in v:GetDescendants() do
 			if p:IsA("BasePart") then
 				p.Anchored, p.CanCollide, p.CanQuery, p.CastShadow = true, false, false, false
@@ -10980,21 +11955,26 @@ local function clearness(p: Player, char: Model): number
 	if p:GetAttribute("Side") ~= "Hider" then
 		return 0
 	end
-	local mine = side() == "Hider" or p == me
-	if p:GetAttribute("Down") or workspace:GetServerTimeNow() - ((p:GetAttribute("Hit") :: number?) or 0) &lt; 1.4 or state:GetAttribute("Phase") == "over" then
+	local mine = side() ~= "Hunter" or p == me
+	local phase, t = Stage.clock()
+	if p:GetAttribute("Down") or workspace:GetServerTimeNow() - ((p:GetAttribute("Hit") :: number?) or 0) &lt; 1.4 or phase == "lobby" or phase == "pick" or phase == "over" then
 		return 0
 	end
+	-- in the show everybody sees the others fade. Whoever becomes the robot stays as they are
+	local on = if phase ~= "change" then 1 elseif p:GetAttribute("Pick") then 0 else Show.fade(t)
 	if mine then
-		return 0.65
+		return 0.65 * on
 	end
 	local main = char.PrimaryPart
 	if not main then
-		return HIDDEN
+		return HIDDEN * on
 	end
-	-- fast and near: a shimmer
+	-- near: a little of them can be seen, far away nothing. Fast and near: a shimmer
 	local v, d = main.AssemblyLinearVelocity * Vector3.new(1, 0, 1), (main.Position - cam.CFrame.Position).Magnitude
+	local seen = 1 - C.HiderSeen
+	local clear = seen + (HIDDEN - seen) * math.clamp(d / C.HiderSeenFar, 0, 1)
 	local s = math.clamp((v.Magnitude - C.ShimmerSpeed) / 12, 0, 1) * math.clamp(1 - d / C.ShimmerRange, 0, 1)
-	return HIDDEN - s * 0.3
+	return math.min(clear, HIDDEN - s * 0.3) * on
 end
 local function paint(char: Model, clear: number, green: boolean, gunToo: boolean)
 	for _, d in char:GetDescendants() do
@@ -11011,8 +11991,14 @@ local function paint(char: Model, clear: number, green: boolean, gunToo: boolean
 		n.Name, n.FillColor, n.FillTransparency, n.OutlineTransparency, n.DepthMode, n.Parent = "Glow", Color3.fromRGB(47, 210, 74), 0.3, 1, Enum.HighlightDepthMode.Occluded, char
 	elseif not green and h then
 		h:Destroy()
+	elseif h and h:IsA("Highlight") then
+		-- caught in the middle of a round: bright. In the show less, so that the face can be seen
+		local phase = state:GetAttribute("Phase")
+		h.FillTransparency = math.min(1, (if phase == "hunt" or phase == "final" then 0.3 else 0.65) + clear)
 	end
 end
+-- a body is painted again when something changed, and four times a second for parts that came later
+local painted: { [Model]: { v: number, green: boolean, t: number } } = setmetatable({}, { __mode = "k" }) :: any
 
 -- ---- pictures of shots, confetti, giggles
 local function bit(at: Vector3, color: Color3, v: Vector3, size: number, life: number)
@@ -11022,9 +12008,9 @@ local function bit(at: Vector3, color: Color3, v: Vector3, size: number, life: n
 	task.delay(life, p.Destroy, p)
 end
 local PARTY = { Color3.fromRGB(255, 59, 107), Color3.fromRGB(34, 199, 255), Color3.fromRGB(255, 210, 59), Color3.fromRGB(123, 255, 74), Color3.fromRGB(180, 91, 255) }
-local function sound(id: string, at: Vector3?, volume: number, far: number)
+local function sound(id: string, at: Vector3?, volume: number, far: number, speed: number?)
 	local s = Instance.new("Sound")
-	s.SoundId, s.Volume, s.RollOffMaxDistance, s.PlayOnRemove = id, volume, far, false
+	s.SoundId, s.Volume, s.RollOffMaxDistance, s.PlayOnRemove, s.PlaybackSpeed = id, volume, far, false, speed or 1
 	local spot: Instance = workspace
 	if at then
 		local a = Instance.new("Attachment")
@@ -11095,9 +12081,13 @@ Run.RenderStepped:Connect(function(dt: number)
 	end
 	for _, p in Players:GetPlayers() do
 		local c = p.Character
-		if c and c.Parent and not (p == me and team == "Hunter") then
-			local v = clearness(p, c)
-			paint(c, v, p:GetAttribute("Side") == "Hider" and v == 0, false)
+		if c and c.Parent then
+			local v, old = clearness(p, c), painted[c]
+			local green = p:GetAttribute("Side") == "Hider" and v &lt; 0.5
+			if not old or old.green ~= green or math.abs(old.v - v) &gt; 0.004 or os.clock() - old.t &gt; 0.25 then
+				paint(c, v, green, false)
+				painted[c] = { v = v, green = green, t = os.clock() }
+			end
 			-- steps: who creeps cannot be heard, who runs can be heard far
 			local main = c.PrimaryPart
 			local s = main and main:FindFirstChild("Running")
@@ -11120,14 +12110,14 @@ Run.RenderStepped:Connect(function(dt: number)
 		end
 	end
 	-- in the finale hiders aim over the shoulder: the mouse stays in the middle, as in the browser game
-	if team == "Hider" and gun ~= "" and Input.MouseEnabled then
+	if team == "Hider" and gun ~= "" and Input.MouseEnabled and not Stage.on then
 		Input.MouseBehavior = Enum.MouseBehavior.LockCenter
 		if hum then
 			hum.CameraOffset = Vector3.new(1.8, 0.6, 0)
 		end
 	end
 	kick *= math.exp(-dt * 11)
-	if view then
+	if view and not Stage.on then
 		local go = if hum and hum.MoveDirection.Magnitude &gt; 0.1 then math.sin(os.clock() * 9) * 0.04 else 0
 		view:PivotTo(cam.CFrame * CFrame.new(0.8 + go, -1.05 - math.abs(go), -2 + kick * 0.5) * CFrame.Angles(kick * 0.3, 0.05, 0))
 	end
@@ -11136,6 +12126,12 @@ Run.RenderStepped:Connect(function(dt: number)
 	local clock = string.format("%d:%02d", t // 60, t % 60)
 	if phase == "wait" then
 		top.Text = "Waiting for one more player"
+	elseif team == "" then
+		top.Text = "A round is on. You play in the next one"
+	elseif phase == "lobby" then
+		top.Text = "Everybody is green. Soon one of you turns into a robot   " .. clock
+	elseif Stage.on then
+		top.Text = ""
 	elseif phase == "hide" then
 		top.Text = (if team == "Hunter" then "The hiders hide. " else "Hide! ") .. clock
 	elseif phase == "hunt" then
@@ -11146,8 +12142,7 @@ Run.RenderStepped:Connect(function(dt: number)
 	else
 		top.Text = tostring(state:GetAttribute("House") or "")
 	end
-	big.Text = if phase == "over" then (if state:GetAttribute("Winner") == "Hider" then "Hiders win" else "Hunters win") .. "\n" .. tostring(state:GetAttribute("Why")) else ""
-	if os.clock() &gt; sayEnds then
+	if os.clock() &gt; sayEnds or Stage.on then
 		say.Text = ""
 	end
 	ammo.Text = if gun ~= "" and not me:GetAttribute("Down") then `{left()}  {C.Guns[gun].name}` else ""
@@ -11156,7 +12151,19 @@ end)
 state:GetAttributeChangedSignal("Phase"):Connect(function()
 	if state:GetAttribute("Phase") == "hide" then
 		task.wait(0.5)
-		tell(if side() == "Hunter" then "You are a robot. Wait for the bell, then listen for steps and watch the shadows" else "Nobody can see you, but they can hear you. Pull the levers!")
+		tell(if side() == "Hunter" then "You are a robot. Wait for the bell, then listen for steps and watch the shadows" else "Now you are hard to see, but they can hear you. Run and hide, then pull the levers!")
+	end
+end)
+Stage.open(bit, sound)
+-- nobody leaves the round with the reset button. Roblox needs a moment until it listens
+task.spawn(function()
+	for _ = 1, 20 do
+		if pcall(function()
+			game:GetService("StarterGui"):SetCore("ResetButtonCallback", false)
+		end) then
+			return
+		end
+		task.wait(0.5)
 	end
 end)
 Input.MouseIconEnabled = true

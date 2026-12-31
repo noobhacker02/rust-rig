@@ -1,6 +1,7 @@
 --!strict
 -- One house: welds each thing together and lets it go, hangs the doors, listens for things that fall and break.
 local House = {}
+House.onBump = nil :: ((Vector3) -> ())? -- the game counts who bumps into things
 -- kinds of noise and the sounds that come with every Roblox. Our own recordings have to be uploaded first (see README), then put their ids here
 local SOUND = {
 	wood = "rbxasset://sounds/collide.wav",
@@ -109,6 +110,9 @@ local function listen(m: Model, main: BasePart)
 			return
 		end
 		quiet = os.clock() + 0.25
+		if House.onBump then
+			House.onBump(main.Position)
+		end
 		if breaks and hit > 34 then
 			House.smash(m)
 		else

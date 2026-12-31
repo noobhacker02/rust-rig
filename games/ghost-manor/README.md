@@ -66,6 +66,17 @@ The whole list: `games/rust-rig/LESSONS.md` in `main` (the owner sent it on 30 D
 | 4 Fade | all others become see-through |
 | 5 End | a victory screen for hiders and one for hunters |
 
+## The owner's wishes of 31 Dec, third message (typing errors put right by us)
+"The menu looks so shitty. The animation of someone becoming a robot should happen mid match in the lobby: 3, 2, 1, start, and then we choose, and everybody in the map can see oh, this guy is getting converted. And make hiders transparent, only the borderline slightly visible to other hiders, so hiders who are not careful can bump and fall. And add a push mechanism. Also add good lighting, tracing, and actually learn from our other game how we make physics, lights and everything."
+
+| Wish | State |
+|---|---|
+| New menu | open |
+| 3-2-1 and the change live in the hall, seen with one's own eyes, no film camera | open |
+| Hiders see of each other only a thin outline | open |
+| Bump hard: both stumble or fall. Push key | open |
+| Better light, learn from Rust Rig | open |
+
 ## Where we are and what is next
 31 Dec 2026, about 11 am on the owner's clock.
 
