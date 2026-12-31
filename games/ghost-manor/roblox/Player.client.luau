@@ -319,6 +319,14 @@ Fx.OnClientEvent:Connect(function(what: string, a: any, b: any, c: any)
 	end
 end)
 
+-- the server lets go of a body that gets up. Its own computer has to know that it may stand
+me:GetAttributeChangedSignal("Fall"):Connect(function()
+	local hum = me.Character and me.Character:FindFirstChildOfClass("Humanoid")
+	if hum and not me:GetAttribute("Fall") and not me:GetAttribute("Down") then
+		hum:ChangeState(Enum.HumanoidStateType.GettingUp)
+	end
+end)
+
 -- ---- every picture
 local stamina, tired = 1, false
 Run.RenderStepped:Connect(function(dt: number)

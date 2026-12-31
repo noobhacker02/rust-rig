@@ -879,6 +879,11 @@ local function show(new: { Player }): boolean
 			told = true
 			for _, p in new do
 				hold(p, men[p], true)
+				local main = p.Character and p.Character.PrimaryPart
+				local at = main and floorAt(main.Position)
+				if main and at then -- perhaps the light came in the middle of a jump
+					put(p, at, true, flat(main.CFrame.LookVector))
+				end
 			end
 		end
 	end
