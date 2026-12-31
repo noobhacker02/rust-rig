@@ -90,6 +90,11 @@ The whole list: `games/rust-rig/LESSONS.md` in `main` (the owner sent it on 30 D
 | Steps like taps of water | Rings and drops where the foot lands, a tap to hear (`splash` in `guns.js`, `drip` in `sound.js`, `steps` in `Player.client.luau`). Creeping: one small ring, no sound |
 | New branch | `ghost-manor`, since 31 Dec. Not into `main` |
 
+## What the owner said on 31 Dec, fifth message, after playing (typing errors put right by us)
+"Pretty good. If we are walking it is very slow, but again you can't see it, otherwise once you are seen it becomes game over. Also increase hitboxes, make stuff bigger, and more gun options, and also shadows as reference to kill people is hard as shadows are so bad. We gotta fix it nicely, in depth. Check what we can do about all of it."
+
+How we read it: walk faster; being seen must not be the end at once; bigger bodies and hitboxes; more guns; shadows one can aim by. Status: see "Fifth message, what we made" below.
+
 ## Where we are and what is next
 31 Dec 2026, about 11 am on the owner's clock.
 
