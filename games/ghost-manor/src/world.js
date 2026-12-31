@@ -3,7 +3,7 @@ import * as T from 'three';
 import R from '@dimforge/rapier3d-compat';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {CFG} from './config.js';
-import {BLOCKS, RUGS, LEVERS, LIGHTS, PROPS, GLOWS, DOORS, HANGING, H, HOUSE, roomAt, mansion} from './mapdata.js';
+import {BLOCKS, RUGS, LEVERS, LIGHTS, PROPS, GLOWS, DOORS, HANGING, H, HOUSE, roomAt, mansion, switches as plan, lampRoom} from './mapdata.js';
 import {chance} from './random.js';
 import {KINDS, DOOR, HANGER} from './props.js';
 import {makeMaterials, glowTex, paneTex} from './textures.js';
@@ -119,15 +119,32 @@ export const build = async sc => {
  world = new R.World({x: 0, y: -CFG.Gravity, z: 0});
  world.timestep = 1 / 60; world.lengthUnit = 3.5; world.numSolverIterations = 6;
  mats = makeMaterials();
- propMat = new T.MeshStandardMaterial({vertexColors: true, roughness: 0.5}); scene.add(new T.HemisphereLight(0x8c86a6, 0x9a5a38, 3.3));
+ propMat = new T.MeshStandardMaterial({vertexColors: true, roughness: 0.5}); scene.add(hemi = new T.HemisphereLight(0x8c86a6, 0x9a5a38, 3.3));
  raise();
 };
-let root, fixed;
+let root, fixed, hemi; const bulbs = {}, offM = new T.MeshStandardMaterial({color: 0x4a4038, roughness: 0.4});
+/** the light switches: {n, room, at, stand, on} */
+export const switches = [];
+/** all lamps of a room on or off. A fire goes on burning */
+export const setLight = (s, on) => {
+ s.on = on; s.nub.rotation.x = on ? -0.45 : 0.45; s.gl.s.material.color.set(on ? 0x4a3a20 : 0xffb040);
+ for (const l of lights) if (l.room === s.room) { l.i0 = on ? l.i : 0; l.light.intensity = l.i0; l.light.visible = true; }
+ for (const g of glows) if (g.room === s.room) g.s.visible = on;
+ if (bulbs[s.room]) bulbs[s.room].material = on ? mats.lamp : offM;
+ for (const h of hangers) if (h.n === s.room) { h.bulbs.material = on ? h.bulbs.userData.on : offM; }
+};
+/** the lamp that really shines on this spot, or nothing: only light makes a shadow. k: how strongly. old: the lamp of a moment ago, it wins when two are alike */
+export const lampAt = (p, old) => {
+ let best = null, m = 0; for (const l of lights) {
+  const o = l.light, q = o.position, d = q.distanceTo(p); if (l.i0 < 1 || d > (o.distance || 60)) continue; const c = V(p.x - q.x, p.y - q.y, p.z - q.z).normalize().dot(V().copy(o.target.position).sub(q).normalize()); if (c < Math.cos(o.angle)) continue;
+  const k = (l.i0 / (20 + d * d)) * (old === l ? 1.3 : 1); if (k > m && !rayWall(q, p)) { m = k; best = l; }
+ } return best && {l: best, k: m};
+};
 /** another house: 0 is the old mansion, every other number one made by chance */
 export const rebuild = seed => {
  props.forEach(drop); props.length = 0; shards.splice(0).forEach(drop);
  for (const l of [doors, hangers]) { for (const o of l) { world.removeRigidBody(o.body); if (l === hangers) o.mesh.geometry.dispose(); } l.length = 0; }
- world.removeRigidBody(fixed); levers.length = glows.length = 0;
+ world.removeRigidBody(fixed); levers.length = glows.length = switches.length = 0; for (const k in bulbs) delete bulbs[k];
  for (const l of lights) { l.light.shadow.map?.dispose(); l.light.dispose(); } lights.length = 0;
  root.traverse(o => { if (o.isMesh && !o.userData.keep) o.geometry.dispose(); }); scene.remove(root);
  if (seed) chance(seed); else mansion(); raise();
@@ -136,10 +153,10 @@ const raise = () => {
  root = new T.Group(); scene.add(root); const by = {}; fixed = world.createRigidBody(R.RigidBodyDesc.fixed());
  for (const b of BLOCKS) {
   if (!b.ghost) world.createCollider(R.ColliderDesc.cuboid(b.s[0] / 2, b.s[1] / 2, b.s[2] / 2).setTranslation(...b.p).setFriction(0.7).setCollisionGroups(grp(GR.wall, ALL)), fixed);
-  if (b.m !== 'none') (by[b.m] ||= []).push(blockGeo(b, mats[b.m].userData.size).toNonIndexed());
+  if (b.m !== 'none') (by[b.m === 'lamp' ? 'lamp ' + (roomAt(b.p[0], b.p[2]) || '') : b.m] ||= []).push(blockGeo(b, mats[b.m].userData.size).toNonIndexed());
  }
  for (const [m, l] of Object.entries(by)) {
-  const g = mergeGeometries(l), mesh = new T.Mesh(g, mats[m]);
+  const g = mergeGeometries(l), mesh = new T.Mesh(g, mats[m.split(' ')[0]]); if (m.startsWith('lamp ')) bulbs[m.slice(5)] = mesh;
   mesh.receiveShadow = true; mesh.castShadow = !/^(floor|ceiling|paper|panel|night|lamp|rug|runner|art|books|log|clock)/.test(m); mesh.name = m;
   root.add(mesh);
  }
@@ -161,7 +178,7 @@ const raise = () => {
   world.createCollider(R.ColliderDesc.cylinder(0.5, 2.3).setDensity(0.5).setCollisionGroups(grp(GR.prop, GR.prop | GR.limp)), body);
   world.createImpulseJoint(R.JointData.spherical({x: h.p[0], y: H, z: h.p[2]}, {x: 0, y: L, z: 0}), anchor, body, true);
   const bulbs = new T.Mesh(shapeGeo(kind.parts, true), new T.MeshBasicMaterial({color: new T.Color(3.2, 2.5, 1.5)}));
-  const o = track({name: 'lamp', kind, body, mesh: makeMesh(kind, propMat), quiet: 0, by: null, byT: -9, n: h.n, hang: 1});
+  const o = track({name: 'lamp', kind, body, mesh: makeMesh(kind, propMat), quiet: 0, by: null, byT: -9, n: h.n, hang: 1, bulbs}); bulbs.userData.on = bulbs.material;
   o.mesh.castShadow = false; o.mesh.add(bulbs); body.userData = {prop: o}; root.add(o.mesh); hangers.push(o);
  }
  // levers
@@ -181,9 +198,14 @@ const raise = () => {
  for (const l of LIGHTS) {
   const s = new T.SpotLight(l.c, l.i, l.far, l.a, 0.5, 2);
   s.position.set(...l.p); s.target.position.set(...l.aim); s.castShadow = true; s.shadow.mapSize.set(1024, 1024); s.shadow.camera.near = 0.6; s.shadow.bias = -0.002; s.shadow.normalBias = 0.05; s.shadow.autoUpdate = false; s.shadow.needsUpdate = true;
-  root.add(s, s.target); lights.push({...l, light: s, i0: l.i});
+  root.add(s, s.target); lights.push({...l, light: s, i0: l.i, room: lampRoom(l)});
  }
- for (const g of GLOWS) glow(V(...g.p), g.s, g.c, g.fire);
+ for (const g of GLOWS) glow(V(...g.p), g.s, g.c, g.fire).room = g.fire ? '' : roomAt(g.p[0], g.p[2]);
+ for (const s of plan()) {
+  const g = new T.Group(), n = V(Math.sin(s.r), 0, Math.cos(s.r)), m = (w, h, d, mat, z) => { const o = new T.Mesh(new T.BoxGeometry(w, h, d), mat); o.position.z = z; g.add(o); return o; };
+  m(1.1, 1.6, 0.14, mats.gold, 0.07); const nub = m(0.4, 0.75, 0.3, new T.MeshStandardMaterial({color: 0xf2e6cc, roughness: 0.4}), 0.2); g.position.set(...s.p); g.rotation.y = s.r; root.add(g);
+  const w = {n: s.n, room: s.n, at: V(...s.p), stand: V(...s.stand), nub, on: true, wait: 0, gl: glow(V(...s.p).addScaledVector(n, 0.5), 2.2, 0x4a3a20)}; switches.push(w); setLight(w, true);
+ }
  // the fire: a few flames that lick
  for (const g of GLOWS) if (g.ax) for (let i = 0; i < 5; i++) { const u = -1.8 + i * 0.9, f = glow(V(g.p[0] + (g.ax === 'z' ? u : -0.2), 1.6, g.p[2] + (g.ax === 'x' ? u : 0)), 2.6, i % 2 ? 0xff5a14 : 0xffa030, 2 + i); f.s.scale.y = 4; }
  resetProps(); world.step(); moonlight();
@@ -239,6 +261,8 @@ export const draw = (k, t, eye, busy) => {
  // shadows: the two nearest lamps every picture, the others take turns
  const near = lights.map(l => [l.light.position.distanceToSquared(eye), l]).sort((a, b) => a[0] - b[0]);
  turn++; const here = roomAt(eye.x, eye.z);
+ // a room without its lamps is really dark: only moon, fire and what comes through the door
+ { const dark = switches.some(s => !s.on && s.room === here); hemi.intensity += ((dark ? 1.3 : 3.3) - hemi.intensity) * 0.08; }
  // small things far away throw no shadow, nobody would see it
  if (turn % 10 === 0) for (const o of props) if (o.small ??= !/^(chair|velvet|sofa|low|side|stool|box|globe|plantbig|armour|stick)$/.test(o.name)) o.mesh.castShadow = o.p1.distanceToSquared(eye) < 900;
  near.forEach(([, l], i) => { if (i < 2 || (turn + i) % (roomAt(l.p[0], l.p[2]) === here ? 2 : i < 6 ? 4 : 12) === 0) l.light.shadow.needsUpdate = true; });

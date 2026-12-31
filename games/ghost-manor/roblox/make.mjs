@@ -19,8 +19,9 @@ const part = (name, form, p, q, s, color, mat, o = {}) => {
 };
 // what each surface becomes: [colour, material]. Wallpaper, rugs and paintings need pictures later: they have to be uploaded to Roblox by the owner's account
 const SURF = {floor: [0x7a4526, 'planks'], ceiling: [0x3c1f12, 'planks'], wood: [0x4a2515, 'wood'], trim: [0x54291a, 'wood'], polish: [0x64301a, 'wood'], panel: [0x43210f, 'wood'], paperRed: [0x8d5a50, 'fabric'], paperGold: [0x7a5530, 'fabric'], paperGreen: [0x35513f, 'fabric'], paperCream: [0x7d6d55, 'fabric'], stone: [0x84786a, 'slate'], black: [0x0a0605, 'smooth'], log: [0xff6a20, 'neon'], gold: [0xc8923c, 'metal'], lamp: [0xffdc9a, 'neon'], curtain: [0x9c1d17, 'fabric'], runner: [0x741d18, 'fabric'], rug: [0x741d18, 'fabric'], rugBlue: [0x26344a, 'fabric'], books: [0x5a3226, 'fabric'], clock: [0xe4d8bc, 'smooth'], night: [0x1b2c50, 'neon'], art0: [0x3a3426, 'fabric'], art1: [0x2f3a30, 'fabric'], art2: [0x40302a, 'fabric'], none: [0, 'smooth']};
+const word = (k, v) => item('StringValue', k, `<string name="Value">${esc(v)}</string>`);
 const yaw = r => new T.Quaternion().setFromAxisAngle(V(0, 1, 0), r || 0), one = new T.Quaternion();
-const block = b => { const [c, m] = SURF[b.m]; if (!SURF[b.m]) throw Error('no surface ' + b.m); return part(b.m, b.shape || 'box', V(...b.p), yaw(b.r), b.s, c, m, {ghost: b.ghost, clear: b.m === 'none' ? 1 : 0, noShadow: /^(paper|panel|night|lamp|rug|runner|art|books|log|clock|none|ceiling)/.test(b.m)}); };
+const block = b => { const [c, m] = SURF[b.m]; if (!SURF[b.m]) throw Error('no surface ' + b.m); return part(b.m, b.shape || 'box', V(...b.p), yaw(b.r), b.s, c, m, {kids: b.m === 'lamp' ? word('Room', M.roomAt(b.p[0], b.p[2]) || '') : '', ghost: b.ghost, clear: b.m === 'none' ? 1 : 0, noShadow: /^(paper|panel|night|lamp|rug|runner|art|books|log|clock|none|ceiling)/.test(b.m)}); };
 /** things of simple shapes, put together at p with turn q. The script Setup welds and frees them */
 const thing = (name, parts, p, q, attrs = {}) => {
  const kids = parts.map(([f, x, y, z, w, h, d, c, tx = 0, ex = 0], i) => {
@@ -39,12 +40,13 @@ const doors = folder('Doors', M.DOORS.map(d => thing('Door', DOOR.parts, V(...d.
 const lamps = folder('Lamps', M.LIGHTS.map(l => {
  const p = V(...l.p), q = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().lookAt(p, V(...l.aim), Math.abs(l.aim[0] - l.p[0]) + Math.abs(l.aim[2] - l.p[2]) < 1 ? V(0, 0, 1) : V(0, 1, 0)));
  // Front (5) looks along -z of the part. Roblox lamps reach 60 studs at most, angles are the whole cone
- return invisible(l.n, p, q, item('SpotLight', 'Light', bool('Shadows', true) + '<token name="Face">5</token>' + num('Angle', Math.min(180, (l.a * 360) / Math.PI)) + num('Range', Math.min(60, l.far)) + num('Brightness', Math.min(8, Math.sqrt(l.i) / 9)) + `<Color3 name="Color"><R>${n((l.c >> 16) / 255)}</R><G>${n(((l.c >> 8) & 255) / 255)}</G><B>${n((l.c & 255) / 255)}</B></Color3>`));
-}).join('') + M.HANGING.map(h => thing('Chandelier', HANGER.parts, V(h.p[0], h.y, h.p[2]), one)).join(''));
+ return invisible(l.n, p, q, word('Room', M.lampRoom(l)) + item('SpotLight', 'Light', bool('Shadows', true) + '<token name="Face">5</token>' + num('Angle', Math.min(180, (l.a * 360) / Math.PI)) + num('Range', Math.min(60, l.far)) + num('Brightness', Math.min(8, Math.sqrt(l.i) / 9)) + `<Color3 name="Color"><R>${n((l.c >> 16) / 255)}</R><G>${n(((l.c >> 8) & 255) / 255)}</G><B>${n((l.c & 255) / 255)}</B></Color3>`));
+}).join('') + M.HANGING.map(h => thing('Chandelier', HANGER.parts, V(h.p[0], h.y, h.p[2]), one, {Room: h.n})).join(''));
 const levers = folder('Levers', M.LEVERS.map(l => item('Model', l.n, '', part('Plate', 'box', V(...l.p), yaw(l.r), [2.6, 2.6, 0.3], 0x1d2024, 'metal') + part('Handle', 'cyl', V(0, 1, 0.7).applyQuaternion(yaw(l.r)).add(V(...l.p)), yaw(l.r).multiply(new T.Quaternion().setFromAxisAngle(V(0, 0, 1), Math.PI / 2)), [0.4, 2.1, 0.4], 0xc9882a, 'metal', {ghost: true}))).join(''));
-const rooms = folder('Rooms', Object.entries(M.ROOMS).map(([k, r]) => item('StringValue', k.replace(/\d+$/, '').replace(/^./, c => c.toUpperCase()), `<string name="Value">${r.slice(0, 4).map(v => n(v)).join(',')}</string>`)).join(''));
+const rooms = folder('Rooms', Object.entries(M.ROOMS).map(([k, r]) => item('StringValue', k.replace(/\d+$/, '').replace(/^./, c => c.toUpperCase()), `<string name="Value">${r.slice(0, 4).map(v => n(v)).join(',')},${k}</string>`)).join(''));
+const lightSwitches = folder('Switches', M.switches().map(s => item('Model', s.n, '', word('Room', s.n) + part('Plate', 'box', V(...s.p), yaw(s.r), [1.1, 1.6, 0.3], 0xc8923c, 'metal', {ghost: true}) + part('Nub', 'box', V(0, 0, 0.25).applyQuaternion(yaw(s.r)).add(V(...s.p)), yaw(s.r), [0.4, 0.75, 0.3], 0xf2e6cc, 'smooth', {ghost: true}))).join(''));
 const spawns = folder('Spawns', Object.entries(M.SPAWN).map(([k, l]) => folder(k, l.map((p, i) => invisible(k + (i + 1), V(p[0], p[1] + 3, p[2]), one)).join(''))).join(''));
- return item('Folder', name, '', house + props + doors + lamps + levers + rooms + spawns + item('StringValue', 'Title', `<string name="Value">${esc(M.HOUSE.name)}</string>`));
+ return item('Folder', name, '', house + props + doors + lamps + levers + lightSwitches + rooms + spawns + item('StringValue', 'Title', `<string name="Value">${esc(M.HOUSE.name)}</string>`));
 };
 const seeds = process.argv.slice(2).map(Number); if (!seeds.length) seeds.push(1, 4, 27);
 M.mansion(); const first = world('GhostManor'), more = seeds.map(n => { chance(n); return world('House' + n); }).join('');

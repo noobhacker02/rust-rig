@@ -16,6 +16,8 @@ V3.__mul = function(a, b) if not isv(a) then a, b = b, a end if isv(b) then retu
 V3.__div = function(a, b) return Vector3.new(a.X / b, a.Y / b, a.Z / b) end
 V3.__unm = function(a) return a * -1 end
 V3.__eq = function(a, b) return a.X == b.X and a.Y == b.Y and a.Z == b.Z end
+Vector3.zAxis = Vector3.new(0, 0, 1)
+function V3.Lerp(a, b, t) return a + (b - a) * t end
 function V3.Dot(a, b) return a.X * b.X + a.Y * b.Y + a.Z * b.Z end
 function V3.Cross(a, b) return Vector3.new(a.Y * b.Z - a.Z * b.Y, a.Z * b.X - a.X * b.Z, a.X * b.Y - a.Y * b.X) end
 local function cf(p, x, y, z) return tagged(CF, { Position = p, RightVector = x, UpVector = y, back = z }) end
@@ -35,7 +37,7 @@ CFrame.identity = CFrame.new()
 local U2, C3, PP, RP = {}, {}, {}, {}
 local UDim2 = { new = function(a, b, c, d) assert(a and b and c and d) return tagged(U2, { a, b, c, d }) end, fromScale = function(a, b) return tagged(U2, { a, 0, b, 0 }) end, fromOffset = function(a, b) return tagged(U2, { 0, a, 0, b }) end }
 local Vector2 = { new = function(a, b) return { X = a, Y = b } end }
-local Color3 = { fromRGB = function(a, b, c) assert(a and b and c and a <= 255 and b <= 255 and c <= 255) return tagged(C3, { a, b, c }) end }
+local Color3 = { new = function(a, b, c) return tagged(C3, { (a or 0) * 255, (b or 0) * 255, (c or 0) * 255 }) end, fromRGB = function(a, b, c) assert(a and b and c and a <= 255 and b <= 255 and c <= 255) return tagged(C3, { a, b, c }) end }
 local PhysicalProperties = { new = function(...) for _, v in { ... } do assert(v >= 0 and v <= 100) end return tagged(PP, {}) end }
 local OverlapParams = { new = function() return tagged(RP, { FilterDescendantsInstances = {} }) end }
 local UDim = { new = function(a, b) assert(a and b) return { a, b } end }
@@ -67,7 +69,7 @@ local function signal() local l = {}; return { Connect = function(_, f) assert(f
 local I, M, WORLD, NEXT = {}, {}, nil, 0
 local function member(class, k) while class do local c = CLASSES[class]; if not c then error("no class " .. class) end if c[2][k] then return c[2][k] end class = c[1] end return nil end
 local function isa(class, k) while class do if class == k then return true end class = CLASSES[class][1] end return false end
-local START = { Position = Vector3.zero, Size = Vector3.new(4, 1.2, 2), CFrame = CFrame.identity, AssemblyLinearVelocity = Vector3.zero, AssemblyAngularVelocity = Vector3.zero, Value = 0, Transparency = 0, Volume = 0.5, Enabled = true, MoveDirection = Vector3.zero, AssemblyMass = 10, AssemblyCenterOfMass = Vector3.zero, WorldPosition = Vector3.zero, C0 = CFrame.identity, C1 = CFrame.identity, Anchored = false, CanCollide = true, Transform = CFrame.identity, Brightness = 1, Health = 100, HipHeight = 0, LocalTransparencyModifier = 0, BackgroundTransparency = 0, Text = "", TextureID = "", Visible = true }
+local START = { Range = 60, Angle = 120, Brightness = 2, Position = Vector3.zero, Size = Vector3.new(4, 1.2, 2), CFrame = CFrame.identity, AssemblyLinearVelocity = Vector3.zero, AssemblyAngularVelocity = Vector3.zero, Value = 0, Transparency = 0, Volume = 0.5, Enabled = true, MoveDirection = Vector3.zero, AssemblyMass = 10, AssemblyCenterOfMass = Vector3.zero, WorldPosition = Vector3.zero, C0 = CFrame.identity, C1 = CFrame.identity, Anchored = false, CanCollide = true, Transform = CFrame.identity, Brightness = 1, Health = 100, HipHeight = 0, LocalTransparencyModifier = 0, BackgroundTransparency = 0, Text = "", TextureID = "", Visible = true }
 local function has(o, k) if o.gone and k ~= "Parent" and k ~= "Name" then error("something destroyed is used: " .. o.class .. "." .. k, 3) end end
 I.__index = function(o, k)
 	local d = rawget(o, "d")
@@ -116,9 +118,9 @@ function M.FindFirstChildWhichIsA(o, n) for _, c in D(o).kids do if c:IsA(n) the
 function M.PivotTo(o, to) local from = M.GetPivot(o):Inverse(); for _, p in M.GetDescendants(o) do if p:IsA("BasePart") then p.CFrame = to * (from * p.CFrame) end end end
 function M.ScaleTo(o, k) local at = M.GetPivot(o); D(o).scale = k
 	for _, p in M.GetDescendants(o) do
-		if p:IsA("BasePart") then local q = at:Inverse() * p.CFrame; p.Size *= k; p.CFrame = at * (CFrame.new(q.Position * k) * (q - q.Position))
-		elseif p:IsA("Motor6D") or p:IsA("Weld") then for _, c in { "C0", "C1" } do local q = p[c]; if q then p[c] = CFrame.new(q.Position * k) * (q - q.Position) end end
-		elseif p:IsA("Attachment") and p.CFrame then local q = p.CFrame; p.CFrame = CFrame.new(q.Position * k) * (q - q.Position)
+		if p:IsA("BasePart") then local q = at:Inverse() * p.CFrame; p.Size *= k; p.CFrame = at * (CFrame.new(q.Position * k) * q.Rotation)
+		elseif p:IsA("Motor6D") or p:IsA("Weld") then for _, c in { "C0", "C1" } do local q = p[c]; if q then p[c] = CFrame.new(q.Position * k) * q.Rotation end end
+		elseif p:IsA("Attachment") and p.CFrame then local q = p.CFrame; p.CFrame = CFrame.new(q.Position * k) * q.Rotation
 		elseif p:IsA("Humanoid") then p.HipHeight *= k end
 	end end
 function M.ClearAllChildren(o) for _, c in table.clone(D(o).kids) do M.Destroy(c) end end

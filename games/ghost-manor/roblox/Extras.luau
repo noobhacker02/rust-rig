@@ -14,14 +14,14 @@ local FLAT = Vector3.new(1, 0, 1)
 -- so one can aim above it. A pale edge glows with every move
 local BODY = { { "Head", "Head", 1 }, { "UpperTorso", "LowerTorso", 1.5 }, { "RightUpperArm", "RightHand", 0.6 }, { "LeftUpperArm", "LeftHand", 0.6 }, { "RightUpperLeg", "RightFoot", 0.75 }, { "LeftUpperLeg", "LeftFoot", 0.75 } }
 local SIX = { { "Head", "Head", 1 }, { "Torso", "Torso", 1.5 }, { "Right Arm", "Right Arm", 0.6 }, { "Left Arm", "Left Arm", 0.6 }, { "Right Leg", "Right Leg", 0.75 }, { "Left Leg", "Left Leg", 0.75 } }
-type Mark = { dark: { Part }, edge: { Part }, t: number, floor: number, way: Vector3, to: Vector3, far: number, glow: number }
+type Mark = { dark: { Part }, edge: { Part }, t: number, floor: number, way: Vector3, to: Vector3, far: number, glow: number, lit: number, want: number }
 local marks: { [Model]: Mark } = {}
 local folder = Instance.new("Folder")
 folder.Name, folder.Parent = "Marks", workspace
 local function flat(edge: boolean): Part
 	local p = Instance.new("Part")
 	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
-	p.Material, p.Color, p.Transparency, p.Parent = if edge then Enum.Material.Neon else Enum.Material.SmoothPlastic, if edge then Color3.fromRGB(150, 205, 255) else Color3.new(0, 0, 0), if edge then 1 else 0.15, folder
+	p.Material, p.Color, p.Transparency, p.Parent = if edge then Enum.Material.Neon else Enum.Material.SmoothPlastic, if edge then Color3.fromRGB(150, 205, 255) else Color3.fromRGB(0, 0, 0), if edge then 1 else 0.15, folder
 	return p
 end
 local walls = RaycastParams.new()
@@ -36,17 +36,21 @@ local function look(m: Mark, at: Vector3)
 	local best, most = nil :: BasePart?, 0
 	for _, l in lamps:GetChildren() do
 		local s = l:FindFirstChild("Light")
-		if l:IsA("BasePart") and s and s:IsA("SpotLight") then
+		if l:IsA("BasePart") and s and s:IsA("SpotLight") and s.Enabled then
 			local way = at - l.Position
 			local d = way.Magnitude
-			local k = s.Brightness / (20 + d * d) * (if way.Unit:Dot(l.CFrame.LookVector) > math.cos(math.rad(s.Angle / 2)) then 3 else 1)
-			if d < s.Range and k > most and not workspace:Raycast(l.Position, way * 0.97, walls) then
+			local k = s.Brightness / (20 + d * d)
+			if d < s.Range and k > most and way.Unit:Dot(l.CFrame.LookVector) > math.cos(math.rad(s.Angle / 2)) and not workspace:Raycast(l.Position, way * 0.97, walls) then
 				best, most = l, k
 			end
 		end
 	end
+	m.want = if best then 1 else 0 -- no light, no shadow
+	if not best then
+		return
+	end
 	local way, len = Vector3.new(0.4, 0, 1), 0.5
-	if best and ((at - best.Position) * FLAT).Magnitude > 0.1 then
+	if ((at - best.Position) * FLAT).Magnitude > 0.1 then
 		way = (at - best.Position) * FLAT
 		len = math.clamp(way.Magnitude / math.max(1, best.Position.Y - at.Y + 1), 0.35, 0.95)
 	end
@@ -74,7 +78,7 @@ end
 local function mark(char: Model, main: BasePart, dt: number)
 	local m = marks[char]
 	if not m then
-		m = { dark = {}, edge = {}, t = 0, floor = main.Position.Y - 3, way = Vector3.zAxis, to = Vector3.zAxis, far = 99, glow = 0 }
+		m = { dark = {}, edge = {}, t = 0, floor = main.Position.Y - 3, way = Vector3.zAxis, to = Vector3.zAxis, far = 99, glow = 0, lit = 0, want = 0 }
 		for i = 1, 6 do
 			m.dark[i], m.edge[i] = flat(false), flat(true)
 		end
@@ -85,12 +89,13 @@ local function mark(char: Model, main: BasePart, dt: number)
 		m.t = os.clock() + 0.12
 		look(m, main.Position)
 		if first then
-			m.way = m.to
+			m.way, m.lit = m.to, m.want
 		end
 	end
 	m.way = m.way:Lerp(m.to, math.min(1, dt * 7))
 	local fast = (main.AssemblyLinearVelocity * FLAT).Magnitude
 	local want = 0.14 + 0.5 * math.min(1, fast / C.WalkSpeed)
+	m.lit += (m.want - m.lit) * math.min(1, dt * 8)
 	m.glow += (want - m.glow) * math.min(1, dt * 5)
 	local far, dir = m.far, if m.way.Magnitude > 0.01 then m.way.Unit else Vector3.zAxis
 	local function down(p: Vector3): Vector3
@@ -105,7 +110,8 @@ local function mark(char: Model, main: BasePart, dt: number)
 			local mid = (a + z) / 2
 			local at = if (a - z).Magnitude > 0.05 then CFrame.lookAt(mid, a) else CFrame.new(mid)
 			m.dark[i].Size, m.dark[i].CFrame = Vector3.new(w, 0.05, l), at + Vector3.new(0, 0.09, 0)
-			m.edge[i].Size, m.edge[i].CFrame, m.edge[i].Transparency = Vector3.new(w + 0.24, 0.05, l + 0.24), at + Vector3.new(0, 0.07, 0), 1 - m.glow
+			m.edge[i].Size, m.edge[i].CFrame, m.edge[i].Transparency = Vector3.new(w + 0.24, 0.05, l + 0.24), at + Vector3.new(0, 0.07, 0), 1 - m.glow * m.lit
+			m.dark[i].Transparency = 1 - 0.85 * m.lit
 		end
 	end
 end
@@ -166,6 +172,7 @@ local NAMES = { lever = "Lever", clock = "Clock", fuse = "Fuse box" }
 local COLORS = { lever = Color3.fromRGB(226, 51, 31), clock = Color3.fromRGB(58, 128, 255), fuse = Color3.fromRGB(224, 161, 0) } :: { [string]: Color3 }
 local paper, x0, z0, wide, deep = nil :: Frame?, 0, 0, 1, 1
 local dots: { [string]: any } = {}
+local tiles: { [string]: TextLabel } = {}
 local drawn: Instance? = nil
 local function spot(name: string, at: Vector3, color: Color3, words: string)
 	local d = dots[name]
@@ -188,7 +195,7 @@ local function draw()
 		return
 	end
 	if drawn ~= house then
-		drawn, dots = house, {}
+		drawn, dots, tiles = house, {}, {}
 		map:ClearAllChildren()
 		round(map, 14)
 		text(map, "TextLabel", "Jobs in this house", UDim2.new(1, 0, 0, 30), UDim2.fromOffset(0, 6), 20)
@@ -201,13 +208,18 @@ local function draw()
 			local q = string.split((r :: StringValue).Value, ",")
 			local a, b, c, d = tonumber(q[1]) or 0, tonumber(q[2]) or 0, tonumber(q[3]) or 0, tonumber(q[4]) or 0
 			x0, z0, x1, z1 = math.min(x0, a), math.min(z0, b), math.max(x1, c), math.max(z1, d)
-			table.insert(l, { n = r.Name, a = a, b = b, c = c, d = d })
+			table.insert(l, { n = r.Name, key = q[5] or "", a = a, b = b, c = c, d = d })
 		end
 		wide, deep = math.max(1, x1 - x0), math.max(1, z1 - z0)
 		for _, r in l do
 			local b = text(f, "TextLabel", r.n, UDim2.fromScale((r.c - r.a) / wide, (r.d - r.b) / deep), UDim2.fromScale((r.a - x0) / wide, (r.b - z0) / deep), 14)
 			b.BackgroundTransparency, b.BackgroundColor3, b.BorderSizePixel, b.BorderColor3, b.TextTransparency = 0.6, Color3.fromRGB(120, 66, 40), 2, Color3.fromRGB(201, 154, 90), 0.4
+			tiles[r.key] = b
 		end
+	end
+	for key, b in tiles do -- a dark room is dark on the map too
+		b.BackgroundColor3 = if house:GetAttribute("Dark_" .. key) then Color3.fromRGB(6, 6, 14) else Color3.fromRGB(120, 66, 40)
+		b.BackgroundTransparency = if house:GetAttribute("Dark_" .. key) then 0.1 else 0.6
 	end
 	for _, l in (house :: any).Levers:GetChildren() do
 		local job = (l:GetAttribute("Job") :: string?) or "lever"
@@ -306,9 +318,29 @@ function Extras.work(): string
 	return `{if job == "clock" then "Winding up the clock" elseif job == "fuse" then "Fixing the fuse" else "Pulling the lever"}... {math.floor(done * 100)}%  Everybody sees you!`
 end
 local nextDraw = 0
+-- a room without its lamps is really dark, for whoever stands in it
+local Lighting = game:GetService("Lighting")
+local bright, dim = Lighting.Ambient, 1
+local function darken(dt: number)
+	local house, want, at = workspace:FindFirstChild("House"), 1, cam.CFrame.Position
+	local rooms = house and house:FindFirstChild("Rooms")
+	if house and rooms then
+		for _, r in rooms:GetChildren() do
+			local q = string.split((r :: StringValue).Value, ",")
+			if house:GetAttribute("Dark_" .. (q[5] or "")) and at.X > (tonumber(q[1]) or 0) and at.Z > (tonumber(q[2]) or 0) and at.X < (tonumber(q[3]) or 0) and at.Z < (tonumber(q[4]) or 0) then
+				want = 0.4
+			end
+		end
+	end
+	if math.abs(want - dim) > 0.005 then
+		dim += (want - dim) * math.min(1, dt * 5)
+		Lighting.Ambient = Color3.fromRGB(bright.R * 255 * dim, bright.G * 255 * dim, bright.B * 255 * dim)
+	end
+end
 -- once for each picture. show: the show is on, everything else hides
 function Extras.step(dt: number, show: boolean)
 	gui.Enabled = not show
+	darken(dt)
 	if not show and cam.CameraType == Enum.CameraType.Custom and math.abs(cam.FieldOfView - Extras.fov) > 0.1 then
 		cam.FieldOfView += (Extras.fov - cam.FieldOfView) * math.min(1, dt * 9)
 	end

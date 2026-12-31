@@ -440,6 +440,15 @@ Run.RenderStepped:Connect(function(dt: number)
 	-- only hiders are asked to pull, and only when the levers have power
 	local open = team == "Hider" and not me:GetAttribute("Down") and not lies() and state:GetAttribute("Phase") == "hunt" and ((state:GetAttribute("Charge") :: number?) or 0) <= workspace:GetServerTimeNow()
 	local h = workspace:FindFirstChild("House")
+	local flips, now = h and h:FindFirstChild("Switches"), state:GetAttribute("Phase")
+	if flips then
+		local may = team ~= nil and not me:GetAttribute("Down") and not lies() and (now == "hunt" or now == "final" or (now == "hide" and team == "Hider"))
+		for _, f in flips:GetDescendants() do
+			if f:IsA("ProximityPrompt") then
+				f.MaxActivationDistance = if may then 6 else 0
+			end
+		end
+	end
 	local levers = h and h:FindFirstChild("Levers")
 	if levers then
 		for _, l in levers:GetChildren() do

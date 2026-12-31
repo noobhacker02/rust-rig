@@ -1,9 +1,9 @@
 // Bots. A hunter bot only gets what a player could see or hear: `hear` is called for noises that reach it, `sees` asks for
 // a shimmer, a green body, a shadow in the light or a gun in the air. It never reads where a hidden hider is.
-import {T, R, world, Q, levers, lights, rayWall, now} from './world.js';
+import {T, R, world, Q, levers, switches, lampAt, rayWall, now} from './world.js';
 import {CFG, GUNS} from './config.js';
-import {W, D, SPAWN, ROOMS} from './mapdata.js';
-import {G, shove, eye, shoot, reload, hold, hiders, hunters, fuse} from './game.js';
+import {W, D, SPAWN, ROOMS, roomAt} from './mapdata.js';
+import {G, shove, eye, shoot, reload, hold, hiders, hunters, fuse, flip, switchNear} from './game.js';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), C = 2, NX = W, NZ = D, N = NX * NZ, rnd = (a, b) => a + Math.random() * (b - a), pick = l => l[(Math.random() * l.length) | 0];
 let floor, spots;
 /** where one can stand: a net of 2 by 2 studs with the height of the floor */
@@ -49,7 +49,6 @@ export const hear = (a, p, range, kind) => {
  const err = d * 0.13 + 0.6; a.brain.fresh = {p: V(p.x + rnd(-err, err), p.y, p.z + rnd(-err, err)), t: now, d, kind};
 };
 const turn = (a, x, z, y, f = 0.12) => { const w = Math.atan2(-(x - a.p1.x), -(z - a.p1.z)); let d = w - a.look; d = Math.atan2(Math.sin(d), Math.cos(d)); a.look += Math.max(-0.16, Math.min(0.16, d * f)); const e = eye(a), p = Math.atan2(y - e.y, Math.hypot(x - e.x, z - e.z)); a.pitch += (p - a.pitch) * f; return Math.abs(d); };
-const lit = p => lights.some(l => { const q = l.light.position, d = q.distanceTo(p); return d < 30 && V(p.x, p.y + 3, p.z).sub(q).angleTo(l.light.target.position.clone().sub(q)) < l.light.angle && !rayWall(q, V(p.x, p.y + 3, p.z)); });
 /** a shadow on the wall: the first time the bot goes to look, a second one soon after makes it sure */
 const glimpse = (h, a, d) => { const b = h.brain; if (b.of === a && now - b.glT < 5) b.sure = now + 0.9; else { const r = d * 0.12 + 1; b.fresh = {p: V(a.p1.x + rnd(-r, r), a.p1.y, a.p1.z + rnd(-r, r)), t: now, d, kind: 'shadow'}; } b.of = a; b.glT = now; };
 /** how clearly a hunter sees a hider now, from 0 to 1. The faint see-through body is only noticed from near */
@@ -58,7 +57,7 @@ const sees = (h, a) => {
  const armed = a.gun && G.phase === 'final';
  if (a.team === 'Hunter' || now < a.green || (a.pull > 0 && d < 60) || now - a.shotT < 0.7) s = 1; else if (armed) s = d < 55 ? 0.6 : 0.2; else { s = Math.max(a.vis * Math.max(0, 1 - d / Math.max(0.01, CFG.ShimmerRange)), d < 13 ? CFG.HiderSeen * 0.5 * (1 - d / 40) : 0); if (now < a.bump) s = 1; }
  const dir = Math.atan2(-(p.x - e.x), -(p.z - e.z)) - h.look, off = Math.abs(Math.atan2(Math.sin(dir), Math.cos(dir))); if (off > 1) return 0;
- if (s < 0.3 && a.fast > 3 && d < 34 && off < 0.7 && now > (h.brain.lit || 0)) { h.brain.lit = now + 0.5; if (Math.random() < (lit(a.p1) ? 0.12 : 0.06) && !rayWall(e, p, Q.see)) glimpse(h, a, d); }
+ if (s < 0.3 && a.fast > 3 && d < 34 && off < 0.7 && now > (h.brain.lit || 0)) { h.brain.lit = now + 0.5; if (Math.random() < (lampAt(V(a.p1.x, a.p1.y + 3, a.p1.z)) ? 0.12 : 0) && !rayWall(e, p, Q.see)) glimpse(h, a, d); }
  // the rings on the floor
  if (s < 0.3 && a.fast > 3 && d < (a.fast > 9 ? 40 : 16) && off < 0.8 && now > (h.brain.ring || 0)) { h.brain.ring = now + 0.4; if (Math.random() < (a.fast > 9 ? CFG.BotRings : CFG.BotRings * 0.3) && !rayWall(e, V(a.p1.x, a.p1.y + 0.6, a.p1.z), Q.see)) glimpse(h, a, d); }
  if (now < (h.brain.sure || 0) && a === h.brain.of && a.fast > 3) s = Math.max(s, 0.5);
@@ -81,6 +80,7 @@ const aimAt = (a, p, err, need) => {
  const b = a.brain, off = turn(a, p.x, p.z, p.y, 0.22); a.brain.aim += 1 / 60; if (b.aim < need || off > 0.12 || a.gun.wait > 0) return false;
  const e = eye(a), d = p.clone().sub(e).normalize(); d.x += rnd(-err, err); d.y += rnd(-err, err) * 0.6; d.z += rnd(-err, err); return shoot(a, d.normalize());
 };
+const roomOf = a => roomAt(a.p1.x, a.p1.z), darkHere = a => switches.find(s => !s.on && s.room === roomOf(a));
 const hunter = a => {
  const b = a.brain; if (G.phase === 'hide') { b.fresh = null; return; }
  if (a.gun.ammo === 0) reload(a);
@@ -98,6 +98,9 @@ const hunter = a => {
   b.guess = (f.kind === 'step' || f.kind === 'giggle') && f.d < 24 && Math.random() < 0.18 ? {p: V(f.p.x, f.p.y + 2.6, f.p.z), t: now + 1} : null;
  }
  if (b.guess) { if (now > b.guess.t || rayWall(eye(a), b.guess.p, Q.see)) b.guess = null; else { if (aimAt(a, b.guess.p, 0.1, 0.4)) { b.guess = null; b.aim = 0; } return; } }
+ // a dark room: often it goes and puts the light on
+ if (now > (b.dark || 0)) { b.dark = now + rnd(2, 5); const s = darkHere(a); if (s && Math.random() < 0.6) { b.plan = 'look'; b.sw = s; b.wait = 0.6; go(a, s.stand); } }
+ if (b.sw && switchNear(a) === b.sw) { if (!b.sw.on) flip(a); b.sw = null; }
  const there = walk(a, b.plan === 'look' && b.way.length > 12 && f?.kind === 'lever' ? 'run' : 'walk');
  if (there) { b.wait -= 1 / 60; a.look += Math.sin(now * 1.3 + a.i) * 0.03; a.pitch *= 0.95; if (b.wait < 0) { b.plan = 'walk'; b.wait = rnd(0.3, 1.6); const l = levers.filter(l => l.used && !l.on); go(a, Math.random() < 0.3 && l.length ? pick(l).stand : mid(pick(spots))); if (a.gun.ammo < GUNS[a.gun.k].mag) reload(a); } }
 };
@@ -119,6 +122,8 @@ const hider = a => {
   a.inp.use = true; return; }
  if (b.plan === 'go') { if (danger && cd < 11 && b.mood > 0.3 && (b.hush = (b.hush || 0) + 1 / 60) < 3) { a.inp.creep = true; return; } if (walk(a, danger || b.mood > 0.75 ? 'creep' : G.t < 45 && G.phase === 'hunt' ? 'run' : b.mood < 0.12 ? 'run' : 'walk')) { b.hush = 0; b.plan = b.lever ? 'pull' : 'rest'; b.wait = rnd(1, 4); } return; }
  b.wait -= 1 / 60; if (b.wait > 0 && a.still < 11) return;
+ // now and then it makes the room dark first
+ if (b.sw) { if (b.sw.on && switchNear(a) === b.sw) flip(a); b.sw = null; } else if (G.phase === 'hunt' && Math.random() < 0.2) { const s = switches.find(s => s.on && s.room === roomOf(a)); if (s) { b.sw = s; b.lever = null; b.plan = 'go'; b.mood = 0.5; go(a, s.stand); return; } }
  const l = levers.filter(l => l.used && !l.on && !(l.job === 'fuse' && fuse.by && fuse.by !== a)); b.lever = l.length && (G.phase === 'hunt' || G.phase === 'free') && Math.random() < (G.mode === 'test' ? 0.4 : 0.8) ? pick(l) : null; b.plan = 'go'; b.mood = rnd(0, 1); if (fuse.by === a) b.lever = levers.find(l => l.job === 'fuse');
  // the fuse first, then to the box
  if (b.lever?.job === 'fuse' && !fuse.by) { b.lever = null; go(a, fuse.p); } else go(a, b.lever ? b.lever.stand : mid(pick(spots)));

@@ -1,5 +1,5 @@
 // People, rounds and rules. Nothing here draws the screen; main.js does that.
-import {T, R, world, scene, GR, Q, levers, lights, setLever, rayWall, cast, onRug, resetProps, now, smash, toss, removeProp, props} from './world.js';
+import {T, R, world, scene, GR, Q, levers, switches, setLight, lampAt, setLever, rayWall, cast, onRug, resetProps, now, smash, toss, removeProp, props} from './world.js';
 import {CFG, MODES, GUNS, SLOTS} from './config.js';
 import {SPAWN, HOUSE} from './mapdata.js';
 import * as show from './show.js';
@@ -201,6 +201,12 @@ const stepFuse = () => {
  fuse.m.rotation.y = now * 1.4;
 };
 export const leverNear = a => levers.find(l => l.used && !l.on && Math.hypot(a.p1.x - l.stand.x, a.p1.z - l.stand.z) < 3.4 && Math.abs(a.p1.y - l.stand.y) < 2);
+/** light switches: everybody may, hiders and robots. The click can be heard near by */
+export const switchNear = a => switches.find(s => Math.hypot(a.p1.x - s.stand.x, a.p1.z - s.stand.z) < 3.2 && Math.abs(a.p1.y - s.stand.y) < 2);
+export const flip = a => {
+ const s = a.on === 'alive' && !a.pull && /^(hide|hunt|final|free)$/.test(G.phase) && !(a.team === 'Hunter' && G.phase === 'hide') && switchNear(a); if (!s || now < s.wait) return false;
+ s.wait = now + 0.6; setLight(s, !s.on); noise(s.at.clone(), 26, 'switch', a, 'tick'); return true;
+};
 const pulling = a => {
  const l = a.team === 'Hider' && a.inp.use && (G.phase === 'hunt' || G.phase === 'free') && now >= G.charge && leverNear(a), J = l && JOBS[l.job || 'lever'];
  if (l && l.job === 'fuse' && fuse.by !== a) { a.pull = 0; return; }
@@ -223,7 +229,7 @@ const clear = () => { for (const a of G.all) { if (a.limp) endLimp(a.limp); disp
 /** role: 'Hider', 'Hunter' or nothing for chance. nobody: only bots play */
 export const startRound = (mode, role, nobody) => {
  ctl ||= (() => { const c = world.createCharacterController(0.05); c.enableAutostep(0.9, 0.3, false); c.enableSnapToGround(0.6); c.setMaxSlopeClimbAngle(0.9); c.setApplyImpulsesToDynamicBodies(false); return c; })();
- clear(); resetProps(); for (const c of show.st.cones || []) c.visible = false; const M = MODES[mode]; Object.assign(G, {mode, stage: false, pulled: 0, need: M.levers, result: null, stats: {}, hitT: -9, hurtT: -9, charge: 0, role});
+ clear(); resetProps(); for (const s of switches) if (!s.on) setLight(s, true); for (const c of show.st.cones || []) c.visible = false; const M = MODES[mode]; Object.assign(G, {mode, stage: false, pulled: 0, need: M.levers, result: null, stats: {}, hitT: -9, hurtT: -9, charge: 0, role});
  setJobs(mode === 'test' || nobody === 'plain');
  if (mode === 'test') { G.phase = 'free'; G.t = 0; role ||= 'Hunter'; const n = role === 'Hunter' ? 3 : 1; if (!nobody) G.me = addActor(0, role, true); for (let i = 0; i < n; i++) addActor(i + 1, role === 'Hunter' ? 'Hider' : 'Hunter'); }
  else {
@@ -240,7 +246,7 @@ const rules = () => {
  if (G.phase === 'free') return;
  G.t -= 1 / 60; show.step();
  if (G.phase === 'hide' && G.t <= 0) { G.phase = 'hunt'; G.t = MODES[G.mode].time; play('bell', null, 0.8); G.say(G.me?.team === 'Hunter' ? 'Go! Listen for steps, watch the shadows' : hunters().length > 1 ? 'The robots are coming' : 'The robot is coming'); }
- else if (G.phase === 'hunt') { if (!hiders().some(up)) end('Hunter', 'Every hider was found'); else if (G.t <= 0) end('Hunter', 'Time ran out before the levers were pulled'); }
+ else if (G.phase === 'hunt') { if (!hiders().some(up)) end('Hunter', 'Every hider was found'); else if (G.t <= 0) end('Hunter', 'Time ran out before the jobs were done'); }
  else if (G.phase === 'final') { if (!hunters().some(up) && !G.all.some(a => a.turn)) end('Hider', 'All robots are down'); else if (!hiders().some(up)) end('Hunter', 'No hider made it'); else if (G.t <= 0) end('Hider', 'They held out to the end'); }
 };
 /** what others see of somebody. For hunters: 0 is nothing but the shadow */
@@ -288,13 +294,13 @@ export const place = (a, k) => {
 /** where the shadow at the feet falls: away from the lamp that shines on this place, up the wall when one is near */
 const mp = V(), mark = a => {
  const u = a.rig.mark.material.userData.u; a.rig.bones.hips.getWorldPosition(mp);
- if (now > (a.markT || 0) || !a.way) { a.markT = now + 0.1 + Math.random() * 0.03; let best = null, m = 0;
-  for (const l of lights) { const o = l.light, p = o.position, d = p.distanceTo(mp); if (d > (o.distance || 60) || l.i0 < 1) continue; const c = V().copy(mp).sub(p).normalize().dot(V().copy(o.target.position).sub(p).normalize()), k = (l.i0 / (20 + d * d)) * (c > Math.cos(o.angle) ? 3 : 1) * (a.lamp === l ? 1.3 : 1); if (k > m && !rayWall(p, mp)) { m = k; best = l; } }
+ if (now > (a.markT || 0) || !a.way) { a.markT = now + 0.1 + Math.random() * 0.03; const got = lampAt(mp, a.lamp), best = got && got.l; a.litTo = got ? Math.min(1, 0.45 + got.k * 0.5) : 0; // no light, no shadow
   a.lamp = best; const w = best ? V(mp.x - best.light.position.x, 0, mp.z - best.light.position.z) : V(0.4, 0, 1), h = best ? Math.max(1, best.light.position.y - a.p1.y - 2) : 9, f = Math.max(0.35, Math.min(0.95, w.length() / h)); w.setY(0); if (w.lengthSq() < 0.01) w.set(0, 0, 1); a.wayTo = w.normalize().multiplyScalar(f); a.way ||= a.wayTo.clone();
   const g = cast(mp, {x: 0, y: -1, z: 0}, 14, Q.solid); a.floor = g ? mp.y - g.timeOfImpact : a.p1.y;
   const q = a.wayTo.clone().normalize(), hit = cast({x: mp.x, y: a.floor + 1.2, z: mp.z}, q, TALL * f + 1, Q.wall || Q.see); a.wall = hit && Math.abs(hit.normal.y) < 0.3 ? [hit.normal.x, hit.normal.z, hit.normal.x * (mp.x + q.x * hit.timeOfImpact) + hit.normal.z * (mp.z + q.z * hit.timeOfImpact)] : [0, 0, -999]; }
  // the edge glows with every move, whoever stands still has only a trace of it
- { const w = a.on === 'fall' ? 0.6 : 0.14 + 0.5 * Math.min(1, a.fast / CFG.WalkSpeed); a.edge = (a.edge ?? w) + (w - (a.edge ?? w)) * 0.08; a.rig.edge.material.opacity = a.edge; }
+ { const w = a.on === 'fall' ? 0.6 : 0.14 + 0.5 * Math.min(1, a.fast / CFG.WalkSpeed); a.edge = (a.edge ?? w) + (w - (a.edge ?? w)) * 0.08; a.lit = (a.lit ?? a.litTo) + (a.litTo - (a.lit ?? a.litTo)) * 0.14; a.rig.edge.material.opacity = a.edge * a.lit; a.rig.mark.material.opacity = 0.84 * a.lit; }
+ if (a.lit < 0.03) a.rig.mark.visible = a.rig.edge.visible = false;
  a.way.lerp(a.wayTo, 0.12); u.way.value.set(a.way.x, a.way.z); u.floor.value = a.ground && a.on === 'alive' ? a.rig.root.position.y : a.floor; u.wall.value.set(...a.wall);
 };
 /** view: whose eyes. xray: everybody green */

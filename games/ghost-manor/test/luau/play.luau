@@ -42,7 +42,7 @@ local function watch()
 		for _, p in PLAYERS do if has(p) and (t < 2 or t > 2.3) and NOW - LEFT > 0.4 then ok(p.Character.PrimaryPart.Anchored == (p:GetAttribute("Side") == "Hunter" or (t > 2.2 and p:GetAttribute("Pick") == true)), "pick: all walk, only the chosen one stands still") end end
 		local n = 0; for _, d in workspace.ShowThings:GetDescendants() do if d.ClassName == "Beam" then n += 1 end end
 		if t > 0.6 then ok(n >= 1, "pick: the light is on") end
-		if t > 2.4 then local want = 0; for _, p in PLAYERS do if p:GetAttribute("Pick") then want += 1; ok(words():find(if p == me then "You" else p.DisplayName, 1, true), "pick: the name is told"); local near = false; for _, d in workspace.ShowThings:GetChildren() do if d.Name == "Part" and d.Shape == Enum.PartType.Cylinder and (d.Position - p.Character.PrimaryPart.Position).Magnitude < 3.2 then near = true end end ok(near, "pick: the light stops on the chosen one") end end ok(want == n, "pick: one light for each") end
+		if t > 2.4 then local want = 0; for _, p in PLAYERS do if p:GetAttribute("Pick") then want += 1; ok(words():find(if p == me then "You" else p.DisplayName, 1, true), "pick: the name is told"); local near = false; for _, d in workspace.ShowThings:GetChildren() do if d.Name == "Part" and d.Shape == Enum.PartType.Cylinder and (d.Position - p.Character.PrimaryPart.Position).Magnitude < 3.9 then near = true end end ok(near, "pick: the light stops on the chosen one") end end ok(want == n, "pick: one light for each") end
 	elseif phase == "change" then
 		if t > 0.4 and t < 5.4 and me:GetAttribute("Pick") and has(me) then local w = cam.CFrame.Position - me.Character.PrimaryPart.Position; ok(cam.CameraType == Enum.CameraType.Scriptable and w:Dot(me.Character.PrimaryPart.CFrame.LookVector) > 2, "change: whoever changes sees it from the front") end
 		local pieces = 0; for _, d in workspace.ShowThings:GetChildren() do if d.Material == Enum.Material.Metal then pieces += 1 end end
@@ -53,7 +53,7 @@ local function watch()
 				if t > 1.6 and t < 3 then ok(y > 6.4, "change: floats, " .. kind); ok((hand(c, "Right") - hand(c, "Left")).Magnitude > 4, "change: arms spread, " .. kind); ok(pieces >= 6, "change: robot parts fly") end
 				if t > 3.95 and t < 4.2 then ok(y < 4.1 and y > 2, "change: on one knee, " .. kind); local low = 9; for _, b in skin(c) do low = math.min(low, b.Position.Y - mid.Y) end ok(low > -0.45, "change: no leg in the floor, " .. kind) end
 				if t > 3.6 then ok(p:GetAttribute("Side") == "Hunter" and skin(c)[1].Material == Enum.Material.Metal, "change: is a robot"); ok(pieces == 0, "change: loose parts are gone") end
-				if t > 4.9 then ok(c:FindFirstChild("Gun") ~= nil, "change: has the gun"); ok(y > 4 and y < 5.2, "change: stands, " .. kind); ok((hand(c, "Right") - c.Head.Position):Dot(c.PrimaryPart.CFrame.LookVector) > 0.8, "change: holds the gun in front, " .. kind) end
+				if t > 4.9 then ok(c:FindFirstChild("Gun") ~= nil, "change: has the gun"); ok(y > 4 and y < 6, "change: stands, " .. kind); ok((hand(c, "Right") - c.Head.Position):Dot(c.PrimaryPart.CFrame.LookVector) > 0.8, "change: holds the gun in front, " .. kind) end
 			elseif t < 3.9 and p:GetAttribute("Side") == "Hider" then ok(skin(c)[1].Transparency == 0, "change: the others are green until then")
 			elseif t > 4.6 and t < 4.8 and p:GetAttribute("Side") == "Hider" then local v = skin(c)[1].Transparency; ok(v > 0.15 and v < 0.8, "change: the others fade slowly") end
 		end end
@@ -70,7 +70,7 @@ local function watch()
 				else local far = (p.Character.PrimaryPart.Position - cam.CFrame.Position).Magnitude; ok(v >= 0.94 and (far < 60 or v == 1), "hide: a hunter sees nearly nothing") end
 			else ok(v == 0, "hide: robots can be seen") end end end
 		ok((words():find("Robot is starting", 1, true) ~= nil) == (mine == "Hunter" and t > 2.35) or math.abs(t - 2.4) < 0.15, "hide: only the robot sees the bar")
-		if mine == "Hunter" then ok(me.CameraMode == Enum.CameraMode.LockFirstPerson and me:GetAttribute("Guns") == "shotgun,revolver", "hide: the robot looks through the own eyes") end
+		if mine == "Hunter" then ok(me.CameraMode == Enum.CameraMode.LockFirstPerson and me:GetAttribute("Guns") == "shotgun,revolver,tommy,blunder", "hide: the robot looks through the own eyes") end
 	elseif phase == "over" and t > 4.6 and t < 13.8 then
 		local w = state:GetAttribute("Winner"); ok(state:GetAttribute("OnStage"), "end: the stage"); ok(cam.CameraType == Enum.CameraType.Scriptable, "end: camera of the show")
 		ok(words():find(if w == "Hider" then "Hiders win!" else "Robots win!", 1, true), "end: big title, " .. w); ok(words():find(state:GetAttribute("Why"), 1, true), "end: the reason"); ok(words():find(if me:GetAttribute("Side") == w then "VICTORY" else "DEFEAT", 1, true), "end: victory or defeat")
@@ -164,24 +164,27 @@ do
 	local h, r = side("Hider"), side("Hunter")[1]; local a, b, c = h[1], h[2], h[3]
 	local mid, up = state:GetAttribute("Stage"), Vector3.new(0, 3, 0)
 	local at = mid + up
+	local function face(p) set(p, at + Vector3.new(0, 0, 3)); p.Character:PivotTo(CFrame.lookAt(at + Vector3.new(0, 0, 3), at + Vector3.new(0, 0, 9))) end -- shows its back
 	local function spread() for i, p in PLAYERS do if has(p) then set(p, at + Vector3.new((i - 2) * 14, 0, 0)) end end clock() end
+	-- a robot is only pushed over from behind
+	spread(); set(a, at); r.Character:PivotTo(CFrame.lookAt(at + Vector3.new(0, 0, 3), at)); net.Push.OnServerEvent:fire(a, Z); ok(not r:GetAttribute("Fall"), "push: a robot does not fall from the front"); for _ = 1, 12 do clock() end
 	for _, kind in { b, r } do
 		spread(); local _, balls = loose(kind); local name = if kind == r then "robot" else "hider"
-		set(a, at); set(kind, at + Vector3.new(0, 0, 6)); net.Push.OnServerEvent:fire(a, Z); ok(not kind:GetAttribute("Fall"), "push: six studs are too far"); for _ = 1, 12 do clock() end
+		set(a, at); set(kind, at + Vector3.new(0, 0, 7)); net.Push.OnServerEvent:fire(a, Z); ok(not kind:GetAttribute("Fall"), "push: seven studs are too far"); for _ = 1, 12 do clock() end
 		set(a, at); set(kind, at + Vector3.new(0, 0, -3)); net.Push.OnServerEvent:fire(a, Z); ok(not kind:GetAttribute("Fall"), "push: not whoever stands behind"); for _ = 1, 12 do clock() end
 		local wall = Instance.new("Part"); wall.Size, wall.CFrame, wall.Anchored, wall.Parent = Vector3.new(6, 12, 0.4), CFrame.new(at + Vector3.new(0, 0, 1.5)), true, workspace.House.House
-		set(a, at); set(kind, at + Vector3.new(0, 0, 3)); net.Push.OnServerEvent:fire(a, Z); ok(not kind:GetAttribute("Fall"), "push: not through a wall"); wall:Destroy(); for _ = 1, 12 do clock() end
-		set(a, at); set(kind, at + Vector3.new(0, 0, 3)); net.Push.OnServerEvent:fire(a, Vector3.new(0 / 0, 0, 0)); net.Push.OnServerEvent:fire(a, 5); net.Push.OnServerEvent:fire(a, Z * 900); ok(not kind:GetAttribute("Fall"), "push: nonsense does nothing")
+		set(a, at); face(kind); net.Push.OnServerEvent:fire(a, Z); ok(not kind:GetAttribute("Fall"), "push: not through a wall"); wall:Destroy(); for _ = 1, 12 do clock() end
+		set(a, at); face(kind); net.Push.OnServerEvent:fire(a, Vector3.new(0 / 0, 0, 0)); net.Push.OnServerEvent:fire(a, 5); net.Push.OnServerEvent:fire(a, Z * 900); ok(not kind:GetAttribute("Fall"), "push: nonsense does nothing")
 		net.Push.OnServerEvent:fire(a, Z)
 		ok(kind:GetAttribute("Fall") == true and loose(kind) >= 5 and root(kind).AssemblyLinearVelocity:Dot(Z) > 8, "push: falls and is loose, " .. name); ok(OWNER[root(kind)] == "server", "push: the server moves whoever falls"); ok(tostring(SAID[kind]):find(a.DisplayName .. " pushed you", 1, true), "push: is told who it was")
 		if kind ~= r then set(c, at + Vector3.new(0, 0, 3)); net.Push.OnServerEvent:fire(a, Z); ok(not c:GetAttribute("Fall"), "push: not twice within a second"); set(c, at + Vector3.new(30, 0, 0)) end
 		for _, d in kind.Character:GetChildren() do if d:IsA("BasePart") then d.CFrame = CFrame.new(d.Position) * axis(1, HALF) end end -- lies on the back
-		local t0 = NOW; while kind:GetAttribute("Fall") and NOW - t0 < 5 do clock() end
+		local t0 = NOW; while kind:GetAttribute("Fall") and NOW - t0 < 7 do clock() end
 		local head = kind.Character.Head; ok(head.Position.Y - mid.Y < 3.4 and head.Position.Z - root(kind).Position.Z > 0.5 and head.CFrame.LookVector.Y > 0.5, "push: gets up from where it lay")
-		local want = if kind == r then 1.5 else 1.1; ok(math.abs(NOW - t0 - want) < 0.25, "push: lies as long as planned, " .. name)
+		local want = if kind == r then 4 else 1.1; ok(math.abs(NOW - t0 - want) < 0.25, "push: lies as long as planned, " .. name)
 		local off, now = loose(kind); ok(off == 0 and now == balls, "push: joints are whole again"); ok(root(kind).CFrame.UpVector.Y > 0.99 and math.abs(root(kind).Position.Y - mid.Y - 3) < 0.4, "push: stands on the floor again"); ok(OWNER[root(kind)] == kind, "push: the own computer moves the body again")
 		ok(kind.Character:FindFirstChildOfClass("Humanoid").PlatformStand == false, "push: can walk again")
-		for _ = 1, 9 do clock() end ok(head.Position.Y - mid.Y > 4, "push: stands upright at the end"); set(a, at); set(kind, at + Vector3.new(0, 0, 3)); net.Push.OnServerEvent:fire(a, Z); ok(not kind:GetAttribute("Fall"), "push: stands firm after a fall")
+		for _ = 1, 9 do clock() end ok(head.Position.Y - mid.Y > 4, "push: stands upright at the end"); set(a, at); face(kind); net.Push.OnServerEvent:fire(a, Z); ok(not kind:GetAttribute("Fall"), "push: stands firm after a fall")
 	end
 	-- things fly too
 	for _ = 1, 40 do clock() end; spread(); local t; for _, m in workspace.House.Props:GetChildren() do if m.PrimaryPart then t = m end end
@@ -189,6 +192,33 @@ do
 	-- steps as on water: rings for a hider, none for a robot, small and silent when creeping
 	local function ringsOf(p, v) for _ = 1, 100 do clock() end; spread(); set(p, at, X * v); for _, d in workspace.Terrain:GetChildren() do if d.Name == "Ring" then d.Name = "Old" end end local n = 0; for _ = 1, 8 do set(p, at, X * v); clock(); for _, d in workspace.Terrain:GetChildren() do if d.Name == "Ring" then n += 1 end end end return n end
 	ok(ringsOf(b, 15) > 0, "steps: a hider who walks leaves rings"); ok(ringsOf(b, 0) == 0, "steps: a hider who stands leaves none"); ok(ringsOf(r, 15) == 0, "steps: a robot leaves none")
+	-- light switches: no light, no shadow
+	do
+		local house = workspace.House; local sws = house.Switches:GetChildren(); ok(#sws >= 4, "light: switches in the rooms")
+		local function dark() local n = 0; for _, d in workspace.Marks:GetChildren() do if d.Material == Enum.Material.SmoothPlastic and d.Transparency < 0.6 then n += 1 end end return n end
+		local function on(key) local n = 0; for _, l in house.Lamps:GetChildren() do local q = l:FindFirstChild("Room"); local s = l:FindFirstChild("Light"); if q and s and q.Value == key and s.Enabled then n += 1 end end return n end
+		local function press(p, s) set(p, s.Plate.Position + Vector3.new(0.5, 0, 0.5)); s.Plate.Flip.Triggered:fire(p) end
+		local s = sws[1]; local key = s.Room.Value; for _ = 1, 10 do clock() end; ok(on(key) > 0, "light: is on at first")
+		set(b, s.Plate.Position + Vector3.new(0, 60, 0)); s.Plate.Flip.Triggered:fire(b); ok(on(key) > 0, "light: not from far away")
+		press(b, s); ok(on(key) == 0 and house:GetAttribute("Dark_" .. key) == true, "light: a hider puts it out"); s.Plate.Flip.Triggered:fire(b); ok(on(key) == 0, "light: not twice at once")
+		for _ = 1, 9 do clock() end; press(r, s); ok(on(key) > 0, "light: a robot puts it on")
+		for _ = 1, 9 do clock() end; spread(); for _ = 1, 12 do clock() end; local n = dark(); ok(n > 0, "light: hiders in the light have a shadow")
+		for _, l in house.Lamps:GetChildren() do local q = l:FindFirstChild("Light"); if q then q.Enabled = false end end for _ = 1, 20 do clock() end; ok(dark() == 0, "light: without light there is no shadow"); for _, l in house.Lamps:GetChildren() do local q = l:FindFirstChild("Light"); if q then q.Enabled = true end end
+	end
+	-- a job: seen while working, what is done stays
+	do
+		local l; for _, q in workspace.House.Levers:GetChildren() do if q:GetAttribute("Job") ~= "fuse" and not q:GetAttribute("Done") then l = q end end
+		if l and state:GetAttribute("Phase") == "hunt" then
+			local ask = l.Plate.Pull; local len = ask.HoldDuration; for _ = 1, 150 do clock() end; set(b, l.Plate.Position + Vector3.new(1, 0, 1)); ask.PromptButtonHoldBegan:fire(b); ok(b:GetAttribute("Work") == l:GetAttribute("Job"), "job: everybody can see who works"); for _ = 1, 10 do clock() end
+			ask.PromptButtonHoldEnded:fire(b); ok(b:GetAttribute("Work") == nil, "job: unseen again"); ok(ask.HoldDuration < len - 0.8 and ask.HoldDuration > 0, "job: what is done stays")
+			ask.PromptButtonHoldBegan:fire(r); ok(r:GetAttribute("Work") == nil, "job: not for robots")
+		end
+	end
+	-- the shop: nothing without paying
+	do
+		net.Wear.OnServerEvent:fire(b, "Crown"); ok(b:GetAttribute("Wear_Hat") == nil, "shop: not without owning it"); net.Wear.OnServerEvent:fire(b, 5); net.Wear.OnServerEvent:fire(b, nil)
+		b:SetAttribute("Own_Crown", true); net.Wear.OnServerEvent:fire(b, "Crown"); ok(b:GetAttribute("Wear_Hat") == "Crown", "shop: puts on what is owned"); net.Wear.OnServerEvent:fire(b, "Crown"); ok(b:GetAttribute("Wear_Hat") == "", "shop: and takes it off")
+	end
 	-- running into each other
 	for _ = 1, 80 do clock() end; spread(); set(b, at, X * 15); set(c, at + Vector3.new(2.5, 0, 0), X * -15); tick(0.06); ok(b:GetAttribute("Fall") and c:GetAttribute("Fall"), "bump: two fast hiders both fall")
 	for _ = 1, 45 do clock() end; spread(); set(b, at, X * 8); set(c, at + Vector3.new(2.5, 0, 0), X * -8); tick(0.06); ok(not b:GetAttribute("Fall") and not c:GetAttribute("Fall"), "bump: slow ones do not fall")

@@ -828,6 +828,47 @@ local JOBS = {
 	clock = { text = "Wind up", name = "Clock", time = C.ClockHold, color = Color3.fromRGB(58, 128, 255) },
 	fuse = { text = "Fix the fuse", name = "Fuse box", time = C.FuseHold, color = Color3.fromRGB(255, 190, 0) },
 } :: { [string]: { text: string, name: string, time: number, color: Color3 } }
+-- light switches: everybody may, hiders and robots. No light, no shadow. The fire goes on burning
+local function lightSwitch(house: any, sw: any)
+	local key, on, wait = sw.Room.Value, true, 0
+	local ask = Instance.new("ProximityPrompt")
+	ask.Name, ask.ActionText, ask.ObjectText = "Flip", "Light off", "Light switch"
+	ask.MaxActivationDistance, ask.RequiresLineOfSight, ask.Parent = 0, false, sw.Plate -- each computer opens it when it may be used
+	local home = sw.Nub.CFrame
+	local function show()
+		sw.Nub.CFrame = home * CFrame.Angles(math.rad(if on then -25 else 25), 0, 0)
+		sw.Nub.Material = if on then Enum.Material.SmoothPlastic else Enum.Material.Neon -- to be found in the dark
+		ask.ActionText = if on then "Light off" else "Light on"
+		house:SetAttribute("Dark_" .. key, not on)
+		for _, l in house.Lamps:GetDescendants() do
+			local up = l.Parent
+			local room = up and up:FindFirstChild("Room")
+			if room and room.Value == key then
+				if l:IsA("SpotLight") then
+					l.Enabled = on
+				elseif l:IsA("BasePart") and l.Name == "Bulb" then
+					l.Material = if on then Enum.Material.Neon else Enum.Material.SmoothPlastic
+				end
+			end
+		end
+		for _, b in house.House:GetChildren() do
+			local room = b:FindFirstChild("Room")
+			if room and room.Value == key then
+				b.Material = if on then Enum.Material.Neon else Enum.Material.SmoothPlastic
+			end
+		end
+	end
+	show()
+	ask.Triggered:Connect(function(p: Player)
+		local m, main = men[p], p.Character and p.Character.PrimaryPart
+		if not m or m.down or m.fall or m.held or not main or os.clock() < wait or not (phase == "hide" or phase == "hunt" or phase == "final") or (main.Position - sw.Plate.Position).Magnitude > 12 then
+			return
+		end
+		wait, on = os.clock() + 0.6, not on
+		show()
+		House.noise(sw.Plate.Position, "metal", 0.25)
+	end)
+end
 local function wire(lever: Instance, kind: string)
 	local plate = lever:FindFirstChild("Plate")
 	if not plate or not plate:IsA("BasePart") then
@@ -926,6 +967,9 @@ local function build()
 	h.Parent = workspace
 	root, shut = h, House.open(h)
 	state:SetAttribute("House", (h :: any).Title.Value)
+	for _, s in (h :: any).Switches:GetChildren() do
+		lightSwitch(h, s)
+	end
 	local jobs = { "lever", "clock", "fuse", "lever", "clock" }
 	fuse = nil
 	for i, l2 in (h :: any).Levers:GetChildren() do

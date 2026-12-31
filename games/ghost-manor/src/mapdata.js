@@ -203,3 +203,26 @@ put('teapot', 40.1, 2.05, 22.05, 0.6); put('cup', 41.6, 2.05, 20.4); put('cup', 
 SPAWN.Hunter.push([0, 0, 36], [-5, 0, 37], [5, 0, 37], [-9, 0, 34], [9, 0, 34], [0, 0, 30], [-5, 0, 31], [5, 0, 31]); SPAWN.Hider.push([-50, 0, -28], [52, 0, -14], [-30, 0, 36], [52, 0, 34], [10, LAND, -35], [-52, 0, 36], [28, 0, -28], [-28, 0, -8]);
 };
 mansion();
+// ---- light switches: one in every room that has a lamp, on a free bit of wall near a door. Found by looking at the lists, so every house gets them
+const FREE = /^(fire)$/; // what burns cannot be switched
+export const lampRoom = l => (FREE.test(l.n) || !(l.i > 1) ? '' : roomAt(l.p[0], l.p[2]) || '');
+export const switches = () => {
+ const out = [], box = b => { const c = Math.abs(Math.cos(b.r || 0)), s = Math.abs(Math.sin(b.r || 0)), w = (b.s[0] * c + b.s[2] * s) / 2, d = (b.s[0] * s + b.s[2] * c) / 2; return {b, x0: b.p[0] - w, x1: b.p[0] + w, z0: b.p[2] - d, z1: b.p[2] + d, y0: b.p[1] - b.s[1] / 2, y1: b.p[1] + b.s[1] / 2}; }, all = BLOCKS.map(box);
+ for (const n of new Set(LIGHTS.map(lampRoom))) if (n) {
+  const [x0, z0, x1, z1] = ROOMS[n], here = all.filter(o => o.x1 > x0 - 2 && o.x0 < x1 + 2 && o.z1 > z0 - 2 && o.z0 < z1 + 2); let best = null, m = 1e9;
+  for (const [ax, w, nx, nz] of [['x', z0, 0, 1], ['x', z1, 0, -1], ['z', x0, 1, 0], ['z', x1, -1, 0]]) for (let u = (ax === 'x' ? x0 : z0) + 2.5; u < (ax === 'x' ? x1 : z1) - 2.5; u += 0.75) {
+   // the first thing on the way from the room to the wall
+   const px = o => (ax === 'x' ? u : w + nx * o), pz = o => (ax === 'x' ? w + nz * o : u), at = (x, y, z, solid) => here.some(o => (!solid || !o.b.ghost) && x > o.x0 && x < o.x1 && y > o.y0 && y < o.y1 && z > o.z0 && z < o.z1);
+   let floor = -1; for (const o of here) if (!o.b.ghost && o.y1 < 6.6 && px(2.5) > o.x0 && px(2.5) < o.x1 && pz(2.5) > o.z0 && pz(2.5) < o.z1) floor = Math.max(floor, o.y1); if (Math.abs(floor) > 0.1 && Math.abs(floor - LAND) > 0.1) continue;
+   const face = (du, y) => { for (let o = 2.4; o > -1.2; o -= 0.05) if (at(px(o) + (ax === 'x' ? du : 0), floor + y, pz(o) + (ax === 'z' ? du : 0))) return o; return -9; };
+   const f = face(0, 4.7); if (f < -1.1 || f > 1.9 || ![[-0.6, 4], [0.6, 4], [-0.6, 5.5], [0.6, 5.5]].every(q => Math.abs(face(...q) - f) < 0.08)) continue;
+   let ok = true; for (let o = f + 0.6; ok && o < f + 3.4; o += 0.5) for (const du of [-1, 0, 1]) for (const y of [0.7, 2, 3.4, 5]) if (at(px(o) + (ax === 'x' ? du : 0), floor + y, pz(o) + (ax === 'z' ? du : 0), true)) ok = false; if (!ok) continue;
+   const p = [px(f), floor + 4.7, pz(f)], q = [px(f + 2.2), floor, pz(f + 2.2)], from = (a, x, z) => Math.hypot(a[0] - x, a[2] - z);
+   if (roomAt(q[0], q[2]) !== n || LEVERS.some(l => from(p, l.p[0], l.p[2]) < 7) || PROPS.some(([, x, , z]) => from(q, x, z) < 2.6)) continue;
+   // as near to a door as can be, but not behind its open leaf
+   const d = Math.min(99, ...DOORS.map(d => from(p, d.p[0] + (d.ax === 'x' ? 3.3 : 0), d.p[2] + (d.ax === 'x' ? 0 : 3.3)))), k = d < 5 ? 40 + d : d; if (k < m) { m = k; best = {n, p, r: Math.atan2(nx, nz), stand: q}; }
+  }
+  if (best) out.push(best);
+ }
+ return out;
+};
