@@ -1,0 +1,17 @@
+== 8, 61 s
+8 players  full  The old mansion  Hunter win after 37 s: Every hider was found  levers 2  shots 70  things 4295  *Player 5 caught or beat 3  *Player 3 did 2 jobs
+NOT RIGHT
+FAIL 101 errors, the first ones:
+never came: over
+---
+[string "all"]:12422: attempt to perform arithmetic (sub) on nil and number
+[string "all"]:12422 function look
+[string "all"]:12451 function mark
+[string "all"]:12719 function step
+[string "all"]:14655
+
+ function look
+[string "all"]:12451 function mark
+[string "all"]:12719 function step
+[string "all"]:14655
+

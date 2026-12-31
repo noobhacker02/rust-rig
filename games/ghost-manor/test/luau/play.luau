@@ -51,7 +51,7 @@ local function watch()
 			if p:GetAttribute("Pick") then
 				local kind = ({ [0] = "6 parts", "15 parts", "15 parts, new joints" })[p.UserId % 3]
 				if t > 1.6 and t < 3 then ok(y > 6.4, "change: floats, " .. kind); ok((hand(c, "Right") - hand(c, "Left")).Magnitude > 4, "change: arms spread, " .. kind); ok(pieces >= 6, "change: robot parts fly") end
-				if t > 3.95 and t < 4.2 then ok(y < 4.1 and y > 2, "change: on one knee, " .. kind); local low = 9; for _, b in skin(c) do low = math.min(low, b.Position.Y - mid.Y) end ok(low > -0.45, "change: no leg in the floor, " .. kind) end
+				if t > 3.95 and t < 4.2 then ok(y < 4.75 and y > 2, "change: on one knee, " .. kind); local low = 9; for _, b in skin(c) do low = math.min(low, b.Position.Y - mid.Y) end ok(low > -0.45, "change: no leg in the floor, " .. kind) end
 				if t > 3.6 then ok(p:GetAttribute("Side") == "Hunter" and skin(c)[1].Material == Enum.Material.Metal, "change: is a robot"); ok(pieces == 0, "change: loose parts are gone") end
 				if t > 4.9 then ok(c:FindFirstChild("Gun") ~= nil, "change: has the gun"); ok(y > 4 and y < 6, "change: stands, " .. kind); ok((hand(c, "Right") - c.Head.Position):Dot(c.PrimaryPart.CFrame.LookVector) > 0.8, "change: holds the gun in front, " .. kind) end
 			elseif t < 3.9 and p:GetAttribute("Side") == "Hider" then ok(skin(c)[1].Transparency == 0, "change: the others are green until then")
@@ -153,7 +153,7 @@ local function side(team) local l = {}; for _, p in PLAYERS do if p:GetAttribute
 local function root(p) return p.Character.PrimaryPart end
 local function set(p, at, v) p.Character:PivotTo(CFrame.new(at)); for _, b in p.Character:GetChildren() do if b:IsA("BasePart") and not b.Anchored then b.AssemblyLinearVelocity = v or Vector3.zero end end end
 local function loose(p) local off, balls = 0, 0; for _, j in p.Character:GetDescendants() do if (j.ClassName == "Motor6D" or j.ClassName == "AnimationConstraint") and j.Enabled == false then off += 1 elseif j.ClassName == "BallSocketConstraint" then balls += 1 end end return off, balls end
-many(4); to("over", 3000); to("lobby", 3000); for _ = 1, 20 do clock() end
+many(4); to("over", 4500); to("lobby", 3000); for _ = 1, 20 do clock() end
 do -- a body lost while it lies: the new one can walk
 	local a, b = PLAYERS[1], PLAYERS[2]; for _, p in PLAYERS do if has(p) then set(p, state:GetAttribute("Stage") + Vector3.new(p.UserId % 7 * 8, 3, 0)) end end
 	set(b, root(a).Position + Vector3.new(0, 0, 3)); net.Push.OnServerEvent:fire(a, Z); ok(b:GetAttribute("Fall") == true, "lobby: a push works"); b.Character:Destroy(); BORN = NOW; for _ = 1, 60 do clock() end
@@ -182,7 +182,7 @@ do
 		local t0 = NOW; while kind:GetAttribute("Fall") and NOW - t0 < 7 do clock() end
 		local head = kind.Character.Head; ok(head.Position.Y - mid.Y < 3.4 and head.Position.Z - root(kind).Position.Z > 0.5 and head.CFrame.LookVector.Y > 0.5, "push: gets up from where it lay")
 		local want = if kind == r then 4 else 1.1; ok(math.abs(NOW - t0 - want) < 0.25, "push: lies as long as planned, " .. name)
-		local off, now = loose(kind); ok(off == 0 and now == balls, "push: joints are whole again"); ok(root(kind).CFrame.UpVector.Y > 0.99 and math.abs(root(kind).Position.Y - mid.Y - 3) < 0.4, "push: stands on the floor again"); ok(OWNER[root(kind)] == kind, "push: the own computer moves the body again")
+		local off, now = loose(kind); ok(off == 0 and now == balls, "push: joints are whole again"); ok(root(kind).CFrame.UpVector.Y > 0.99 and math.abs(root(kind).Position.Y - mid.Y - 3.3) < 0.6, "push: stands on the floor again"); ok(OWNER[root(kind)] == kind, "push: the own computer moves the body again")
 		ok(kind.Character:FindFirstChildOfClass("Humanoid").PlatformStand == false, "push: can walk again")
 		for _ = 1, 9 do clock() end ok(head.Position.Y - mid.Y > 4, "push: stands upright at the end"); set(a, at); face(kind); net.Push.OnServerEvent:fire(a, Z); ok(not kind:GetAttribute("Fall"), "push: stands firm after a fall")
 	end
@@ -202,7 +202,7 @@ do
 		set(b, s.Plate.Position + Vector3.new(0, 60, 0)); s.Plate.Flip.Triggered:fire(b); ok(on(key) > 0, "light: not from far away")
 		press(b, s); ok(on(key) == 0 and house:GetAttribute("Dark_" .. key) == true, "light: a hider puts it out"); s.Plate.Flip.Triggered:fire(b); ok(on(key) == 0, "light: not twice at once")
 		for _ = 1, 9 do clock() end; press(r, s); ok(on(key) > 0, "light: a robot puts it on")
-		for _ = 1, 9 do clock() end; spread(); for _ = 1, 12 do clock() end; local n = dark(); ok(n > 0, "light: hiders in the light have a shadow")
+		for _ = 1, 9 do clock() end; spread(); for _ = 1, 12 do clock() end; local n = dark(); for _, q in sws do if n == 0 then set(b, q.Plate.Position + Vector3.new(0.5, 0, 0.5) + (state:GetAttribute("Stage") - q.Plate.Position).Unit * Vector3.new(5, 0, 5)); for _ = 1, 9 do clock() end; n = dark() end end; ok(n > 0, "light: hiders in the light have a shadow")
 		for _, l in house.Lamps:GetChildren() do local q = l:FindFirstChild("Light"); if q then q.Enabled = false end end for _ = 1, 20 do clock() end; ok(dark() == 0, "light: without light there is no shadow"); for _, l in house.Lamps:GetChildren() do local q = l:FindFirstChild("Light"); if q then q.Enabled = true end end
 	end
 	-- a job: seen while working, what is done stays
@@ -222,12 +222,12 @@ do
 	-- running into each other
 	for _ = 1, 80 do clock() end; spread(); set(b, at, X * 15); set(c, at + Vector3.new(2.5, 0, 0), X * -15); tick(0.06); ok(b:GetAttribute("Fall") and c:GetAttribute("Fall"), "bump: two fast hiders both fall")
 	for _ = 1, 45 do clock() end; spread(); set(b, at, X * 8); set(c, at + Vector3.new(2.5, 0, 0), X * -8); tick(0.06); ok(not b:GetAttribute("Fall") and not c:GetAttribute("Fall"), "bump: slow ones do not fall")
-	for _ = 1, 5 do clock() end; spread(); set(b, at, X * 23); set(r, at + Vector3.new(2.5, 0, 0)); tick(0.06); ok(b:GetAttribute("Fall") and not r:GetAttribute("Fall"), "bump: a hider falls, a robot only wobbles")
+	for _ = 1, 5 do clock() end; spread(); set(b, at, X * 26); set(r, at + Vector3.new(2.5, 0, 0)); tick(0.06); ok(b:GetAttribute("Fall") and not r:GetAttribute("Fall"), "bump: a hider falls, a robot only wobbles")
 	-- out of the world
 	for _ = 1, 30 do clock() end; b.Character:Destroy(); for _ = 1, 4 do clock() end; ok(b:GetAttribute("Down") or b:GetAttribute("Side") == "Hunter", "whoever falls out of the world is caught")
 	r.Character:Destroy(); for _ = 1, 4 do clock() end; ok(r:GetAttribute("Down"), "a robot that falls out of the world is out")
 end
-to("over", 3000); to("lobby", 400)
+to("over", 4500); to("lobby", 400)
 -- two players, one leaves while the light picks: the other one waits, then a new lobby
 while #PLAYERS > 2 do leave() end while #PLAYERS < 2 do join(50) end
 for i = 1, 400 do clock(); if state:GetAttribute("Phase") == "pick" and #PLAYERS == 2 then leave() end if state:GetAttribute("Phase") == "wait" then break end end

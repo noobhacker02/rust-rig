@@ -48,6 +48,7 @@ local NS, CS, NR = {}, {}, {}
 local NumberSequence = { new = function(a, b) assert(realtype(a) == "number" and (b == nil or realtype(b) == "number")); return tagged(NS, { a, b or a }) end }
 local ColorSequence = { new = function(a) assert(getmetatable(a) == C3); return tagged(CS, { a }) end }
 local NumberRange = { new = function(a, b) assert(a <= (b or a)); return tagged(NR, { a, b or a }) end }
+C3.__index = function(c, k) local i = ({ R = 1, G = 2, B = 3 })[k]; return i and rawget(c, i) / 255 end
 C3.__eq = function(a, b) return a[1] == b[1] and a[2] == b[2] and a[3] == b[3] end
 local EI = {}
 local Enum = setmetatable({}, { __index = function(_, k) local l = ENUMS[k]; if not l then error("no Enum." .. k, 2) end return setmetatable({}, { __index = function(_, i) if not l[i] then error("no Enum." .. k .. "." .. i, 2) end l.made = l.made or {}; l.made[i] = l.made[i] or tagged(EI, { Name = i, kind = k }); return l.made[i] end }) end })
@@ -69,7 +70,7 @@ local function signal() local l = {}; return { Connect = function(_, f) assert(f
 local I, M, WORLD, NEXT = {}, {}, nil, 0
 local function member(class, k) while class do local c = CLASSES[class]; if not c then error("no class " .. class) end if c[2][k] then return c[2][k] end class = c[1] end return nil end
 local function isa(class, k) while class do if class == k then return true end class = CLASSES[class][1] end return false end
-local START = { Range = 60, Angle = 120, Brightness = 2, Position = Vector3.zero, Size = Vector3.new(4, 1.2, 2), CFrame = CFrame.identity, AssemblyLinearVelocity = Vector3.zero, AssemblyAngularVelocity = Vector3.zero, Value = 0, Transparency = 0, Volume = 0.5, Enabled = true, MoveDirection = Vector3.zero, AssemblyMass = 10, AssemblyCenterOfMass = Vector3.zero, WorldPosition = Vector3.zero, C0 = CFrame.identity, C1 = CFrame.identity, Anchored = false, CanCollide = true, Transform = CFrame.identity, Brightness = 1, Health = 100, HipHeight = 0, LocalTransparencyModifier = 0, BackgroundTransparency = 0, Text = "", TextureID = "", Visible = true }
+local START = { Ambient = Color3.new(0.36, 0.3, 0.3), Range = 60, Angle = 120, Brightness = 2, Position = Vector3.zero, Size = Vector3.new(4, 1.2, 2), CFrame = CFrame.identity, AssemblyLinearVelocity = Vector3.zero, AssemblyAngularVelocity = Vector3.zero, Value = 0, Transparency = 0, Volume = 0.5, Enabled = true, MoveDirection = Vector3.zero, AssemblyMass = 10, AssemblyCenterOfMass = Vector3.zero, WorldPosition = Vector3.zero, C0 = CFrame.identity, C1 = CFrame.identity, Anchored = false, CanCollide = true, Transform = CFrame.identity, Brightness = 1, Health = 100, HipHeight = 0, LocalTransparencyModifier = 0, BackgroundTransparency = 0, Text = "", TextureID = "", Visible = true }
 local function has(o, k) if o.gone and k ~= "Parent" and k ~= "Name" then error("something destroyed is used: " .. o.class .. "." .. k, 3) end end
 I.__index = function(o, k)
 	local d = rawget(o, "d")
@@ -192,14 +193,22 @@ local function solve()
 end
 -- where a line meets the straight box of a part (turned parts count as straight), 0 to 1 or nothing
 local function meets(b, from, d) local lo, hi, p, h = 0, 1, b.Position, b.Size / 2; for _, k in { "X", "Y", "Z" } do local a, v = from[k] - p[k], d[k]; if math.abs(v) < 1e-9 then if math.abs(a) > h[k] then return nil end else local x, y = (-h[k] - a) / v, (h[k] - a) / v; lo, hi = math.max(lo, math.min(x, y)), math.min(hi, math.max(x, y)); if lo > hi then return nil end end end return lo end
+local BOXES = setmetatable({}, { __mode = "k" })
 function M.Raycast(_, from, d, params)
 	local best, who, at = 1, nil, nil
 	if params.FilterType == Enum.RaycastFilterType.Include then
-		for _, o in params.FilterDescendantsInstances do for _, b in M.GetDescendants(o) do if b:IsA("BasePart") then local t = meets(b, from, d); if t and t < best then best, who, at = t, b, from + d * t end end end end
-		return if who then { Instance = who, Position = at } else nil
+		local ex, ey, ez = from.X + d.X, from.Y + d.Y, from.Z + d.Z; local ax, ay, az, bx, by, bz = math.min(from.X, ex), math.min(from.Y, ey), math.min(from.Z, ez), math.max(from.X, ex), math.max(from.Y, ey), math.max(from.Z, ez)
+		for _, o in params.FilterDescendantsInstances do
+			-- walls never move: their boxes are kept, and only those near the line are looked at
+			if o.Name == "House" then
+				local l = BOXES[o]; if not l or l.n ~= #D(o).kids then l = { n = #D(o).kids }; for _, b in M.GetDescendants(o) do if b:IsA("BasePart") then local p, h = b.Position, b.Size / 2; l[#l + 1] = { b, p.X - h.X, p.Y - h.Y, p.Z - h.Z, p.X + h.X, p.Y + h.Y, p.Z + h.Z } end end BOXES[o] = l end
+				for _, q in ipairs(l) do if q[2] <= bx and q[5] >= ax and q[3] <= by and q[6] >= ay and q[4] <= bz and q[7] >= az then local b = q[1]; local t = meets(b, from, d); if t and t < best then best, who, at = t, b, from + d * t end end end
+			else for _, b in M.GetDescendants(o) do if b:IsA("BasePart") then local t = meets(b, from, d); if t and t < best then best, who, at = t, b, from + d * t end end end end
+		end
+		return if who then { Instance = who, Position = at, Distance = (at - from).Magnitude } else nil
 	end
 	for _, p in PLAYERS do local c = p.Character; if c and not D(c).gone and not table.find(params.FilterDescendantsInstances, c) then for _, b in c:GetChildren() do if b:IsA("BasePart") then local v = b.Position - from; local t = v:Dot(d) / d:Dot(d); if t > 0 and t < best and (v - d * t).Magnitude < 0.8 then best, who, at = t, b, from + d * t end end end end end
-	return if who then { Instance = who, Position = at } else nil
+	return if who then { Instance = who, Position = at, Distance = (at - from).Magnitude } else nil
 end
 function M.GetPartBoundsInBox(_, at, size, params)
 	local l, p = {}, at.Position; for _, o in params.FilterDescendantsInstances do for _, b in M.GetDescendants(o) do if b:IsA("BasePart") and b.CanCollide then local q, h = b.Position - p, (b.Size + size) / 2; if math.abs(q.X) < h.X and math.abs(q.Y) < h.Y and math.abs(q.Z) < h.Z then l[#l + 1] = b end end end end return l
