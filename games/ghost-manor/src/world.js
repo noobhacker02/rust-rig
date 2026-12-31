@@ -27,12 +27,14 @@ export const shapeGeo = (parts, glow) => mergeGeometries(parts.filter(p => (p[0]
  for (let k = 0; k < b.attributes.normal.array.length; k++) b.attributes.normal.array[k] *= -1;
  return [g, b];
 }));
-const addShapes = (parts, body, groups, dens) => {
+/** how much a thing bounces and how it slides */
+const FEEL = {wood: [0.18, 0.55], glass: [0.3, 0.35], metal: [0.38, 0.35], pan: [0.42, 0.3], soft: [0.45, 0.8]};
+const addShapes = (parts, body, groups, dens, feel = [0.12, 0.6]) => {
  for (const [f, x, y, z, w, h, d, , tx = 0, ex = 0] of parts) {
   if (f === 'leaf' || f === 'glow' || Math.max(w, h, d) < 0.3) continue;
   const c = f === 'cyl' ? (ex ? R.ColliderDesc.cylinder(w / 2, h / 2) : R.ColliderDesc.cylinder(h / 2, w / 2)) : f === 'ball' ? R.ColliderDesc.ball(Math.min(w, h, d) / 2) : R.ColliderDesc.cuboid(w / 2, h / 2, d / 2),
    q = new T.Quaternion().setFromEuler(new T.Euler(tx, f === 'arm' ? ex : 0, f === 'cyl' && ex ? Math.PI / 2 : 0));
-  world.createCollider(c.setTranslation(x, y, z).setRotation(q).setDensity(dens).setFriction(0.6).setRestitution(0.12).setCollisionGroups(groups), body);
+  world.createCollider(c.setTranslation(x, y, z).setRotation(q).setDensity(dens).setFriction(feel[1]).setRestitution(feel[0]).setCollisionGroups(groups), body);
  }
 };
 /** box with the picture in real size, whatever size the box has */
@@ -58,12 +60,17 @@ const track = o => { const t = o.body.translation(), q = o.body.rotation(); o.p0
 let propMat;
 export const addProp = (name, x, y, z, r = 0) => {
  const k = KINDS[name], body = world.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(x, y + 0.02, z).setRotation(new T.Quaternion().setFromEuler(new T.Euler(0, r, 0))).setAngularDamping(0.8).setLinearDamping(0.1).setCcdEnabled(!!k.brk));
- addShapes(k.parts, body, grp(GR.prop, ALL ^ GR.bit), 0.6 * (k.heavy || 1));
+ addShapes(k.parts, body, grp(GR.prop, ALL ^ GR.bit), 0.6 * (k.heavy || 1), FEEL[k.snd]);
  const o = track({name, kind: k, body, mesh: makeMesh(k, propMat), home: [x, y, z, r], quiet: now + 0.6, by: null, byT: -9});
  body.userData = {prop: o}; body.sleep(); scene.add(o.mesh); props.push(o);
  return o;
 };
 const drop = o => { world.removeRigidBody(o.body); scene.remove(o.mesh); };
+/** something that comes off and flies away, like a hat */
+export const toss = (mesh, at, q, v, w, r, h, die = 9) => {
+ const body = world.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(at.x, at.y, at.z).setRotation(q).setLinvel(v.x, v.y, v.z).setAngvel(w).setAngularDamping(1).setLinearDamping(0.35));
+ world.createCollider(R.ColliderDesc.cylinder(h, r).setTranslation(0, h, 0).setDensity(0.3).setFriction(0.9).setRestitution(0.35).setCollisionGroups(grp(GR.bit, GR.wall | GR.prop)), body); scene.add(mesh); shards.push(track({body, mesh, die}));
+};
 export const removeProp = o => { drop(o); props.splice(props.indexOf(o), 1); };
 /** everything back to its place */
 export const resetProps = () => {

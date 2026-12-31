@@ -1,8 +1,8 @@
 // People, rounds and rules. Nothing here draws the screen; main.js does that.
-import {T, R, world, GR, Q, levers, setLever, rayWall, onRug, resetProps, now, smash, removeProp, props} from './world.js';
+import {T, R, world, GR, Q, levers, setLever, rayWall, onRug, resetProps, now, smash, toss, removeProp, props} from './world.js';
 import {CFG, MODES, GUNS} from './config.js';
 import {SPAWN} from './mapdata.js';
-import {makeRig, setLook, dizzy, pose, handsOn, strideOf, dispose} from './rig.js';
+import {makeRig, setLook, dizzy, loseHat, pose, handsOn, strideOf, dispose} from './rig.js';
 import {goLimp, stepLimp, drawLimp, endLimp, middle} from './limp.js';
 import * as gun from './guns.js';
 import {play} from './sound.js';
@@ -23,7 +23,7 @@ const addActor = (i, team, me) => {
 export const become = (a, team, slot = 0, turncoat = false) => {
  if (a.limp) { endLimp(a.limp); a.limp = null; }
  if (a.rig) dispose(a.rig);
- a.paint = turncoat ? 4 : slot % 4; a.rig = makeRig(a.paint, a.i % 5); a.team = team; a.on = 'alive'; a.turn = false; a.hp = turncoat ? CFG.TurncoatHealth : 100; a.stam = 1; a.duck = 0; a.air = 0; a.vis = 0; a.green = a.bump = a.shield = -9; a.still = 0; a.giggle = 0; a.pull = 0; a.kick = 0; a.v.set(0, 0, 0); a.ground = true; a.shotT = -9; a.pt = 0; a.fast = 0; a.push = V();
+ a.paint = turncoat ? 4 : slot % 4; a.rig = makeRig(a.paint, a.i % 5); a.team = team; a.on = 'alive'; a.turn = false; a.hp = turncoat ? CFG.TurncoatHealth : 100; a.stam = 1; a.duck = 0; a.air = 0; a.vis = 0; a.green = a.bump = a.shield = -9; a.still = 0; a.giggle = 0; a.pull = 0; a.kick = 0; a.v.set(0, 0, 0); a.ground = true; a.shotT = -9; a.pt = 0; a.fast = 0; a.push = V(); a.sq = a.sqv = a.lx = a.lz = a.lvx = a.lvz = 0; a.vx0 = a.vz0 = 0; a.land = 0;
  a.guns = {}; a.gun = null; a.held = null;
  if (team === 'Hunter') { give(a, 'revolver'); if (!turncoat) give(a, 'shotgun'); }
  // hunters come back where nobody stands near
@@ -50,8 +50,8 @@ export const propNoise = (o, dv) => {
  }
  const by = now - o.byT < 3 ? o.by : null, p = o.p1.clone(), hard = Math.min(1, dv / 45);
  p.y += 0.5;
- if (o.kind.brk && dv > 34) { smash(o); noise(p, 90, 'break', null, 'crash', 0.9, by); return; }
- noise(p, (24 + hard * 55) * (o.kind.loud || 1), 'thing', null, o.kind.snd, 0.25 + hard * 0.75, by);
+ if (o.kind.brk && dv > 34) { smash(o); gun.puff(p, 6, 7, 1.6, 0.14, 0x9a8c7c); noise(p, 90, 'break', null, 'crash', 0.9, by); return; }
+ if (hard > 0.55) gun.puff(o.p1.clone(), 4, 5, 1.4, 0.1); noise(p, (24 + hard * 55) * (o.kind.loud || 1), 'thing', null, o.kind.snd, 0.25 + hard * 0.75, by);
 };
 // ---- moving
 const d3 = {x: 0, y: 0, z: 0};
@@ -93,13 +93,18 @@ const move = a => {
  if (real < sp * 0.6) { a.v.x += (rx - a.v.x) * 0.3; a.v.z += (rz - a.v.z) * 0.3; }
  a.air += ((a.ground ? 0 : 1) - a.air) * 0.2;
  const rug = a.p1.y > 5 ? Math.abs(a.p1.x) < 3.5 : onRug(a.p1);
+ if (!was && a.ground && fall < -10) { a.sqv += fall * 0.075; a.land = -fall; if (fall < -24) gun.puff(a.p1.clone().setY(a.p1.y + 0.3), 7, 9, 1.7, 0.14); }
+ if (was && !a.ground && a.jumped === now) a.sqv += 3.2;
  if (!was && a.ground && fall < -24) noise(a.p1.clone(), (rug ? 0.6 : 1) * 44, 'step', a, rug ? 'stepRug' : 'stepWood', 1);
  // steps: the noise comes in the moment the foot is down
  a.phase0 = a.phase;
  if (a.ground && a.fast > 0.8) {
   const p = a.phase + (a.fast * dt) / strideOf(a.fast); a.phase = p % 1;
-  if (p >= 1 || (a.phase0 < 0.5 && p >= 0.5)) if (!low && a.fast > 4) { const loud = (a.fast > (CFG.WalkSpeed + CFG.SprintSpeed) / 2 - 0.5 ? CFG.SprintNoise : CFG.WalkNoise) * (rug ? CFG.RugQuiet : 1); noise(a.p1.clone(), loud, 'step', a, rug ? 'stepRug' : 'stepWood', 0.35 + (loud / 60) * 0.65); if (hunter) play('whirr', a.me ? null : a.p1, 0.12, 30); }
+  if (p >= 1 || (a.phase0 < 0.5 && p >= 0.5)) if (!low && a.fast > 4) { const loud = (a.fast > (CFG.WalkSpeed + CFG.SprintSpeed) / 2 - 0.5 ? CFG.SprintNoise : CFG.WalkNoise) * (rug ? CFG.RugQuiet : 1); noise(a.p1.clone(), loud, 'step', a, rug ? 'stepRug' : 'stepWood', 0.35 + (loud / 60) * 0.65); if (loud > 40) gun.puff(a.p1.clone().setY(a.p1.y + 0.2), 2, 3, 1, 0.09); if (hunter) play('whirr', a.me ? null : a.p1, 0.12, 30); }
  } else a.phase += ((Math.round(a.phase * 2) / 2) - a.phase) * 0.1;
+ // the body is a little soft: it leans into its way and swings back, and it is squashed when it lands
+ { const c = Math.cos(a.yaw), s = Math.sin(a.yaw), ax = (a.v.x - a.vx0) / dt, az = (a.v.z - a.vz0) / dt, tx = Math.max(-0.3, Math.min(0.3, (ax * s + az * c) * 0.0021)), tz = Math.max(-0.26, Math.min(0.26, -(ax * c - az * s) * 0.0019)); a.vx0 = a.v.x; a.vz0 = a.v.z;
+  a.lvx += ((tx - a.lx) * 130 - a.lvx * 13) * dt; a.lvz += ((tz - a.lz) * 130 - a.lvz * 13) * dt; a.lx += a.lvx * dt; a.lz += a.lvz * dt; a.sqv += (-a.sq * 330 - a.sqv * 14) * dt; a.sq = Math.max(-0.32, Math.min(0.28, a.sq + a.sqv * dt)); }
  // which way the body looks
  const aim = hunter || a.gun, want = aim ? a.look : a.fast > 1.5 ? Math.atan2(-a.v.x, -a.v.z) : a.yaw; let dy = want - a.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); a.yaw += dy * (aim ? 0.5 : 0.22);
 };
@@ -135,10 +140,12 @@ export const hurt = (b, by, dmg, p, dir) => {
  G.stats.hits = (G.stats.hits || 0) + 1;
  gun.sparks(p, dir.clone().negate(), b.team === 'Hider' ? 0x3cff55 : 0xffc23b, 12, 16);
  if (by?.me) { play('hit', null, 0.9); G.hitT = now; } if (b.me) { play('boing', null, 0.6); G.hurtT = now; } else play('boing', p, 0.5, 60, 1.3);
+ { const c = Math.cos(b.yaw), s = Math.sin(b.yaw), f = Math.min(1, dmg / 60) * 3.4; b.lvx += (dir.x * s + dir.z * c) * f; b.lvz -= (dir.x * c - dir.z * s) * f; b.sqv -= 1.6; }
  if (b.hp > 0) return;
- b.on = 'limp'; b.downT = now; b.turn = b.team === 'Hider' && G.phase !== 'final' && G.phase !== 'free'; b.col.setEnabled(false); b.pull = 0; if (b.held) { b.held.removeFromParent(); b.held = null; }
+ b.sq = b.lx = b.lz = 0; b.on = 'limp'; b.downT = now; b.turn = b.team === 'Hider' && G.phase !== 'final' && G.phase !== 'free'; b.col.setEnabled(false); b.pull = 0; if (b.held) { b.held.removeFromParent(); b.held = null; }
  place(b, 1);
  const y = p.y - b.p1.y; dizzy(b.rig); b.limp = goLimp(b.rig, b.v, dir, y > 4.5 ? 'head' : y > 2.8 ? 'chest' : 'legR', by?.gun?.k === 'revolver' ? 0.8 : 1);
+ if (b.team === 'Hider') { const h = loseHat(b.rig); if (h) toss(h.m, h.p, h.q, {x: dir.x * 14 + b.v.x, y: 44, z: dir.z * 14 + b.v.z}, {x: Math.random() * 16 - 8, y: 9, z: Math.random() * 16 - 8}, 0.5, 0.2); } else for (let i = 0; i < 3; i++) gun.sparks(p, V(0, 1, 0), [0xd9a24a, 0x7d868f, 0x22242a][i], 7, 20);
  G.stats.downs = (G.stats.downs || 0) + 1; if (by) by.score = (by.score || 0) + 1;
  G.say(by?.me ? `You got ${b.name}!` : b.me ? (b.team === 'Hider' && G.phase !== 'final' ? 'Hit! You change sides...' : 'You are out!') : `${b.name} is ${b.team === 'Hider' && G.phase !== 'final' ? 'a turncoat now' : 'out'}`);
 };
@@ -189,7 +196,7 @@ const giveaway = a => {
 };
 const after = a => {
  const wait = now - a.downT;
- if (a.limp) { stepLimp(a.limp); if (a.limp.t > 2.4) { gun.confetti(middle(a.limp)); endLimp(a.limp); a.last = middle(a.limp).clone(); a.limp = null; a.rig.root.visible = false; a.on = a.on === 'limp' ? 'wait' : a.on; if (!a.turn && G.phase !== 'free') a.on = 'out'; } return; }
+ if (a.limp) { stepLimp(a.limp); if (a.limp.thud) { const m = middle(a.limp).clone(); m.y = Math.max(0.3, m.y - 0.6); gun.puff(m, 7, 8, 1.8, 0.14); play('soft', m, Math.min(1, a.limp.thud / 50), 60, 0.8); if (a.limp.thud > 30) play('boing', m, 0.4, 50, 1.5); } if (a.limp.t > 2.4) { gun.confetti(middle(a.limp)); endLimp(a.limp); a.last = middle(a.limp).clone(); a.limp = null; a.rig.root.visible = false; a.on = a.on === 'limp' ? 'wait' : a.on; if (!a.turn && G.phase !== 'free') a.on = 'out'; } return; }
  if (a.on !== 'wait' || G.phase === 'over') return;
  if (G.phase === 'free') { if (wait > 3.4) become(a, a.team, (Math.random() * 8) | 0); }
  else if (wait > MODES[G.mode].back) { a.turn = false; become(a, 'Hunter', 0, true); if (a.me) G.say('You are a robot now, a weak one: one rifle hit and you are out', 4); }
@@ -213,7 +220,7 @@ export const step = () => {
 };
 /** puts the body where it is, k between two steps */
 export const place = (a, k) => {
- const r = a.rig; r.root.position.lerpVectors(a.p0, a.p1, k); r.root.rotation.set(0, a.yaw, 0);
+ const r = a.rig; r.root.position.lerpVectors(a.p0, a.p1, k); r.root.rotation.set(a.lx, a.yaw, a.lz, 'YXZ'); { const y = 1 + a.sq, w = 1 / Math.sqrt(y); r.root.scale.set(w, y, w); }
  const c = Math.cos(a.yaw), s = Math.sin(a.yaw), sp = Math.hypot(a.v.x, a.v.z) || 1, wx = a.v.x / sp, wz = a.v.z / sp;
  let dp = a.phase - a.phase0; if (dp < -0.5) dp += 1;
  pose(r, {speed: a.fast, fx: wx * c - wz * s, fz: wx * s + wz * c, phase: a.phase0 + dp * k, duck: a.duck, air: a.air, gun: a.gun ? 1 : 0, pitch: a.pitch, pull: a.pull, kick: a.kick}, now + a.i);

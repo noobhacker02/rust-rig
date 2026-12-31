@@ -135,12 +135,15 @@ export const makeRig = (paint = 0, hat = 0) => {
  scene.add(root);
  return r;
 };
+/** the hat leaves the head: gives it back as a thing of its own */
+export const loseHat = r => { if (r.bald) return null; r.bald = true; r.hat.updateWorldMatrix(true, false); const m = new T.Mesh(r.hat.geometry, faceM), p = V(), q = new T.Quaternion(), up = V(0, 0.7, 0), s = V(); r.hat.matrixWorld.decompose(p, q, s); m.castShadow = m.receiveShadow = true; const g = r.hat.geometry.userData.low ||= r.hat.geometry.clone().translate(0, -0.7, 0); m.geometry = g; r.hat.visible = r.hatShade.visible = false; return {m, p: p.add(up.applyQuaternion(q)), q}; };
 /** the eyes of somebody who was caught */
 export const dizzy = r => { r.face.geometry = dizzyG; };
 /** what one sees of it: 'robot', 'green', 'glass' with how clear (0 to 1), or 'none': only the shadow is left */
 export const setLook = (r, look, clear = 1, face = look === 'green') => {
  r.robot.visible = look === 'robot'; r.hatShade.visible = look !== 'robot'; r.face.visible = r.hat.visible = !!face && look !== 'robot'; r.shade.visible = look !== 'robot'; r.ghost.visible = look === 'green' || (look === 'glass' && clear > 0.02);
  r.ghost.material = look === 'green' ? greenM : r.glass; r.ghost.castShadow = false; r.ghost.receiveShadow = look === 'green';
+ if (r.bald) r.hat.visible = r.hatShade.visible = false;
  if (look === 'glass') { r.glass.ior = 1 + 0.3 * clear; r.glass.iridescence = clear; r.glass.specularIntensity = clear; r.glass.thickness = 1.5 * clear; r.glass.attenuationDistance = 9 / Math.max(0.05, clear); }
 };
 export const dispose = r => { scene.remove(r.root); r.glass.dispose(); r.ghost.skeleton.dispose(); };

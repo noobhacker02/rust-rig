@@ -100,7 +100,7 @@ const camera = (k, dt) => {
  const f = 75 - S.zoom * 26 + (me.fast > 17 ? 5 : 0) * (1 - S.zoom); if (Math.abs(cam.fov - f) > 0.05) { cam.fov += (f - cam.fov) * Math.min(1, dt * 9); cam.updateProjectionMatrix(); }
  if (me.on === 'alive' && me.team === 'Hunter') {
   first = true; const go = Math.min(1, me.fast / 8) * (me.ground ? 1 : 0.2), b = me.phase * Math.PI * 2;
-  cam.position.set(at.x, at.y + 5 - me.duck * 2.3 - Math.abs(Math.cos(b)) * 0.13 * go, at.z); cam.rotation.set(me.pitch + shake * 0.012, me.look, Math.sin(b) * 0.004 * go, 'YXZ');
+  cam.position.set(at.x, at.y + 5 + Math.max(-1, kickS.dip) - me.duck * 2.3 - Math.abs(Math.cos(b)) * 0.13 * go, at.z); cam.rotation.set(me.pitch + shake * 0.012 + kickS.r * 0.03, me.look, Math.sin(b) * 0.004 * go + me.lz * 0.12 + kickS.tilt * 0.05, 'YXZ');
  } else {
   // over the shoulder. The camera comes closer when a wall is in the way
   const c = me.limp ? middle(me.limp) : me.on === 'alive' ? at.clone().setY(at.y + 4.9 - me.duck * 2) : me.last || at, r = V(Math.cos(me.look), 0, -Math.sin(me.look)), o = c.clone(), far = me.limp || me.on !== 'alive' ? 12 : 8.2 - S.zoom * 3.4;
@@ -110,13 +110,28 @@ const camera = (k, dt) => {
  }
  camAt.copy(cam.position); return first;
 };
+// what the gun in front of the eyes does: it kicks and swings back, dips when one lands, and each gun has its own trick
+const kickS = {z: 0, vz: 0, r: 0, vr: 0, y: 0, vy: 0, shot: -9, tilt: 0, vt: 0, ammo: 0, put: 0, dip: 0, vd: 0};
+const spring = (o, x, v, k, c, dt) => { for (let n = Math.max(1, Math.ceil(dt / 0.012)), h = dt / n; n--; ) { o[v] += (-o[x] * k - o[v] * c) * h; o[x] += o[v] * h; } };
+const smooth = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
 const hands = (dt, first) => {
- const me = G.me; if (me) gun.wear(me.paint || 0); for (const k in vm) vm[k].visible = first && me.gun?.k === k; if (!first || !me.gun) return;
- const m = vm[me.gun.k], g = me.gun, s = GUNS[g.k], b = me.phase * Math.PI * 2, go = Math.min(1, me.fast / 10), z = S.zoom, k = me.kick * s.kick;
+ const me = G.me, K = kickS; if (me) gun.wear(me.paint || 0);
+ if (me?.land) { K.vy -= Math.min(4, me.land * 0.05); K.vd -= Math.min(9, me.land * 0.13); me.land = 0; }
+ spring(K, 'dip', 'vd', 190, 17, dt);
+ for (const k in vm) vm[k].visible = first && me.gun?.k === k; if (!first || !me.gun) return;
+ const m = vm[me.gun.k], g = me.gun, s = GUNS[g.k], b = me.phase * Math.PI * 2, go = Math.min(1, me.fast / 10), z = S.zoom;
+ if (me.shotT !== K.shot) { K.shot = me.shotT; if (W.now - me.shotT < 0.1) { K.vz += 11 * s.kick; K.vr += 7.5 * s.kick; K.vt += (Math.random() - 0.5) * 5 * s.kick; } }
+ if (K.g !== g.k) { K.g = g.k; K.ammo = g.ammo; } if (g.ammo > K.ammo && s.each) { K.put = 1; K.vy += 1.1; K.vr += 0.9; } K.ammo = g.ammo; K.put *= Math.exp(-dt * 9);
+ spring(K, 'z', 'vz', 240, 17, dt); spring(K, 'r', 'vr', 170, 13, dt); spring(K, 'y', 'vy', 210, 14, dt); spring(K, 'tilt', 'vt', 150, 11, dt);
  sway.x *= Math.exp(-dt * 9); sway.y *= Math.exp(-dt * 9);
- const load = g.load ? 1 : 0; m.userData.l = (m.userData.l || 0) + (load - (m.userData.l || 0)) * Math.min(1, dt * 9); const l = m.userData.l, w = Math.min(1, g.wait / 0.35) * (me.shotT > W.now - 1 ? 0 : 1);
- m.position.set(0.8 - z * 0.52 + Math.sin(b) * 0.035 * go - sway.x, -1.02 + z * 0.12 + (g.k === 'revolver' ? 0.2 : 0) - Math.abs(Math.cos(b)) * 0.04 * go + sway.y - l * 0.3 - w * 0.6 - me.duck * 0.05, -2.9 + k * 0.42);
- m.rotation.set(k * 0.3 - l * 0.35 - w * 0.5, 0.06 + z * 0.02 - sway.x * 0.8 + l * 0.35, l * 0.25 + Math.sin(b) * 0.01);
+ const load = g.load ? 1 : 0; m.userData.l = (m.userData.l || 0) + (load - (m.userData.l || 0)) * Math.min(1, dt * 9); const l = m.userData.l, w = Math.min(1, g.wait / 0.35) * (me.shotT > W.now - 1.2 ? 0 : 1), since = W.now - me.shotT;
+ m.position.set(0.8 - z * 0.52 + Math.sin(b) * 0.05 * go - sway.x - me.lz * 0.7, -1.02 + z * 0.12 + (g.k === 'revolver' ? 0.2 : 0) - Math.abs(Math.cos(b)) * 0.06 * go + sway.y - l * 0.3 - w * 0.7 - me.duck * 0.05 + K.y + Math.sin(W.now * 1.6) * 0.012, -2.9 + K.z + me.lx * 0.5);
+ m.rotation.set(K.r - l * (s.each ? -0.32 : 0.2) - w * 0.7, 0.06 + z * 0.02 - sway.x * 0.8 + l * (s.each ? 0.5 : 0.2), l * 0.25 + Math.sin(b) * 0.018 * go + K.tilt * 0.5 - sway.x * 0.5);
+ // the pump jerk of the shotgun, the lever of the rifle, and the revolver goes round and round on the finger
+ const [body, , left] = m.children; body.rotation.set(0, 0, 0); body.position.set(0, 0, 0); left.visible = true; left.position.set(0, 0, 0);
+ if (g.k === 'shotgun') { const p = since > 0.3 && since < 0.62 ? Math.sin((since - 0.3) / 0.32 * Math.PI) : 0; left.position.z = p * 0.32; m.position.z += p * 0.12; m.rotation.x += p * 0.1; left.position.y = -K.put * 0.35; left.position.z += K.put * 0.5; }
+ if (g.k === 'rifle' && !load) { const t = (since - 0.28) / 0.6; if (t > 0 && t < 1) { body.rotation.x = smooth(t) * Math.PI * 2; left.visible = false; m.position.y -= Math.sin(t * Math.PI) * 0.25; m.position.z -= Math.sin(t * Math.PI) * 0.5; } }
+ if (g.k === 'revolver' && load) { const t = 1 - g.load / s.reload; body.rotation.x = -smooth((t - 0.12) / 0.76) * Math.PI * 6; left.visible = false; m.position.y += Math.sin(Math.min(1, t) * Math.PI) * 0.3; }
  vscene.userData.f.intensity = 30 * gun.flashNow();
 };
 const frame = (dt, k) => {
@@ -132,5 +147,5 @@ const loop = t => {
  const sp = S.slow ? 0.2 : 1; acc = Math.min(acc + real * sp * 60, 5); while (acc >= 1) { tick(); acc--; } frame(real, acc);
 };
 // for the tests: everything within reach
-window.GM = {G, W, S, CFG, MODES, T, keys, V, begin, tick, frame, step, become, hurt, put, hold, reload, noise, shoot, place, path, eye, aimDir, has, recorded, gunMesh: gun.gunMesh, startRound, cam: () => cam, ren: () => ren, camTo: (p, l) => { cam.position.set(...p); cam.lookAt(...l); }, raw: () => { W.draw(1, W.now, cam.position); gun.draw(0.016); ren.clear(); ren.render(scene, cam); }, drawAll, setFire: v => (fire = v), luau, noiseOf: propNoise, sound: soundOn};
+window.GM = {G, W, S, CFG, MODES, T, keys, V, begin, tick, frame, step, become, hurt, put, hold, reload, noise, shoot, place, path, eye, aimDir, has, recorded, gunMesh: gun.gunMesh, startRound, cam: () => cam, ren: () => ren, camTo: (p, l) => { cam.position.set(...p); cam.lookAt(...l); }, pose: dt => { const f = camera(1, dt); hands(dt, f); gun.draw(dt); }, raw: () => { W.draw(1, W.now, cam.position); gun.draw(0.016); ren.clear(); ren.render(scene, cam); }, drawAll, setFire: v => (fire = v), luau, noiseOf: propNoise, sound: soundOn};
 init().catch(e => { console.error(e); $('lt').textContent = 'This browser cannot start the game: ' + e.message; });

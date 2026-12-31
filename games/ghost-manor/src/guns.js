@@ -50,6 +50,7 @@ export const viewModel = k => { const g = new T.Group(), L = LOOKS[k]; g.add(new
 const MAX = 700, bits = [], d = new T.Object3D(), col = new T.Color();
 let bitM, holeM, holeI = 0, tracers = [], flash;
 export const init = () => {
+ initPuffs();
  bitM = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), new T.MeshStandardMaterial({roughness: 0.6}), MAX); bitM.setColorAt(0, col); bitM.count = 0; bitM.frustumCulled = false; scene.add(bitM);
  const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, '#000'); r.addColorStop(0.3, 'rgba(8,4,2,1)'); r.addColorStop(0.42, 'rgba(190,140,95,.8)'); r.addColorStop(0.6, 'rgba(20,10,5,.35)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64);
  holeM = new T.InstancedMesh(new T.PlaneGeometry(0.5, 0.5), new T.MeshStandardMaterial({map: new T.CanvasTexture(c), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4}), 200); holeM.count = 0; holeM.frustumCulled = false; holeM.receiveShadow = true; scene.add(holeM);
@@ -59,6 +60,21 @@ export const init = () => {
  flash = {l: new T.PointLight(0xffb464, 0, 46, 1.6), s: new T.Sprite(new T.SpriteMaterial({map: glowTex, color: 0xffc070, blending: T.AdditiveBlending, depthWrite: false})), t: 9}; flash.s.visible = false; scene.add(flash.l, flash.s);
 };
 const bit = (p, v, c, size, life, o = {}) => { if (bits.length >= MAX) bits.shift(); bits.push({p: p.clone(), v, c, s: size, t: life, life, r: V(Math.random() * 6, Math.random() * 6, 0), w: Math.random() * 16 - 8, g: 1, drag: 0, ...o}); };
+// ---- dust and smoke: soft balls that grow and fade
+const PUFFS = 160, puffs = []; let puffM;
+const initPuffs = () => {
+ const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(PUFFS * 3), 3)); g.setAttribute('look', new T.BufferAttribute(new Float32Array(PUFFS * 4), 4)); g.setAttribute('size', new T.BufferAttribute(new Float32Array(PUFFS), 1)); g.setDrawRange(0, 0);
+ puffM = new T.Points(g, new T.ShaderMaterial({uniforms: {h: {value: 700}}, transparent: true, depthWrite: false, vertexShader: 'attribute vec4 look; attribute float size; uniform float h; varying vec4 c; void main() { c = look; vec4 p = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * p; gl_PointSize = min(400., size * projectionMatrix[1][1] * h * .5 / max(.3, -p.z)); }', fragmentShader: 'varying vec4 c; void main() { float d = length(gl_PointCoord - .5) * 2.; gl_FragColor = vec4(c.rgb, c.a * smoothstep(1., .1, d)); }'}));
+ puffM.frustumCulled = false; const z = new T.Vector2(); puffM.onBeforeRender = r => { puffM.material.uniforms.h.value = r.getDrawingBufferSize(z).y; }; scene.add(puffM);
+};
+/** p: where, n: how many, f: how fast they spread, s: how big, a: how thick */
+export const puff = (p, n = 6, f = 5, s = 1.6, a = 0.16, c = 0x5a4334, up = 1.5) => { for (let i = 0; i < n; i++) { if (puffs.length >= PUFFS) puffs.shift(); const w = Math.random() * 6.3, k = f * (0.4 + Math.random() * 0.6); puffs.push({p: p.clone(), v: V(Math.cos(w) * k, up * Math.random() * 2, Math.sin(w) * k), t: 0, l: 0.5 + Math.random() * 0.6, s: s * (0.6 + Math.random() * 0.7), a, c: new T.Color(c)}); } };
+const drawPuffs = dt => {
+ const g = puffM.geometry, P = g.attributes.position, L = g.attributes.look, Z = g.attributes.size;
+ for (let i = puffs.length; i--; ) if ((puffs[i].t += dt / puffs[i].l) >= 1) puffs.splice(i, 1);
+ puffs.forEach((q, i) => { q.v.multiplyScalar(Math.exp(-dt * 3.5)); q.p.addScaledVector(q.v, dt); P.setXYZ(i, q.p.x, q.p.y, q.p.z); L.setXYZW(i, q.c.r, q.c.g, q.c.b, q.a * (1 - q.t) * Math.min(1, q.t * 8)); Z.setX(i, q.s * (0.5 + q.t * 1.3)); });
+ g.setDrawRange(0, puffs.length); P.needsUpdate = L.needsUpdate = Z.needsUpdate = true;
+};
 const R = a => (Math.random() - 0.5) * 2 * a;
 export const sparks = (p, n, c, count = 6, f = 14) => { for (let i = 0; i < count; i++) bit(p, V(n.x * f + R(f * 0.7), n.y * f + R(f * 0.7) + 4, n.z * f + R(f * 0.7)), c, 0.1 + Math.random() * 0.1, 0.35 + Math.random() * 0.35); };
 const PARTY = [0xff3b6b, 0x22c7ff, 0xffd23b, 0x7bff4a, 0xb45bff, 0xff8b2b];
@@ -66,7 +82,7 @@ export const confetti = (p, n = 90) => { for (let i = 0; i < n; i++) bit(p, V(R(
 const hole = (p, n) => { const i = holeI++ % 200; d.position.copy(p).addScaledVector(n, 0.02); d.lookAt(d.position.x + n.x, d.position.y + n.y, d.position.z + n.z); d.rotateZ(Math.random() * 6); d.scale.setScalar(0.6 + Math.random() * 0.5); d.updateMatrix(); holeM.setMatrixAt(i, d.matrix); holeM.count = Math.min(200, holeI); holeM.instanceMatrix.needsUpdate = true; };
 const tracer = (a, b) => { const t = tracers.reduce((x, y) => (y.t > x.t ? y : x)); t.t = 0; t.a = a.clone(); t.b = b.clone(); t.l = a.distanceTo(b); t.m.lookAt(0, 0, 1); t.m.position.copy(a); t.m.lookAt(b); t.m.visible = true; };
 /** the front of a shot: light and star */
-export const muzzle = p => { flash.t = 0; flash.l.position.copy(p); flash.s.position.copy(p); flash.s.scale.setScalar(2.2 + Math.random()); flash.s.material.rotation = Math.random() * 6; };
+export const muzzle = p => { flash.t = 0; flash.l.position.copy(p); flash.s.position.copy(p); flash.s.scale.setScalar(2.2 + Math.random()); flash.s.material.rotation = Math.random() * 6; puff(p, 4, 2, 1.1, 0.12, 0x8a7a6c, 1.2); };
 export const shell = (p, right, c = 0xb01c14) => bit(p, V(right.x * 9 + R(2), 12 + R(3), right.z * 9 + R(2)), c, 0.16, 5, {shell: 1});
 /**
  * One shot. from: eye, dir: where, tip: front of the gun, not: the collider of whoever shoots.
@@ -84,11 +100,11 @@ export const fire = (k, from, dir, tip, not) => {
   if (o?.prop) {
    body.applyImpulseAtPoint({x: w.x * f, y: w.y * f + f * 0.25, z: w.z * f}, p, true); o.prop.by = not?.parent()?.userData?.actor || null; o.prop.byT = now;
    sparks(p, n, o.prop.kind.brk || 0x7c5227, 4, 12); (o.prop.shot = (o.prop.shot || 0) + 1);
-   if (o.prop.kind.brk && !o.prop.gone) { o.prop.gone = true; play('crash', p, 0.9, 110); smash(o.prop, w); } else if (!o.prop.gone) play(o.prop.kind.snd, p, 0.4, 70);
+   if (o.prop.kind.brk && !o.prop.gone) { o.prop.gone = true; play('crash', p, 0.9, 110); puff(p, 6, 7, 1.6, 0.14, 0x9a8c7c); smash(o.prop, w); } else if (!o.prop.gone) play(o.prop.kind.snd, p, 0.4, 70);
    continue;
   }
   if (body?.isDynamic()) { body.applyImpulseAtPoint({x: w.x * f, y: f * 0.3, z: w.z * f}, p, true); continue; }
-  hole(p, n); sparks(p, n, 0x6b452c, 5); if (nWood++ < 2) play('wood', p, 0.4, 60);
+  hole(p, n); sparks(p, n, 0x6b452c, 5); if (nWood < 3) puff(p, 2, 2.5, 0.9, 0.16); if (nWood++ < 2) play('wood', p, 0.4, 60);
  }
  return hits;
 };
@@ -101,7 +117,7 @@ export const step = dt => {
 };
 export const draw = dt => {
  bits.forEach((b, i) => { d.position.copy(b.p); d.rotation.set(b.r.x, b.r.y, 0); const s = b.s * Math.min(1, b.t * 4); b.shell ? d.scale.set(s * 0.8, s * 0.8, s * 2) : b.flat ? d.scale.set(s, s * 0.08, s * 0.7) : d.scale.setScalar(s); d.updateMatrix(); bitM.setMatrixAt(i, d.matrix); bitM.setColorAt(i, col.set(b.c)); });
- bitM.count = bits.length; bitM.instanceMatrix.needsUpdate = true; if (bitM.instanceColor) bitM.instanceColor.needsUpdate = true;
+ drawPuffs(dt); bitM.count = bits.length; bitM.instanceMatrix.needsUpdate = true; if (bitM.instanceColor) bitM.instanceColor.needsUpdate = true;
  for (const t of tracers) if (t.m.visible) { t.t += dt; const k = Math.min(1, t.t / 0.07), L = Math.min(t.l, 9); t.m.position.lerpVectors(t.a, t.b, Math.min(1, k + L / 2 / Math.max(t.l, 0.1))); t.m.scale.z = L; t.m.material.opacity = 0.8 * (1 - k * 0.7); if (k >= 1) t.m.visible = false; }
  flash.t += dt; const f = Math.max(0, 1 - flash.t / 0.07); flash.l.intensity = 380 * f; flash.s.visible = f > 0; flash.s.material.opacity = f;
 };

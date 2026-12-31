@@ -17,7 +17,7 @@ export const goLimp = (rig, v, dir, part, power = 1) => {
   rig.bones[n].matrixWorld.decompose(p, q, s);
   const body = world.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(p.x, p.y, p.z).setRotation(q).setLinvel(v.x, v.y, v.z).setAngularDamping(2.2).setLinearDamping(0.15).setCcdEnabled(true)),
    mid = a.clone().add(b).multiplyScalar(0.5), h = a.distanceTo(b) / 2;
-  world.createCollider(R.ColliderDesc.capsule(h, r).setTranslation(mid.x, mid.y, mid.z).setDensity(1).setFriction(0.8).setRestitution(0.2).setCollisionGroups(G), body);
+  world.createCollider(R.ColliderDesc.capsule(h, r).setTranslation(mid.x, mid.y, mid.z).setDensity(1).setFriction(0.8).setRestitution(0.4).setCollisionGroups(G), body);
   B[n] = {body, p0: p.clone(), p1: p.clone(), q0: q.clone(), q1: q.clone()};
   if (!up) continue;
   const at = V().setFromMatrixPosition(rig.bones[n].matrixWorld).applyMatrix4(m.copy(rig.bones[up].matrixWorld).invert());
@@ -26,13 +26,13 @@ export const goLimp = (rig, v, dir, part, power = 1) => {
   world.createImpulseJoint(j, B[up].body, body, true).setContactsEnabled(false);
  }
  const J = CFG.JerkForce * power, d = V(dir.x, 0, dir.z).normalize(), hit = B[part] || B.chest;
- const l = {rig, B, t: 0, jerks: 3, J, d};
+ const l = {rig, B, vy: 0, thud: 0, t: 0, jerks: 3, J, d};
  for (const o of Object.values(B)) { const k = o.body.mass(); o.body.applyImpulse({x: d.x * 17 * J * k, y: 19 * J * k, z: d.z * 17 * J * k}, true); }
  const k = hit.body.mass(); hit.body.applyImpulse({x: d.x * 34 * J * k, y: 12 * J * k, z: d.z * 34 * J * k}, true);
  return l;
 };
 export const stepLimp = l => {
- l.t += 1 / 60;
+ l.t += 1 / 60; const vy = l.B.chest.body.linvel().y; l.thud = l.vy < -22 && vy > l.vy * 0.4 ? -l.vy : 0; l.vy = vy;
  // the jerk: arms and legs are thrown about three times, weaker each time
  if (l.jerks && l.t > (3 - l.jerks) * 0.09) {
   const f = (l.jerks-- / 3) * 16 * l.J, r = () => (Math.random() - 0.5) * 2;
