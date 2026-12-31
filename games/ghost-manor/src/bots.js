@@ -56,7 +56,7 @@ const sees = (h, a) => {
  const armed = a.gun && G.phase === 'final';
  if (a.team === 'Hunter' || now < a.green || now - a.shotT < 0.7) s = 1; else if (armed) s = d < 55 ? 0.6 : 0.2; else { s = Math.max(a.vis * Math.max(0, 1 - d / Math.max(0.01, CFG.ShimmerRange)), d < 13 ? CFG.HiderSeen * 0.5 * (1 - d / 40) : 0); if (now < a.bump) s = 1; }
  const dir = Math.atan2(-(p.x - e.x), -(p.z - e.z)) - h.look, off = Math.abs(Math.atan2(Math.sin(dir), Math.cos(dir))); if (off > 1) return 0;
- if (s < 0.3 && a.fast > 3 && d < 34 && off < 0.7 && now > (h.brain.lit || 0)) { h.brain.lit = now + 0.5; if (Math.random() < 0.06 && lit(a.p1) && !rayWall(e, p, Q.see)) glimpse(h, a, d); }
+ if (s < 0.3 && a.fast > 3 && d < 34 && off < 0.7 && now > (h.brain.lit || 0)) { h.brain.lit = now + 0.5; if (Math.random() < (lit(a.p1) ? 0.12 : 0.06) && !rayWall(e, p, Q.see)) glimpse(h, a, d); }
  // the rings on the floor
  if (s < 0.3 && a.fast > 3 && d < (a.fast > 9 ? 40 : 16) && off < 0.8 && now > (h.brain.ring || 0)) { h.brain.ring = now + 0.4; if (Math.random() < (a.fast > 9 ? CFG.BotRings : CFG.BotRings * 0.3) && !rayWall(e, V(a.p1.x, a.p1.y + 0.6, a.p1.z), Q.see)) glimpse(h, a, d); }
  if (now < (h.brain.sure || 0) && a === h.brain.of && a.fast > 3) s = Math.max(s, 0.5);

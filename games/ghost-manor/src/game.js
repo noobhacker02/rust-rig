@@ -13,6 +13,8 @@ export const G = {mode: 'test', phase: 'menu', t: 0, need: 3, pulled: 0, all: []
 const NAMES = ['Biscuit', 'Moth', 'Pickles', 'Waffle', 'Tango', 'Nova', 'Bolt', 'Mango'], BIG = CFG.Big, TALL = 5.5 * BIG, LOW = 3, RAD = 0.92 * BIG;
 let ctl;
 export const hiders = () => G.all.filter(a => a.team === 'Hider' && a.on !== 'out'), hunters = () => G.all.filter(a => a.team === 'Hunter' && a.on !== 'out');
+/** the recorded steps were made for walking at 15 and running at 23: which of those speeds is this one like */
+export const gait = v => (v <= CFG.WalkSpeed ? (v * 15) / CFG.WalkSpeed : 15 + ((v - CFG.WalkSpeed) * 8) / Math.max(1, CFG.SprintSpeed - CFG.WalkSpeed));
 const shape = h => Math.max(0.05, h / 2 - RAD);
 const addActor = (i, team, me) => {
  const body = world.createRigidBody(R.RigidBodyDesc.kinematicPositionBased()), col = world.createCollider(R.ColliderDesc.capsule(shape(TALL), RAD).setCollisionGroups((GR.who << 16) | (0xffff ^ GR.bit)), body);
@@ -126,7 +128,7 @@ const move = a => {
  // steps: the noise comes in the moment the foot is down
  a.phase0 = a.phase;
  if (a.ground && a.fast > 0.8) {
-  const p = a.phase + (a.fast * dt) / (strideOf(a.fast) * BIG); a.phase = p % 1;
+  const p = a.phase + (a.fast * dt) / (strideOf(gait(a.fast)) * BIG); a.phase = p % 1;
   if (p >= 1 || (a.phase0 < 0.5 && p >= 0.5)) {
    // a hider steps as on water: seen by everybody, heard as well unless they creep
    if (!hunter && !/^(lobby|pick)$/.test(G.phase)) { const n = p >= 1 ? 1 : -1, q = 0.33 * BIG * n / (Math.hypot(a.v.x, a.v.z) || 1); gun.splash(V(a.p1.x - a.v.z * q, a.p1.y + 0.07, a.p1.z + a.v.x * q), low || a.fast < CFG.CreepSpeed + 1 ? 0.12 : (a.fast > (CFG.WalkSpeed + CFG.SprintSpeed) / 2 - 0.5 ? 1 : 0.55) * (rug ? 0.6 : 1)); }
@@ -259,7 +261,7 @@ export const place = (a, k) => {
  const r = a.rig; r.root.position.lerpVectors(a.p0, a.p1, k); r.root.rotation.set(a.lx, a.yaw, a.lz, 'YXZ'); { const y = 1 + a.sq, w = 1 / Math.sqrt(y); r.root.scale.set(w * BIG, y * BIG, w * BIG); }
  const c = Math.cos(a.yaw), s = Math.sin(a.yaw), sp = Math.hypot(a.v.x, a.v.z) || 1, wx = a.v.x / sp, wz = a.v.z / sp;
  let dp = a.phase - a.phase0; if (dp < -0.5) dp += 1;
- pose(r, {speed: a.fast, fx: wx * c - wz * s, fz: wx * s + wz * c, phase: a.phase0 + dp * k, duck: a.duck, air: a.air, gun: a.gun ? 1 : 0, pitch: a.pitch, pull: a.pull, kick: a.kick}, now + a.i);
+ pose(r, {speed: gait(a.fast), fx: wx * c - wz * s, fz: wx * s + wz * c, phase: a.phase0 + dp * k, duck: a.duck, air: a.air, gun: a.gun ? 1 : 0, pitch: a.pitch, pull: a.pull, kick: a.kick}, now + a.i);
  { const s = now - (a.shoveT ?? -9); if (s < 0.42) { const f = Math.sin(Math.min(1, s / 0.42) * Math.PI), b = r.bones; for (const [n, z] of [['R', 0.15], ['L', -0.15]]) { b['arm' + n].rotation.x += (1.55 - b['arm' + n].rotation.x) * f; b['arm' + n].rotation.z += (z - b['arm' + n].rotation.z) * f; b['fore' + n].rotation.x *= 1 - f * 0.9; b['hand' + n].rotation.x = 1.2 * f; } b.spine.rotation.x -= 0.3 * f; } }
  if (a.act) { r.root.position.y += a.up || 0; r.root.rotation.y += a.act === 'change' ? a.spin || 0 : 0; ACTS[a.act]?.(r.bones, now, a, r); }
  if (a.held && a.held.visible) { a.held.position.set(0.3, 4.05 - a.duck * 1.9, -0.75 + a.kick * 0.3); a.held.rotation.set(a.pitch + a.kick * 0.2, 0, 0); handsOn(r, a.held, gun.LOOKS[a.gun.k].grip, gun.LOOKS[a.gun.k].fore); }

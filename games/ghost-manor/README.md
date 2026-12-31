@@ -101,6 +101,13 @@ How we read it: walk faster; being seen must not be the end at once; bigger bodi
 - **The owner's yes to posting.** The last click is theirs, in Studio with their own account. Nobody has run the game in Studio yet: one test there first.
 - Order: paid looks (only looks, never an advantage), field of view, map with levers, levers easier to see. In Roblox, and in the browser what is quick.
 
+## What the owner said on 31 Dec, seventh message (typing errors put right by us)
+"And the push ability so we can push hiders as well, so it's more chaotic and fun, and we can push the robots from behind as well, not front. So sneak and kind of a kill, gotcha? And make rounds bigger, like more tasks, not only levers."
+
+- Hiders can push each other. A robot only falls when it is pushed **from behind**; from the front nothing happens.
+- "Kind of a kill": we read it as knocked out for some seconds, not out of the round. Told to the owner, they may say otherwise.
+- More tasks than levers, longer rounds.
+
 ## Where we are and what is next
 31 Dec 2026, about 11 am on the owner's clock.
 
