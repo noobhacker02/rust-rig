@@ -19,7 +19,7 @@ export const CFG = {
  JerkForce: 1, // how wild a body flies when it is hit for the last time
  ShimmerSpeed: 11, // faster than this a hider shimmers a little for hunters who are near
  ShimmerRange: 0, // 0: never. The owner wants only shadows and steps to give a hider away
- BotRings: 0.4, // how surely a robot bot notices the rings on the floor, twice a second
+ BotRings: 0.6, // how surely a robot bot notices the rings on the floor, twice a second
  BotShove: 0.08, // how often a bot that is cornered pushes the robot over
  FallSpeed: 24, // two who meet faster than this both fall over
  HiderSeen: 0, // how well hunters see a hider who is near, 0 is not at all, 1 is like everybody else

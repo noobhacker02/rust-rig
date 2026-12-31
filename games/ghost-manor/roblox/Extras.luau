@@ -124,7 +124,10 @@ Run.Stepped:Connect(function(t: number)
 			local far = if job == "clock" then 1.3 + 0.5 * math.sin(t * 7) elseif job == "fuse" then 1.4 + 0.15 * math.sin(t * 18) else 2.2 - math.min(1.4, (workspace:GetServerTimeNow() - ((p:GetAttribute("WorkT") :: number?) or 0)) * 0.7)
 			for _, j in char:GetDescendants() do
 				if (j:IsA("Motor6D") or j:IsA("AnimationConstraint")) and (j.Name == "RightShoulder" or j.Name == "Right Shoulder") then
-					(j :: any).Transform = CFrame.Angles(far, 0, if job == "clock" then 0.4 * math.cos(t * 7) else 0)
+					local r = CFrame.Angles(far, 0, if job == "clock" then 0.4 * math.cos(t * 7) else 0)
+					local q = if j:IsA("Motor6D") then j.C0.Rotation else (j :: any).Attachment0.CFrame.Rotation -- old bodies have turned joints
+					local arm = j :: any
+					arm.Transform = q:Inverse() * r * q
 				end
 			end
 		end
@@ -161,11 +164,12 @@ end
 local map, shop = window(0.8, 0.8), window(0.8, 0.84)
 local bar = Instance.new("Frame")
 bar.BackgroundTransparency, bar.Size, bar.Position, bar.Parent = 1, UDim2.fromOffset(92, 120), UDim2.new(0, 10, 0.32, 0), gui
-local bMap, bShop, bView = text(bar, "TextButton", "Map (M)", UDim2.fromOffset(92, 34), UDim2.fromOffset(0, 0), 14), text(bar, "TextButton", "Shop", UDim2.fromOffset(92, 34), UDim2.fromOffset(0, 40), 14), text(bar, "TextButton", "View 80", UDim2.fromOffset(92, 34), UDim2.fromOffset(0, 80), 14)
-bView.Activated:Connect(function()
+local bMap, bShop, bView = text(bar, "TextButton", "Map (M)", UDim2.fromOffset(92, 34), UDim2.fromOffset(0, 0), 14), text(bar, "TextButton", "Shop (B)", UDim2.fromOffset(92, 34), UDim2.fromOffset(0, 40), 14), text(bar, "TextButton", "View 80 (V)", UDim2.fromOffset(92, 34), UDim2.fromOffset(0, 80), 14)
+function Extras.view()
 	Extras.fov = if Extras.fov >= 110 then 60 else Extras.fov + 10
-	bView.Text = "View " .. Extras.fov
-end)
+	bView.Text = `View {Extras.fov} (V)`
+end
+bView.Activated:Connect(Extras.view)
 
 -- the map: rooms from above, every job, the fuse, and where I am
 local NAMES = { lever = "Lever", clock = "Clock", fuse = "Fuse box" }
@@ -196,8 +200,11 @@ local function draw()
 	end
 	if drawn ~= house then
 		drawn, dots, tiles = house, {}, {}
-		map:ClearAllChildren()
-		round(map, 14)
+		for _, c in map:GetChildren() do
+			if not c:IsA("UISizeConstraint") and not c:IsA("UICorner") then
+				c:Destroy()
+			end
+		end
 		text(map, "TextLabel", "Jobs in this house", UDim2.new(1, 0, 0, 30), UDim2.fromOffset(0, 6), 20)
 		local f, l = Instance.new("Frame"), {}
 		f.Size, f.Position, f.BackgroundTransparency, f.Parent = UDim2.new(1, -40, 1, -60), UDim2.fromOffset(20, 42), 1, map
@@ -260,6 +267,7 @@ end
 do
 	text(shop, "TextLabel", "Shop: looks only, no advantage", UDim2.new(1, -50, 0, 34), UDim2.fromOffset(10, 8), 20)
 	local x = text(shop, "TextButton", "X", UDim2.fromOffset(34, 34), UDim2.new(1, -44, 0, 8), 18)
+	x.Modal = true -- frees the mouse of a robot while the shop is open
 	x.Activated:Connect(function()
 		shop.Visible = false
 	end)
@@ -288,7 +296,13 @@ do
 		end
 	end)
 end
-bShop.Activated:Connect(function()
+function Extras.busy(): boolean
+	return shop.Visible
+end
+me:GetAttributeChangedSignal("Side"):Connect(function()
+	shop.Visible = false
+end)
+function Extras.shop()
 	shop.Visible, map.Visible = not shop.Visible, false
 	if shop.Visible then
 		task.spawn(function()
@@ -305,7 +319,8 @@ bShop.Activated:Connect(function()
 			tell()
 		end)
 	end
-end)
+end
+bShop.Activated:Connect(Extras.shop)
 
 -- a line for the middle of the screen while I work: what, how far, and a warning
 function Extras.work(): string

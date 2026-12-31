@@ -74,6 +74,7 @@ local function stick(char: Model, on: BasePart, size: Vector3, at: CFrame, color
 	p.Size, p.Color, p.Material, p.Shape = size, color, mat, shape or Enum.PartType.Block
 	p.CanCollide, p.CanQuery, p.CanTouch, p.Massless = false, false, false, true
 	p.CFrame = on.CFrame * at
+	p:SetAttribute("Extra", true)
 	-- a weld that says where: the body may be in the middle of a movement
 	local w = Instance.new("Weld")
 	w.Part0, w.Part1, w.C0, w.Parent = on, p, at, p
@@ -136,7 +137,7 @@ local function dressRobot(char: Model, color: Color3)
 			d:Destroy()
 		elseif d:IsA("MeshPart") and d.Name == "Head" then -- the green face is under the metal
 			d.TextureID, d.Color, d.Material = "", color, Enum.Material.Metal
-		elseif d:IsA("BasePart") and d.Name ~= "HumanoidRootPart" then
+		elseif d:IsA("BasePart") and d.Name ~= "HumanoidRootPart" and not d:GetAttribute("Extra") then
 			d.Color, d.Material = color, Enum.Material.Metal
 		end
 	end
@@ -297,7 +298,11 @@ local function body(p: Player, m: Man): boolean
 		dressRobot(char, if paint then paint.color else m.color)
 	end
 	dressShop(p, char, m.team)
+	local was = if hum then hum.HipHeight else 0
 	char:ScaleTo(BIG)
+	if hum and hum.RigType == Enum.HumanoidRigType.R15 and math.abs(hum.HipHeight - was) < 0.01 then
+		hum.HipHeight = was * BIG
+	end
 	return true
 end
 -- a hider who was caught comes back as a robot, where nobody stands near
@@ -761,7 +766,7 @@ local function finale()
 end
 
 -- the fuse: lies somewhere, whoever walks into it carries it, who falls or is caught drops it
-local fuse: { part: Part, by: Player?, wait: number }? = nil
+local fuse: { part: Part, by: Player?, wait: number, box: Vector3 }? = nil
 local function dropFuse()
 	local f = fuse
 	if f and f.by then
@@ -795,11 +800,17 @@ local function layFuse(box: Vector3)
 	p.Name, p.Shape, p.Size, p.Color, p.Material = "Fuse", Enum.PartType.Cylinder, Vector3.new(1.1, 0.5, 0.5), Color3.fromRGB(255, 200, 60), Enum.Material.Neon
 	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.Massless = true, false, false, false, true
 	p.CFrame, p.Parent = CFrame.new((best or box) + Vector3.new(0, 1.3, 0)), root
-	fuse = { part = p, by = nil, wait = 0 }
+	fuse = { part = p, by = nil, wait = 0, box = box }
 end
 local function carry()
 	local f = fuse
-	if not f or not f.part.Parent then
+	if not f then
+		return
+	end
+	if not f.part.Parent then -- fell out of the world with whoever carried it
+		if phase == "hide" or phase == "hunt" then
+			layFuse(f.box)
+		end
 		return
 	end
 	if f.by then
@@ -828,12 +839,13 @@ local JOBS = {
 	clock = { text = "Wind up", name = "Clock", time = C.ClockHold, color = Color3.fromRGB(58, 128, 255) },
 	fuse = { text = "Fix the fuse", name = "Fuse box", time = C.FuseHold, color = Color3.fromRGB(255, 190, 0) },
 } :: { [string]: { text: string, name: string, time: number, color: Color3 } }
+local relight: { () -> () } = {} -- puts every lamp on again
 -- light switches: everybody may, hiders and robots. No light, no shadow. The fire goes on burning
 local function lightSwitch(house: any, sw: any)
 	local key, on, wait = sw.Room.Value, true, 0
 	local ask = Instance.new("ProximityPrompt")
 	ask.Name, ask.ActionText, ask.ObjectText = "Flip", "Light off", "Light switch"
-	ask.MaxActivationDistance, ask.RequiresLineOfSight, ask.Parent = 0, false, sw.Plate -- each computer opens it when it may be used
+	ask.MaxActivationDistance, ask.RequiresLineOfSight, ask.Parent = 6, false, sw.Plate -- each computer opens it when it may be used
 	local home = sw.Nub.CFrame
 	local function show()
 		sw.Nub.CFrame = home * CFrame.Angles(math.rad(if on then -25 else 25), 0, 0)
@@ -859,6 +871,10 @@ local function lightSwitch(house: any, sw: any)
 		end
 	end
 	show()
+	table.insert(relight, function()
+		on = true
+		show()
+	end)
 	ask.Triggered:Connect(function(p: Player)
 		local m, main = men[p], p.Character and p.Character.PrimaryPart
 		if not m or m.down or m.fall or m.held or not main or os.clock() < wait or not (phase == "hide" or phase == "hunt" or phase == "final") or (main.Position - sw.Plate.Position).Magnitude > 12 then
@@ -885,17 +901,17 @@ local function wire(lever: Instance, kind: string)
 	local ask = Instance.new("ProximityPrompt")
 	ask.Name, ask.ActionText, ask.ObjectText = "Pull", job.text, job.name .. ": " .. lever.Name
 	ask.HoldDuration, ask.MaxActivationDistance, ask.RequiresLineOfSight, ask.Parent = job.time, 6, false, plate
-	local done, since, worker = 0, 0, nil :: Player?
+	local done, since = 0, {} :: { [Player]: number } -- since: who works, and from when. The time is taken here, a changed computer cannot be believed
 	local function may(p: Player): boolean
 		local m, main = men[p], p.Character and p.Character.PrimaryPart
 		return phase == "hunt" and m ~= nil and m.team == "Hider" and not m.down and not m.fall and os.clock() >= charge and main ~= nil and (main.Position - plate.Position).Magnitude <= 12 and (kind ~= "fuse" or (fuse ~= nil and fuse.by == p))
 	end
 	-- whoever works can be seen by everybody
 	ask.PromptButtonHoldBegan:Connect(function(p: Player)
-		if worker or not may(p) then
+		if not may(p) then
 			return
 		end
-		worker, since = p, os.clock()
+		since[p] = os.clock()
 		p:SetAttribute("WorkFrom", done)
 		p:SetAttribute("WorkLen", job.time)
 		p:SetAttribute("WorkT", workspace:GetServerTimeNow())
@@ -905,17 +921,23 @@ local function wire(lever: Instance, kind: string)
 		end
 	end)
 	ask.PromptButtonHoldEnded:Connect(function(p: Player)
-		if worker == p then
-			worker = nil
-			done = math.min(0.95, done + (os.clock() - since) / job.time)
+		local t = since[p]
+		if t then
+			since[p] = nil
+			done = math.min(0.95, done + (os.clock() - t) / job.time)
 			ask.HoldDuration = job.time * (1 - done)
 			p:SetAttribute("Work", nil)
 		end
 	end)
 	ask.Triggered:Connect(function(p: Player)
-		if not may(p) then -- a changed computer can press from anywhere
+		local t = since[p]
+		if not may(p) or done + (if t then (os.clock() - t) / job.time else 0) < 0.85 then -- a changed computer can press from anywhere, or without working
 			return
 		end
+		for q in since do
+			q:SetAttribute("Work", nil)
+		end
+		table.clear(since)
 		ask.Enabled = false
 		lever:SetAttribute("Done", true)
 		p:SetAttribute("Work", nil)
@@ -967,6 +989,7 @@ local function build()
 	h.Parent = workspace
 	root, shut = h, House.open(h)
 	state:SetAttribute("House", (h :: any).Title.Value)
+	table.clear(relight)
 	for _, s in (h :: any).Switches:GetChildren() do
 		lightSwitch(h, s)
 	end
@@ -1114,7 +1137,8 @@ local function show(new: { Player }): boolean
 		end
 	end
 	for i, p in new do
-		p:SetAttribute("Paint", PAINT[(robots() + i - 1) % 4 + 1])
+		local bought = worn(p, "Robot")
+		p:SetAttribute("Paint", if bought then bought.color else PAINT[(robots() + i - 1) % 4 + 1])
 	end
 	t = os.clock()
 	set("change", Show.LONG.change)
@@ -1158,6 +1182,9 @@ local function tidy()
 end
 -- the winners in front, the others behind them. Whoever has no whole body gets a new one
 local function stage()
+	for _, f in relight do -- nobody wins in the dark
+		f()
+	end
 	local winners, others = {}, {}
 	for p, m in men do
 		m.guns, m.load, m.held = {}, 0, true
@@ -1350,8 +1377,18 @@ for _, p in Players:GetPlayers() do
 	task.spawn(owns, p)
 end
 Market.PromptGamePassPurchaseFinished:Connect(function(p: Player, id: number, bought: boolean)
+	-- a changed computer can say "bought": Roblox is asked, it may need a moment to know
+	local yes = false
+	for _ = 1, 5 do
+		local fine, r = pcall(Market.UserOwnsGamePassAsync, Market, p.UserId, id)
+		if not bought or (fine and r) then
+			yes = bought
+			break
+		end
+		task.wait(2)
+	end
 	for _, i in Shop.Items do
-		if bought and i.id == id and id ~= 0 then
+		if yes and i.id == id and id ~= 0 then
 			p:SetAttribute("Own_" .. i.key, true)
 			p:SetAttribute("Wear_" .. i.slot, i.key)
 			Say:FireClient(p, i.name .. ": you wear it from the next round on")
@@ -1365,15 +1402,26 @@ Wear.OnServerEvent:Connect(function(p: Player, key: any)
 		Say:FireClient(p, "Changed from the next round on")
 	end
 end)
+local saving = 0
 local function keep(p: Player)
 	local store, now = looks, {} :: { [string]: any }
 	for _, slot in Shop.Slots do
 		now[slot] = p:GetAttribute("Wear_" .. slot)
 	end
 	if store and next(now) then
+		saving += 1
 		pcall(store.SetAsync, store, tostring(p.UserId), now)
+		saving -= 1
 	end
 end
+game:BindToClose(function()
+	for _, p in Players:GetPlayers() do
+		task.spawn(keep, p)
+	end
+	while saving > 0 do
+		task.wait()
+	end
+end)
 
 Players.PlayerRemoving:Connect(function(p)
 	task.spawn(keep, p)

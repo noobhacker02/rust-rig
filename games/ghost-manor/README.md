@@ -118,19 +118,26 @@ How we read it: walk faster; being seen must not be the end at once; bigger bodi
 
 - The shadow at the feet is only there where a lamp shines on somebody. Every room with a lamp has a switch, for hiders and robots. The fire in the fireplace cannot be switched off.
 
+## Fifth to ninth message, what we made (31 Dec, evening)
+| Asked | Browser | Roblox |
+|---|---|---|
+| Faster, bigger, being seen is not the end | walk 19, run 27, bodies 1.15 times, four hits, a sprint after a hit | the same numbers |
+| Guns | shotgun, revolver, tommy gun, blunderbuss, rifle in the finale | the same |
+| Shadows to aim by | person-shaped, pale edge; **only where a lamp shines** | flat shapes at the feet, the same rule |
+| Light switches | E, one in every room with a lamp, bots use them too | button or E |
+| Jobs | lever, clock, fuse to find and carry. Seen while working, what is done stays | the same |
+| Map, field of view | M, slider in the settings | M and V, or the buttons |
+| Pushing | hiders always, robots only from behind, then 4 s on the floor | the same |
+| Looks for Robux | no | `roblox/Shop.luau`: 10 items, all "Soon" until the owner puts in the pass numbers |
+
+Fair with bots: hiders win 9 of 14 quick rounds; full rounds swing (0 of 7, 5 of 7, 3 of 7 with settings close to each other), too few to be sure. Reviewed by somebody else: 12 faults in the Roblox scripts, all repaired, nobody has looked at the repairs.
+
+**Open:** nobody has run it in Studio, or on a real graphics card. Asked and not answered: does "slightly visible" mean levers or hiders? Is a pushed robot only knocked out, or gone for good?
+
+**Next:** the owner's test in Studio (`roblox/README.md`), then repair what they find, then posting.
+
 ## Where we are and what is next
-31 Dec 2026, about 11 am on the owner's clock.
-
-| Step the owner asked for | Where it stands |
-|---|---|
-| 1 Looks | done: new guns, robot butlers, chubby hiders with faces and hats |
-| 2 Physics feel | done: bodies squash and lean, springs in the guns, dust, dropped hats. The owner has to feel it |
-| 3 Maps by chance | done: `src/random.js`, one number is one house. `node test/maps.cjs 1000 400`: 400 of 400 good. A house that fails is skipped by the game itself |
-| Lobby, change, victory | done in the browser: `src/show.js`, film strips with `node test/show.cjs` |
-| 4 Roblox | the whole game is written as scripts and played by made-up players (`test/luau.mjs`). Nobody has opened it in Studio |
-
-- **Robots see nothing of a hider** (owner, 31 Dec): only the shadow and the rings where they step.
-- **"Spawn multiple agents, review with Opus, quickly"** (the owner, 31 Dec): builders and reviewers work at the same time.
+31 Dec 2026, evening. See the table above. Maps by chance, lobby, change and victory show were ready before.
 
 ### Before that: 31 Dec, about 3 am
 31 Dec 2026, about 3 am on the owner's clock (30 Dec, 23:00 UTC).

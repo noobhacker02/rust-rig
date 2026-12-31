@@ -3050,7 +3050,7 @@ local GameConfig = {
 	JerkForce = 1,
 	ShimmerSpeed = 11,
 	ShimmerRange = 0,
-	BotRings = 0.4,
+	BotRings = 0.6,
 	BotShove = 0.08,
 	FallSpeed = 24,
 	HiderSeen = 0,
@@ -3594,6 +3594,7 @@ local function stick(char: Model, on: BasePart, size: Vector3, at: CFrame, color
 	p.Size, p.Color, p.Material, p.Shape = size, color, mat, shape or Enum.PartType.Block
 	p.CanCollide, p.CanQuery, p.CanTouch, p.Massless = false, false, false, true
 	p.CFrame = on.CFrame * at
+	p:SetAttribute("Extra", true)
 	-- a weld that says where: the body may be in the middle of a movement
 	local w = Instance.new("Weld")
 	w.Part0, w.Part1, w.C0, w.Parent = on, p, at, p
@@ -3656,7 +3657,7 @@ local function dressRobot(char: Model, color: Color3)
 			d:Destroy()
 		elseif d:IsA("MeshPart") and d.Name == "Head" then -- the green face is under the metal
 			d.TextureID, d.Color, d.Material = "", color, Enum.Material.Metal
-		elseif d:IsA("BasePart") and d.Name ~= "HumanoidRootPart" then
+		elseif d:IsA("BasePart") and d.Name ~= "HumanoidRootPart" and not d:GetAttribute("Extra") then
 			d.Color, d.Material = color, Enum.Material.Metal
 		end
 	end
@@ -3817,7 +3818,11 @@ local function body(p: Player, m: Man): boolean
 		dressRobot(char, if paint then paint.color else m.color)
 	end
 	dressShop(p, char, m.team)
+	local was = if hum then hum.HipHeight else 0
 	char:ScaleTo(BIG)
+	if hum and hum.RigType == Enum.HumanoidRigType.R15 and math.abs(hum.HipHeight - was) &lt; 0.01 then
+		hum.HipHeight = was * BIG
+	end
 	return true
 end
 -- a hider who was caught comes back as a robot, where nobody stands near
@@ -4281,7 +4286,7 @@ local function finale()
 end
 
 -- the fuse: lies somewhere, whoever walks into it carries it, who falls or is caught drops it
-local fuse: { part: Part, by: Player?, wait: number }? = nil
+local fuse: { part: Part, by: Player?, wait: number, box: Vector3 }? = nil
 local function dropFuse()
 	local f = fuse
 	if f and f.by then
@@ -4315,11 +4320,17 @@ local function layFuse(box: Vector3)
 	p.Name, p.Shape, p.Size, p.Color, p.Material = "Fuse", Enum.PartType.Cylinder, Vector3.new(1.1, 0.5, 0.5), Color3.fromRGB(255, 200, 60), Enum.Material.Neon
 	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.Massless = true, false, false, false, true
 	p.CFrame, p.Parent = CFrame.new((best or box) + Vector3.new(0, 1.3, 0)), root
-	fuse = { part = p, by = nil, wait = 0 }
+	fuse = { part = p, by = nil, wait = 0, box = box }
 end
 local function carry()
 	local f = fuse
-	if not f or not f.part.Parent then
+	if not f then
+		return
+	end
+	if not f.part.Parent then -- fell out of the world with whoever carried it
+		if phase == "hide" or phase == "hunt" then
+			layFuse(f.box)
+		end
 		return
 	end
 	if f.by then
@@ -4348,12 +4359,13 @@ local JOBS = {
 	clock = { text = "Wind up", name = "Clock", time = C.ClockHold, color = Color3.fromRGB(58, 128, 255) },
 	fuse = { text = "Fix the fuse", name = "Fuse box", time = C.FuseHold, color = Color3.fromRGB(255, 190, 0) },
 } :: { [string]: { text: string, name: string, time: number, color: Color3 } }
+local relight: { () -&gt; () } = {} -- puts every lamp on again
 -- light switches: everybody may, hiders and robots. No light, no shadow. The fire goes on burning
 local function lightSwitch(house: any, sw: any)
 	local key, on, wait = sw.Room.Value, true, 0
 	local ask = Instance.new("ProximityPrompt")
 	ask.Name, ask.ActionText, ask.ObjectText = "Flip", "Light off", "Light switch"
-	ask.MaxActivationDistance, ask.RequiresLineOfSight, ask.Parent = 0, false, sw.Plate -- each computer opens it when it may be used
+	ask.MaxActivationDistance, ask.RequiresLineOfSight, ask.Parent = 6, false, sw.Plate -- each computer opens it when it may be used
 	local home = sw.Nub.CFrame
 	local function show()
 		sw.Nub.CFrame = home * CFrame.Angles(math.rad(if on then -25 else 25), 0, 0)
@@ -4379,6 +4391,10 @@ local function lightSwitch(house: any, sw: any)
 		end
 	end
 	show()
+	table.insert(relight, function()
+		on = true
+		show()
+	end)
 	ask.Triggered:Connect(function(p: Player)
 		local m, main = men[p], p.Character and p.Character.PrimaryPart
 		if not m or m.down or m.fall or m.held or not main or os.clock() &lt; wait or not (phase == "hide" or phase == "hunt" or phase == "final") or (main.Position - sw.Plate.Position).Magnitude &gt; 12 then
@@ -4405,17 +4421,17 @@ local function wire(lever: Instance, kind: string)
 	local ask = Instance.new("ProximityPrompt")
 	ask.Name, ask.ActionText, ask.ObjectText = "Pull", job.text, job.name .. ": " .. lever.Name
 	ask.HoldDuration, ask.MaxActivationDistance, ask.RequiresLineOfSight, ask.Parent = job.time, 6, false, plate
-	local done, since, worker = 0, 0, nil :: Player?
+	local done, since = 0, {} :: { [Player]: number } -- since: who works, and from when. The time is taken here, a changed computer cannot be believed
 	local function may(p: Player): boolean
 		local m, main = men[p], p.Character and p.Character.PrimaryPart
 		return phase == "hunt" and m ~= nil and m.team == "Hider" and not m.down and not m.fall and os.clock() &gt;= charge and main ~= nil and (main.Position - plate.Position).Magnitude &lt;= 12 and (kind ~= "fuse" or (fuse ~= nil and fuse.by == p))
 	end
 	-- whoever works can be seen by everybody
 	ask.PromptButtonHoldBegan:Connect(function(p: Player)
-		if worker or not may(p) then
+		if not may(p) then
 			return
 		end
-		worker, since = p, os.clock()
+		since[p] = os.clock()
 		p:SetAttribute("WorkFrom", done)
 		p:SetAttribute("WorkLen", job.time)
 		p:SetAttribute("WorkT", workspace:GetServerTimeNow())
@@ -4425,17 +4441,23 @@ local function wire(lever: Instance, kind: string)
 		end
 	end)
 	ask.PromptButtonHoldEnded:Connect(function(p: Player)
-		if worker == p then
-			worker = nil
-			done = math.min(0.95, done + (os.clock() - since) / job.time)
+		local t = since[p]
+		if t then
+			since[p] = nil
+			done = math.min(0.95, done + (os.clock() - t) / job.time)
 			ask.HoldDuration = job.time * (1 - done)
 			p:SetAttribute("Work", nil)
 		end
 	end)
 	ask.Triggered:Connect(function(p: Player)
-		if not may(p) then -- a changed computer can press from anywhere
+		local t = since[p]
+		if not may(p) or done + (if t then (os.clock() - t) / job.time else 0) &lt; 0.85 then -- a changed computer can press from anywhere, or without working
 			return
 		end
+		for q in since do
+			q:SetAttribute("Work", nil)
+		end
+		table.clear(since)
 		ask.Enabled = false
 		lever:SetAttribute("Done", true)
 		p:SetAttribute("Work", nil)
@@ -4487,6 +4509,7 @@ local function build()
 	h.Parent = workspace
 	root, shut = h, House.open(h)
 	state:SetAttribute("House", (h :: any).Title.Value)
+	table.clear(relight)
 	for _, s in (h :: any).Switches:GetChildren() do
 		lightSwitch(h, s)
 	end
@@ -4634,7 +4657,8 @@ local function show(new: { Player }): boolean
 		end
 	end
 	for i, p in new do
-		p:SetAttribute("Paint", PAINT[(robots() + i - 1) % 4 + 1])
+		local bought = worn(p, "Robot")
+		p:SetAttribute("Paint", if bought then bought.color else PAINT[(robots() + i - 1) % 4 + 1])
 	end
 	t = os.clock()
 	set("change", Show.LONG.change)
@@ -4678,6 +4702,9 @@ local function tidy()
 end
 -- the winners in front, the others behind them. Whoever has no whole body gets a new one
 local function stage()
+	for _, f in relight do -- nobody wins in the dark
+		f()
+	end
 	local winners, others = {}, {}
 	for p, m in men do
 		m.guns, m.load, m.held = {}, 0, true
@@ -4870,8 +4897,18 @@ for _, p in Players:GetPlayers() do
 	task.spawn(owns, p)
 end
 Market.PromptGamePassPurchaseFinished:Connect(function(p: Player, id: number, bought: boolean)
+	-- a changed computer can say "bought": Roblox is asked, it may need a moment to know
+	local yes = false
+	for _ = 1, 5 do
+		local fine, r = pcall(Market.UserOwnsGamePassAsync, Market, p.UserId, id)
+		if not bought or (fine and r) then
+			yes = bought
+			break
+		end
+		task.wait(2)
+	end
 	for _, i in Shop.Items do
-		if bought and i.id == id and id ~= 0 then
+		if yes and i.id == id and id ~= 0 then
 			p:SetAttribute("Own_" .. i.key, true)
 			p:SetAttribute("Wear_" .. i.slot, i.key)
 			Say:FireClient(p, i.name .. ": you wear it from the next round on")
@@ -4885,15 +4922,26 @@ Wear.OnServerEvent:Connect(function(p: Player, key: any)
 		Say:FireClient(p, "Changed from the next round on")
 	end
 end)
+local saving = 0
 local function keep(p: Player)
 	local store, now = looks, {} :: { [string]: any }
 	for _, slot in Shop.Slots do
 		now[slot] = p:GetAttribute("Wear_" .. slot)
 	end
 	if store and next(now) then
+		saving += 1
 		pcall(store.SetAsync, store, tostring(p.UserId), now)
+		saving -= 1
 	end
 end
+game:BindToClose(function()
+	for _, p in Players:GetPlayers() do
+		task.spawn(keep, p)
+	end
+	while saving &gt; 0 do
+		task.wait()
+	end
+end)
 
 Players.PlayerRemoving:Connect(function(p)
 	task.spawn(keep, p)
@@ -13684,7 +13732,10 @@ Run.Stepped:Connect(function(t: number)
 			local far = if job == "clock" then 1.3 + 0.5 * math.sin(t * 7) elseif job == "fuse" then 1.4 + 0.15 * math.sin(t * 18) else 2.2 - math.min(1.4, (workspace:GetServerTimeNow() - ((p:GetAttribute("WorkT") :: number?) or 0)) * 0.7)
 			for _, j in char:GetDescendants() do
 				if (j:IsA("Motor6D") or j:IsA("AnimationConstraint")) and (j.Name == "RightShoulder" or j.Name == "Right Shoulder") then
-					(j :: any).Transform = CFrame.Angles(far, 0, if job == "clock" then 0.4 * math.cos(t * 7) else 0)
+					local r = CFrame.Angles(far, 0, if job == "clock" then 0.4 * math.cos(t * 7) else 0)
+					local q = if j:IsA("Motor6D") then j.C0.Rotation else (j :: any).Attachment0.CFrame.Rotation -- old bodies have turned joints
+					local arm = j :: any
+					arm.Transform = q:Inverse() * r * q
 				end
 			end
 		end
@@ -13721,11 +13772,12 @@ end
 local map, shop = window(0.8, 0.8), window(0.8, 0.84)
 local bar = Instance.new("Frame")
 bar.BackgroundTransparency, bar.Size, bar.Position, bar.Parent = 1, UDim2.fromOffset(92, 120), UDim2.new(0, 10, 0.32, 0), gui
-local bMap, bShop, bView = text(bar, "TextButton", "Map (M)", UDim2.fromOffset(92, 34), UDim2.fromOffset(0, 0), 14), text(bar, "TextButton", "Shop", UDim2.fromOffset(92, 34), UDim2.fromOffset(0, 40), 14), text(bar, "TextButton", "View 80", UDim2.fromOffset(92, 34), UDim2.fromOffset(0, 80), 14)
-bView.Activated:Connect(function()
+local bMap, bShop, bView = text(bar, "TextButton", "Map (M)", UDim2.fromOffset(92, 34), UDim2.fromOffset(0, 0), 14), text(bar, "TextButton", "Shop (B)", UDim2.fromOffset(92, 34), UDim2.fromOffset(0, 40), 14), text(bar, "TextButton", "View 80 (V)", UDim2.fromOffset(92, 34), UDim2.fromOffset(0, 80), 14)
+function Extras.view()
 	Extras.fov = if Extras.fov &gt;= 110 then 60 else Extras.fov + 10
-	bView.Text = "View " .. Extras.fov
-end)
+	bView.Text = `View {Extras.fov} (V)`
+end
+bView.Activated:Connect(Extras.view)
 
 -- the map: rooms from above, every job, the fuse, and where I am
 local NAMES = { lever = "Lever", clock = "Clock", fuse = "Fuse box" }
@@ -13756,8 +13808,11 @@ local function draw()
 	end
 	if drawn ~= house then
 		drawn, dots, tiles = house, {}, {}
-		map:ClearAllChildren()
-		round(map, 14)
+		for _, c in map:GetChildren() do
+			if not c:IsA("UISizeConstraint") and not c:IsA("UICorner") then
+				c:Destroy()
+			end
+		end
 		text(map, "TextLabel", "Jobs in this house", UDim2.new(1, 0, 0, 30), UDim2.fromOffset(0, 6), 20)
 		local f, l = Instance.new("Frame"), {}
 		f.Size, f.Position, f.BackgroundTransparency, f.Parent = UDim2.new(1, -40, 1, -60), UDim2.fromOffset(20, 42), 1, map
@@ -13820,6 +13875,7 @@ end
 do
 	text(shop, "TextLabel", "Shop: looks only, no advantage", UDim2.new(1, -50, 0, 34), UDim2.fromOffset(10, 8), 20)
 	local x = text(shop, "TextButton", "X", UDim2.fromOffset(34, 34), UDim2.new(1, -44, 0, 8), 18)
+	x.Modal = true -- frees the mouse of a robot while the shop is open
 	x.Activated:Connect(function()
 		shop.Visible = false
 	end)
@@ -13848,7 +13904,13 @@ do
 		end
 	end)
 end
-bShop.Activated:Connect(function()
+function Extras.busy(): boolean
+	return shop.Visible
+end
+me:GetAttributeChangedSignal("Side"):Connect(function()
+	shop.Visible = false
+end)
+function Extras.shop()
 	shop.Visible, map.Visible = not shop.Visible, false
 	if shop.Visible then
 		task.spawn(function()
@@ -13865,7 +13927,8 @@ bShop.Activated:Connect(function()
 			tell()
 		end)
 	end
-end)
+end
+bShop.Activated:Connect(Extras.shop)
 
 -- a line for the middle of the screen while I work: what, how far, and a warning
 function Extras.work(): string
@@ -14023,6 +14086,7 @@ local function fire()
 		return
 	end
 	if left() &lt; 1 then
+		wait = os.clock() + 0.3
 		Reload:FireServer(gun)
 		return
 	end
@@ -14085,6 +14149,16 @@ on("Map", false, function(b)
 		Extras.map()
 	end
 end, Enum.KeyCode.M)
+on("Shop", false, function(b)
+	if b then
+		Extras.shop()
+	end
+end, Enum.KeyCode.B)
+on("View", false, function(b)
+	if b then
+		Extras.view()
+	end
+end, Enum.KeyCode.V)
 on("Reload", true, function(b)
 	if b and gun ~= "" then
 		Reload:FireServer(gun)
@@ -14163,7 +14237,7 @@ local function paint(p: Player, char: Model, clear: number, line: number)
 	if want and not h then
 		h = Instance.new("Highlight")
 		local n = h :: Highlight
-		n.Name, n.FillColor, n.OutlineColor, n.DepthMode, n.Parent = "Glow", Color3.fromRGB(47, 210, 74), Color3.fromRGB(110, 255, 140), Enum.HighlightDepthMode.Occluded, char
+		n.Name, n.FillColor, n.OutlineColor, n.DepthMode, n.Parent = "Glow", (if char:FindFirstChild("Head") then (char :: any).Head.Color else Color3.fromRGB(47, 210, 74)), Color3.fromRGB(110, 255, 140), Enum.HighlightDepthMode.Occluded, char
 	elseif not want and h then
 		h:Destroy()
 		h = nil
@@ -14389,7 +14463,7 @@ Run.RenderStepped:Connect(function(dt: number)
 		end
 	end
 	-- in the finale hiders aim over the shoulder: the mouse stays in the middle, as in the browser game
-	if team == "Hider" and gun ~= "" and Input.MouseEnabled and not Stage.on then
+	if team == "Hider" and gun ~= "" and Input.MouseEnabled and not Stage.on and not Extras.busy() then
 		Input.MouseBehavior = Enum.MouseBehavior.LockCenter
 		if hum then
 			hum.CameraOffset = Vector3.new(1.8, 0.6, 0)

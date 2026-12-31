@@ -117,6 +117,7 @@ function M.GetPropertyChangedSignal(o, k) assert(member(D(o).class, k) == "prop"
 function M.GetPivot(o) return if o:IsA("BasePart") then o.CFrame else (o.PrimaryPart or o:FindFirstChildWhichIsA("BasePart")).CFrame end
 function M.FindFirstChildWhichIsA(o, n) for _, c in D(o).kids do if c:IsA(n) then return c end end return nil end
 function M.PivotTo(o, to) local from = M.GetPivot(o):Inverse(); for _, p in M.GetDescendants(o) do if p:IsA("BasePart") then p.CFrame = to * (from * p.CFrame) end end end
+function M.BindToClose(_, f) assert(type(f) == "function") end
 function M.ScaleTo(o, k) local at = M.GetPivot(o); D(o).scale = k
 	for _, p in M.GetDescendants(o) do
 		if p:IsA("BasePart") then local q = at:Inverse() * p.CFrame; p.Size *= k; p.CFrame = at * (CFrame.new(q.Position * k) * q.Rotation)

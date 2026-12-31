@@ -94,6 +94,7 @@ local function fire()
 		return
 	end
 	if left() < 1 then
+		wait = os.clock() + 0.3
 		Reload:FireServer(gun)
 		return
 	end
@@ -156,6 +157,16 @@ on("Map", false, function(b)
 		Extras.map()
 	end
 end, Enum.KeyCode.M)
+on("Shop", false, function(b)
+	if b then
+		Extras.shop()
+	end
+end, Enum.KeyCode.B)
+on("View", false, function(b)
+	if b then
+		Extras.view()
+	end
+end, Enum.KeyCode.V)
 on("Reload", true, function(b)
 	if b and gun ~= "" then
 		Reload:FireServer(gun)
@@ -234,7 +245,7 @@ local function paint(p: Player, char: Model, clear: number, line: number)
 	if want and not h then
 		h = Instance.new("Highlight")
 		local n = h :: Highlight
-		n.Name, n.FillColor, n.OutlineColor, n.DepthMode, n.Parent = "Glow", Color3.fromRGB(47, 210, 74), Color3.fromRGB(110, 255, 140), Enum.HighlightDepthMode.Occluded, char
+		n.Name, n.FillColor, n.OutlineColor, n.DepthMode, n.Parent = "Glow", (if char:FindFirstChild("Head") then (char :: any).Head.Color else Color3.fromRGB(47, 210, 74)), Color3.fromRGB(110, 255, 140), Enum.HighlightDepthMode.Occluded, char
 	elseif not want and h then
 		h:Destroy()
 		h = nil
@@ -460,7 +471,7 @@ Run.RenderStepped:Connect(function(dt: number)
 		end
 	end
 	-- in the finale hiders aim over the shoulder: the mouse stays in the middle, as in the browser game
-	if team == "Hider" and gun ~= "" and Input.MouseEnabled and not Stage.on then
+	if team == "Hider" and gun ~= "" and Input.MouseEnabled and not Stage.on and not Extras.busy() then
 		Input.MouseBehavior = Enum.MouseBehavior.LockCenter
 		if hum then
 			hum.CameraOffset = Vector3.new(1.8, 0.6, 0)

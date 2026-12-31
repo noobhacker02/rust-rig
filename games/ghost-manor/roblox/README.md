@@ -1,6 +1,6 @@
 # Ghost Manor for Roblox: what is ready, what has to be tried
 
-`GhostManor.rbxlx` is a place file. Open it in Roblox Studio with **File > Open from File**. It is plain text and is made by `node roblox/make.mjs` from the same lists as the browser game. Nothing has been posted to Roblox. That happens only when the owner says so.
+`GhostManor.rbxlx` is a place file. Open it in Roblox Studio with **File > Open from File**. It is plain text and is made by `node roblox/make.mjs` from the same lists as the browser game. Nothing has been posted yet. The owner said yes to posting on 31 Dec 2026; the last click is theirs.
 
 **Nobody has opened it in Studio yet.** We only read it back and drew it (`node test/roblox.cjs`): the house and all things stand where they stand in the game.
 
@@ -8,10 +8,20 @@
 |---|---|
 | `Workspace/GhostManor/House` | walls, floors, stairs, shelves, fixed furniture |
 | `Props` | 147 things that can be knocked over, each a model with its noise, how loud, how heavy, breaks or not |
-| `Doors`, `Lamps`, `Levers`, `Spawns` | 3 doors, 11 lamps with shadows, 5 levers, places to start |
+| `Doors`, `Lamps`, `Levers`, `Spawns` | 3 doors, 11 lamps with shadows, 5 places for jobs, places to start |
 | `ReplicatedStorage/Configs/GameConfig` | every number of the game: speeds, noise, guns, rounds |
 | `ServerScriptService/Setup` | welds the things together and lets them go, hangs the doors |
 | `ServerScriptService/ShadowTest` | the first test, see below |
+
+## Test and post, step by step (the owner)
+1. Open Roblox Studio, **File > Open from File**, take `GhostManor.rbxlx`. Press **Play**. Alone is enough in Studio.
+2. Look at: do I stand on the floor, is it dark and warm, do the shadows lie at the feet, does a light switch work (E), does a job work (hold E), does the shop open (B). In Studio everything in the shop can be tried for free. Send pictures of what is wrong.
+3. **File > Publish to Roblox**, new game. It stays private until you make it public.
+4. Play it once from the Roblox website with a friend (two players are needed there).
+5. In the Creator Dashboard: answer the questions about the content (toy guns, no blood), then make it public.
+
+### Earning Robux
+Make one **Pass** in the Creator Dashboard for each item, set its price there, and write its number behind `id` in `Shop.luau` (or send us the numbers). While a number is 0 the shop says "Soon". Only looks, never an advantage.
 
 ## Try first, in this order
 1. **Press Play and go to the lounge.** Three figures stand before the fire. Does number 2 (invisible) throw a shadow on the wall? Take a picture. If not: does number 3 (nearly invisible)?
@@ -34,11 +44,12 @@ Done as scripts, tried only with made-up players (`node test/luau.mjs`, which kn
 6. **Sounds:** only the few files that Roblox still ships are used, as a stopgap. Are they heard, and are they bearable?
 7. Texts and buttons on a small phone and on a tablet. Does Run hold while the finger moves? Doors: does the spring feel right?
 
-There are no hats in Roblox yet, all are plain green. A changed computer can still walk faster or show hidden hiders.
+A changed computer can still walk faster or show hidden hiders.
 
 ## Still to do before it can be posted
 - [ ] The tests above
-- [ ] A review of the pushing, falling and new show scripts by somebody who did not write them
+- [x] A review of the new scripts (31 Dec: 12 faults, repaired)
+- [ ] A review of the older pushing, falling and new show scripts by somebody who did not write them
 - [x] Moving, noise, guns, levers, pushing, rounds as Luau, with the server deciding hits, levers, falls and sides
 - [ ] Hunters' computers are not told where a hidden hider is, as far as Roblox lets us
 - [ ] Controls for phones: buttons are there, nobody has tried them

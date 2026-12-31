@@ -116,7 +116,7 @@ for at, n in ROUNDS do
 			for _, l in root.Levers:GetChildren() do local ask = l.Plate:FindFirstChild("Pull"); if ask and ask.Enabled then
 				for _, p in PLAYERS do local was = state:GetAttribute("Pulled"); if math.random() < 0.3 and has(p) and not p:GetAttribute("Down") and not p:GetAttribute("Fall") then
 					local c, home = p.Character, p.Character:GetPivot(); if (home.Position - l.Plate.Position).Magnitude > 13 then ask.Triggered:fire(p); ok(state:GetAttribute("Pulled") == was, "a lever cannot be pulled from far away") end
-					c:PivotTo(CFrame.new(l.Plate.Position + Vector3.new(1, 0, 1))); ask.Triggered:fire(p); if has(p) then c:PivotTo(home) end if state:GetAttribute("Pulled") > was then assert(p:GetAttribute("Side") == "Hider", "a hunter pulled a lever"); pressed += 1; break end end end break end end
+					local spot = CFrame.new(l.Plate.Position + Vector3.new(1, 0, 1)); c:PivotTo(spot); if ask.HoldDuration > 1 and l:GetAttribute("Job") == "lever" then ask.Triggered:fire(p); ok(state:GetAttribute("Pulled") == was, "job: not without working") end; ask.PromptButtonHoldBegan:fire(p); for _ = 1, math.ceil(ask.HoldDuration * 10) do clock() end; if not has(p) or not ask.Parent then break end; c:PivotTo(spot); ask.Triggered:fire(p); ask.PromptButtonHoldEnded:fire(p); if has(p) then c:PivotTo(home) end if state:GetAttribute("Pulled") > was then assert(p:GetAttribute("Side") == "Hider", "a hunter pulled a lever"); pressed += 1; break end end end break end end
 		end
 		for _, p in PLAYERS do
 			local g, c = p:GetAttribute("Guns"), p.Character
