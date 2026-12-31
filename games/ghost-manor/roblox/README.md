@@ -21,19 +21,27 @@
 
 If 1 is no: we draw the shadow ourselves, a dark flat shape on the wall, placed by a ray from the lamp through the hider.
 
-## The show, to look at in Studio
-`Show.luau` has the times and the poses, `Stage.luau` draws them, `Game.server.luau` decides. Test > Start with 2 or more players shows all of it.
-1. Lobby: is everybody plain green, with a face? (The face is Roblox's own, or two eyes when there is none.)
-2. The change: do the arms and legs move while the body floats? Do the robot parts sit well on the body? Is the cone of light seen in the dark?
-3. After it: does the robot look through the own eyes, do the hiders see their own see-through body from behind, does the mouse work again?
-4. After somebody was caught: does the body fall loosely, also with Roblox's new joints?
-5. End: are the texts well placed on a small phone, are the phone buttons back in the next lobby?
+## The game, to look at in Studio
+`Show.luau` has the times and the poses, `Stage.luau` draws the show, `Player.client.luau` is what one player sees and presses, `Game.server.luau` decides. Test > Start with 2 or more players shows all of it.
+
+Done as scripts, tried only with made-up players (`node test/luau.mjs`, which knows no real physics and no pictures): 3-2-1 and START while all walk about, the light and the change in the room, who-is-who picture, hiders as an outline, pushing (F, or the button), falling and getting up, bumping into each other, levers, shots, finale, victory stage with the losers at the sides.
+
+1. **Outline:** is a hider with Transparency 0.985 still given a thin line by the Highlight? If not, make `THIN` in `Player.client.luau` smaller. How much does a robot see?
+2. **Falling:** does a pushed body fall loosely and stand up again, with old and new joints? Do the limbs shake, or stay in the floor? Can the player walk at once after it?
+3. **Bumping:** do two running players really fall? The server only knows their speed a moment late. `FallSpeed` in the config.
+4. The change: do arms and legs move while the body floats, do the robot parts sit well, does whoever changes see it from the front and then through the own eyes?
+5. Does the view turn softly to whoever was chosen, without fighting the mouse?
+6. **Sounds:** only the few files that Roblox still ships are used, as a stopgap. Are they heard, and are they bearable?
+7. Texts and buttons on a small phone and on a tablet. Does Run hold while the finger moves? Doors: does the spring feel right?
+
+There are no hats in Roblox yet, all are plain green. A changed computer can still walk faster or show hidden hiders.
 
 ## Still to do before it can be posted
-- [ ] The four tests above
-- [ ] Moving, noise, guns, levers, rounds as Luau, with the server deciding hits, levers and sides
+- [ ] The tests above
+- [ ] A review of the pushing, falling and new show scripts by somebody who did not write them
+- [x] Moving, noise, guns, levers, pushing, rounds as Luau, with the server deciding hits, levers, falls and sides
 - [ ] Hunters' computers are not told where a hidden hider is, as far as Roblox lets us
-- [ ] Controls for phones (most Roblox players have one)
+- [ ] Controls for phones: buttons are there, nobody has tried them
 - [ ] Wallpaper, rugs, paintings and sounds uploaded with the owner's account
 - [ ] Only our own name and looks: check that nobody on Roblox uses "Ghost Manor" already
 - [ ] Roblox's questions about the content (toy guns, no blood) answered by the owner

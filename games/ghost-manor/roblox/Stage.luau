@@ -183,7 +183,7 @@ local rail = frame(Color3.fromRGB(70, 30, 20), 0, UDim2.fromScale(0.4, 0.025), U
 local bar = frame(WARM, 0, UDim2.fromScale(0, 1), UDim2.fromScale(0, 0), rail)
 local bootSmall = text(UDim2.fromScale(0.8, 0.05), UDim2.fromScale(0.5, 0.56), 20, boot)
 bootText.TextColor3, bootSmall.TextColor3, boot.Visible = WARM, WARM, false
-local count = text(UDim2.fromScale(0.8, 0.3), UDim2.fromScale(0.5, 0.24), 220, gui)
+local count = text(UDim2.fromScale(0.8, 0.3), UDim2.fromScale(0.5, 0.24), 100, gui) -- Roblox writes no letters above 100
 count.TextColor3 = Color3.fromRGB(255, 196, 70)
 -- who is who, right after the change: both sides with their names, the own side is the big one. Nothing here takes a click or a finger
 type Side = { card: Frame, head: TextLabel, note: TextLabel, names: TextLabel }
@@ -246,7 +246,7 @@ local function tag(p: Player, show: boolean)
 	(b :: BillboardGui).Adornee = head
 end
 local over = frame(BLACK, 1, UDim2.fromScale(1, 1), UDim2.fromScale(0, 0), gui)
-local title, why = text(UDim2.fromScale(0.9, 0.17), UDim2.fromScale(0.5, 0.09), 110, over), text(UDim2.fromScale(0.86, 0.06), UDim2.fromScale(0.5, 0.26), 26, over)
+local title, why = text(UDim2.fromScale(0.9, 0.17), UDim2.fromScale(0.5, 0.09), 100, over), text(UDim2.fromScale(0.86, 0.06), UDim2.fromScale(0.5, 0.26), 26, over)
 local mood = text(UDim2.fromScale(0.6, 0.06), UDim2.fromScale(0.5, 0.03), 34, over)
 local best: { TextLabel } = {}
 for i = 1, 4 do
