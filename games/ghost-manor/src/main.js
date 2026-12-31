@@ -3,6 +3,7 @@ import * as W from './world.js';
 import {CFG, PANEL, MODES, GUNS, luau} from './config.js';
 import * as gun from './guns.js';
 import {makeEnv} from './forms.js';
+import * as pic from './picture.js';
 import {film, draw as drawShow, dim, LONG, st} from './show.js';
 import {G, startRound, step, drawAll, shoot, reload, hold, eye, aimDir, propNoise, leverNear, become, shove, stumble, up, hurt, put, noise, place} from './game.js';
 import {CLIPS} from './clips.js';
@@ -23,12 +24,12 @@ const init = async () => {
  await W.build(scene); gun.init(); makeNet();
  makeEnv(ren); for (const k in GUNS) { vm[k] = gun.viewModel(k); vm[k].visible = false; vscene.add(vm[k]); }
  size(); addEventListener('resize', size);
- startRound('test', 'Hunter', true); S.open = 'menu'; $('load').hidden = true; $('menu').hidden = false; menu.show();
+ pic.init(ren, t => G.say(t)); startRound('test', 'Hunter', true); S.open = 'menu'; $('load').hidden = true; $('menu').hidden = false; menu.show();
  // everything is drawn once with each surface, so that nothing stutters later
- drawAll(1, null, false); menu.scene.camera(cam, 0); ren.compile(scene, cam); empty();
+ drawAll(1, null, false); menu.scene.camera(cam, 0); ren.setRenderTarget(pic.target()); ren.compile(scene, cam); ren.setRenderTarget(null); empty();
  last = performance.now(); requestAnimationFrame(loop);
 };
-const size = () => { const w = innerWidth, h = innerHeight; ren.setPixelRatio(Math.min(devicePixelRatio, 1.5) * S.res); ren.setSize(w, h, false); cam.aspect = vcam.aspect = w / h; cam.updateProjectionMatrix(); vcam.updateProjectionMatrix(); };
+const size = () => { const w = innerWidth, h = innerHeight; ren.setPixelRatio(pic.ratio(Math.min(devicePixelRatio, 1.5) * S.res)); ren.setSize(w, h, false); cam.aspect = vcam.aspect = w / h; cam.updateProjectionMatrix(); vcam.updateProjectionMatrix(); };
 // ---- the menu
 /** out of the round, back to the menu. Behind it stands the group of menu.js, nobody else */
 const leave = () => { S.open = 'menu'; S.slow = S.xray = false; S.sayT = 0; document.exitPointerLock?.(); $('hud').hidden = $('tune').hidden = true; for (const c of st.cones) c.visible = false; startRound('test', 'Hunter', true); empty(); for (const k in vm) vm[k].visible = false; $('menu').hidden = false; menu.show(); };
@@ -163,15 +164,15 @@ const hands = (dt, first) => {
 const frame = (dt, k) => {
  const first = camera(k, dt), D = 1.35 * dim(); ren.toneMappingExposure += (D - ren.toneMappingExposure) * Math.min(1, dt * 6); W.draw(k, W.now, cam.position); G.cam = cam.position; drawAll(k, G.me, S.xray, first); gun.draw(dt); hands(dt, first); if (S.open !== 'menu') hud(dt);
  listen(cam.position, cam.getWorldDirection(V()));
- ren.clear(); ren.render(scene, cam); if (first) { ren.clearDepth(); ren.render(vscene, vcam); }
+ pic.show(scene, cam); if (first) { ren.clearDepth(); ren.render(vscene, vcam); }
 };
 const loop = t => {
  requestAnimationFrame(loop); const real = Math.min(0.1, (t - last) / 1000); last = t; if (S.manual) return;
  // the picture gets coarser when the computer cannot keep up, and finer again when it can
- S.fps += (1 / Math.max(real, 0.001) - S.fps) * 0.03; S.resT = (S.resT || 0) + real; if (S.show && (S.showT = (S.showT || 0) + real) > 0.4) { S.showT = 0; const g = S.card ||= (() => { const c = ren.getContext(), e = c.getExtension('WEBGL_debug_renderer_info'); return e ? c.getParameter(e.UNMASKED_RENDERER_WEBGL) : ''; })(); $('speed').textContent = `${Math.round(S.fps)} pictures a second, sharpness ${Math.round(S.res * 100)}%. ${g}`; } if (S.resT > 2.5) { S.resT = 0; const r = S.fps < 48 ? Math.max(0.5, S.res - 0.1) : S.fps > 57 ? Math.min(1, S.res + 0.05) : S.res; if (r !== S.res) { S.res = r; size(); } }
+ S.fps += (1 / Math.max(real, 0.001) - S.fps) * 0.03; S.resT = (S.resT || 0) + real; if (S.show && (S.showT = (S.showT || 0) + real) > 0.4) { S.showT = 0; const g = S.card ||= (() => { const c = ren.getContext(), e = c.getExtension('WEBGL_debug_renderer_info'); return e ? c.getParameter(e.UNMASKED_RENDERER_WEBGL) : ''; })(); $('speed').textContent = `${Math.round(S.fps)} pictures a second, sharpness ${Math.round(S.res * 100)}%, light ${pic.level()}. ${g}`; } if (S.resT > 2.5) { S.resT = 0; if (S.fps < 45 && S.res < 0.75 && pic.down()) S.res = 0.9; const r = S.fps < 48 ? Math.max(0.5, S.res - 0.1) : S.fps > 57 ? Math.min(1, S.res + 0.05) : S.res; if (r !== S.res) { S.res = r; size(); } }
  if (S.open === 'pause') { frame(0.0001, 1); return; }
  const sp = S.slow ? 0.2 : 1; acc = Math.min(acc + real * sp * 60, 5); while (acc >= 1) { tick(); acc--; } frame(real, acc);
 };
 // for the tests: everything within reach
-window.GM = {CLIPS, shove, stumble, st, say: dt => hud(dt), LONG, G, W, S, CFG, MODES, T, keys, V, begin, tick, frame, step, become, hurt, put, hold, reload, noise, shoot, place, path, eye, aimDir, has, recorded, gunMesh: gun.gunMesh, house, HOUSE, ROOMS, BL: () => BLOCKS, startRound, cam: () => cam, ren: () => ren, camTo: (p, l) => { cam.position.set(...p); cam.lookAt(...l); }, pose: dt => { const f = camera(1, dt); hands(dt, f); gun.draw(dt); }, raw: () => { W.draw(1, W.now, cam.position); gun.draw(0.016); ren.clear(); ren.render(scene, cam); }, drawAll, setFire: v => (fire = v), luau, noiseOf: propNoise, sound: soundOn};
+window.GM = {pic, CLIPS, shove, stumble, st, say: dt => hud(dt), LONG, G, W, S, CFG, MODES, T, keys, V, begin, tick, frame, step, become, hurt, put, hold, reload, noise, shoot, place, path, eye, aimDir, has, recorded, gunMesh: gun.gunMesh, house, HOUSE, ROOMS, BL: () => BLOCKS, startRound, cam: () => cam, ren: () => ren, camTo: (p, l) => { cam.position.set(...p); cam.lookAt(...l); }, pose: dt => { const f = camera(1, dt); hands(dt, f); gun.draw(dt); }, raw: () => { W.draw(1, W.now, cam.position); gun.draw(0.016); pic.show(scene, cam); }, drawAll, setFire: v => (fire = v), luau, noiseOf: propNoise, sound: soundOn};
 init().catch(e => { console.error(e); $('lt').textContent = 'This browser cannot start the game: ' + e.message; });

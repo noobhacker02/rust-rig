@@ -6,7 +6,7 @@ import {CFG} from './config.js';
 import {BLOCKS, RUGS, LEVERS, LIGHTS, PROPS, GLOWS, DOORS, HANGING, H, HOUSE, roomAt, mansion} from './mapdata.js';
 import {chance} from './random.js';
 import {KINDS, DOOR, HANGER} from './props.js';
-import {makeMaterials, glowTex} from './textures.js';
+import {makeMaterials, glowTex, paneTex} from './textures.js';
 export {R, T};
 /** who bumps into whom: [is, meets] */
 const grp = (a, b) => (a << 16) | b;
@@ -59,10 +59,13 @@ const blockGeo = (b, size) => {
 export const makeMesh = (kind, mat) => { const m = new T.Mesh(kind.geo || (kind.geo = shapeGeo(kind.parts)), mat); m.userData.keep = true; m.castShadow = m.receiveShadow = true; return m; };
 const track = o => { const t = o.body.translation(), q = o.body.rotation(); o.p0 = V(t.x, t.y, t.z); o.p1 = o.p0.clone(); o.q0 = new T.Quaternion(q.x, q.y, q.z, q.w); o.q1 = o.q0.clone(); o.v0 = V(); o.mesh.position.copy(o.p1); o.mesh.quaternion.copy(o.q1); return o; };
 let propMat;
+/** candles burn while they stand */
+const flameM = new T.MeshBasicMaterial({color: new T.Color(5.5, 2.7, 0.75)}), lit = o => { const e = o.mesh.quaternion; o.flame.visible = 1 - 2 * (e.x * e.x + e.z * e.z) > 0.8; };
 export const addProp = (name, x, y, z, r = 0) => {
  const k = KINDS[name], body = world.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(x, y + 0.02, z).setRotation(new T.Quaternion().setFromEuler(new T.Euler(0, r, 0))).setAngularDamping(0.8).setLinearDamping(0.1).setCcdEnabled(!!k.brk));
  addShapes(k.parts, body, grp(GR.prop, ALL ^ GR.bit), 0.6 * (k.heavy || 1), FEEL[k.snd]);
  const o = track({name, kind: k, body, mesh: makeMesh(k, propMat), home: [x, y, z, r], quiet: now + 0.6, by: null, byT: -9});
+ if (k.parts.some(p => p[0] === 'glow')) { o.flame = new T.Mesh((k.glow ||= shapeGeo(k.parts, true)), flameM); o.flame.userData.keep = true; o.mesh.add(o.flame); }
  body.userData = {prop: o}; body.sleep(); scene.add(o.mesh); props.push(o);
  return o;
 };
@@ -116,7 +119,7 @@ export const build = async sc => {
  world = new R.World({x: 0, y: -CFG.Gravity, z: 0});
  world.timestep = 1 / 60; world.lengthUnit = 3.5; world.numSolverIterations = 6;
  mats = makeMaterials();
- propMat = new T.MeshStandardMaterial({vertexColors: true, roughness: 0.5}); scene.add(new T.HemisphereLight(0x8a86a0, 0x6a3826, 1.3));
+ propMat = new T.MeshStandardMaterial({vertexColors: true, roughness: 0.5}); scene.add(new T.HemisphereLight(0x7f86b0, 0x8a4a2c, 1.15));
  raise();
 };
 let root, fixed;
@@ -183,8 +186,20 @@ const raise = () => {
  for (const g of GLOWS) glow(V(...g.p), g.s, g.c, g.fire);
  // the fire: a few flames that lick
  for (const g of GLOWS) if (g.ax) for (let i = 0; i < 5; i++) { const u = -1.8 + i * 0.9, f = glow(V(g.p[0] + (g.ax === 'z' ? u : -0.2), 1.6, g.p[2] + (g.ax === 'x' ? u : 0)), 2.6, i % 2 ? 0xff5a14 : 0xffa030, 2 + i); f.s.scale.y = 4; }
- resetProps(); world.step();
+ resetProps(); world.step(); moonlight();
 };
+/** every window lays a cold picture of itself on the floor in front of it, where the floor is free */
+const moonlight = () => {
+ moonM ||= new T.MeshBasicMaterial({map: paneTex, color: new T.Color(0.05, 0.085, 0.17), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor});
+ for (const b of BLOCKS) if (b.m === 'night') {
+  const x = b.s[0] < b.s[2], at = V(...b.p), n = x ? V(1) : V(0, 0, 1); if (!roomAt(at.x + n.x * 2, at.z + n.z * 2) || cast(at.clone().addScaledVector(n, 0.4), n, 3, Q.solid)) n.negate(); if (!roomAt(at.x + n.x * 2, at.z + n.z * 2)) continue;
+  const gl = glow(at.clone().addScaledVector(n, 1.2), 13, 0x203a78); gl.s.material.opacity = 0.32;
+  const side = V(n.z, 0, -n.x), under = (o, u) => { const p = at.clone().addScaledVector(n, o).addScaledVector(side, u), h = cast(p, V(0, -1, 0), 14, Q.solid); return h ? p.y - h.timeOfImpact : NaN; }, y = under(2, 0); if (![[2.2, -3.4], [2.2, 3.4], [6, 0], [10, -3.8], [10, 3.8]].every(q => Math.abs(under(...q) - y) < 0.1)) continue;
+  const c = [[2, -3], [2, 3], [10.5, 3.9], [10.5, -3.9]].map(([o, u]) => at.clone().addScaledVector(n, o).addScaledVector(side, u).setY(y + 0.09)), g = new T.BufferGeometry().setFromPoints([c[0], c[1], c[2], c[0], c[2], c[3]]); g.setAttribute('uv', new T.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1], 2));
+  const m = new T.Mesh(g, moonM); m.material.side = T.DoubleSide; root.add(m);
+ }
+};
+let moonM;
 const glow = (p, s, c, fire) => { const m = new T.Sprite(new T.SpriteMaterial({map: glowTex, color: c, blending: T.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.55})); m.position.copy(p); m.scale.set(s, s, 1); root.add(m); const g = {s: m, size: s, fire, y: p.y}; glows.push(g); return g; };
 export const setLever = (l, on) => { l.on = on; l.bulb.material.emissive.set(on ? 0x20ff50 : 0xff2010); l.gl.s.material.color.set(on ? 0x30ff60 : 0xff3018); };
 export let now = 0;
@@ -213,7 +228,7 @@ export const step = noise => {
 let turn = 0;
 /** k: how far between two steps (0 to 1). eye: where the camera is */
 export const draw = (k, t, eye, busy) => {
- for (const l of [props, doors, hangers, shards]) for (const o of l) if (!o.still || o.mesh.userData.k !== 1) { const f = o.still ? 1 : k; o.mesh.position.lerpVectors(o.p0, o.p1, f); o.mesh.quaternion.slerpQuaternions(o.q0, o.q1, f); o.mesh.userData.k = f; }
+ for (const l of [props, doors, hangers, shards]) for (const o of l) if (!o.still || o.mesh.userData.k !== 1) { const f = o.still ? 1 : k; o.mesh.position.lerpVectors(o.p0, o.p1, f); o.mesh.quaternion.slerpQuaternions(o.q0, o.q1, f); o.mesh.userData.k = f; if (o.flame) lit(o); }
  for (const h of hangers) { const l = lights.find(l => l.on === h.n), p = V(0, 0.4, 0).applyQuaternion(h.mesh.quaternion).add(h.mesh.position); l.light.position.copy(p); l.light.target.position.copy(V(0, -12, -0.5).applyQuaternion(h.mesh.quaternion).add(h.mesh.position)); }
  const fl = 1 + 0.5 * (Math.sin(t * 9.1) * 0.3 + Math.sin(t * 14.7) * 0.25 + Math.sin(t * 23.3) * 0.2);
  for (const l of lights) if (l.flick) l.light.intensity = l.i0 * (1 + (fl - 1) * l.flick * 3);

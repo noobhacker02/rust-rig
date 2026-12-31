@@ -24,3 +24,4 @@ Both **CC0 1.0**, licence files read in the copies on 31 Dec 2026. Turned onto o
 |---|---|---|
 | run, sprint, dance | Quaternius, Universal Animation Library | github.com/J-Ponzo/gltf-universal-animation-library |
 | cheer, get up | Kay Lousberg, KayKit Character Pack: Adventurers | github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0 |
+The light (`src/picture.js`): how the direction of a surface is found in the depth picture is taken from the idea in N8AO by N8python (CC0 1.0, licence file read 31 Dec 2026).

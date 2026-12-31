@@ -131,7 +131,9 @@ export const makeMaterials = () => ({
  rugBlue: M({map: rug('#26344a', '#662420', '#a89a78'), roughness: 0.95}),
  books: M({map: books, roughness: 0.8}),
  clock: M({map: clock, roughness: 0.4}),
- night: M({map: night, emissiveMap: night, emissive: 0xffffff, emissiveIntensity: 0.75, roughness: 0.2}),
+ night: M({map: night, emissiveMap: night, emissive: 0xb8ccff, emissiveIntensity: 1.5, roughness: 0.2}),
  art0: M({map: art(0)}), art1: M({map: art(1)}), art2: M({map: art(2)})
 });
 export const glowTex = dot;
+/** a window as the moon throws it on the floor: soft edges, softer the further away */
+export const paneTex = tex(128, 192, (g, W, H) => { g.fillStyle = '#000'; g.fillRect(0, 0, W, H); for (let k = 0; k < 14; k++) { g.fillStyle = `rgba(255,255,255,${0.11 - k * 0.002})`; const s = 15 - k * 0.7; for (const x of [10, 68]) for (const y of [8, 100]) g.fillRect(x + 15 - s, y + 15 - s, 50 - 30 + s * 2, 82 - 30 + s * 2); } const f = g.createLinearGradient(0, 0, 0, H); f.addColorStop(0, 'rgba(0,0,0,.95)'); f.addColorStop(0.75, 'rgba(0,0,0,0)'); g.fillStyle = f; g.fillRect(0, 0, W, H); });
