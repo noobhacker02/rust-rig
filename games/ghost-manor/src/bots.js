@@ -2,7 +2,7 @@
 // a shimmer, a green body, a shadow in the light or a gun in the air. It never reads where a hidden hider is.
 import {T, R, world, Q, levers, lights, rayWall, now} from './world.js';
 import {CFG, GUNS} from './config.js';
-import {W, D} from './mapdata.js';
+import {W, D, SPAWN, ROOMS} from './mapdata.js';
 import {G, eye, shoot, reload, hold, hiders, hunters} from './game.js';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), C = 2, NX = W, NZ = D, N = NX * NZ, rnd = (a, b) => a + Math.random() * (b - a), pick = l => l[(Math.random() * l.length) | 0];
 let floor, spots;
@@ -15,7 +15,7 @@ export const makeNet = () => {
   if (!world.intersectionWithShape({x, y: y + 3.4, z}, q, cap, undefined, Q.solid)) floor[k * NX + i] = Math.max(0, y);
  }
  // only what can be reached from the hall
- const ok = new Uint8Array(N), s = [cell(0, 30)]; ok[s[0]] = 1; while (s.length) { const c = s.pop(); for (const n of near(c)) if (!ok[n]) { ok[n] = 1; s.push(n); } }
+ const ok = new Uint8Array(N), s = [cell(SPAWN.Hunter[0][0], SPAWN.Hunter[0][2])]; ok[s[0]] = 1; while (s.length) { const c = s.pop(); for (const n of near(c)) if (!ok[n]) { ok[n] = 1; s.push(n); } }
  for (let i = 0; i < N; i++) if (!ok[i]) floor[i] = -1;
  spots = [...floor.keys()].filter(i => floor[i] >= 0);
 };
@@ -23,6 +23,14 @@ const cell = (x, z) => Math.max(0, Math.min(NZ - 1, Math.floor((z + D) / C))) * 
 const mid = c => V(-W + (c % NX) * C + 1, floor[c], -D + ((c / NX) | 0) * C + 1);
 const free = (c, n) => floor[n] >= 0 && Math.abs(floor[n] - floor[c]) < 1.45;
 const near = c => { const x = c % NX, z = (c / NX) | 0, o = []; const E = x < NX - 1 && free(c, c + 1), w = x > 0 && free(c, c - 1), S = z < NZ - 1 && free(c, c + NX), n = z > 0 && free(c, c - NX); if (E) o.push(c + 1); if (w) o.push(c - 1); if (S) o.push(c + NX); if (n) o.push(c - NX); if (E && S && free(c, c + NX + 1)) o.push(c + NX + 1); if (E && n && free(c, c - NX + 1)) o.push(c - NX + 1); if (w && S && free(c, c + NX - 1)) o.push(c + NX - 1); if (w && n && free(c, c - NX - 1)) o.push(c - NX - 1); return o; };
+/** what is wrong with this house: places nobody can get to. Empty: a good one */
+export const wrong = () => {
+ const at = (x, z, y = 0) => { const c = cell(x, z); return [c, c + 1, c - 1, c + NX, c - NX].some(n => floor[n] >= 0 && Math.abs(floor[n] - y) < 1.5); }, o = [];
+ for (const l of levers) if (!at(l.stand.x, l.stand.z, l.stand.y)) o.push('lever ' + l.n);
+ for (const k in SPAWN) { if (SPAWN[k].length < 8) o.push('too few places for ' + k); for (const p of SPAWN[k]) if (!at(p[0], p[2], p[1])) o.push(k + ' ' + p); }
+ for (const [n, [x0, z0, x1, z1]] of Object.entries(ROOMS)) { const l = spots.filter(c => { const p = mid(c); return p.x > x0 && p.x < x1 && p.z > z0 && p.z < z1; }).length; if (l * 4 < (x1 - x0) * (z1 - z0) * 0.3) o.push('narrow ' + n); }
+ if (levers.length !== 5) o.push('levers'); return o;
+};
 const snap = p => { let b = cell(p.x, p.z); if (floor[b] >= 0) return b; let best = 1e9; for (const s of spots) { const m = Math.hypot((s % NX) * C - W + 1 - p.x, ((s / NX) | 0) * C - D + 1 - p.z) + Math.abs(floor[s] - (p.y || 0)) * 2; if (m < best) { best = m; b = s; } } return b; };
 export const path = (a, b) => {
  const s = snap(a), e = snap(b), g = new Map([[s, 0]]), from = new Map(), open = [[0, s]], ex = e % NX, ez = (e / NX) | 0; let n = 0;

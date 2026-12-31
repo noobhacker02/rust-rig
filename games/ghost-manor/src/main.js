@@ -4,10 +4,10 @@ import {CFG, PANEL, MODES, GUNS, luau} from './config.js';
 import * as gun from './guns.js';
 import {makeEnv} from './forms.js';
 import {G, startRound, step, drawAll, shoot, reload, hold, eye, aimDir, propNoise, leverNear, become, hurt, put, noise, place} from './game.js';
-import {makeNet, path} from './bots.js';
+import {makeNet, path, wrong} from './bots.js';
 import {start as soundOn, listen, play, ear, has, recorded} from './sound.js';
 import {middle, push as pushLimp} from './limp.js';
-import {roomAt} from './mapdata.js';
+import {roomAt, HOUSE, ROOMS, BLOCKS} from './mapdata.js';
 const T = W.T, $ = i => document.getElementById(i), V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), keys = {}, FIX = {...CFG};
 const S = {open: 'load', xray: false, slow: false, zoom: 0, role: '', mode: 'test', sayT: 0, sens: 1, ears: true, drag: false, fps: 60, res: 1};
 let ren, scene, cam, vscene, vcam, vm = {}, acc = 0, last = 0, fire = false, camAt = V(), bobT = 0, sway = {x: 0, y: 0}, menuA = 0, watch = null, shake = 0, drop = 0;
@@ -32,11 +32,18 @@ const menu = () => {
  $('roles').innerHTML = [['', 'Surprise me'], ['Hider', 'Hider'], ['Hunter', 'Hunter']].map(([k, n]) => `<button data-r="${k}" aria-pressed="${S.role === k}">${n}</button>`).join('');
  const pausing = S.open === 'pause';
  $('modes').innerHTML = (pausing ? '<button data-m="back"><b>Go on</b><span>Back into the house</span></button>' : '') + Object.entries(MODES).map(([k, m]) => `<button data-m="${k}"><b>${m.name}</b><span>${{test: 'Try the guns, steps and furniture. No clock. T changes sides', quick: `Pull any ${m.levers} of 5 levers`, full: `Pull any ${m.levers} of 5 levers`}[k]}</span><i>${k === 'test' ? 'No end' : `${m.players} players, ${m.hunters} hunter${m.hunters > 1 ? 's' : ''}<br>${m.time / 60} minutes`}</i></button>`).join('');
+ $('house').innerHTML = [['old', 'Old mansion'], ['new', 'New house every round'], ['nr', 'House number']].map(([k, n]) => `<button data-h="${k}" aria-pressed="${(S.house || 'old') === k}">${n}</button>`).join('') + (S.house === 'nr' ? `<input id="nr" type="number" min="1" max="999999" value="${S.nr || HOUSE.seed || 1}" aria-label="House number">` : '');
  $('keys').innerHTML = KEYS.map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join('');
 };
 $('roles').onclick = e => { const b = e.target.closest('button'); if (b) { S.role = b.dataset.r; menu(); } };
 $('modes').onclick = e => { const b = e.target.closest('button'); if (!b) return; soundOn(); b.dataset.m === 'back' ? resume() : begin(b.dataset.m); };
-const begin = (m, role = S.role) => { S.mode = m; S.slow = S.xray = false; startRound(m, role || undefined); S.sayT = 0; const me = G.me; S.lookY = me.look; if (m === 'test') G.say(role === 'Hider' ? 'You are the hider. Nobody can see you, but they can hear you' : 'Three hiders are in here. Shoot, listen, bump into things. V shows them', 6); else G.say(me.team === 'Hider' ? `Hide! Then pull any ${G.need} levers` : 'You are a hunter. Wait for the bell', 6); resume(); };
+/** builds a house and looks whether everybody can get everywhere. If not, the next number is tried. Gives the number that stands now */
+const house = seed => { for (let i = 0; i < 20; i++, seed++) { W.rebuild(seed); makeNet(); const w = wrong(); if (!w.length) return seed; S.bad = (S.bad || []).concat(seed + ': ' + w); } W.rebuild(0); makeNet(); return 0; };
+$('house').onclick = e => { const b = e.target.closest('button'); if (b) { S.house = b.dataset.h; menu(); if (S.house === 'nr') { $('nr').focus(); } } };
+$('house').oninput = e => { S.nr = Math.max(1, Math.min(999999, e.target.value | 0)); };
+const begin = (m, role = S.role) => {
+ const h = S.house === 'new' ? 1 + ((Math.random() * 999998) | 0) : S.house === 'nr' ? S.nr || 1 : 0; if (S.house === 'new' || h !== HOUSE.seed) house(h);
+ S.mode = m; S.slow = S.xray = false; startRound(m, role || undefined); S.sayT = 0; const me = G.me; S.lookY = me.look; if (m === 'test') G.say(role === 'Hider' ? 'You are the hider. Nobody can see you, but they can hear you' : 'Three hiders are in here. Shoot, listen, bump into things. V shows them', 6); else G.say(me.team === 'Hider' ? `Hide! Then pull any ${G.need} levers` : 'You are a hunter. Wait for the bell', 6); S.say2 = HOUSE.name + (HOUSE.seed ? ', house ' + HOUSE.seed : ''); $('where').textContent = S.say2; resume(); };
 const resume = () => { S.open = 'play'; $('menu').hidden = true; $('hud').hidden = false; $('tune').hidden = true; lock(); last = performance.now(); };
 const pause = () => { if (S.open !== 'play' && S.open !== 'tune') return; S.open = 'pause'; fire = false; for (const k in keys) keys[k] = false; $('menu').hidden = false; $('tune').hidden = true; menu(); };
 const lock = () => { try { const p = $('c').requestPointerLock(); p?.catch?.(() => (S.drag = true)); } catch { S.drag = true; } };
@@ -147,5 +154,5 @@ const loop = t => {
  const sp = S.slow ? 0.2 : 1; acc = Math.min(acc + real * sp * 60, 5); while (acc >= 1) { tick(); acc--; } frame(real, acc);
 };
 // for the tests: everything within reach
-window.GM = {G, W, S, CFG, MODES, T, keys, V, begin, tick, frame, step, become, hurt, put, hold, reload, noise, shoot, place, path, eye, aimDir, has, recorded, gunMesh: gun.gunMesh, startRound, cam: () => cam, ren: () => ren, camTo: (p, l) => { cam.position.set(...p); cam.lookAt(...l); }, pose: dt => { const f = camera(1, dt); hands(dt, f); gun.draw(dt); }, raw: () => { W.draw(1, W.now, cam.position); gun.draw(0.016); ren.clear(); ren.render(scene, cam); }, drawAll, setFire: v => (fire = v), luau, noiseOf: propNoise, sound: soundOn};
+window.GM = {G, W, S, CFG, MODES, T, keys, V, begin, tick, frame, step, become, hurt, put, hold, reload, noise, shoot, place, path, eye, aimDir, has, recorded, gunMesh: gun.gunMesh, house, HOUSE, ROOMS, BL: () => BLOCKS, startRound, cam: () => cam, ren: () => ren, camTo: (p, l) => { cam.position.set(...p); cam.lookAt(...l); }, pose: dt => { const f = camera(1, dt); hands(dt, f); gun.draw(dt); }, raw: () => { W.draw(1, W.now, cam.position); gun.draw(0.016); ren.clear(); ren.render(scene, cam); }, drawAll, setFire: v => (fire = v), luau, noiseOf: propNoise, sound: soundOn};
 init().catch(e => { console.error(e); $('lt').textContent = 'This browser cannot start the game: ' + e.message; });

@@ -1,7 +1,7 @@
 // People, rounds and rules. Nothing here draws the screen; main.js does that.
 import {T, R, world, GR, Q, levers, setLever, rayWall, onRug, resetProps, now, smash, toss, removeProp, props} from './world.js';
 import {CFG, MODES, GUNS} from './config.js';
-import {SPAWN} from './mapdata.js';
+import {SPAWN, HOUSE} from './mapdata.js';
 import {makeRig, setLook, dizzy, loseHat, pose, handsOn, strideOf, dispose} from './rig.js';
 import {goLimp, stepLimp, drawLimp, endLimp, middle} from './limp.js';
 import * as gun from './guns.js';
@@ -92,7 +92,7 @@ const move = a => {
  const rx = m.x / dt, rz = m.z / dt, real = Math.hypot(rx, rz); a.fast += (real - a.fast) * 0.35;
  if (real < sp * 0.6) { a.v.x += (rx - a.v.x) * 0.3; a.v.z += (rz - a.v.z) * 0.3; }
  a.air += ((a.ground ? 0 : 1) - a.air) * 0.2;
- const rug = a.p1.y > 5 ? Math.abs(a.p1.x) < 3.5 : onRug(a.p1);
+ const rug = a.p1.y > 5 && !HOUSE.seed ? Math.abs(a.p1.x) < 3.5 : onRug(a.p1);
  if (!was && a.ground && fall < -10) { a.sqv += fall * 0.075; a.land = -fall; if (fall < -24) gun.puff(a.p1.clone().setY(a.p1.y + 0.3), 7, 9, 1.7, 0.14); }
  if (was && !a.ground && a.jumped === now) a.sqv += 3.2;
  if (!was && a.ground && fall < -24) noise(a.p1.clone(), (rug ? 0.6 : 1) * 44, 'step', a, rug ? 'stepRug' : 'stepWood', 1);

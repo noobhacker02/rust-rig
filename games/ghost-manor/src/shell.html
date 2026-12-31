@@ -20,6 +20,8 @@ h1{font:700 clamp(38px,6.4vw,76px)/.95 "Palatino Linotype",Palatino,Georgia,seri
 .roles{display:flex;gap:8px;flex-wrap:wrap}
 .roles button{background:rgba(255,235,205,.1);padding:8px 18px;border-radius:4px}
 .roles button[aria-pressed=true]{background:var(--gold);color:#221004;font-weight:700}
+#nr{width:7em;font:inherit;padding:8px 10px;border-radius:4px;border:1px solid #fff6;background:#0006;color:inherit}
+#where{position:absolute;right:28px;top:22px;font-size:15px;opacity:.75}
 .modes{display:grid;gap:10px}
 .modes button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;text-align:left;background:var(--red);padding:13px 18px;border-radius:4px;align-items:center}
 .modes button:hover{background:#c02821}
@@ -56,12 +58,14 @@ h1{font:700 clamp(38px,6.4vw,76px)/.95 "Palatino Linotype",Palatino,Georgia,seri
 <div id="say"></div><div id="ears"></div><div id="cross"></div>
 <div id="hint" hidden><span></span><div><i></i></div></div>
 <div id="stam">Breath<div><i></i></div></div><div id="ammo"></div>
+<div id="where"></div>
 <div id="over" hidden></div>
 </div>
 <div id="menu" hidden>
 <h1>Ghost Manor</h1>
 <p>Hiders cannot be seen. Their steps, their shadows and the chairs they bump into can.</p>
 <div class="roles" id="roles" role="group" aria-label="Which side"></div>
+<div class="roles" id="house" role="group" aria-label="Which house"></div>
 <div class="modes" id="modes"></div>
 <div class="keys" id="keys"></div>
 </div>

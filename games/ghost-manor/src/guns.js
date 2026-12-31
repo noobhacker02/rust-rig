@@ -1,6 +1,7 @@
 // What the guns look like, shots, tracers, holes, sparks, empty shells and confetti.
 import {T, scene, now, cast, Q, smash} from './world.js';
 import {glowTex} from './textures.js';
+import {HOUSE} from './mapdata.js';
 import {form, coat, PAINT, RUBBER, WOODY, METAL} from './forms.js';
 import {GUNS, CFG, PAINTS} from './config.js';
 import {push as pushLimp} from './limp.js';
@@ -112,7 +113,7 @@ export const step = dt => {
  for (let i = bits.length; i--; ) {
   const b = bits[i]; if ((b.t -= dt) < 0) { bits.splice(i, 1); continue; }
   b.v.y -= 110 * b.g * dt; if (b.drag) b.v.multiplyScalar(Math.exp(-b.drag * dt)); b.p.addScaledVector(b.v, dt); b.r.x += b.w * dt; b.r.y += b.w * 0.7 * dt;
-  const f = b.p.z < -30 && b.p.y > 5.5 && Math.abs(b.p.x) < 22 ? 6.1 : 0.1; if (b.p.y < f) { b.p.y = f; if (b.shell && b.v.y < -14) play('tick', b.p, 0.25, 30, 1.6); b.v.y *= -0.35; b.v.x *= 0.5; b.v.z *= 0.5; b.w *= 0.4; if (Math.abs(b.v.y) < 3) b.v.y = 0; }
+  const f = !HOUSE.seed && b.p.z < -30 && b.p.y > 5.5 && Math.abs(b.p.x) < 22 ? 6.1 : 0.1; if (b.p.y < f) { b.p.y = f; if (b.shell && b.v.y < -14) play('tick', b.p, 0.25, 30, 1.6); b.v.y *= -0.35; b.v.x *= 0.5; b.v.z *= 0.5; b.w *= 0.4; if (Math.abs(b.v.y) < 3) b.v.y = 0; }
  }
 };
 export const draw = dt => {
