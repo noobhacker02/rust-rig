@@ -80,4 +80,5 @@ The whole list: `games/rust-rig/LESSONS.md` in `main` (the owner sent it on 30 D
 3. The four tests in `roblox/README.md`, together with the owner in Studio.
 4. Shadows in the middle of the hall. Rounds longer still.
 5. What the owner says after playing. Then paint grenade and light switches.
-The owner (30 Dec, 19:05 UTC): start again by itself when the limit is over (2 am on their clock, UTC+4). That start has run (22:01 UTC). No other one is set.
+The owner (30 Dec, 19:05 UTC): start again by itself when the limit is over (2 am on their clock, UTC+4). That start has run (22:01 UTC).
+The owner (31 Dec): do not stop early, keep going. Stop only at 95 % of the weekly limit and 95 % of the five-hour limit. This replaces the 90 % from before, for Ghost Manor.
