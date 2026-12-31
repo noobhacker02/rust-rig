@@ -50,12 +50,13 @@ M.mansion(); const first = world('GhostManor'), more = seeds.map(n => { chance(n
 const guns = folder('Guns', Object.entries(GUN_PARTS).map(([k, l]) => { const q = one; return item('Model', k, '', part('Hand', 'box', V(0, 0, 0), q, [0.1, 0.1, 0.1], 0, 'smooth', {ghost: true, clear: 1}) + l.map(([f, x, y, z, w, h, d, c, t = 0], i) => part('P' + i, f, V(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(t, 0, 0)), [w, h, d], c, c === 0x5a2a14 ? 'wood' : 'metal', {ghost: true})).join('')); }).join(''));
 const src = f => fs.readFileSync(path.join(here, f), 'utf8'), code = (cls, name, s) => item(cls, name, `<ProtectedString name="Source">${esc(s)}</ProtectedString>`);
 const doc = '<roblox version="4">\n' +
- item('Workspace', 'Workspace', num('Gravity', 196.2) + bool('StreamingEnabled', false), first + item('SpawnLocation', 'Start', bool('Anchored', true) + cf(V(0, 0.2, 30), one) + vec('size', 8, 0.2, 8) + num('Transparency', 1) + bool('CanCollide', false))) +
+ item('Workspace', 'Workspace', num('Gravity', 196.2) + bool('StreamingEnabled', false) + '<token name="PlayerCharacterDestroyBehavior">2</token>', first + /* Duration 0: no sparkling shield */ item('SpawnLocation', 'Start', bool('Anchored', true) + cf(V(0, 0.2, 30), one) + vec('size', 8, 0.2, 8) + '<int name="Duration">0</int>' + num('Transparency', 1) + bool('CanCollide', false))) +
  item('Lighting', 'Lighting', num('Brightness', 0) + num('ClockTime', 0) + '<token name="Technology">4</token>' + '<Color3 name="Ambient"><R>0.2</R><G>0.15</G><B>0.15</B></Color3><Color3 name="OutdoorAmbient"><R>0.05</R><G>0.05</G><B>0.1</B></Color3>' + bool('GlobalShadows', true)) +
  item('ReplicatedStorage', 'ReplicatedStorage', '', folder('Configs', code('ModuleScript', 'GameConfig', luau())) + code('ModuleScript', 'Show', src('Show.luau')) + guns) +
  item('ServerScriptService', 'ServerScriptService', '', code('ModuleScript', 'House', src('House.luau')) + code('Script', 'Game', src('Game.server.luau'))) +
  item('ServerStorage', 'ServerStorage', '', folder('Houses', more)) +
- item('StarterPlayer', 'StarterPlayer', '', item('StarterPlayerScripts', 'StarterPlayerScripts', '', code('ModuleScript', 'Stage', src('Stage.luau')) + code('LocalScript', 'Player', src('Player.client.luau')))) +
+ item('StarterPlayer', 'StarterPlayer', bool('EnableMouseLockOption', false), // Shift is for running
+  item('StarterPlayerScripts', 'StarterPlayerScripts', '', code('ModuleScript', 'Stage', src('Stage.luau')) + code('LocalScript', 'Player', src('Player.client.luau')))) +
  '</roblox>\n';
 fs.writeFileSync(path.join(here, 'GhostManor.rbxlx'), doc);
 // the shadow test: one dark room, one lamp, three figures. Small, opens at once

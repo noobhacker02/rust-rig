@@ -46,7 +46,7 @@ export const stumble = (a, dir, power = 1, by = a) => {
 export const getUp = a => {
  const m = middle(a.limp), old = a.p1.clone(), fits = (x, y, z) => !world.intersectionWithShape({x, y: y + TALL / 2 + 0.1, z}, {x: 0, y: 0, z: 0, w: 1}, new R.Capsule(shape(TALL) - 0.05, RAD - 0.04), undefined, Q.solid); let at = null;
  for (const [x, z] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1.6, 1.6], [-1.6, 1.6], [1.6, -1.6], [-1.6, -1.6]]) { const h = cast({x: m.x + x, y: m.y + 0.6, z: m.z + z}, {x: 0, y: -1, z: 0}, 9, Q.solid); if (h) { const y = m.y + 0.6 - h.timeOfImpact; if (fits(m.x + x, y, m.z + z)) { at = V(m.x + x, y, m.z + z); break; } } }
- at ||= a.safe || old; a.from = lying(a.rig, at.x, at.y + 0.05, at.z, a.yaw); endLimp(a.limp); a.limp = null; a.rise = 0; a.on = 'alive'; a.v.set(0, 0, 0); a.steady = now + (a.team === 'Hunter' ? 7 : 2.6); if (a.held) a.held.visible = true; put(a, at.x, at.y + 0.05, at.z);
+ at ||= a.safe || old; a.from = lying(a.rig, at.x, at.y + 0.05, at.z, a.yaw); endLimp(a.limp); a.limp = null; a.rise = 0; a.on = 'alive'; a.v.set(0, 0, 0); a.steady = now + (a.team === 'Hunter' ? 7 : 2.6); put(a, at.x, at.y + 0.05, at.z);
 };
 /** both hands forward: whoever stands there falls over, robots too. Furniture flies */
 export const shove = a => {
@@ -86,7 +86,7 @@ const move = a => {
  let low = !!i.creep;
  if (!low && a.h < TALL) low = !!world.intersectionWithShape({x: a.p1.x, y: a.p1.y + TALL / 2 + 0.1, z: a.p1.z}, {x: 0, y: 0, z: 0, w: 1}, new R.Capsule(shape(TALL) - 0.05, RAD - 0.06), undefined, Q.solid);
  const h = low ? LOW : TALL;
- if (h !== a.h) { a.h = h; a.col.setHalfHeight(shape(h)); a.body.setTranslation({x: a.p1.x, y: a.p1.y + h / 2, z: a.p1.z}, true); }
+ if (h !== a.h) { a.h = h; a.col.setHalfHeight(shape(h)); const q = {x: a.p1.x, y: a.p1.y + h / 2, z: a.p1.z}; a.body.setTranslation(q, true); a.col.setTranslation(q); }
  a.duck += ((low ? 1 : 0) - a.duck) * 0.2;
  const run = i.sprint && !low && l > 0.1 && a.stam > 0 && !a.tired;
  a.stam = Math.max(0, Math.min(1, a.stam + (run ? -dt / CFG.StaminaSeconds : dt / (CFG.StaminaSeconds * 1.4)))); if (a.stam === 0) a.tired = true; if (a.stam > 0.35) a.tired = false;
@@ -148,7 +148,7 @@ export const eye = a => V(a.p1.x, a.p1.y + a.h - 0.55, a.p1.z);
 export const aimDir = a => V(-Math.sin(a.look) * Math.cos(a.pitch), Math.sin(a.pitch), -Math.cos(a.look) * Math.cos(a.pitch));
 export const reload = a => { const g = a.gun; if (g && !g.load && g.ammo < GUNS[g.k].mag) { g.load = GUNS[g.k].reload; if (!GUNS[g.k].each) play('pump', a.me ? null : a.p1, 0.6, 50, 0.8); } };
 export const shoot = (a, dir = aimDir(a)) => {
- const g = a.gun; if (!g || a.on !== 'alive' || g.wait > 0 || G.phase === 'hide' || G.phase === 'over') return false;
+ const g = a.gun; if (!g || a.on !== 'alive' || g.wait > 0 || /^(lobby|pick|change|hide|over)$/.test(G.phase)) return false;
  const s = GUNS[g.k]; if (g.ammo < 1) { if (!g.load) { play('click', a.me ? null : a.p1, 0.5, 30); reload(a); } return false; }
  if (g.load && !s.each) return false;
  g.load = 0; g.ammo--; g.wait = s.wait; a.kick = 1; a.shotT = now;
@@ -160,7 +160,7 @@ export const shoot = (a, dir = aimDir(a)) => {
  return true;
 };
 export const hurt = (b, by, dmg, p, dir) => {
- if (b.on !== 'alive' || b.team === by?.team || now < b.shield || G.phase === 'over') return;
+ if (b.on !== 'alive' || b.team === by?.team || now < b.shield || /^(lobby|pick|change|over)$/.test(G.phase)) return;
  // two hits for a hider, never one: there is always a moment to run
  b.hp -= b.team === 'Hider' ? Math.min(60, dmg) : dmg; b.shield = now + CFG.HitShield; b.green = now + 1.4; b.still = 0;
  G.stats.hits = (G.stats.hits || 0) + 1;
@@ -197,7 +197,7 @@ const clear = () => { for (const a of G.all) { if (a.limp) endLimp(a.limp); disp
 /** role: 'Hider', 'Hunter' or nothing for chance. nobody: only bots play */
 export const startRound = (mode, role, nobody) => {
  ctl ||= (() => { const c = world.createCharacterController(0.05); c.enableAutostep(0.9, 0.3, false); c.enableSnapToGround(0.6); c.setMaxSlopeClimbAngle(0.9); c.setApplyImpulsesToDynamicBodies(false); return c; })();
- clear(); resetProps(); const M = MODES[mode]; Object.assign(G, {mode, stage: false, pulled: 0, need: M.levers, result: null, stats: {}, hitT: -9, hurtT: -9, charge: 0, role});
+ clear(); resetProps(); for (const c of show.st.cones || []) c.visible = false; const M = MODES[mode]; Object.assign(G, {mode, stage: false, pulled: 0, need: M.levers, result: null, stats: {}, hitT: -9, hurtT: -9, charge: 0, role});
  for (const l of levers) setLever(l, false);
  if (mode === 'test') { G.phase = 'free'; G.t = 0; role ||= 'Hunter'; const n = role === 'Hunter' ? 3 : 1; if (!nobody) G.me = addActor(0, role, true); for (let i = 0; i < n; i++) addActor(i + 1, role === 'Hunter' ? 'Hider' : 'Hunter'); }
  else {
@@ -234,7 +234,7 @@ export const step = () => {
  rules(); for (const l of levers) if (!l.on) l.t = 0; // the pullers set it again in this step
  for (const a of G.all) {
   if (a.on !== 'alive') { after(a); continue; }
-  if (a.rise < 1) a.rise = Math.min(1, a.rise + 1 / 36); else if (a.ground && a.fast > 2) (a.safe ||= V()).copy(a.p1);
+  if (a.rise < 1) { a.rise = Math.min(1, a.rise + 1 / 54); if (a.rise > 0.8 && a.held) a.held.visible = true; } else if (a.ground && a.fast > 2) (a.safe ||= V()).copy(a.p1);
   if (a.brain) { a.inp = {}; if (/lobby|pick|change/.test(G.phase)) { if (a.run && !a.act) think(a); else a.inp = a.inp0 || {}; } else if (G.phase !== 'over') think(a); }
   if (G.phase === 'over' && !a.me) a.inp = {};
   move(a); pulling(a); giveaway(a);
@@ -257,7 +257,7 @@ export const place = (a, k) => {
  { const s = now - (a.shoveT ?? -9); if (s < 0.42) { const f = Math.sin(Math.min(1, s / 0.42) * Math.PI), b = r.bones; for (const [n, z] of [['R', 0.15], ['L', -0.15]]) { b['arm' + n].rotation.x += (1.55 - b['arm' + n].rotation.x) * f; b['arm' + n].rotation.z += (z - b['arm' + n].rotation.z) * f; b['fore' + n].rotation.x *= 1 - f * 0.9; b['hand' + n].rotation.x = 1.2 * f; } b.spine.rotation.x -= 0.3 * f; } }
  if (a.act) { r.root.position.y += a.up || 0; r.root.rotation.y += a.act === 'change' ? a.spin || 0 : 0; ACTS[a.act]?.(r.bones, now, a, r); }
  if (a.held && a.held.visible) { a.held.position.set(0.3, 4.05 - a.duck * 1.9, -0.75 + a.kick * 0.3); a.held.rotation.set(a.pitch + a.kick * 0.2, 0, 0); handsOn(r, a.held, gun.LOOKS[a.gun.k].grip, gun.LOOKS[a.gun.k].fore); }
- if (a.rise < 1 && a.from) { const e = a.rise * a.rise * (3 - 2 * a.rise); r.root.rotation.set(0, a.yaw, 0); r.root.scale.set(1, 1, 1); rise(r, a.from, e); }
+ if (a.rise < 1 && a.from) { r.root.rotation.set(0, a.yaw, 0); r.root.scale.set(1, 1, 1); rise(r, a.from, a.rise); }
 };
 /** view: whose eyes. xray: everybody green */
 export const drawAll = (k, view, xray, first) => {

@@ -18,6 +18,7 @@ export const CFG = {
  JerkForce: 1, // how wild a body flies when it is hit for the last time
  ShimmerSpeed: 11, // faster than this a hider shimmers a little for hunters who are near
  ShimmerRange: 26,
+ BotShove: 0.08, // how often a bot that is cornered pushes the robot over
  FallSpeed: 20, // two who meet faster than this both fall over
  HiderSeen: 0.2, // how well hunters see a hider who is near, 0 is not at all, 1 is like everybody else
  HiderSeenFar: 60, // from here on it is nothing

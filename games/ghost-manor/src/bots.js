@@ -106,7 +106,7 @@ const hider = a => {
   if (walk(a, 'walk')) go(a, foes.length && Math.random() < 0.6 ? pick(foes).p1 : mid(pick(spots))); return;
  }
  // a robot right in front: push it over and run
- if (close && cd < 4.2 && now > (b.brave || 0)) { b.brave = now + 1.2; if (now > (close.steady || 0) && Math.random() < 0.35) { a.look = a.yaw = Math.atan2(a.p1.x - close.p1.x, a.p1.z - close.p1.z); shove(a); a.green = Math.max(a.green, now + 0.4); } }
+ if (close && cd < 4.2 && now > (b.brave || 0)) { b.brave = now + 1.2; if (now > (close.steady || 0) && Math.random() < CFG.BotShove) { a.look = a.yaw = Math.atan2(a.p1.x - close.p1.x, a.p1.z - close.p1.z); shove(a); a.green = Math.max(a.green, now + 0.4); } }
  if (now < a.green && b.plan !== 'flee') { b.plan = 'flee'; let best = null, m = -1; for (let i = 0; i < 6; i++) { const p = mid(pick(spots)), d = close ? p.distanceTo(close.p1) : 0; if (d > m) { m = d; best = p; } } go(a, best); }
  if (b.plan === 'flee') { if (walk(a, 'run') || now > a.green + 3) { b.plan = 'rest'; b.wait = rnd(2, 4); } return; }
  const danger = close && cd < 22 && !rayWall(eye(a), eye(close));

@@ -7,7 +7,7 @@ import {roomAt} from './mapdata.js';
 export const LEVELS = {High: {px: 3.7, aa: 4, n: 10, ray: 26, lamps: 4, air: 12}, Medium: {px: 2.1, aa: 2, n: 6, ray: 14, lamps: 2, air: 8}, Low: {px: 1.5}};
 const NAMES = Object.keys(LEVELS), NL = 4;
 /** what one can turn: how strong each of them is */
-export const LOOK = {shade: 1.15, back: 0.5, mirror: 1.5, air: 0.00034, dust: 0.6, halo: 0.12, eye: [0.4, -0.45, 0.4], sat: 0.92, edge: 0.42, grain: 0.012};
+export const LOOK = {shade: 1.15, back: 0.5, mirror: 1.5, air: 0.00034, dust: 0.4, halo: 0.12, eye: [0.4, -0.45, 0.4], sat: 0.92, edge: 0.42, grain: 0.012};
 // ---- how lamps light things, for every level
 {
  const C = T.ShaderChunk, swap = (k, a, b) => { const c = C[k]; if ((C[k] = c.split(a).join(b)) === c) throw Error('three has changed: ' + k); };
